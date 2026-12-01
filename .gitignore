@@ -1,0 +1,44 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Dependencies and build output
+node_modules
+dist
+dist-ssr
+playwright-report
+test-results
+.cert
+*.local
+.env.sentry-build-plugin
+# Vite reads SENTRY_AUTH_TOKEN and friends from these, so they never belong in the repository.
+.env
+.env.*
+
+# Editor files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Local Claude Code scratch (dev server config, session data)
+.claude/
+
+# Locally installed agent skills
+.agents/
+skills-lock.json
+
+
+# Coverage reports from npm run test:coverage
+coverage
+
