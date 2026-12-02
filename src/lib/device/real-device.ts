@@ -1,0 +1,39 @@
+import { cardSupport } from '@/lib/card/adapters/capabilities'
+import { openCardWithPicker } from '@/lib/card/adapters/fsa-card-store'
+import type { MidiAccess } from '@/lib/midi/midi-access'
+import { WebMidiAccess } from '@/lib/midi/webmidi-access'
+import { IdbCardSnapshotStore } from '@/lib/workspace/card-snapshots'
+import { IdbPatchMetaStore } from '@/lib/workspace/patch-meta'
+import { OpfsIdbSampleLibrary } from '@/lib/workspace/sample-library'
+import type { AudioContextLike, Device } from './types'
+
+/** Web Audio's `AudioContext`, or `null` where the browser has none. */
+export function browserAudioContext(): AudioContextLike | null {
+  return typeof AudioContext === 'undefined' ? null : new AudioContext()
+}
+
+/** Requests MIDI once and shares the result; a refusal is forgotten so the user can try again. */
+export function memoiseMidi(open: () => Promise<MidiAccess>): () => Promise<MidiAccess> {
+  let access: Promise<MidiAccess> | undefined
+  return () => {
+    access ??= open().catch((error: unknown) => {
+      access = undefined
+      throw error
+    })
+    return access
+  }
+}
+
+/** The browser's own card picker, Web MIDI and the IndexedDB plus OPFS workspace. */
+export function createRealDevice(): Device {
+  return {
+    kind: 'real',
+    cardSupport: cardSupport(),
+    openCard: openCardWithPicker,
+    requestMidi: memoiseMidi(() => WebMidiAccess.open()),
+    library: new OpfsIdbSampleLibrary(),
+    patchMeta: new IdbPatchMetaStore(),
+    snapshots: new IdbCardSnapshotStore(),
+    createAudioContext: browserAudioContext,
+  }
+}

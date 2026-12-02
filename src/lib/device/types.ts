@@ -1,0 +1,52 @@
+/**
+ * What the hooks get from `DeviceProvider`: every adapter that touches the browser, so tests, the
+ * emulator and the real app differ only in which `Device` they pass in (architecture §1).
+ */
+import type { CardSupport } from '@/lib/card/adapters/capabilities'
+import type { CardStore } from '@/lib/card/card-store'
+import type { MidiAccess, VirtualMd7 } from '@/lib/midi/midi-access'
+import type { CardSnapshotStore, PatchMetaStore, SampleLibrary } from '@/lib/workspace/types'
+
+/** The parts of a Web Audio source node that audition uses. */
+export interface AudioSourceLike {
+  buffer: AudioBuffer | null
+  readonly playbackRate: { value: number }
+  addEventListener(type: 'ended', listener: () => void): void
+  connect(destination: unknown): unknown
+  start(when?: number, offset?: number, duration?: number): void
+  stop(): void
+}
+
+/** The parts of `AudioContext` that audition uses, so jsdom tests can pass a fake. */
+export interface AudioContextLike {
+  readonly state: string
+  readonly destination: unknown
+  createBuffer(channels: number, frames: number, sampleRate: number): AudioBuffer
+  createBufferSource(): AudioSourceLike
+  decodeAudioData(data: ArrayBuffer): Promise<AudioBuffer>
+  resume(): Promise<void>
+  close(): Promise<void>
+}
+
+export interface Device {
+  readonly kind: 'real' | 'emulated'
+  /** What the browser offers for card access, so the UI can explain what's missing. */
+  readonly cardSupport: CardSupport
+  /**
+   * Asks for a card. The real device shows the folder picker and resolves `null` when the user
+   * cancels; the emulator returns its demo card. Rejects with a `CardStoreError`.
+   */
+  openCard(): Promise<CardStore | null>
+  /**
+   * MIDI access, requested on first call (the browser may prompt). Rejects with a
+   * `MidiAccessError`; a later call asks again.
+   */
+  requestMidi(): Promise<MidiAccess>
+  readonly library: SampleLibrary
+  readonly patchMeta: PatchMetaStore
+  readonly snapshots: CardSnapshotStore
+  /** A new audio context, or `null` when the browser has no Web Audio. Call from a user gesture. */
+  createAudioContext(): AudioContextLike | null
+  /** Only on the emulated device: the virtual MD-7, for on-screen pads and tests. */
+  readonly emulator?: { readonly md7: VirtualMd7 }
+}
