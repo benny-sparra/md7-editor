@@ -1,11 +1,14 @@
 /** The local sample library: samples kept in this browser, ready to put on any card (§3). */
-import { Play, Square, Trash2 } from 'lucide-react'
+import { Download, ListPlus, Play, Square, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ImportActions, ImportState } from '@/hooks/use-import'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import type { WorkspaceState } from '@/hooks/use-workspace'
+import { useDevice } from '@/lib/device/device-provider'
+import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
+import { buildLibraryZip, libraryZipName } from '@/lib/workspace/sample-bundle'
 import { formatBytes, formatRate, formatSeconds } from '@/components/format'
 import { errorMessage } from '@/components/messages'
 import { Button, Notice, Panel, inputClass } from '@/components/ui/controls'
@@ -76,9 +79,79 @@ export function LibraryPanel({
   const headingId = useId()
   const free = slots?.filter((row) => !row.record).map((row) => row.slot) ?? []
   const { usage } = workspace
+  const device = useDevice()
+  const [busy, setBusy] = useState<'export' | 'add' | null>(null)
+  const [bulkError, setBulkError] = useState<DeviceErrorCode | null>(null)
+  const [added, setAdded] = useState<{ added: number; left: number } | null>(null)
+  const count = state.samples.length
+
+  /** Exports the samples shown, so a search narrows the export. */
+  const exportAll = async () => {
+    setBusy('export')
+    setBulkError(null)
+    try {
+      const zip = await buildLibraryZip(device.library, state.samples)
+      device.download(zip, libraryZipName(), 'application/zip')
+    } catch (failure) {
+      setBulkError(toDeviceErrorCode(failure))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  /** Puts the samples shown into free slots, in order, until the slots run out. */
+  const addAll = async () => {
+    setBusy('add')
+    setAdded(null)
+    let done = 0
+    const queue = [...free]
+    for (const sample of state.samples) {
+      const slot = queue.shift()
+      if (slot === undefined) break
+      if (await slotActions.assignSample(slot, sample.id)) done++
+    }
+    setAdded({ added: done, left: count - done })
+    setBusy(null)
+  }
 
   return (
-    <Panel title={t('library.title')} labelledBy={headingId}>
+    <Panel
+      title={t('library.title')}
+      labelledBy={headingId}
+      actions={
+        count > 0 && (
+          <>
+            {slots && (
+              <Button
+                icon={<ListPlus size={16} aria-hidden />}
+                disabled={busy !== null || free.length === 0}
+                onClick={() => void addAll()}
+              >
+                {t('library.addAll', { count })}
+              </Button>
+            )}
+            <Button
+              icon={<Download size={16} aria-hidden />}
+              disabled={busy !== null}
+              onClick={() => void exportAll()}
+            >
+              {busy === 'export' ? t('library.exporting') : t('library.export', { count })}
+            </Button>
+          </>
+        )
+      }
+    >
+      {bulkError && (
+        <Notice tone="error" role="alert" className="mb-2">
+          {errorMessage(t, bulkError)}
+        </Notice>
+      )}
+      {added && (
+        <Notice tone="info" role="status" className="mb-2">
+          {t('library.addedAll', { count: added.added })}{' '}
+          {added.left > 0 && t('library.notAdded', { count: added.left })}
+        </Notice>
+      )}
       <input
         type="search"
         aria-label={t('library.search')}
