@@ -249,17 +249,20 @@ describe('Firmware-gated screens', () => {
   )
 })
 
-describe('Monitor screen', () => {
-  it('shows keys from the virtual MD-7 on the key bed and in the log', async () => {
-    const device = fakeDevice()
+describe('MD-7 link on the Kit screen', () => {
+  it('lights keys the virtual MD-7 plays, counts them and logs them', async () => {
+    const device = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
+    // Old #monitor links land on the Kit screen.
     await renderApp(device, 'monitor')
+    await waitFor(() => expect(window.location.hash).toBe('#kit'))
+    const user = userEvent.setup()
+    await openCard(user)
     await waitFor(() => expect(screen.getByText(/Connected: listening/)).toBeTruthy())
     const key = screen.getByRole('button', { name: 'Virtual MD-7 key E4' })
-    const user = userEvent.setup()
     await user.pointer({ keys: '[MouseLeft>]', target: key })
-    expect(screen.getByRole('img', { name: 'E4, held' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^E4:/ }).className).toContain('key-cap-lit')
     await user.pointer({ keys: '[/MouseLeft]', target: key })
-    expect(screen.getByRole('img', { name: 'E4' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^E4:/ }).className).not.toContain('key-cap-lit')
     expect(screen.getByTestId('monitor-count').textContent).toBe('1')
 
     // The log opens from the footer.
@@ -269,8 +272,8 @@ describe('Monitor screen', () => {
     expect(within(log).getByText('Note off E4')).toBeTruthy()
   })
 
-  it('moves and closes the virtual MD-7 window, and reopens it from the footer', async () => {
-    await renderApp(fakeDevice(), 'monitor')
+  it('closes the virtual MD-7 window and reopens it from the header', async () => {
+    await renderApp(fakeDevice(), 'kit')
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Close the virtual MD-7' }))
     expect(screen.queryByRole('complementary', { name: 'Virtual MD-7' })).toBeNull()

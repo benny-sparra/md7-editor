@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { useAudition } from '@/hooks/use-audition'
 import type { CardController } from '@/hooks/use-card'
 import { useKit } from '@/hooks/use-kit'
-import type { MonitorState } from '@/hooks/use-monitor'
+import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { KIT_FIRST_NOTE, LIMITS, SLOT_MAX, SLOT_MIN } from '@/lib/card/types'
 import { baseName } from '@/lib/card/card-store'
 import { cn } from '@/lib/utils'
@@ -14,6 +14,7 @@ import { NeedsCard } from '@/components/card/card-gate'
 import { errorMessage, kitKeyName } from '@/components/messages'
 import { Button, Notice, Panel, inputClass, labelClass } from '@/components/ui/controls'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
+import { DeviceLink } from './device-link'
 
 const SLOT_MIME = 'application/x-md7-slot'
 
@@ -26,20 +27,26 @@ function keyLabel(name: string | null | undefined) {
     .flatMap((part, index) => (index === 0 ? [part] : [<wbr key={index} />, `_${part}`]))
 }
 
-export function KitScreen({ card, monitor }: { card: CardController; monitor: MonitorState }) {
+type Monitor = { state: MonitorState; actions: MonitorActions }
+
+export function KitScreen({ card, monitor }: { card: CardController; monitor: Monitor }) {
   const { t } = useTranslation()
   if (card.state.status !== 'ready') {
     return (
       <div className="flex flex-col gap-4">
         <h2 className="text-xl">{t('kit.title')}</h2>
-        <NeedsCard card={card} />
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <NeedsCard card={card} />
+          <DeviceLink monitor={monitor} />
+        </div>
       </div>
     )
   }
   return <KitEditor card={card} monitor={monitor} />
 }
 
-function KitEditor({ card, monitor }: { card: CardController; monitor: MonitorState }) {
+function KitEditor({ card, monitor: link }: { card: CardController; monitor: Monitor }) {
+  const monitor = link.state
   const { t } = useTranslation()
   const kit = useKit(card)
   const audition = useAudition()
@@ -225,64 +232,69 @@ function KitEditor({ card, monitor }: { card: CardController; monitor: MonitorSt
               {t('kit.playFromDevice')}
             </label>
           </Panel>
+          <DeviceLink monitor={link} />
         </div>
-        <Panel title={t('kit.slotsTitle')} labelledBy={`${panelId}-slots`}>
-          <p className="mb-2 text-xs text-muted-foreground">{t('kit.dragHint')}</p>
-          {records.length === 0 ? (
-            <p className="text-sm">{t('kit.noSlots')}</p>
-          ) : (
-            <ul className="flex max-h-96 flex-col overflow-y-auto text-sm">
-              {records.map((record) => {
-                const playing = audition.state.playing === `slot:${record.slot}`
-                const name = baseName(record.file).slice(0, LIMITS.nameDisplayChars)
-                return (
-                  <li key={record.slot} className="flex items-center gap-1.5 py-0.5">
-                    <button
-                      type="button"
-                      aria-label={
-                        playing ? t('audition.stop') : t('kit.preview', { slot: record.slot, name })
-                      }
-                      aria-pressed={playing}
-                      onClick={() =>
-                        playing
-                          ? audition.actions.stop()
-                          : store && void audition.actions.playSlot(store, record)
-                      }
-                      className={cn(
-                        'flex size-6 shrink-0 items-center justify-center rounded-full',
-                        playing ? 'machined-accent text-white' : 'machined text-glow',
-                      )}
-                    >
-                      {playing ? (
-                        <Square size={10} aria-hidden fill="currentColor" />
-                      ) : (
-                        <Play size={11} aria-hidden fill="currentColor" className="ml-px" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      draggable
-                      onDragStart={(event) => {
-                        event.dataTransfer.setData(SLOT_MIME, String(record.slot))
-                        event.dataTransfer.effectAllowed = 'link'
-                      }}
-                      onClick={() => kit.actions.assign(selected, record.slot)}
-                      aria-label={t('kit.assignTo', {
-                        slot: record.slot,
-                        name,
-                        note: kitKeyName(selected),
-                      })}
-                      className="flex min-w-0 flex-1 cursor-grab gap-2 rounded-xs px-1.5 py-1 text-left hover:bg-raised"
-                    >
-                      <span className="font-mono text-muted-foreground">{record.slot}</span>
-                      <span className="truncate text-heading">{name}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Panel>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Panel title={t('kit.slotsTitle')} labelledBy={`${panelId}-slots`}>
+            <p className="mb-2 text-xs text-muted-foreground">{t('kit.dragHint')}</p>
+            {records.length === 0 ? (
+              <p className="text-sm">{t('kit.noSlots')}</p>
+            ) : (
+              <ul className="flex max-h-96 flex-col overflow-y-auto text-sm">
+                {records.map((record) => {
+                  const playing = audition.state.playing === `slot:${record.slot}`
+                  const name = baseName(record.file).slice(0, LIMITS.nameDisplayChars)
+                  return (
+                    <li key={record.slot} className="flex items-center gap-1.5 py-0.5">
+                      <button
+                        type="button"
+                        aria-label={
+                          playing
+                            ? t('audition.stop')
+                            : t('kit.preview', { slot: record.slot, name })
+                        }
+                        aria-pressed={playing}
+                        onClick={() =>
+                          playing
+                            ? audition.actions.stop()
+                            : store && void audition.actions.playSlot(store, record)
+                        }
+                        className={cn(
+                          'flex size-6 shrink-0 items-center justify-center rounded-full',
+                          playing ? 'machined-accent text-white' : 'machined text-glow',
+                        )}
+                      >
+                        {playing ? (
+                          <Square size={10} aria-hidden fill="currentColor" />
+                        ) : (
+                          <Play size={11} aria-hidden fill="currentColor" className="ml-px" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        draggable
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData(SLOT_MIME, String(record.slot))
+                          event.dataTransfer.effectAllowed = 'link'
+                        }}
+                        onClick={() => kit.actions.assign(selected, record.slot)}
+                        aria-label={t('kit.assignTo', {
+                          slot: record.slot,
+                          name,
+                          note: kitKeyName(selected),
+                        })}
+                        className="flex min-w-0 flex-1 cursor-grab gap-2 rounded-xs px-1.5 py-1 text-left hover:bg-raised"
+                      >
+                        <span className="font-mono text-muted-foreground">{record.slot}</span>
+                        <span className="truncate text-heading">{name}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </Panel>
+        </div>
       </div>
     </div>
   )
