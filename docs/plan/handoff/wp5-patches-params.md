@@ -2,8 +2,10 @@
 
 You're turning MD-7 reference material into typed data for the editor: the factory patch list and
 the definitions of the sound parameters (which stay disabled until the firmware supports them).
-First read `AGENTS.md`, `docs/plan/work-packages.md` ("Rules for every package"), `docs/v1-spec.md`
-§7 and §9, `docs/reference/05-board-a-modes-and-parameters.md` §2.4 and Appendix A, and
+Nothing from the other packages is needed: this is data plus a few pure functions.
+
+First read `AGENTS.md` (Node 24 runs `.ts` scripts directly, with no build step),
+`docs/plan/work-packages.md` ("Rules for every package"), `docs/v1-spec.md` §7 and §9, `docs/reference/05-board-a-modes-and-parameters.md` §2.4 and Appendix A, and
 `docs/reference/04-board-c-sound-engine.md` §3.
 
 ## Build
@@ -37,4 +39,5 @@ First read `AGENTS.md`, `docs/plan/work-packages.md` ("Rules for every package")
 
 - Don't edit locale files. List the label keys you used in the PR description so WP9 can add the
   strings.
-- Don't build UI or add dependencies.
+- Don't build UI or add dependencies. Don't edit other packages' folders or `package.json`; run
+  the generator with `node scripts/gen-patches.ts` and document that in its header.

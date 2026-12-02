@@ -26,7 +26,7 @@ None of them depends on another's code: they share only the WP0 types and interf
 | 1   | Card model and validation          | `src/lib/card/` (not adapters)                      | WP0            | M    | [handoff/wp1-card-model.md](handoff/wp1-card-model.md)         |
 | 2   | Card I/O adapters                  | `src/lib/card/adapters/`                            | WP0            | S    | [handoff/wp2-card-adapters.md](handoff/wp2-card-adapters.md)   |
 | 3   | WAV codec and conversion           | `src/lib/wav/`                                      | WP0            | M    | [handoff/wp3-wav.md](handoff/wp3-wav.md)                       |
-| 4   | MIDI parsing and virtual MD-7      | `src/lib/midi/`, `scripts/virtual-md7.ts`           | WP0            | S    | [handoff/wp4-midi.md](handoff/wp4-midi.md)                     |
+| 4   | MIDI parsing and virtual MD-7      | `src/lib/midi/`                                     | WP0            | S    | [handoff/wp4-midi.md](handoff/wp4-midi.md)                     |
 | 5   | Patch and parameter data           | `src/lib/patches/`, `src/lib/params/`               | WP0            | S    | [handoff/wp5-patches-params.md](handoff/wp5-patches-params.md) |
 | 6   | Workspace store                    | `src/lib/workspace/` implementations                | WP0            | M    | [handoff/wp6-workspace.md](handoff/wp6-workspace.md)           |
 | 7   | Firmware conformance harness       | `conformance/`, `.github/workflows/conformance.yml` | WP0            | M    | [handoff/wp7-conformance.md](handoff/wp7-conformance.md)       |
