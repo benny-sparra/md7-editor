@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test'
 
 test('lights kit keys the virtual MD-7 plays and logs them', async ({ page }) => {
   await page.goto('/kit?emulator=1')
-  await page.getByRole('button', { name: 'Open demo card' }).click()
   await expect(page.getByText('Connected: listening to the MD-7.')).toBeVisible()
 
   const panel = page.getByRole('complementary', { name: 'Virtual MD-7' })
