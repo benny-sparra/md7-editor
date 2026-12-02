@@ -1,0 +1,77 @@
+/**
+ * Local workspace interfaces. Owned by WP0; WP6 implements them over IndexedDB (metadata) and the
+ * Origin Private File System (WAV bytes). See docs/plan/README.md §3.
+ */
+import type { WavInfo } from '@/lib/wav/types'
+
+export interface LibrarySample {
+  /** SHA-256 of the original file's bytes, hex. Importing the same file twice reuses it. */
+  id: string
+  name: string
+  source: {
+    fileName: string
+    /** Null when the original isn't a WAV (it was decoded by the browser). */
+    info: WavInfo | null
+    mimeType?: string
+  }
+  /** The canonical 16-bit PCM copy that goes on the card. */
+  md7: { info: WavInfo; bytes: number }
+  tags: string[]
+  addedAt: number
+}
+
+export interface SampleQuery {
+  text?: string
+  tag?: string
+}
+
+export interface StorageUsage {
+  used: number
+  quota: number
+  persisted: boolean
+}
+
+export interface SampleLibrary {
+  add(input: {
+    name: string
+    fileName: string
+    original: Uint8Array
+    originalInfo: WavInfo | null
+    mimeType?: string
+    md7: Uint8Array
+    md7Info: WavInfo
+    tags?: string[]
+  }): Promise<LibrarySample>
+  get(id: string): Promise<LibrarySample | undefined>
+  list(query?: SampleQuery): Promise<LibrarySample[]>
+  readMd7(id: string): Promise<Uint8Array>
+  readOriginal(id: string): Promise<Uint8Array>
+  update(id: string, changes: Partial<Pick<LibrarySample, 'name' | 'tags'>>): Promise<LibrarySample>
+  remove(id: string): Promise<void>
+  usage(): Promise<StorageUsage>
+  requestPersistence(): Promise<boolean>
+}
+
+export interface PatchMeta {
+  index: number
+  favourite: boolean
+  note: string
+}
+
+export interface PatchMetaStore {
+  all(): Promise<PatchMeta[]>
+  set(meta: PatchMeta): Promise<void>
+}
+
+/** The last manifest seen on a card, for "what changed" and undo. */
+export interface CardSnapshot {
+  cardLabel: string
+  takenAt: number
+  manifestText: string
+}
+
+export interface CardSnapshotStore {
+  latest(cardLabel: string): Promise<CardSnapshot | undefined>
+  list(cardLabel: string): Promise<CardSnapshot[]>
+  add(snapshot: CardSnapshot): Promise<void>
+}

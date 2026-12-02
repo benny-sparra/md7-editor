@@ -1,15 +1,42 @@
 @import 'tailwindcss';
 
+/*
+ * First-pass look, taken from the Mach Devices marketing site (docs/plan/README.md §5). Change the
+ * look here, in one place. Controls are flat with square corners: don't add rounded utilities.
+ */
 @theme {
-  --color-background: hsl(0 0% 8%);
-  --color-foreground: hsl(0 0% 95%);
-  --color-muted-foreground: hsl(0 0% 65%);
-  --color-border: hsl(0 0% 25%);
+  --font-sans: 'Zilla Slab', ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --tracking-normal: 0.04em;
+
+  --color-background: #000;
+  --color-foreground: rgb(255 255 255 / 0.75);
+  --color-heading: #fff;
+  --color-muted-foreground: rgb(255 255 255 / 0.5);
+  --color-surface: #121212;
+  --color-surface-foreground: #d7efeb;
+  --color-accent: #4a8e7c;
+  --color-border: rgb(255 255 255 / 0.15);
 }
 
 @layer base {
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: var(--tracking-normal);
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--color-heading);
+    font-weight: 700;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 }
