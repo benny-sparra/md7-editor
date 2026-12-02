@@ -1,0 +1,91 @@
+/**
+ * The workspace's IndexedDB schema (docs/plan/README.md §3). Metadata only: WAV bytes live in OPFS
+ * (`opfs-blobs.ts`). The schema grows through `MIGRATIONS`, one entry per version, so a database
+ * from any earlier version is brought up to date step by step.
+ */
+import {
+  openDB,
+  type DBSchema,
+  type IDBPDatabase,
+  type IDBPTransaction,
+  type StoreNames,
+} from 'idb'
+import type { LibrarySample, PatchMeta } from './types'
+
+export const DB_NAME = 'md7-editor'
+
+/** A `LibrarySample` as stored, with the OPFS file names for its bytes. */
+export interface SampleRecord extends LibrarySample {
+  files: { original: string; md7: string }
+}
+
+interface SnapshotRecord {
+  cardLabel: string
+  /** SHA-256 of `manifestText`, hex. With `cardLabel`, the key. */
+  manifestHash: string
+  takenAt: number
+  manifestText: string
+}
+
+interface WorkspaceSchema extends DBSchema {
+  samples: {
+    key: string
+    value: SampleRecord
+    indexes: { name: string; tag: string }
+  }
+  cardSnapshots: {
+    key: [string, string]
+    value: SnapshotRecord
+    indexes: { byCard: [string, number] }
+  }
+  patchMeta: {
+    key: number
+    value: PatchMeta
+  }
+}
+
+export type WorkspaceDb = IDBPDatabase<WorkspaceSchema>
+
+type UpgradeTransaction = IDBPTransaction<
+  WorkspaceSchema,
+  StoreNames<WorkspaceSchema>[],
+  'versionchange'
+>
+
+/** Upgrades the database from version `index` to `index + 1`. */
+export type Migration = (db: WorkspaceDb, transaction: UpgradeTransaction) => void
+
+export const MIGRATIONS: readonly Migration[] = [
+  // v1: the first schema.
+  (db) => {
+    const samples = db.createObjectStore('samples', { keyPath: 'id' })
+    samples.createIndex('name', 'name')
+    samples.createIndex('tag', 'tags', { multiEntry: true })
+    const snapshots = db.createObjectStore('cardSnapshots', {
+      keyPath: ['cardLabel', 'manifestHash'],
+    })
+    snapshots.createIndex('byCard', ['cardLabel', 'takenAt'])
+    db.createObjectStore('patchMeta', { keyPath: 'index' })
+  },
+]
+
+/**
+ * Opens (creating or upgrading) the workspace database. `migrations` and `name` are for tests;
+ * the version is always the number of migrations.
+ */
+export function openWorkspaceDb(
+  options: { name?: string; migrations?: readonly Migration[] } = {},
+): Promise<WorkspaceDb> {
+  const migrations = options.migrations ?? MIGRATIONS
+  return openDB<WorkspaceSchema>(options.name ?? DB_NAME, migrations.length, {
+    upgrade(db, oldVersion, _newVersion, transaction) {
+      for (let version = oldVersion; version < migrations.length; version++) {
+        migrations[version](db, transaction)
+      }
+    },
+    // Another tab wants a newer schema: let it, rather than block it until this tab closes.
+    blocking(_currentVersion, _blockedVersion, event) {
+      ;(event.target as IDBDatabase).close()
+    },
+  })
+}
