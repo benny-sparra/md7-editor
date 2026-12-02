@@ -19,13 +19,13 @@ Partition table (`partitions.csv`): `nvs` at 0x9000, size 0x6000 (24 KB). There 
 
 Every key MD-7 code reads or writes:
 
-| Namespace | Key | Type | Values / default | Meaning | Written by | Read by |
-|---|---|---|---|---|---|---|
-| `md7_midi` | `ble` | u8 | 0/1, default 0 | BLE-MIDI + BLE-HID enabled | `midi_out_set_enabled` (`main/midi_out.c:115-121`) via `CMD_MIDI_CFG` bit 0 | `midi_out_init` (`:74-86`) |
-| `md7_midi` | `usb` | u8 | 0/1, default 0 | USB-MIDI/HID **device** role. Changing it reboots | same (`:119`) via `CMD_MIDI_CFG` bit 1 | `midi_out_usb_requested` (`:56-63`) at boot decides whether the USB audio host starts (`main.cpp:185`) |
-| `md7_midi` | `ch` | u8 | 1..16, default 1 (out of range → 1) | MIDI out channel | `midi_out_set_channel` (`:143-155`) via `CMD_MIDI_CFG` byte 2 | `load_channel` (`:65-72`) |
-| `system` | `usb_audio` | u8 | 0/1, default 0 | USB Audio **host** role (USB headset/speaker/mic). Changing it reboots | `usb_audio_host_set_enabled` (`main/usb_audio_host.c:766-788`) via `CMD_SET_USB_AUDIO`, or forced to 0 when USB-MIDI is enabled | `usb_audio_host_is_enabled` (`:675-684`) |
-| `system` | `dual_out` | u8 | 0/1, default 0 | Keep the speaker on while headphones are plugged | `es8388_set_dual_out` (only on change) (`main/es8388_bridge.cpp:228-243`, `:69-76`) via `CMD_SET_DUAL_OUT` | `es8388_dual_out_init` at boot, unless Board A already pushed a value (`:245-257`) |
+| Namespace  | Key         | Type | Values / default                    | Meaning                                                                | Written by                                                                                                                      | Read by                                                                                                |
+| ---------- | ----------- | ---- | ----------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `md7_midi` | `ble`       | u8   | 0/1, default 0                      | BLE-MIDI + BLE-HID enabled                                             | `midi_out_set_enabled` (`main/midi_out.c:115-121`) via `CMD_MIDI_CFG` bit 0                                                     | `midi_out_init` (`:74-86`)                                                                             |
+| `md7_midi` | `usb`       | u8   | 0/1, default 0                      | USB-MIDI/HID **device** role. Changing it reboots                      | same (`:119`) via `CMD_MIDI_CFG` bit 1                                                                                          | `midi_out_usb_requested` (`:56-63`) at boot decides whether the USB audio host starts (`main.cpp:185`) |
+| `md7_midi` | `ch`        | u8   | 1..16, default 1 (out of range → 1) | MIDI out channel                                                       | `midi_out_set_channel` (`:143-155`) via `CMD_MIDI_CFG` byte 2                                                                   | `load_channel` (`:65-72`)                                                                              |
+| `system`   | `usb_audio` | u8   | 0/1, default 0                      | USB Audio **host** role (USB headset/speaker/mic). Changing it reboots | `usb_audio_host_set_enabled` (`main/usb_audio_host.c:766-788`) via `CMD_SET_USB_AUDIO`, or forced to 0 when USB-MIDI is enabled | `usb_audio_host_is_enabled` (`:675-684`)                                                               |
+| `system`   | `dual_out`  | u8   | 0/1, default 0                      | Keep the speaker on while headphones are plugged                       | `es8388_set_dual_out` (only on change) (`main/es8388_bridge.cpp:228-243`, `:69-76`) via `CMD_SET_DUAL_OUT`                      | `es8388_dual_out_init` at boot, unless Board A already pushed a value (`:245-257`)                     |
 
 `ble` and `usb` are mutually exclusive. If both are requested, USB wins and BLE is cleared
 (`midi_out.c:41-47`).
@@ -62,15 +62,15 @@ namespaces. MD-7 code never touches these.
 
 There is no required directory structure. Board C only cares about these paths:
 
-| Path | Created by | Purpose |
-|---|---|---|
-| `/sdcard/load_info.json` | Board C (`load_info.c:25`) | **Slot manifest + key kit**: the single source of truth for Beat & Sampler state |
-| `/sdcard/load_info.json.tmp` | Board C (`:26`) | Atomic-write temp file, renamed over the real one |
-| `/sdcard/MIC_TAKE_NN.WAV` | mic recorder (`mic_recorder.c:24`, `:101`) | Mic takes, **in the card root** |
-| `/sdcard/*.wav`, `/sdcard/<dir>/…/*.wav` | user / editor | Sample files. Any depth is allowed, subject to the path rules below |
-| `/sdcard/diag_sd.tmp` | `CMD_DIAG_SD` | Speed-test file, deleted afterwards |
-| `/sdcard/testdir/`, `testdir/empty/`, `root_tone.wav`, `testdir/sub_tone.wav` | `CMD_SD_MAKE_TEST` (debug) | Browser test content (`sd_card_bridge.cpp:355-364`) |
-| `/sdcard/sdloop.tmp` | `sd_speed_loop.c` | Bench tool. **Never started** in this firmware |
+| Path                                                                          | Created by                                 | Purpose                                                                          |
+| ----------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------- |
+| `/sdcard/load_info.json`                                                      | Board C (`load_info.c:25`)                 | **Slot manifest + key kit**: the single source of truth for Beat & Sampler state |
+| `/sdcard/load_info.json.tmp`                                                  | Board C (`:26`)                            | Atomic-write temp file, renamed over the real one                                |
+| `/sdcard/MIC_TAKE_NN.WAV`                                                     | mic recorder (`mic_recorder.c:24`, `:101`) | Mic takes, **in the card root**                                                  |
+| `/sdcard/*.wav`, `/sdcard/<dir>/…/*.wav`                                      | user / editor                              | Sample files. Any depth is allowed, subject to the path rules below              |
+| `/sdcard/diag_sd.tmp`                                                         | `CMD_DIAG_SD`                              | Speed-test file, deleted afterwards                                              |
+| `/sdcard/testdir/`, `testdir/empty/`, `root_tone.wav`, `testdir/sub_tone.wav` | `CMD_SD_MAKE_TEST` (debug)                 | Browser test content (`sd_card_bridge.cpp:355-364`)                              |
+| `/sdcard/sdloop.tmp`                                                          | `sd_speed_loop.c`                          | Bench tool. **Never started** in this firmware                                   |
 
 `.sf2` files show up in listings (flag 0x02), but SF2 loading is **not implemented**:
 `sd_card_load_sf2` and `sd_card_list_presets` are stubs that return failure / 0 presets
@@ -81,17 +81,17 @@ There is no required directory structure. Board C only cares about these paths:
 All file names on the wire are **relative to `/sdcard`** and may include sub-directories
 (`"kits/808/kick.wav"`).
 
-| Rule | Limit | Source |
-|---|---|---|
-| No leading `/`, no `..`, no `:` | rejected | `rel_path_ok`, `sd_card_bridge.cpp:257-264` |
-| **Total relative path length** | **≤ 95 chars** (`strlen < 96`) for load, probe, waveform and DJ, even though buffers are 121 bytes | same |
-| File-name buffer | 120 chars + NUL (`SD_MAX_FILENAME 121`) | `sd_card_bridge.h:19` |
-| Listed names | entries with names ≥ 121 bytes are skipped. Names starting with `.` are hidden (macOS `._*`) | `:289-293` |
-| Listing types | directories, `.wav`, `.sf2` (case-insensitive). Everything else is hidden | `:300-301` |
-| **Entries per listing** | **32 max** (`SD_LIST_MAX_ENTRIES`). The rest of a directory is silently cut off, in `readdir` (unsorted) order | `sd_card_bridge.h:22`, `:287` |
-| Listing request path | < 96 bytes | `uart_slave_c.c:834-840` |
-| Slot names sent to Board A | truncated to **20 chars** (Board A cache) | `uart_slave_c.c:994` |
-| Mic take names | ≤ 31 chars in `CMD_MIC_RESP` | `uart_slave_c.c:1083` |
+| Rule                            | Limit                                                                                                          | Source                                      |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| No leading `/`, no `..`, no `:` | rejected                                                                                                       | `rel_path_ok`, `sd_card_bridge.cpp:257-264` |
+| **Total relative path length**  | **≤ 95 chars** (`strlen < 96`) for load, probe, waveform and DJ, even though buffers are 121 bytes             | same                                        |
+| File-name buffer                | 120 chars + NUL (`SD_MAX_FILENAME 121`)                                                                        | `sd_card_bridge.h:19`                       |
+| Listed names                    | entries with names ≥ 121 bytes are skipped. Names starting with `.` are hidden (macOS `._*`)                   | `:289-293`                                  |
+| Listing types                   | directories, `.wav`, `.sf2` (case-insensitive). Everything else is hidden                                      | `:300-301`                                  |
+| **Entries per listing**         | **32 max** (`SD_LIST_MAX_ENTRIES`). The rest of a directory is silently cut off, in `readdir` (unsorted) order | `sd_card_bridge.h:22`, `:287`               |
+| Listing request path            | < 96 bytes                                                                                                     | `uart_slave_c.c:834-840`                    |
+| Slot names sent to Board A      | truncated to **20 chars** (Board A cache)                                                                      | `uart_slave_c.c:994`                        |
+| Mic take names                  | ≤ 31 chars in `CMD_MIC_RESP`                                                                                   | `uart_slave_c.c:1083`                       |
 
 Practical guidance for an editor that builds kits: keep each folder under 32 entries, keep the
 full relative path ≤ 95 chars, and make the first 20 characters of each file name distinct
@@ -111,16 +111,16 @@ Two parsers apply, and a file must satisfy both:
    playback (WAV bank, DJ deck, patch sampler). It needs `audio_format == 1` (plain PCM),
    **16-bit**, `channels` 1 or 2, `sample_rate > 0`, and `fmt ` before `data`.
 
-| Property | Accepted | Notes |
-|---|---|---|
-| Encoding | 16-bit signed LE PCM, format tag **1** | `WAVE_FORMAT_EXTENSIBLE` (0xFFFE), 24-bit, 32-bit float and 8-bit all **fail to play**. Extensible files still pass the slot probe, so they look valid but stay silent |
-| Channels | 1 or 2 | Stereo streams in stereo. The waveform display treats interleaved stereo as one stream |
-| Sample rate | any > 0 | Playback is resampled by pitch (`log2sr`). Native 48 kHz is ideal (engine and mic rate). 44.1 kHz is fine |
-| Length (streamed: kit, freeplay, DJ) | up to the u32 data size / FAT32 4 GB file limit | Streamed from SD. Every open bank costs ~16 KB stdio + 2048-frame window + 16384-frame reverse-scrub buffer in PSRAM (`pcm.c:551-589`). `main.cpp` keeps 4 MB of PSRAM free for this |
-| Length (patch sampler, `CMD_SLOT_PATCH_ARM`) | ≤ **524 288 frames after trim** (≈10.9 s @ 48 k, 11.9 s @ 44.1 k) | Decoded into PSRAM (`amy_bridge.cpp:1842`) |
-| Root note | MIDI 60 = native speed | `transfer_stored_bytes = 60` (`sd_card_bridge.cpp:383`) |
-| Loop points / `smpl` / `cue` chunks | ignored | One-shot only. RAM presets are loaded with loopstart = loopend = 0 |
-| Waveform overview | files ≤ 2 MB of data are read in full. Larger files are sampled in 96 × 32 KB windows | `sd_card_bridge.cpp:510-606` |
+| Property                                     | Accepted                                                                              | Notes                                                                                                                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Encoding                                     | 16-bit signed LE PCM, format tag **1**                                                | `WAVE_FORMAT_EXTENSIBLE` (0xFFFE), 24-bit, 32-bit float and 8-bit all **fail to play**. Extensible files still pass the slot probe, so they look valid but stay silent               |
+| Channels                                     | 1 or 2                                                                                | Stereo streams in stereo. The waveform display treats interleaved stereo as one stream                                                                                               |
+| Sample rate                                  | any > 0                                                                               | Playback is resampled by pitch (`log2sr`). Native 48 kHz is ideal (engine and mic rate). 44.1 kHz is fine                                                                            |
+| Length (streamed: kit, freeplay, DJ)         | up to the u32 data size / FAT32 4 GB file limit                                       | Streamed from SD. Every open bank costs ~16 KB stdio + 2048-frame window + 16384-frame reverse-scrub buffer in PSRAM (`pcm.c:551-589`). `main.cpp` keeps 4 MB of PSRAM free for this |
+| Length (patch sampler, `CMD_SLOT_PATCH_ARM`) | ≤ **524 288 frames after trim** (≈10.9 s @ 48 k, 11.9 s @ 44.1 k)                     | Decoded into PSRAM (`amy_bridge.cpp:1842`)                                                                                                                                           |
+| Root note                                    | MIDI 60 = native speed                                                                | `transfer_stored_bytes = 60` (`sd_card_bridge.cpp:383`)                                                                                                                              |
+| Loop points / `smpl` / `cue` chunks          | ignored                                                                               | One-shot only. RAM presets are loaded with loopstart = loopend = 0                                                                                                                   |
+| Waveform overview                            | files ≤ 2 MB of data are read in full. Larger files are sampled in 96 × 32 KB windows | `sd_card_bridge.cpp:510-606`                                                                                                                                                         |
 
 The generated test WAVs (`write_test_wav`, `:317-353`) and mic takes (`mic_recorder.c:45-63`) are
 the canonical form: 44-byte header, PCM, 16-bit, 48 kHz.
@@ -131,11 +131,11 @@ the canonical form: 44-byte header, PCM, 16-bit, 48 kHz.
 
 These three concepts are **independent** (`load_info.h:25-28`):
 
-| Concept | Range | Persisted? | What it is |
-|---|---|---|---|
-| **Slot** | **258..359** (102 slots, `LI_SLOT_BASE 258`, `LI_SLOT_COUNT 102`, `load_info.h:49-50`) | yes, in `load_info.json` | A *file record*: name + trim + format + pitch. Numbered right after the 258 factory patches, so Board A's browser shows patches 0–257 followed by user WAVs |
-| **WAV bank** | 0..15 (`SD_WAV_BANKS`) → AMY file preset 240..255 | no (RAM, reopened on demand) | An open, streamable file. Convention: 0/1 = DJ decks, 2..14 = kit keys (key k → bank 2+k), 15 spare |
-| **Kit** | 13 keys (C4..B4 + high C, notes 60..72) | yes (`kit` array) | Key → slot map for Beat & Sampler |
+| Concept      | Range                                                                                  | Persisted?                   | What it is                                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Slot**     | **258..359** (102 slots, `LI_SLOT_BASE 258`, `LI_SLOT_COUNT 102`, `load_info.h:49-50`) | yes, in `load_info.json`     | A _file record_: name + trim + format + pitch. Numbered right after the 258 factory patches, so Board A's browser shows patches 0–257 followed by user WAVs |
+| **WAV bank** | 0..15 (`SD_WAV_BANKS`) → AMY file preset 240..255                                      | no (RAM, reopened on demand) | An open, streamable file. Convention: 0/1 = DJ decks, 2..14 = kit keys (key k → bank 2+k), 15 spare                                                         |
+| **Kit**      | 13 keys (C4..B4 + high C, notes 60..72)                                                | yes (`kit` array)            | Key → slot map for Beat & Sampler                                                                                                                           |
 
 At boot, `load_info_restore()` (`load_info.c:249-292`) **only parses** the JSON. No bank is
 opened. Board A then:
@@ -196,24 +196,24 @@ never leave a half-written manifest (`load_info.c:176-241`).
 
 ### Field reference
 
-| Field | Type | Read? | Written? | Range / meaning | Source |
-|---|---|---|---|---|---|
-| `version` | number | **ignored** | always `3` | v1 had slot/file/start/end. v2 added format + pitch. v3 added `kit`. Comments in `load_info.h` still say 2 | `:182` |
-| `trim_unit` | string | **ignored** | always `"frames"` | | `:183` |
-| `kit` | array of 13 numbers | yes | yes | Index 0..12 = keys C4..B4, high C. Values 258..359 = slot, anything else → `65535` (0xFFFF, unassigned). Non-numeric elements are skipped without using up a key position. Missing array → all unassigned | `:159-170`, `:184-188`, sanitised again in `load_info_set_kit` `:379-391` |
-| `slots` | array of objects | yes | yes | One object per populated slot, written in ascending slot order | `:115-157`, `:189-212` |
-| `slots[].slot` | number (int) | **required** | yes | 258..359. Out-of-range entries are skipped with a warning. With duplicates, the last one wins | `:118-128` |
-| `slots[].file` | string | **required** | yes | Path relative to `/sdcard`, truncated to 120 chars. Must also satisfy the ≤ 95-char path rule to be playable | `:130-131` |
-| `slots[].start` | number | optional (0) | yes | Trim start, **frame index** at the file's native rate | `:132` |
-| `slots[].end` | number | optional (0) | yes | Trim end, exclusive. **0 = end of file** | `:133` |
-| `slots[].sample_rate_hz` | number | optional (0) | yes | Informational, **but `CMD_SLOT_INFO` reports from this field, not from the file** | `:136-143` |
-| `slots[].channels` | number | optional (0) | yes | 1 / 2 | same |
-| `slots[].frames` | number | optional (0) | yes | Whole-file frame count. `SLOT_INFO` returns ok = 0 if `sample_rate_hz` or `frames` is 0 | same, `uart_slave_c.c:1113-1119` |
-| `slots[].duration_ms` | number | optional (0) | yes | `frames × 1000 / rate`. Not used when reading (SLOT_INFO recomputes it) | `:244-247` |
-| `slots[].pitch` | object | optional | yes | Defaults: original / 60 / 0 | `:144-155` |
-| `pitch.mode` | string | yes | yes | `"key-track"` → mode 1. Anything else → `"original"` (0). **Stored only.** Playback ignores the mode. Key tracking comes from `CMD_SAMPLER_MODE`'s keytrack byte | `:151-152` |
-| `pitch.base_note` | number | yes | yes | MIDI note. **It works as a transpose, not a root note:** playback rate = `2^((base_note − 60 + fine/100)/12)`, so `72` plays the sample an octave *higher*. Via UART it is limited to 36..84 (60 ± 24). The JSON may hold any int16 | `amy_bridge.cpp:1355-1362`, `uart_slave_c.c:1228-1236` |
-| `pitch.fine_cents` | number | yes | yes | −100..+100 via UART, any int16 in the file | same |
+| Field                    | Type                | Read?        | Written?          | Range / meaning                                                                                                                                                                                                                     | Source                                                                    |
+| ------------------------ | ------------------- | ------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `version`                | number              | **ignored**  | always `3`        | v1 had slot/file/start/end. v2 added format + pitch. v3 added `kit`. Comments in `load_info.h` still say 2                                                                                                                          | `:182`                                                                    |
+| `trim_unit`              | string              | **ignored**  | always `"frames"` |                                                                                                                                                                                                                                     | `:183`                                                                    |
+| `kit`                    | array of 13 numbers | yes          | yes               | Index 0..12 = keys C4..B4, high C. Values 258..359 = slot, anything else → `65535` (0xFFFF, unassigned). Non-numeric elements are skipped without using up a key position. Missing array → all unassigned                           | `:159-170`, `:184-188`, sanitised again in `load_info_set_kit` `:379-391` |
+| `slots`                  | array of objects    | yes          | yes               | One object per populated slot, written in ascending slot order                                                                                                                                                                      | `:115-157`, `:189-212`                                                    |
+| `slots[].slot`           | number (int)        | **required** | yes               | 258..359. Out-of-range entries are skipped with a warning. With duplicates, the last one wins                                                                                                                                       | `:118-128`                                                                |
+| `slots[].file`           | string              | **required** | yes               | Path relative to `/sdcard`, truncated to 120 chars. Must also satisfy the ≤ 95-char path rule to be playable                                                                                                                        | `:130-131`                                                                |
+| `slots[].start`          | number              | optional (0) | yes               | Trim start, **frame index** at the file's native rate                                                                                                                                                                               | `:132`                                                                    |
+| `slots[].end`            | number              | optional (0) | yes               | Trim end, exclusive. **0 = end of file**                                                                                                                                                                                            | `:133`                                                                    |
+| `slots[].sample_rate_hz` | number              | optional (0) | yes               | Informational, **but `CMD_SLOT_INFO` reports from this field, not from the file**                                                                                                                                                   | `:136-143`                                                                |
+| `slots[].channels`       | number              | optional (0) | yes               | 1 / 2                                                                                                                                                                                                                               | same                                                                      |
+| `slots[].frames`         | number              | optional (0) | yes               | Whole-file frame count. `SLOT_INFO` returns ok = 0 if `sample_rate_hz` or `frames` is 0                                                                                                                                             | same, `uart_slave_c.c:1113-1119`                                          |
+| `slots[].duration_ms`    | number              | optional (0) | yes               | `frames × 1000 / rate`. Not used when reading (SLOT_INFO recomputes it)                                                                                                                                                             | `:244-247`                                                                |
+| `slots[].pitch`          | object              | optional     | yes               | Defaults: original / 60 / 0                                                                                                                                                                                                         | `:144-155`                                                                |
+| `pitch.mode`             | string              | yes          | yes               | `"key-track"` → mode 1. Anything else → `"original"` (0). **Stored only.** Playback ignores the mode. Key tracking comes from `CMD_SAMPLER_MODE`'s keytrack byte                                                                    | `:151-152`                                                                |
+| `pitch.base_note`        | number              | yes          | yes               | MIDI note. **It works as a transpose, not a root note:** playback rate = `2^((base_note − 60 + fine/100)/12)`, so `72` plays the sample an octave _higher_. Via UART it is limited to 36..84 (60 ± 24). The JSON may hold any int16 | `amy_bridge.cpp:1355-1362`, `uart_slave_c.c:1228-1236`                    |
+| `pitch.fine_cents`       | number              | yes          | yes               | −100..+100 via UART, any int16 in the file                                                                                                                                                                                          | same                                                                      |
 
 Behavioural notes:
 
@@ -236,16 +236,16 @@ Behavioural notes:
 
 ## 7. Mic recordings
 
-| Property | Value | Source |
-|---|---|---|
-| Location | card root: `/sdcard/MIC_TAKE_NN.WAV` | `mic_recorder.c:24`, `:101` |
-| Numbering | `NN = max(existing N) + 1`, `%02d` (01, 02 … 99, 100 …). Scans the root for `sscanf("MIC_TAKE_%d")`, so any file starting `MIC_TAKE_<n>` counts | `:76-89` |
-| Format | RIFF/PCM, 16-bit, **mono, 48 000 Hz**, 44-byte header | `:45-63` |
-| Max length | 30 s (1 440 000 frames), auto-stop | `mic_recorder.h:25-27`, `:250` |
-| Header | written with size 0, patched about every 256 chunks (~2 s) and at stop, so a power cut leaves a valid but shorter file | `:65-74`, `:249` |
-| Cancel | deletes the file | `:259-264` |
-| Slot binding | none automatic. Board A must send `CMD_SLOT_SET` with the take's name | `mic_recorder.h:4-8` |
-| Requires | USB audio host role + a 48 kHz mono 16-bit UAC mic streaming | `:95-99`, `usb_audio_host.c:316-321` |
+| Property     | Value                                                                                                                                           | Source                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Location     | card root: `/sdcard/MIC_TAKE_NN.WAV`                                                                                                            | `mic_recorder.c:24`, `:101`          |
+| Numbering    | `NN = max(existing N) + 1`, `%02d` (01, 02 … 99, 100 …). Scans the root for `sscanf("MIC_TAKE_%d")`, so any file starting `MIC_TAKE_<n>` counts | `:76-89`                             |
+| Format       | RIFF/PCM, 16-bit, **mono, 48 000 Hz**, 44-byte header                                                                                           | `:45-63`                             |
+| Max length   | 30 s (1 440 000 frames), auto-stop                                                                                                              | `mic_recorder.h:25-27`, `:250`       |
+| Header       | written with size 0, patched about every 256 chunks (~2 s) and at stop, so a power cut leaves a valid but shorter file                          | `:65-74`, `:249`                     |
+| Cancel       | deletes the file                                                                                                                                | `:259-264`                           |
+| Slot binding | none automatic. Board A must send `CMD_SLOT_SET` with the take's name                                                                           | `mic_recorder.h:4-8`                 |
+| Requires     | USB audio host role + a 48 kHz mono 16-bit UAC mic streaming                                                                                    | `:95-99`, `usb_audio_host.c:316-321` |
 
 **Known bug:** the ring buffer is `uint8_t *` (`mic_recorder.c:29`) but stores int16 samples, so
 each sample is truncated to its low 8 bits (`:220`, `:243`). Takes recorded by this firmware are
@@ -260,19 +260,19 @@ The SD card is a plain FAT volume, and Board C re-reads the manifest at every bo
 editor (card in a reader, or via File System Access API) can do the following **without firmware
 changes**:
 
-| Task | How | Caveats |
-|---|---|---|
-| Add samples | Copy 16-bit PCM (tag 1) mono/stereo WAVs, ideally 48 kHz, anywhere on the card | ≤ 32 entries per folder, path ≤ 95 chars, first 20 chars of the name distinct, no `.`-prefixed names |
-| Convert/normalise | Resample, trim silence, convert 24-bit/float/extensible → 16-bit PCM | Extensible headers silently fail on the device |
-| Pre-assign slots | Write `slots[]` entries (258..359) with **correct** `sample_rate_hz/channels/frames/duration_ms` | Board A syncs names at boot via `SLOT_LIST` |
-| Pre-build a kit | Write `kit[13]` with slot numbers | Banks still open when Board A assigns keys. Whether A re-opens kit keys from `KIT_GET` at boot is Board A behaviour (check A firmware) |
-| Set trim | `start`/`end` frames | `end` exclusive, 0 = EOF |
-| Set tuning | `pitch.base_note = 60 + semitones`, `fine_cents` | Transpose semantics, see §6 |
-| Prepare patch-sampler sources | Keep trimmed length ≤ 524 288 frames | Longer slots only work streamed |
-| Prepare DJ tracks | Any length of WAV, 16-bit PCM | Picked from the browser (32-entry limit per folder) |
-| Back up / restore user state | Copy `load_info.json` + the WAVs | It is the whole Board C user state |
-| Retrieve mic takes | Copy `MIC_TAKE_*.WAV` | See the truncation bug |
-| Validate a card | Parse `load_info.json`, check every `file` exists and passes both WAV parsers, flag names over the limits, check size < 64 KB | |
+| Task                          | How                                                                                                                           | Caveats                                                                                                                                |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Add samples                   | Copy 16-bit PCM (tag 1) mono/stereo WAVs, ideally 48 kHz, anywhere on the card                                                | ≤ 32 entries per folder, path ≤ 95 chars, first 20 chars of the name distinct, no `.`-prefixed names                                   |
+| Convert/normalise             | Resample, trim silence, convert 24-bit/float/extensible → 16-bit PCM                                                          | Extensible headers silently fail on the device                                                                                         |
+| Pre-assign slots              | Write `slots[]` entries (258..359) with **correct** `sample_rate_hz/channels/frames/duration_ms`                              | Board A syncs names at boot via `SLOT_LIST`                                                                                            |
+| Pre-build a kit               | Write `kit[13]` with slot numbers                                                                                             | Banks still open when Board A assigns keys. Whether A re-opens kit keys from `KIT_GET` at boot is Board A behaviour (check A firmware) |
+| Set trim                      | `start`/`end` frames                                                                                                          | `end` exclusive, 0 = EOF                                                                                                               |
+| Set tuning                    | `pitch.base_note = 60 + semitones`, `fine_cents`                                                                              | Transpose semantics, see §6                                                                                                            |
+| Prepare patch-sampler sources | Keep trimmed length ≤ 524 288 frames                                                                                          | Longer slots only work streamed                                                                                                        |
+| Prepare DJ tracks             | Any length of WAV, 16-bit PCM                                                                                                 | Picked from the browser (32-entry limit per folder)                                                                                    |
+| Back up / restore user state  | Copy `load_info.json` + the WAVs                                                                                              | It is the whole Board C user state                                                                                                     |
+| Retrieve mic takes            | Copy `MIC_TAKE_*.WAV`                                                                                                         | See the truncation bug                                                                                                                 |
+| Validate a card               | Parse `load_info.json`, check every `file` exists and passes both WAV parsers, flag names over the limits, check size < 64 KB |                                                                                                                                        |
 
 Atomic-write convention: if the editor edits `load_info.json` in place, write a temp file and
 rename it, as the firmware does. Remove a stale `load_info.json.tmp` if found.
