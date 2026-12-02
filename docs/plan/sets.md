@@ -1,7 +1,7 @@
 # Sets: many editable collections, one card
 
-Status: proposal, 2026-12-02. Not scheduled yet. It changes shared types owned by WP0 (§7), so it
-needs a WP0 change before any feature package builds on it.
+Status: proposal, 2026-12-02. The card-folder part is planned in [sets-build.md](sets-build.md)
+(packages SET0–SET4). USB transfer and On device (§5–6) wait for firmware.
 
 ## 1. Problem
 
