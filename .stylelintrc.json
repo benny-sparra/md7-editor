@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/stylelintrc.json",
   "rules": {
     "annotation-no-unknown": true,
-    "at-rule-no-unknown": [true, { "ignoreAtRules": ["theme"] }],
+    "at-rule-no-unknown": [true, { "ignoreAtRules": ["theme", "utility"] }],
     "block-no-empty": true,
     "color-no-invalid-hex": true,
     "declaration-block-no-duplicate-custom-properties": true,
