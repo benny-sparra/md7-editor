@@ -18,10 +18,11 @@ export default defineConfig({
     trace: 'retain-on-failure',
     video: 'retain-on-failure',
   },
-  // Firefox is a supported Web MIDI browser, so every journey runs in it as well as Chromium.
+  // Chromium first (docs/plan/README.md §2): every journey runs there. Firefox has no directory
+  // picker, so it only runs journeys tagged @smoke, such as the app loading.
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'firefox', grep: /@smoke/, use: { ...devices['Desktop Firefox'] } },
   ],
   webServer: {
     command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',

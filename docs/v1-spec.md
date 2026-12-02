@@ -39,15 +39,15 @@ built on two things that do work:
 
 ## 3. Platform and constraints
 
-| Concern                | Decision                                                                                                                                                                                            |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Browsers               | Chromium gets the full experience. Firefox (in the e2e matrix) gets every feature through the fallback card flow.                                                                                   |
-| Card access (Chromium) | `showDirectoryPicker({ mode: 'readwrite' })` on the card root, with edits written in place.                                                                                                         |
-| Card access (fallback) | `<input type="file" webkitdirectory>` to read the card. Output is a **zip of changed files** (with the JSON) for the user to copy back. The UI states plainly that nothing was written to the card. |
-| Web MIDI               | Requires HTTPS (`npm run dev`) and the user's permission. SysEx is **not** requested in v1 (no need, and it avoids the stronger permission prompt).                                                 |
-| Offline                | Fully client-side. No uploads, no network calls beyond static assets.                                                                                                                               |
-| Storage                | Favourites, patch notes, recent cards and UI preferences go in `localStorage`, versioned and wrapped in try/catch.                                                                                  |
-| i18n                   | Every string goes through `t()`. `en-GB` is complete.                                                                                                                                               |
+| Concern                | Decision                                                                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browsers               | Chromium (Chrome, Edge) first. Firefox is best effort: it loads and explains what is unsupported (see `docs/plan/README.md` §2).                                                |
+| Card access (Chromium) | `showDirectoryPicker({ mode: 'readwrite' })` on the card root, with edits written in place.                                                                                     |
+| Card access (fallback) | **Deferred past v1.** `<input type="file" webkitdirectory>` to read the card, with a **zip of changed files** to copy back. `CardStore` keeps room for it.                      |
+| Web MIDI               | Requires HTTPS (`npm run dev`) and the user's permission. SysEx is **not** requested in v1 (no need, and it avoids the stronger permission prompt).                             |
+| Offline                | Fully client-side. No uploads, no network calls beyond static assets.                                                                                                           |
+| Storage                | A local workspace: WAV bytes in OPFS, sample metadata, card snapshots and patch favourites/notes in IndexedDB; UI preferences in `localStorage` (see `docs/plan/README.md` §3). |
+| i18n                   | Every string goes through `t()`. `en-GB` is complete.                                                                                                                           |
 
 ## 4. F1: SD card
 
@@ -243,7 +243,7 @@ issue rather than being silently "fixed".
 4. Clearing a slot that is used by two kit keys sets both keys to 65535.
 5. Trim and tuning round-trip: values written by the editor are read back unchanged, and `end = 0`
    is shown as "end of file".
-6. In Firefox, the whole F1–F3 flow works through the fallback, and the output zip contains only
+6. **Deferred with the fallback flow.** In Firefox, the whole F1–F3 flow works through the fallback, and the output zip contains only
    the changed files plus the manifest.
 7. With an MD-7 connected over USB-MIDI, playing a key lights the matching pad within one frame,
    and the detected channel matches the device's MIDI page. Unit tests cover the parser using
