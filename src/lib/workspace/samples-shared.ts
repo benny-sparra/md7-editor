@@ -1,0 +1,99 @@
+/** Rules both sample libraries share, so the OPFS one and the in-memory fake behave the same. */
+import type { LibrarySample, SampleQuery, StorageUsage } from './types'
+
+/** SHA-256 of `bytes`, as lower-case hex. */
+export async function sha256Hex(bytes: Uint8Array | string): Promise<string> {
+  const data = typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes.slice()
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data))
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/** Trims tags and drops empty and repeated ones, keeping the first spelling. */
+export function normaliseTags(tags: readonly string[] = []): string[] {
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const raw of tags) {
+    const tag = raw.trim()
+    if (tag === '' || seen.has(tag)) continue
+    seen.add(tag)
+    result.push(tag)
+  }
+  return result
+}
+
+/** `text` matches, ignoring case, part of the name or the original file name. */
+export function matchesQuery(sample: LibrarySample, query: SampleQuery = {}): boolean {
+  if (query.tag !== undefined && !sample.tags.includes(query.tag)) return false
+  const text = query.text?.trim().toLowerCase()
+  if (!text) return true
+  return (
+    sample.name.toLowerCase().includes(text) || sample.source.fileName.toLowerCase().includes(text)
+  )
+}
+
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+
+/** Natural order by name, then oldest first, then by id so the order is stable. */
+export function compareSamples(a: LibrarySample, b: LibrarySample): number {
+  return (
+    collator.compare(a.name, b.name) ||
+    a.addedAt - b.addedAt ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  )
+}
+
+/** The extension to store an original under: its own, if it has a simple one, else `bin`. */
+export function originalExtension(fileName: string): string {
+  const match = /\.([a-z0-9]{1,8})$/i.exec(fileName)
+  return match ? match[1].toLowerCase() : 'bin'
+}
+
+/** A deep copy, so callers can't change stored records through what they're given. */
+export function cloneSample(sample: LibrarySample): LibrarySample {
+  return {
+    id: sample.id,
+    name: sample.name,
+    source: {
+      fileName: sample.source.fileName,
+      info: sample.source.info && { ...sample.source.info },
+      ...(sample.source.mimeType === undefined ? {} : { mimeType: sample.source.mimeType }),
+    },
+    md7: { info: { ...sample.md7.info }, bytes: sample.md7.bytes },
+    tags: [...sample.tags],
+    addedAt: sample.addedAt,
+  }
+}
+
+/** The parts of `StorageManager` the library uses, every one optional, as browsers differ. */
+export interface StorageManagerLike {
+  estimate?: () => Promise<StorageEstimate>
+  persisted?: () => Promise<boolean>
+  persist?: () => Promise<boolean>
+}
+
+export const defaultStorage = (): StorageManagerLike | undefined =>
+  typeof navigator === 'undefined' ? undefined : navigator.storage
+
+/** Origin storage usage, or zeros when the browser can't say. */
+export async function storageUsage(storage: StorageManagerLike | undefined): Promise<StorageUsage> {
+  const [estimate, persisted] = await Promise.all([
+    storage?.estimate?.().catch(() => undefined),
+    storage?.persisted?.().catch(() => false),
+  ])
+  return {
+    used: estimate?.usage ?? 0,
+    quota: estimate?.quota ?? 0,
+    persisted: persisted ?? false,
+  }
+}
+
+/** Asks the browser not to evict the workspace. False when it says no or can't be asked. */
+export async function requestStoragePersistence(
+  storage: StorageManagerLike | undefined,
+): Promise<boolean> {
+  try {
+    return (await storage?.persist?.()) ?? false
+  } catch {
+    return false
+  }
+}
