@@ -2,7 +2,7 @@
  * Drag in or pick audio files, zips of them or whole folders; each file is converted to an MD-7 WAV
  * and kept in the library (§5.2).
  */
-import { CheckCircle2, CircleAlert, FileAudio, FolderOpen, Loader2, Upload } from 'lucide-react'
+import { CheckCircle2, CircleAlert, FileAudio, FolderOpen, Upload } from 'lucide-react'
 import { useId, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { expandSources, type BundleSource } from '@/lib/workspace/sample-bundle'
 import { errorMessage } from '@/components/messages'
 import { Button, Notice, Panel } from '@/components/ui/controls'
+import { DiscIcon, DiscProgress } from '@/components/ui/disc'
 
 const OPTIONS = ['keep44100', 'mono', 'normalise', 'trimSilence', 'convertPlayable'] as const
 type Option = (typeof OPTIONS)[number]
@@ -169,21 +170,24 @@ export function ImportPanel({ state, actions, onFirstImport }: ImportPanelProps)
       {total > 0 && (
         <div className="mt-3">
           <div className="mb-1 flex items-center justify-between gap-2 text-sm">
-            <label htmlFor={`${headingId}-progress`}>
-              {t('import.progress', { finished, total })}
-            </label>
+            <span className="flex items-center gap-2">
+              <span
+                role="progressbar"
+                aria-labelledby={`${headingId}-progress`}
+                aria-valuemin={0}
+                aria-valuemax={total}
+                aria-valuenow={finished}
+              >
+                <DiscProgress size={20} value={finished / total} />
+              </span>
+              <span id={`${headingId}-progress`}>{t('import.progress', { finished, total })}</span>
+            </span>
             {!state.busy && (
               <Button variant="quiet" onClick={actions.clearFinished}>
                 {t('import.clearFinished')}
               </Button>
             )}
           </div>
-          <progress
-            id={`${headingId}-progress`}
-            max={total}
-            value={finished}
-            className="h-1 w-full accent-accent"
-          />
           <ul aria-label={t('import.queue')} className="mt-2 flex flex-col gap-1 text-sm">
             {state.items.map((item) => (
               <li key={item.id} className="flex items-start gap-2">
@@ -192,7 +196,7 @@ export function ImportPanel({ state, actions, onFirstImport }: ImportPanelProps)
                 ) : item.status === 'error' ? (
                   <CircleAlert size={14} className="mt-0.5 shrink-0 text-error" aria-hidden />
                 ) : (
-                  <Loader2 size={14} className="mt-0.5 shrink-0 animate-spin" aria-hidden />
+                  <DiscIcon size={14} turning className="mt-0.5" />
                 )}
                 <span className="min-w-0">
                   <span className="block truncate text-heading">{item.fileName}</span>

@@ -45,6 +45,9 @@ function NoteField({
         void onSave(index, draft).then((saved) => saved && onDone())
       }}
       onKeyDown={(event) => {
+        // Enter and Escape confirm or cancel an IME conversion, not the note. Safari reports
+        // isComposing too late, so keyCode 229 catches its confirming keystroke.
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return
         if (event.key === 'Enter') event.currentTarget.blur()
         if (event.key === 'Escape') {
           setDraft(null)

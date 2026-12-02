@@ -45,10 +45,10 @@ afterEach(() => {
 })
 
 describe('App shell', () => {
-  it('shows the emulator badge and the virtual MD-7, and no unsupported notice', async () => {
+  it('shows the virtual MD-7 and its toggle, and no unsupported notice', async () => {
     await renderApp(fakeDevice())
     expect(screen.getByRole('heading', { level: 1, name: 'MD-7 Editor' })).toBeTruthy()
-    expect(screen.getByText('Emulator')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Virtual MD-7' })).toBeTruthy()
     expect(screen.getByRole('complementary', { name: 'Virtual MD-7' })).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
   })
@@ -162,6 +162,7 @@ describe('Kit screen', () => {
     await user.keyboard('{Delete}')
     expect(pads[1].getAttribute('aria-label')).toBe('C♯4: Empty')
 
+    await user.click(screen.getByRole('link', { name: 'Card' }))
     await user.click(screen.getByRole('button', { name: 'Save to card' }))
     await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull())
     const saved = JSON.parse(new TextDecoder().decode(await store.read(MANIFEST_PATH)))
@@ -190,6 +191,7 @@ describe('Samples screen', () => {
     await renderApp(fakeDevice({ card: store }), 'samples')
     await waitFor(() => screen.getByRole('button', { name: 'Clear slot 258' }))
     await user.click(screen.getByRole('button', { name: 'Clear slot 258' }))
+    await user.click(screen.getByRole('link', { name: 'Card' }))
     await user.click(screen.getByRole('button', { name: 'Save to card' }))
     await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull())
     const saved = JSON.parse(new TextDecoder().decode(await store.read(MANIFEST_PATH)))

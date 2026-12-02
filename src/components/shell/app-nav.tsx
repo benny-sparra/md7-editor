@@ -1,31 +1,28 @@
-import {
-  Disc3,
-  FolderOpen,
-  Grid3x3,
-  Library,
-  Settings,
-  SlidersHorizontal,
-  Sparkles,
-  type LucideIcon,
-} from 'lucide-react'
+import { Settings, SlidersHorizontal, Sparkles } from 'lucide-react'
+import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import { CardIcon, KitIcon, PatchesIcon, SamplesIcon } from '@/components/ui/disc'
 
 import { cn } from '@/lib/utils'
 import { navigate, routeHref, type Route } from './route'
 
-const LIVE: [Route, LucideIcon][] = [
-  ['card', FolderOpen],
-  ['samples', Library],
-  ['kit', Grid3x3],
-  ['patches', Disc3],
+// The MD-7's own screens draw on its platter; the gated, generic ones keep Lucide icons.
+type NavIcon = ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean }>
+
+const LIVE: [Route, NavIcon][] = [
+  ['card', CardIcon],
+  ['samples', SamplesIcon],
+  ['kit', KitIcon],
+  ['patches', PatchesIcon],
 ]
-const GATED: [Route, LucideIcon][] = [
+const GATED: [Route, NavIcon][] = [
   ['sound', SlidersHorizontal],
   ['effects', Sparkles],
   ['settings', Settings],
 ]
 
-function NavList({ items, current }: { items: [Route, LucideIcon][]; current: Route }) {
+function NavList({ items, current }: { items: [Route, NavIcon][]; current: Route }) {
   const { t } = useTranslation()
   return (
     <ul className="flex flex-wrap gap-1 md:flex-col">

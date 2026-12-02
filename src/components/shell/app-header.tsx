@@ -1,16 +1,20 @@
-import { FlaskConical, HardDrive, Keyboard, Save } from 'lucide-react'
+import { Keyboard } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
 import type { MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/controls'
+import { DiscIcon } from '@/components/ui/disc'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
+import { navigate, routeHref } from '@/components/shell/route'
+
+const READOUT_LABEL =
+  'font-display text-[10px] leading-none font-semibold tracking-[0.16em] text-chrome-ink-muted uppercase'
 
 /**
- * The aluminium top plate: the name, then a read-out in the style of the device's screen with the
- * MIDI link, the open card and whether it has unsaved changes, then Save.
+ * The top bar: the name, a read-out in the style of the device's screen with the MIDI link, and,
+ * when the card has unsaved edits, a link to the Card screen where Save lives.
  */
 export function AppHeader({
   card,
@@ -25,66 +29,60 @@ export function AppHeader({
 }) {
   const { t } = useTranslation()
   const device = useDevice()
-  const { status, label, dirty, saving, writable } = card.state
+  const { status, dirty } = card.state
   const connected = monitor.connection === 'connected'
 
   return (
-    <header className="relative z-20 border-b border-border chrome">
+    <header className="relative z-20 border-b border-accent chrome">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
         <div className="flex items-center gap-3">
           <Md7Wireframe className="h-20 w-44 shrink-0" />
-          <h1 className="text-2xl text-chrome-ink">{t('app.heading')}</h1>
-          {device.emulator && (
-            <span className="inline-flex items-center gap-1 rounded-xs bg-chrome-ink px-1.5 py-0.5 text-xs font-medium text-chrome">
-              <FlaskConical size={12} aria-hidden />
-              {t('app.emulatorBadge')}
-            </span>
-          )}
+          <h1 className="flex flex-col text-chrome-ink">
+            <span className="text-[2.2rem] leading-none text-accent">{t('app.headingDevice')}</span>{' '}
+            <span className="text-2xl leading-none">{t('app.headingProduct')}</span>
+          </h1>
+        </div>
+        <div className="flex items-center gap-2 sm:ml-auto">
           {device.emulator && (
             <Button
-              className="px-2 py-1 text-xs"
+              className="self-stretch"
               aria-pressed={deviceOpen}
-              icon={<Keyboard size={14} aria-hidden />}
+              aria-label={t('app.deviceToggle')}
+              title={t('app.deviceToggle')}
+              icon={<Keyboard size={16} aria-hidden />}
               onClick={onToggleDevice}
-            >
-              {t('app.deviceToggle')}
-            </Button>
-          )}
-        </div>
-        <div className="order-3 flex w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-sm well px-3 py-1.5 text-sm sm:order-2 sm:ml-auto sm:w-auto">
-          <p className="flex items-center gap-2" aria-live="polite">
-            <span
-              aria-hidden
-              className={cn('size-2 rounded-full', connected ? 'bg-glow' : 'bg-chrome-ink-muted')}
             />
-            <span className={connected ? 'text-glow' : 'text-chrome-ink-muted'}>
-              {t(`app.midi.${monitor.connection}`)}
-            </span>
-          </p>
-          {status === 'ready' ? (
-            <span className="flex min-w-0 items-center gap-2 text-foreground">
-              <HardDrive size={15} aria-hidden />
-              <span className="truncate font-mono text-heading">{label}</span>
-              {dirty && (
-                <span className="rounded-xs border border-warning/60 px-1.5 text-xs text-warning">
-                  {t('app.unsaved')}
-                </span>
-              )}
-            </span>
-          ) : (
-            <span className="text-chrome-ink-muted">{t('app.noCard')}</span>
           )}
+          <dl className="flex rounded-sm border border-accent bg-well">
+            <div className="flex flex-col gap-1.5 px-3.5 py-2">
+              <dt className={READOUT_LABEL}>{t('app.readout.midi')}</dt>
+              <dd className="flex items-center gap-2 text-sm" aria-live="polite">
+                <DiscIcon
+                  size={14}
+                  turning={connected}
+                  muted={!connected}
+                  className={connected ? 'text-glow' : 'text-chrome-ink-muted'}
+                />
+                <span className={connected ? 'text-glow' : 'text-chrome-ink-muted'}>
+                  {t(`app.midi.${monitor.connection}`)}
+                </span>
+              </dd>
+            </div>
+          </dl>
         </div>
-        {status === 'ready' && (
-          <Button
-            className="order-2 ml-auto sm:order-3 sm:ml-0"
-            variant="primary"
-            icon={<Save size={16} aria-hidden />}
-            disabled={!dirty || saving || !writable}
-            onClick={() => void card.actions.save()}
+        {status === 'ready' && dirty && (
+          <a
+            href={routeHref('card')}
+            onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return
+              event.preventDefault()
+              navigate('card')
+            }}
+            className="flex items-center gap-2 rounded-sm border border-warning/50 px-3 py-1.5 text-sm text-warning hover:bg-warning/10"
           >
-            {saving ? t('card.saving') : t('card.save')}
-          </Button>
+            <span aria-hidden className="size-1.5 rounded-full bg-warning" />
+            {t('app.unsaved')}
+          </a>
         )}
       </div>
     </header>

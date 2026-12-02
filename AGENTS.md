@@ -28,6 +28,9 @@ Chromium first: the card editor needs the File System Access directory picker, w
 Chromium browsers have. Every Playwright journey runs in Chromium; Firefox runs only tests tagged
 `@smoke`. Don't spend time on Firefox or Safari workarounds unless a task asks for them.
 
+This project's Baseline target is Baseline 2024. Chromium-only APIs (Web MIDI, File System
+Access) are allowed where the feature needs them.
+
 ## Layout
 
 - `src/components/` UI, `src/hooks/` React hooks, `src/lib/` domain logic, `src/test/` test setup.

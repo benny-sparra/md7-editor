@@ -11,6 +11,7 @@ import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { cn } from '@/lib/utils'
 import { errorMessage, noteName } from '@/components/messages'
 import { Button, Notice, Panel, inputClass } from '@/components/ui/controls'
+import { DiscIcon } from '@/components/ui/disc'
 
 export function DeviceLink({
   monitor,
@@ -35,7 +36,9 @@ export function DeviceLink({
             <p className="text-sm">{t('monitor.connectIntro')}</p>
             <Button
               variant="primary"
-              icon={<Usb size={16} aria-hidden />}
+              icon={
+                state.access === 'requesting' ? <DiscIcon turning /> : <Usb size={16} aria-hidden />
+              }
               disabled={state.access === 'requesting'}
               onClick={() => void actions.connect()}
             >

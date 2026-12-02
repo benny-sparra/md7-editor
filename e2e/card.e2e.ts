@@ -47,6 +47,7 @@ test('opens a card, imports a WAV, assigns it to a slot and a key, and saves', a
   await expect(page.getByRole('button', { name: 'G4: Snare Hit.wav' })).toBeVisible()
 
   await expect(page.getByText('Unsaved changes')).toBeVisible()
+  await page.getByRole('link', { name: 'Card' }).click()
   await page.getByRole('button', { name: 'Save to card' }).click()
   await expect(page.getByText('Unsaved changes')).toBeHidden()
 
