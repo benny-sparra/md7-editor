@@ -1,4 +1,7 @@
-/** The local workspace: storage use, persistence, and the manifests seen on a card. */
+/**
+ * The local workspace: storage use, persistence, and the manifests seen on a card. The snapshot
+ * list follows the device's snapshot store, so it updates when a save keeps a manifest.
+ */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useDevice } from '@/lib/device/device-provider'
@@ -46,6 +49,9 @@ export function useWorkspace(cardLabel?: string | null): {
   useEffect(() => {
     void refresh()
   }, [refresh])
+
+  // A snapshot added anywhere, such as by `useCard.save()`, refreshes the list.
+  useEffect(() => snapshotStore.subscribe(() => void refresh()), [snapshotStore, refresh])
 
   const requestPersistence = useCallback(async () => {
     const granted = await library.requestPersistence()

@@ -12,6 +12,7 @@ const cardRange = (cardLabel: string) =>
 
 export class IdbCardSnapshotStore implements CardSnapshotStore {
   readonly #db: () => Promise<WorkspaceDb>
+  readonly #listeners = new Set<() => void>()
 
   /** `db` defaults to `openWorkspaceDb()`. */
   constructor(db?: Promise<WorkspaceDb>) {
@@ -51,6 +52,14 @@ export class IdbCardSnapshotStore implements CardSnapshotStore {
     } catch (error) {
       throw toWorkspaceError(error)
     }
+    for (const listener of this.#listeners) listener()
+  }
+
+  subscribe(listener: () => void): () => void {
+    // Wrapped, so the same function subscribed twice is called twice and unsubscribes once.
+    const call = () => listener()
+    this.#listeners.add(call)
+    return () => this.#listeners.delete(call)
   }
 }
 

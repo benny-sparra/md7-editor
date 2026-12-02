@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IdbCardSnapshotStore } from './card-snapshots'
 import { openWorkspaceDb } from './db'
 import { IdbPatchMetaStore } from './patch-meta'
@@ -67,5 +67,26 @@ describe('IdbCardSnapshotStore', () => {
       snapshot('MD7', 200, 'two'),
     ])
     expect(await store.latest('MD7')).toEqual(snapshot('MD7', 300, 'one'))
+  })
+
+  it('tells subscribers about each snapshot added, until they unsubscribe', async () => {
+    const store = new IdbCardSnapshotStore()
+    const listener = vi.fn()
+    const unsubscribe = store.subscribe(listener)
+    await store.add(snapshot('MD7', 100, 'one'))
+    expect(listener).toHaveBeenCalledTimes(1)
+    unsubscribe()
+    await store.add(snapshot('MD7', 200, 'two'))
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not notify when adding fails', async () => {
+    const failing = Promise.reject(new DOMException('full', 'QuotaExceededError'))
+    failing.catch(() => {})
+    const store = new IdbCardSnapshotStore(failing)
+    const listener = vi.fn()
+    store.subscribe(listener)
+    await expect(store.add(snapshot('MD7', 100, 'one'))).rejects.toThrow('quota')
+    expect(listener).not.toHaveBeenCalled()
   })
 })
