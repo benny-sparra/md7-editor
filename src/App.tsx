@@ -61,7 +61,7 @@ export default function App() {
   }, [route])
 
   return (
-    <div className="flex min-h-screen flex-col pb-(--device-pad,0px)">
+    <div className="flex min-h-screen flex-col">
       <a
         href="#main"
         // The hash names the screen, so move focus without changing it.
@@ -73,11 +73,16 @@ export default function App() {
       >
         {t('app.skip')}
       </a>
-      <AppHeader card={card} monitor={monitor.state} />
+      <AppHeader
+        card={card}
+        monitor={monitor.state}
+        deviceOpen={deviceOpen}
+        onToggleDevice={() => setDeviceOpen(!deviceOpen)}
+      />
       <UnsupportedNotice />
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 md:flex-row">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pt-6 pb-10 md:flex-row">
         <AppNav route={route} />
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1">
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 pb-(--device-pad,0px)">
           <Suspense fallback={<ScreenLoading />}>
             {route === 'card' && <CardScreen card={card} />}
             {route === 'samples' && <SamplesScreen card={card} />}
@@ -90,13 +95,7 @@ export default function App() {
           </Suspense>
         </main>
       </div>
-      <AppFooter
-        logCount={monitor.state.monitor.log.length}
-        onOpenLog={() => setLogOpen(true)}
-        emulator={Boolean(device.emulator)}
-        deviceOpen={deviceOpen}
-        onToggleDevice={() => setDeviceOpen(!deviceOpen)}
-      />
+      <AppFooter onOpenLog={() => setLogOpen(true)} />
       <MidiLogDialog
         open={logOpen}
         log={monitor.state.monitor.log}
