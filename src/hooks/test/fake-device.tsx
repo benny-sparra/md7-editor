@@ -1,0 +1,164 @@
+/**
+ * A `Device` made of in-memory fakes for hook tests: any card store, a virtual MD-7, an in-memory
+ * workspace whose stores can be told to fail, and a fake audio context (jsdom has no Web Audio).
+ */
+import type { ReactNode } from 'react'
+
+import type { CardStore } from '@/lib/card/card-store'
+import { DeviceProvider } from '@/lib/device/device-provider'
+import type { AudioContextLike, AudioSourceLike, Device } from '@/lib/device/types'
+import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
+import { MemorySampleLibrary } from '@/lib/workspace/memory-sample-library'
+import { WorkspaceError, type WorkspaceErrorCode } from '@/lib/workspace/errors'
+import type {
+  CardSnapshot,
+  CardSnapshotStore,
+  PatchMeta,
+  PatchMetaStore,
+} from '@/lib/workspace/types'
+
+export class MemoryPatchMetaStore implements PatchMetaStore {
+  readonly items = new Map<number, PatchMeta>()
+  failWith: WorkspaceErrorCode | null = null
+
+  async all(): Promise<PatchMeta[]> {
+    if (this.failWith) throw new WorkspaceError(this.failWith)
+    return [...this.items.values()]
+  }
+
+  async set(meta: PatchMeta): Promise<void> {
+    if (this.failWith) throw new WorkspaceError(this.failWith)
+    this.items.set(meta.index, { ...meta })
+  }
+}
+
+export class MemorySnapshotStore implements CardSnapshotStore {
+  readonly items: CardSnapshot[] = []
+  failWith: WorkspaceErrorCode | null = null
+
+  async latest(cardLabel: string): Promise<CardSnapshot | undefined> {
+    return (await this.list(cardLabel))[0]
+  }
+
+  async list(cardLabel: string): Promise<CardSnapshot[]> {
+    if (this.failWith) throw new WorkspaceError(this.failWith)
+    return this.items.filter((item) => item.cardLabel === cardLabel).toReversed()
+  }
+
+  async add(snapshot: CardSnapshot): Promise<void> {
+    if (this.failWith) throw new WorkspaceError(this.failWith)
+    this.items.push({ ...snapshot })
+  }
+}
+
+export class FakeAudioSource implements AudioSourceLike {
+  buffer: AudioBuffer | null = null
+  readonly playbackRate = { value: 1 }
+  started: [when?: number, offset?: number, duration?: number] | null = null
+  stopped = false
+  #ended: (() => void)[] = []
+
+  addEventListener(_type: 'ended', listener: () => void) {
+    this.#ended.push(listener)
+  }
+  connect() {}
+  start(...args: [number?, number?, number?]) {
+    this.started = args
+  }
+  stop() {
+    this.stopped = true
+  }
+  /** Plays to the end. */
+  end() {
+    for (const listener of this.#ended) listener()
+  }
+}
+
+export class FakeAudioContext implements AudioContextLike {
+  state = 'suspended'
+  readonly destination = {}
+  readonly sources: FakeAudioSource[] = []
+  closed = false
+
+  createBuffer(channels: number, frames: number, sampleRate: number): AudioBuffer {
+    const data = Array.from({ length: channels }, () => new Float32Array(frames))
+    return {
+      numberOfChannels: channels,
+      length: frames,
+      sampleRate,
+      duration: frames / sampleRate,
+      getChannelData: (channel: number) => data[channel],
+    } as unknown as AudioBuffer
+  }
+  createBufferSource() {
+    const source = new FakeAudioSource()
+    this.sources.push(source)
+    return source
+  }
+  async decodeAudioData(): Promise<AudioBuffer> {
+    throw new DOMException('fake', 'EncodingError')
+  }
+  async resume() {
+    this.state = 'running'
+  }
+  async close() {
+    this.closed = true
+  }
+}
+
+export interface FakeDevice extends Device {
+  readonly library: MemorySampleLibrary
+  readonly patchMeta: MemoryPatchMetaStore
+  readonly snapshots: MemorySnapshotStore
+  readonly md7: ReturnType<typeof createVirtualMd7>
+  readonly midi: VirtualMidiAccess
+  /** Audio contexts made so far. */
+  readonly audio: FakeAudioContext[]
+  /** What `openCard` returns next; an `Error` is thrown. */
+  card: CardStore | null | Error
+  /** What `requestMidi` throws, if anything. */
+  midiError: Error | null
+  /** Whether `createAudioContext` returns a context. */
+  webAudio: boolean
+}
+
+export function fakeDevice(options: { card?: CardStore | null; quota?: number } = {}): FakeDevice {
+  const md7 = createVirtualMd7()
+  const midi = new VirtualMidiAccess([md7])
+  const device: FakeDevice = {
+    kind: 'emulated',
+    cardSupport: { picker: true, opfs: true, move: true },
+    card: options.card ?? null,
+    midiError: null,
+    webAudio: true,
+    audio: [],
+    md7,
+    midi,
+    library: new MemorySampleLibrary({ quota: options.quota, now: () => 1_700_000_000_000 }),
+    patchMeta: new MemoryPatchMetaStore(),
+    snapshots: new MemorySnapshotStore(),
+    async openCard() {
+      if (device.card instanceof Error) throw device.card
+      return device.card
+    },
+    async requestMidi() {
+      if (device.midiError) throw device.midiError
+      return midi
+    },
+    createAudioContext() {
+      if (!device.webAudio) return null
+      const context = new FakeAudioContext()
+      device.audio.push(context)
+      return context
+    },
+    emulator: { md7 },
+  }
+  return device
+}
+
+/** A `renderHook` wrapper that provides `device`. */
+export function withDevice(device: Device) {
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return <DeviceProvider device={device}>{children}</DeviceProvider>
+  }
+}
