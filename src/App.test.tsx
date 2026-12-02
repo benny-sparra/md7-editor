@@ -246,7 +246,6 @@ describe('Firmware-gated screens', () => {
     async (route) => {
       await renderApp(fakeDevice(), route)
       const controls = [...screen.queryAllByRole('slider'), ...screen.queryAllByRole('combobox')]
-      // The virtual MD-7 panel has its own velocity and channel controls.
       const gated = controls.filter((control) => !control.closest('aside'))
       expect(gated.length).toBeGreaterThan(3)
       for (const control of gated) {
