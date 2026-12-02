@@ -11,7 +11,6 @@ const enGB = {
     loadingScreen: 'Loading…',
     emulatorBadge: 'Emulator',
     deviceToggle: 'Virtual MD-7',
-    monitorToggle: 'Live monitor',
     dragWindow: 'Drag to move',
     noCard: 'No card open',
     unsaved: 'Unsaved changes',
@@ -319,8 +318,7 @@ const enGB = {
     },
   },
   monitor: {
-    title: 'Live monitor',
-    close: 'Close the live monitor',
+    title: 'MD-7 link',
     connection: 'Connection',
     connectIntro:
       'The monitor listens to the MD-7’s MIDI output. Your browser will ask for permission.',
@@ -344,7 +342,7 @@ const enGB = {
     velocity: 'Last velocity',
     notes: 'Notes played',
     reset: 'Reset',
-    cc7Note: 'The discs are meant to send CC7, but current MD-7 firmware doesn’t send it.',
+    cc7Note: 'The MD-7 sends notes only: its discs don’t send CC7 on current firmware.',
     screenChannel: 'CH {{channel}}',
     screenVelocity: 'VEL {{velocity}}',
     log: 'MIDI message log',
