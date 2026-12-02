@@ -19,10 +19,11 @@ export interface Md7Playability {
 
 /**
  * Board C's `wav_parse_stream` (ref 06 §4): 16-bit, at least one channel, non-empty data. It does
- * not check the format tag or chunk order.
+ * not check the format tag, but it stops at the `data` chunk, so a `fmt ` chunk after it is never
+ * read and the file fails (confirmed against the firmware by the conformance harness).
  */
 const probeAccepts = (info: WavInfo) =>
-  info.bitsPerSample === 16 && info.channels >= 1 && info.dataBytes > 0
+  info.fmtBeforeData && info.bitsPerSample === 16 && info.channels >= 1 && info.dataBytes > 0
 
 /**
  * Checks a parsed header against both device parsers: Board C's probe and AMY's

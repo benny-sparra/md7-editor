@@ -8,22 +8,14 @@
     // Added ahead of the first features that use them.
     "clsx",
     "lucide-react",
-    "webmidi",
     "@testing-library/user-event",
-    // Added by WP0 for the workspace (WP6) and card export, ahead of the code that uses them.
-    "idb",
+    // Added by WP0 for card export, ahead of the code that uses it.
     "fflate",
-    "fake-indexeddb",
   ],
   "ignore": [
     "src/lib/utils.ts",
-    // WP0 contracts: shared types and interfaces that later work packages implement and use.
+    // WP0 contract: `PitchMode` and `Severity` are exported for later packages.
     "src/lib/card/types.ts",
-    "src/lib/card/card-store.ts",
-    "src/lib/wav/types.ts",
-    "src/lib/midi/midi-access.ts",
-    "src/lib/workspace/types.ts",
     "src/test/fixtures/**",
-    "e2e/support/**",
   ],
 }

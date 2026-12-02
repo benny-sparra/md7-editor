@@ -271,6 +271,36 @@ describe('slot rules', () => {
   })
 })
 
+describe('C type ranges', () => {
+  it.each<[Partial<SlotRecord>, string, number]>([
+    [{ start: -1 }, 'start', -1],
+    [{ end: 2 ** 32 }, 'end', 2 ** 32],
+    [{ channels: 256 }, 'channels', 256],
+    [{ pitch: { mode: 'original', base_note: 40_000, fine_cents: 0 } }, 'base_note', 40_000],
+    [{ pitch: { mode: 'original', base_note: 60, fine_cents: -32_769 } }, 'fine_cents', -32_769],
+  ])('flags %j', (extra, field, value) => {
+    const issues = check(record(extra), wavInfo()).filter(
+      (issue) => issue.code === 'slot.value-out-of-range',
+    )
+    expect(issues).toEqual([
+      expect.objectContaining({
+        severity: 'error',
+        slot: 258,
+        data: expect.objectContaining({ field, value }),
+      }),
+    ])
+  })
+
+  it('accepts the edges of each type', () => {
+    const edges = record({
+      start: 0,
+      end: 2 ** 32 - 1,
+      pitch: { mode: 'original', base_note: -32_768, fine_cents: 32_767 },
+    })
+    expect(codes(check(edges, wavInfo()))).not.toContain('slot.value-out-of-range')
+  })
+})
+
 describe('WAV rules', () => {
   it.each<[Partial<WavInfo>, IssueCode[]]>([
     [{ extensible: true }, ['wav.extensible']],
@@ -287,6 +317,7 @@ describe('WAV rules', () => {
     [{ fmtBeforeData: false }, ['wav.fmt-after-data']],
     [{ frames: 0, dataBytes: 0 }, ['wav.no-data']],
     [{ sampleRate: 22_050 }, []],
+    [{ sampleRate: 0 }, ['wav.unreadable']],
   ])('checks %j', (header, expected) => {
     const issues = validate(emptyLoadInfo(), [file('a.wav')], new Map([['a.wav', wavInfo(header)]]))
     expect(codes(issues)).toEqual(expected)
