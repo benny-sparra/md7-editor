@@ -44,12 +44,25 @@ const enGB = {
     panel: 'Virtual MD-7',
     keys: 'Virtual MD-7 keys',
     key: 'Virtual MD-7 key {{note}}',
-    show: 'Show',
-    hide: 'Hide',
-    velocity: 'Velocity: {{value}}',
+    drag: 'Drag to move',
+    close: 'Close the virtual MD-7',
+    screenIdle: 'Ready',
+    screenStatus: 'CH{{channel}} V{{velocity}}',
+    velocityLabel: 'Velocity',
     channel: 'MIDI channel',
     unplug: 'Unplug',
     plug: 'Plug in',
+  },
+  footer: {
+    local: 'Runs in your browser: your card and samples stay on this computer.',
+    log: 'MIDI log',
+    logCount_one: '{{count}} message',
+    logCount_other: '{{count}} messages',
+    device: 'Virtual MD-7',
+    github: 'GitHub',
+    issue: 'Report an issue',
+    disclaimer:
+      'An unofficial, independent project. Not affiliated with or endorsed by Mach Devices. MD-7 is their product name.',
   },
   card: {
     title: 'SD card',
@@ -126,9 +139,16 @@ const enGB = {
     },
   },
   slots: {
+    tabs: 'Samples views',
+    tab: {
+      slots: 'Slots',
+      import: 'Import',
+      library: 'Library',
+    },
     title: 'Samples and slots',
     caption: 'User sample slots 258 to 359',
     col: {
+      play: 'Play',
       slot: 'Slot',
       name: 'Name and file',
       length: 'Length',
@@ -236,6 +256,7 @@ const enGB = {
     notPersisted: 'The browser may clear it when space runs low.',
   },
   kit: {
+    preview: 'Play slot {{slot}}, {{name}}',
     title: 'Kit',
     bootNote:
       'The MD-7 reads the kit when it starts. Save, put the card back in the MD-7 and switch it on for the changes to take effect.',
@@ -305,7 +326,9 @@ const enGB = {
     notes: 'Notes played',
     reset: 'Reset',
     cc7Note: 'The discs are meant to send CC7, but current MD-7 firmware doesn’t send it.',
-    log: 'Message log',
+    screenChannel: 'CH {{channel}}',
+    screenVelocity: 'VEL {{velocity}}',
+    log: 'MIDI message log',
     logEmpty: 'Nothing received yet. Play a key on the MD-7.',
     col: {
       channel: 'Ch',

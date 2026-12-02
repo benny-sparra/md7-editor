@@ -37,14 +37,24 @@ function NavList({ items, current }: { items: [Route, LucideIcon][]; current: Ro
             href={`#${route}`}
             aria-current={route === current ? 'page' : undefined}
             className={cn(
-              'flex items-center gap-2 border-l-2 px-3 py-1.5 text-sm',
+              'flex items-center gap-2.5 rounded-sm px-3 py-1.5 text-sm',
               route === current
-                ? 'border-accent bg-surface text-heading'
-                : 'border-transparent hover:text-heading',
+                ? 'well text-heading'
+                : 'border border-transparent hover:bg-raised hover:text-heading',
             )}
           >
-            <Icon size={16} aria-hidden />
+            <Icon
+              size={16}
+              aria-hidden
+              className={route === current ? 'text-glow' : 'text-muted-foreground'}
+            />
             {t(`nav.${route}`)}
+            {route === current && (
+              <span
+                aria-hidden
+                className="ml-auto size-1.5 rounded-full bg-glow shadow-[0_0_6px_var(--color-glow)]"
+              />
+            )}
           </a>
         </li>
       ))}
@@ -58,7 +68,7 @@ export function AppNav({ route }: { route: Route }) {
     <nav aria-label={t('nav.label')} className="flex shrink-0 flex-col gap-4 md:w-48">
       <NavList items={LIVE} current={route} />
       <div>
-        <p className="mb-1 px-3 text-xs text-muted-foreground uppercase">{t('nav.gated')}</p>
+        <p className="mb-1 px-3 text-xs text-muted-foreground">{t('nav.gated')}</p>
         <NavList items={GATED} current={route} />
       </div>
     </nav>

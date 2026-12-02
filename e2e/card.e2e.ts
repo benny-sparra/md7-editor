@@ -27,15 +27,18 @@ test('opens a card, imports a WAV, assigns it to a slot and a key, and saves', a
   await expect(page.getByText(/No problems found/)).toBeVisible()
 
   await page.getByRole('link', { name: 'Samples' }).click()
+  await page.getByRole('tab', { name: 'Import' }).click()
   await page.getByLabel('Choose files').setInputFiles({
     name: 'Snare Hit.wav',
     mimeType: 'audio/wav',
     buffer: Buffer.from(md7Wav(4800)),
   })
+  await page.getByRole('tab', { name: /^Library/ }).click()
   const library = page.getByRole('list', { name: 'Library samples' })
   await expect(library.getByText('Snare Hit', { exact: true })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Slot for Snare Hit' })).toHaveValue('267')
   await library.getByRole('button', { name: 'Add to slot' }).click()
+  await page.getByRole('tab', { name: 'Slots' }).click()
   await expect(page.getByRole('button', { name: 'Clear slot 267' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Kit' }).click()

@@ -1,38 +1,16 @@
-/** F5: the live monitor (docs/v1-spec.md §8): port picker, live key bed and message log. */
+/**
+ * F5: the live monitor (docs/v1-spec.md §8): port picker and live key bed. The message log opens
+ * from the footer.
+ */
 import { Info, RotateCcw, Usb } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
-import type { MidiEvent } from '@/lib/midi/parse'
 import { cn } from '@/lib/utils'
-import { KeyBed } from '@/components/kit/key-bed'
+import { Md7Device, keyCapClass } from '@/components/device/md7-device'
 import { errorMessage, kitKeyName, noteName } from '@/components/messages'
 import { Button, Notice, Panel, inputClass, labelClass } from '@/components/ui/controls'
-
-/** How many log rows to draw; the hook keeps more. */
-const LOG_ROWS = 60
-
-const hex = (bytes: readonly number[]) =>
-  bytes.map((byte) => byte.toString(16).toUpperCase().padStart(2, '0')).join(' ')
-
-function useDescribe() {
-  const { t } = useTranslation()
-  return (event: MidiEvent): string => {
-    switch (event.type) {
-      case 'note-on':
-        return t('monitor.event.noteOn', { note: noteName(event.note), velocity: event.velocity })
-      case 'note-off':
-        return t('monitor.event.noteOff', { note: noteName(event.note) })
-      case 'cc':
-        return event.mirrorOf === undefined
-          ? t('monitor.event.cc', { controller: event.controller, value: event.value })
-          : t('monitor.event.mirror', { note: noteName(event.mirrorOf), value: event.value })
-      case 'other':
-        return t('monitor.event.other')
-    }
-  }
-}
 
 export function MonitorScreen({
   monitor,
@@ -41,9 +19,8 @@ export function MonitorScreen({
 }) {
   const { t } = useTranslation()
   const { state, actions } = monitor
-  const describe = useDescribe()
   const portId = useId()
-  const { heldNotes, outsideNotes, lastVelocity, channel, noteCount, log } = state.monitor
+  const { heldNotes, outsideNotes, lastVelocity, channel, noteCount } = state.monitor
 
   return (
     <div className="flex flex-col gap-4">
@@ -103,9 +80,17 @@ export function MonitorScreen({
           </Button>
         }
       >
-        <KeyBed
+        <Md7Device
           label={t('monitor.keyBed')}
           className="max-w-xl"
+          screen={
+            <>
+              <span>{t('monitor.screenChannel', { channel: channel ?? '—' })}</span>
+              <span className="text-glow/70">
+                {t('monitor.screenVelocity', { velocity: lastVelocity ?? '—' })}
+              </span>
+            </>
+          }
           renderKey={(key, black) => {
             const held = heldNotes.includes(60 + key)
             return (
@@ -119,9 +104,9 @@ export function MonitorScreen({
                     : t('monitor.key', { note: kitKeyName(key) })
                 }
                 className={cn(
-                  'flex h-14 w-full items-end justify-center border pb-1 text-xs',
-                  held ? 'border-accent bg-accent text-heading' : 'border-border',
-                  !held && (black ? 'bg-background' : 'bg-surface-foreground/10'),
+                  'flex w-full items-end justify-center pb-1 text-[10px] font-medium',
+                  black ? 'h-10' : 'h-14',
+                  keyCapClass(black, held),
                 )}
               >
                 {kitKeyName(key)}
@@ -156,45 +141,6 @@ export function MonitorScreen({
         <Notice tone="info" className="mt-3" icon={<Info size={16} aria-hidden />}>
           {t('monitor.cc7Note')}
         </Notice>
-      </Panel>
-
-      <Panel title={t('monitor.log')} labelledBy={`${portId}-log`}>
-        {log.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('monitor.logEmpty')}</p>
-        ) : (
-          <div className="max-h-80 overflow-y-auto border border-border">
-            <table className="w-full text-left text-sm">
-              <caption className="sr-only">{t('monitor.log')}</caption>
-              <thead className="sticky top-0 bg-background text-xs text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-2 py-1">
-                    {t('monitor.col.channel')}
-                  </th>
-                  <th scope="col" className="px-2 py-1">
-                    {t('monitor.col.message')}
-                  </th>
-                  <th scope="col" className="px-2 py-1">
-                    {t('monitor.col.bytes')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border font-mono text-xs">
-                {log
-                  .slice(-LOG_ROWS)
-                  .toReversed()
-                  .map(({ id, event }) => (
-                    <tr key={id}>
-                      <td className="px-2 py-1">{event.type === 'other' ? '—' : event.channel}</td>
-                      <td className="px-2 py-1 font-sans text-sm text-heading">
-                        {describe(event)}
-                      </td>
-                      <td className="px-2 py-1">{hex(event.bytes)}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </Panel>
     </div>
   )

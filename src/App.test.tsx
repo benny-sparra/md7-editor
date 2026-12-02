@@ -157,7 +157,7 @@ describe('Kit screen', () => {
     await waitFor(() => expect(screen.getByText('MD-7 connected')).toBeTruthy())
     act(() => device.md7.press(62, 90))
     const pad = screen.getByRole('button', { name: /^D4:/ })
-    expect(pad.className).toContain('bg-accent')
+    expect(pad.className).toContain('key-cap-lit')
   })
 })
 
@@ -260,8 +260,41 @@ describe('Monitor screen', () => {
     expect(screen.getByRole('img', { name: 'E4, held' })).toBeTruthy()
     await user.pointer({ keys: '[/MouseLeft]', target: key })
     expect(screen.getByRole('img', { name: 'E4' })).toBeTruthy()
-    expect(screen.getByText('Note on E4, velocity 100')).toBeTruthy()
-    expect(screen.getByText('Note off E4')).toBeTruthy()
     expect(screen.getByTestId('monitor-count').textContent).toBe('1')
+
+    // The log opens from the footer.
+    await user.click(screen.getByRole('button', { name: /^MIDI log/ }))
+    const log = screen.getByRole('dialog', { name: 'MIDI message log' })
+    expect(within(log).getByText('Note on E4, velocity 100')).toBeTruthy()
+    expect(within(log).getByText('Note off E4')).toBeTruthy()
+  })
+
+  it('moves and closes the virtual MD-7 window, and reopens it from the footer', async () => {
+    await renderApp(fakeDevice(), 'monitor')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Close the virtual MD-7' }))
+    expect(screen.queryByRole('complementary', { name: 'Virtual MD-7' })).toBeNull()
+    const toggle = screen.getByRole('button', { name: 'Virtual MD-7' })
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    await user.click(toggle)
+    expect(screen.getByRole('complementary', { name: 'Virtual MD-7' })).toBeTruthy()
+  })
+})
+
+describe('Footer', () => {
+  it('links to the project and says it is unofficial', async () => {
+    await renderApp(fakeDevice(), 'card')
+    const footer = screen.getByRole('contentinfo')
+    expect(
+      within(footer)
+        .getByRole('link', { name: /GitHub/ })
+        .getAttribute('href'),
+    ).toBe('https://github.com/benny-sparra/md7-editor')
+    expect(
+      within(footer)
+        .getByRole('link', { name: /Report an issue/ })
+        .getAttribute('href'),
+    ).toBe('https://github.com/benny-sparra/md7-editor/issues/new')
+    expect(within(footer).getByText(/Not affiliated with or endorsed by Mach Devices/)).toBeTruthy()
   })
 })
