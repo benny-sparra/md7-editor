@@ -113,14 +113,19 @@ code, compiled on your machine, so what the editor shows is what the device will
 Screens have their own addresses (`/kit`, `/samples`). Every build writes `dist/404.html`, a copy
 of the app, so GitHub Pages serves the editor for those addresses instead of a "not found" page.
 
-A project site lives under the repository's name, so build it with that base path:
+The `Deploy to GitHub Pages` workflow (`.github/workflows/pages.yml`) builds and publishes the
+editor on every push to `main`, and can be run by hand from the Actions tab. It needs Pages set to
+deploy from GitHub Actions: in the repository's Settings → Pages, set the source to GitHub Actions.
+The workflow picks the base path itself: `/md7-editor/` for the project site, or `/` on a custom
+domain.
+
+To build for Pages by hand, set the base path:
 
 ```bash
 BASE_PATH=/md7-editor/ npm run build
 ```
 
-Then publish `dist/`. Other static hosts need the same rule: serve `index.html` for any path that
-has no file.
+Other static hosts need the same rule as Pages: serve `index.html` for any path that has no file.
 
 ## Licence
 
