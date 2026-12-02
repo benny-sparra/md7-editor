@@ -10,6 +10,7 @@ facts come from `docs/reference/`.
 | [testing.md](testing.md)             | How to test without an MD-7: fakes, fixtures, virtual device, firmware conformance |
 | [work-packages.md](work-packages.md) | The work split into packages, with dependencies and order                          |
 | [handoff/](handoff/)                 | One ready-to-paste prompt per work package for a separate session                  |
+| [sets.md](sets.md)                   | Proposal: many editable Sets, a shared sample Library, and syncing to the device   |
 
 ## 1. Approach: headless first, look later
 
