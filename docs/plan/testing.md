@@ -46,9 +46,10 @@ hardware disagrees.
   until the unit arrives) swaps in the virtual adapters and shows a small 13-key panel that "plays"
   the virtual MD-7. This lets you click through the whole app without hardware. It is excluded from
   production builds.
-- **Real Web MIDI path:** `scripts/virtual-md7.ts` (Node) publishes a virtual output named
-  `MD-7 MIDI + HID` and sends the same traffic. On macOS it can also drive the IAC Driver. This
-  tests permission prompts, port detection and the real `webmidi` wrapper by hand. Playwright can't
+- **Real Web MIDI path:** tested by hand, with the hardware or with any MIDI keyboard or DAW
+  output named `MD-7 MIDI + HID` (on macOS, an IAC Driver bus). Node has no MIDI without a native
+  dependency, so there's no Node-side virtual port for now. This covers permission prompts, port
+  detection and the real `webmidi` wrapper. Playwright can't
   grant Web MIDI to a real OS port reliably, so automated journeys use the in-page virtual adapter.
 - **Byte-stream fixtures:** captured sequences (chords, fast repeats, channel 10, interleaved
   CC1) as arrays, to unit-test the parser. Recordings from the real device replace or extend
