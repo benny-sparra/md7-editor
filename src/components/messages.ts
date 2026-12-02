@@ -1,0 +1,69 @@
+/**
+ * Turns the codes `src/lib/` and the hooks report into text: validation issues, error codes,
+ * parameter values and note names.
+ */
+import type { TFunction } from 'i18next'
+
+import { KIT_FIRST_NOTE, type Issue } from '@/lib/card/types'
+import type { DeviceErrorCode } from '@/lib/device/errors'
+import type { ParamDisplay } from '@/lib/params/types'
+
+/**
+ * Looks up a key that is only known at run time, such as a parameter's `labelKey`. Typed keys
+ * should use `t` directly so the compiler checks them.
+ */
+export function tKey(t: TFunction, key: string, options?: Record<string, unknown>): string {
+  return (t as unknown as (key: string, options?: Record<string, unknown>) => string)(key, options)
+}
+
+const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'] as const
+
+/** Scientific pitch name with middle C as C4, as the MD-7 labels its keys: 60 → `C4`. */
+export function noteName(note: number): string {
+  return `${NOTE_NAMES[((note % 12) + 12) % 12]}${Math.floor(note / 12) - 1}`
+}
+
+/** The key name for kit index `key` (0 = C4 … 12 = C5). */
+export function kitKeyName(key: number): string {
+  return noteName(KIT_FIRST_NOTE + key)
+}
+
+/** The message key for an issue code. */
+function issueKey(code: Issue['code']): string {
+  return `issues.${code}`
+}
+
+/** The issue's sentence, with its `data` values (and its slot and path) filled in. */
+export function issueMessage(t: TFunction, issue: Issue): string {
+  const data: Record<string, unknown> = { ...issue.data, slot: issue.slot, path: issue.path }
+  if (issue.code === 'kit.unknown-slot' && typeof issue.data?.key === 'number') {
+    data.keyName = kitKeyName(issue.data.key)
+  }
+  if (issue.code === 'kit.invalid-entry' && typeof issue.data?.index === 'number') {
+    data.keyName = kitKeyName(issue.data.index)
+  }
+  if (typeof issue.data?.field === 'string') {
+    data.field = tKey(t, `fields.${issue.data.field}`, { defaultValue: issue.data.field })
+  }
+  return tKey(t, issueKey(issue.code), data)
+}
+
+/** The message key for a device error code. */
+function errorKey(code: DeviceErrorCode): string {
+  return `errors.${code}`
+}
+
+export function errorMessage(t: TFunction, code: DeviceErrorCode): string {
+  return tKey(t, errorKey(code))
+}
+
+/** A parameter value from `ParamDef.format`, as text. */
+export function paramValue(t: TFunction, display: ParamDisplay, locale: string): string {
+  if (display.kind === 'option') return tKey(t, display.labelKey)
+  const number = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: display.fractionDigits,
+    maximumFractionDigits: display.fractionDigits,
+    signDisplay: display.signed ? 'exceptZero' : 'auto',
+  }).format(display.value)
+  return display.unit ? tKey(t, `units.${display.unit}`, { value: number }) : number
+}
