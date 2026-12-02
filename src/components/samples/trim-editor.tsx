@@ -323,7 +323,7 @@ export function TrimEditor({ card, record, wav, actions, audition, onClose }: Tr
             })}
           </p>
           {trimmedFrames > LIMITS.patchSamplerMaxFrames && (
-            <p className="text-sm text-sky-300">{t('trim.tooLongForPatchSampler')}</p>
+            <p className="text-sm text-info">{t('trim.tooLongForPatchSampler')}</p>
           )}
         </fieldset>
         <fieldset className="flex flex-col gap-2">

@@ -1,11 +1,12 @@
 /**
- * The on-demand card backup (docs/v1-spec.md §4.3): a zip of `load_info.json` plus every WAV the
- * manifest references, as the card spells their paths.
+ * The card backup (docs/v1-spec.md §4.3): a zip of `load_info.json` plus every WAV the manifest
+ * references, as the card spells their paths. `useCard` takes one before the first write of a
+ * session; the Card screen offers one on demand.
  */
 import { zipSync, type Zippable } from 'fflate'
 
-import type { CardEntry, CardStore } from '@/lib/card/card-store'
-import { MANIFEST_PATH, type LoadInfo } from '@/lib/card/types'
+import type { CardEntry, CardStore } from './card-store'
+import { MANIFEST_PATH, type LoadInfo } from './types'
 
 export async function buildBackupZip(
   store: CardStore,
@@ -30,17 +31,7 @@ export async function buildBackupZip(
   return zipSync(files)
 }
 
-/** Offers `bytes` to the user as a download. */
-export function downloadBytes(bytes: Uint8Array, fileName: string, type: string) {
-  const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
-}
-
-/** `md7-card-2026-12-02-1405.zip` style names, in local time. */
+/** `MD7-backup-2026-12-02-1405.zip` style names, in local time. */
 export function backupFileName(label: string, now = new Date()): string {
   const pad = (value: number) => String(value).padStart(2, '0')
   const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`

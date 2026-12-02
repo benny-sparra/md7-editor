@@ -5,12 +5,6 @@
   "ignoreDependencies": [
     // Referenced from CSS, which Knip does not follow in this TypeScript project.
     "tailwindcss",
-    // Added ahead of the first features that use them.
-    "clsx",
-    "lucide-react",
-    "@testing-library/user-event",
-    // Added by WP0 for card export, ahead of the code that uses it.
-    "fflate",
   ],
   "ignore": [
     "src/lib/utils.ts",

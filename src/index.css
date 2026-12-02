@@ -17,6 +17,11 @@
   --color-surface-foreground: #d7efeb;
   --color-accent: #4a8e7c;
   --color-border: rgb(255 255 255 / 0.15);
+
+  /* Issue severities (docs/v1-spec.md §4.2): errors, warnings and notes. */
+  --color-error: var(--color-red-400);
+  --color-warning: var(--color-amber-300);
+  --color-info: var(--color-sky-300);
 }
 
 @layer base {

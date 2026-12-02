@@ -3,6 +3,8 @@
  * (`?emulator=0`).
  */
 import { expect, test } from '@playwright/test'
+import { unzipSync } from 'fflate'
+import { readFile } from 'node:fs/promises'
 import { brokenCard, typicalCard } from '../src/test/fixtures/cards.ts'
 import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
@@ -81,8 +83,41 @@ test('opens a broken card, shows its issues, fixes some and saves', async ({ pag
     errors.getByText(/extensible header\. The MD-7 shows it as valid, but it plays silent/),
   ).toBeVisible()
 
+  // Severities are coloured from the theme tokens, which differ from each other and from the text.
+  const colours = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement)
+    const tokens = ['error', 'warning', 'info'].map((name) =>
+      root.getPropertyValue(`--color-${name}`).trim(),
+    )
+    const badge = document.querySelector('.text-error')
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--color-error)'
+    document.body.append(probe)
+    const expected = getComputedStyle(probe).color
+    probe.remove()
+    return {
+      tokens,
+      badge: badge && getComputedStyle(badge).color,
+      expected,
+      text: getComputedStyle(document.body).color,
+    }
+  })
+  expect(colours.tokens.every(Boolean)).toBe(true)
+  expect(new Set(colours.tokens).size).toBe(3)
+  expect(colours.badge).toBe(colours.expected)
+  expect(colours.badge).not.toBe(colours.text)
+
+  // The first write of the session downloads a backup zip of the card as it was.
+  const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Remove the leftover file' }).click()
   await expect(page.getByRole('button', { name: 'Remove the leftover file' })).toBeHidden()
+  const zip = await download
+  expect(zip.suggestedFilename()).toMatch(/^broken-backup-\d{4}-\d{2}-\d{2}-\d{4}\.zip$/)
+  const files = unzipSync(await readFile(await zip.path()))
+  expect(Object.keys(files)).toContain('load_info.json')
+  expect(Object.keys(files)).toContain('MIC_TAKE_01.WAV')
+  expect(Object.keys(files)).not.toContain('load_info.json.tmp')
+  await expect(page.getByText(/the card was backed up to broken-backup-/)).toBeVisible()
   expect(await readCardFile(page, 'broken', 'load_info.json.tmp')).toBeNull()
 
   await page.getByRole('button', { name: 'Clear slot 259' }).click()

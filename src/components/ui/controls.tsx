@@ -79,9 +79,9 @@ export function Panel({
 type Tone = 'error' | 'warning' | 'info' | 'accent' | 'muted'
 
 const TONES: Record<Tone, string> = {
-  error: 'border-red-400 text-red-400',
-  warning: 'border-amber-300 text-amber-300',
-  info: 'border-sky-300 text-sky-300',
+  error: 'border-error text-error',
+  warning: 'border-warning text-warning',
+  info: 'border-info text-info',
   accent: 'border-accent text-surface-foreground',
   muted: 'border-border text-muted-foreground',
 }

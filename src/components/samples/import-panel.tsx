@@ -120,7 +120,7 @@ export function ImportPanel({ state, actions, onFirstImport }: ImportPanelProps)
                 {item.status === 'done' ? (
                   <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
                 ) : item.status === 'error' ? (
-                  <CircleAlert size={14} className="mt-0.5 shrink-0 text-red-400" aria-hidden />
+                  <CircleAlert size={14} className="mt-0.5 shrink-0 text-error" aria-hidden />
                 ) : (
                   <Loader2 size={14} className="mt-0.5 shrink-0 animate-spin" aria-hidden />
                 )}
