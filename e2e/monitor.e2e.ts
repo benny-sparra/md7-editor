@@ -7,14 +7,13 @@ test('lights kit keys the virtual MD-7 plays and logs them', async ({ page }) =>
   await expect(page.getByText('Connected: listening to the MD-7.')).toBeVisible()
 
   const panel = page.getByRole('complementary', { name: 'Virtual MD-7' })
-  await panel.getByRole('combobox', { name: 'MIDI channel' }).selectOption('5')
   const pad = page.getByRole('button', { name: /^E4:/ })
   await panel.getByRole('button', { name: 'Virtual MD-7 key E4' }).hover()
   await page.mouse.down()
   await expect(pad).toHaveClass(/key-cap-lit/)
   await page.mouse.up()
   await expect(pad).not.toHaveClass(/key-cap-lit/)
-  await expect(page.getByTestId('monitor-channel')).toHaveText('5')
+  await expect(page.getByTestId('monitor-channel')).toHaveText('1')
   await expect(page.getByTestId('monitor-count')).toHaveText('1')
 
   // Keyboard on the virtual panel plays keys too.

@@ -88,7 +88,7 @@ export function FloatingWindow({
       }}
       style={{ zIndex: z, ...(position ? { left: position.left, top: position.top } : {}) }}
       className={cn(
-        'fixed max-h-[70vh] overflow-y-auto rounded-sm border border-black/60 bg-surface shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)]',
+        'fixed max-h-[70vh] overflow-y-auto rounded-sm border border-accent bg-surface shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)]',
         width,
         !position && placement,
       )}
