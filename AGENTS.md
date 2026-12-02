@@ -18,14 +18,35 @@ Use Node.js 24.18.0 and npm 11.16.0, as pinned by `.node-version` and `package.j
   `src/i18n/index.ts`).
 - `webmidi` for MIDI I/O. Keep MIDI, SysEx and file-format rules in testable `src/lib/` modules
   rather than UI components.
+- `idb` (IndexedDB) and OPFS for the local workspace; `fflate` for zips.
 - Vitest with Testing Library for unit tests (`*.test.ts(x)` beside the code); Playwright for
-  browser journeys in `e2e/*.e2e.ts`, run in Chromium and Firefox.
+  browser journeys in `e2e/*.e2e.ts`.
+
+## Browser support
+
+Chromium first: the card editor needs the File System Access directory picker, which only
+Chromium browsers have. Every Playwright journey runs in Chromium; Firefox runs only tests tagged
+`@smoke`. Don't spend time on Firefox or Safari workarounds unless a task asks for them.
 
 ## Layout
 
 - `src/components/` UI, `src/hooks/` React hooks, `src/lib/` domain logic, `src/test/` test setup.
 - `scripts/` repository scripts; `public/` static files.
-- Use the `@/` alias for cross-directory imports.
+- Use the `@/` alias for cross-directory imports. Files that Playwright also loads
+  (`src/test/fixtures/`, `e2e/`) use relative imports with a `.ts` extension instead.
+- `src/lib/` returns codes (such as `IssueCode` and typed error codes), never user-facing
+  sentences. Components turn codes into text with `t()`.
+- Test fixtures are built in code (`src/test/fixtures/`): no binary files in the repo. Use
+  `MemoryCardStore` with the card fixtures in unit tests, and `seedCard` from `e2e/support/card.ts`
+  to give a Playwright page a card behind `showDirectoryPicker`.
+
+## Work packages
+
+Work is split into packages that run in separate sessions (`docs/plan/work-packages.md`, prompts
+in `docs/plan/handoff/`). Each package edits only the folders it owns (`docs/plan/architecture.md`
+§5). Shared types and interfaces belong to WP0: to change one, stop and describe the change
+instead. Only WP0 edits `package.json` and the lockfile; if you need another package, say so in
+your final report rather than installing it.
 
 ## Code style
 
