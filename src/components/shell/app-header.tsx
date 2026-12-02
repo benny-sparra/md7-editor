@@ -29,7 +29,7 @@ export function AppHeader({ card, monitor }: { card: CardController; monitor: Mo
             </span>
           )}
         </div>
-        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 device-screen px-3 py-1.5 text-sm">
+        <div className="order-3 flex w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-1 device-screen px-3 py-1.5 text-sm sm:order-2 sm:ml-auto sm:w-auto">
           <p className="flex items-center gap-2" aria-live="polite">
             <span
               aria-hidden
@@ -58,6 +58,7 @@ export function AppHeader({ card, monitor }: { card: CardController; monitor: Mo
         </div>
         {status === 'ready' && (
           <Button
+            className="order-2 ml-auto sm:order-3 sm:ml-0"
             variant="primary"
             icon={<Save size={16} aria-hidden />}
             disabled={!dirty || saving || !writable}

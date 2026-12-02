@@ -26,13 +26,20 @@ export function CardError({ card }: { card: CardController }) {
 }
 
 /** The open button, which every card-dependent screen shows while no card is open. */
-export function OpenCardButton({ card }: { card: CardController }) {
+/** Secondary once a card is open, where it switches cards rather than starting the job. */
+export function OpenCardButton({
+  card,
+  variant = 'primary',
+}: {
+  card: CardController
+  variant?: 'primary' | 'secondary'
+}) {
   const { t } = useTranslation()
   const device = useDevice()
   const busy = card.state.status === 'opening' || card.state.status === 'loading'
   return (
     <Button
-      variant="primary"
+      variant={variant}
       icon={<FolderOpen size={16} aria-hidden />}
       disabled={busy || !device.cardSupport.picker}
       aria-describedby={device.cardSupport.picker ? undefined : 'card-unsupported'}

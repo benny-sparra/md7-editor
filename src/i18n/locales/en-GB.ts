@@ -61,8 +61,6 @@ const enGB = {
     device: 'Virtual MD-7',
     github: 'GitHub',
     issue: 'Report an issue',
-    disclaimer:
-      'An unofficial, independent project. Not affiliated with or endorsed by Mach Devices. MD-7 is their product name.',
   },
   card: {
     title: 'SD card',
@@ -289,10 +287,16 @@ const enGB = {
     discPosition_other: 'Disc position: {{count}} clicks from patch 0',
     favourite: 'Favourite {{name}}',
     noteFor: 'Note for {{name}}',
+    addNote: 'Add a note to {{name}}',
+    editNote: 'Edit the note on {{name}}',
+    col: {
+      number: 'No.',
+      name: 'Name and note',
+    },
     notePlaceholder: 'Add a note',
     send: 'Send {{name}} to the MD-7',
     sendNote:
-      'Sending a patch to the MD-7 needs firmware that accepts patch changes over MIDI. Until then, turn M0 by the disc position shown.',
+      'Sending a patch to the MD-7 needs firmware that accepts patch changes over MIDI. Until then, turn M0 from patch 0 by the patch number: one click per patch.',
     bank: {
       juno6: 'Juno-6',
       dx7: 'DX7',

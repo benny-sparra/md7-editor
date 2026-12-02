@@ -40,13 +40,13 @@ function NavList({ items, current }: { items: [Route, LucideIcon][]; current: Ro
               'flex items-center gap-2.5 rounded-sm px-3 py-1.5 text-sm',
               route === current
                 ? 'well text-heading'
-                : 'border border-transparent hover:bg-raised hover:text-heading',
+                : 'border border-transparent text-metal-ink hover:bg-black/8',
             )}
           >
             <Icon
               size={16}
               aria-hidden
-              className={route === current ? 'text-glow' : 'text-muted-foreground'}
+              className={route === current ? 'text-glow' : 'text-metal-ink-muted'}
             />
             {t(`nav.${route}`)}
             {route === current && (
@@ -65,10 +65,15 @@ function NavList({ items, current }: { items: [Route, LucideIcon][]; current: Ro
 export function AppNav({ route }: { route: Route }) {
   const { t } = useTranslation()
   return (
-    <nav aria-label={t('nav.label')} className="flex shrink-0 flex-col gap-4 md:w-48">
+    <nav
+      aria-label={t('nav.label')}
+      className="flex shrink-0 flex-col gap-3 self-start rounded-sm metal p-2 md:w-48"
+    >
       <NavList items={LIVE} current={route} />
       <div>
-        <p className="mb-1 px-3 text-xs text-muted-foreground">{t('nav.gated')}</p>
+        <p className="mb-1 border-t border-black/15 px-3 pt-2 text-xs font-medium text-metal-ink">
+          {t('nav.gated')}
+        </p>
         <NavList items={GATED} current={route} />
       </div>
     </nav>

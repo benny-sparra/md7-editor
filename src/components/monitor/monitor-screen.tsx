@@ -81,8 +81,9 @@ export function MonitorScreen({
         }
       >
         <Md7Device
+          controls={false}
           label={t('monitor.keyBed')}
-          className="max-w-xl"
+          className="max-w-lg"
           screen={
             <>
               <span>{t('monitor.screenChannel', { channel: channel ?? '—' })}</span>

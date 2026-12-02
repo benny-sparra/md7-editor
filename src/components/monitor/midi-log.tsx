@@ -60,7 +60,7 @@ export function MidiLog({ log }: { log: MonitorState['monitor']['log'] }) {
               <tr key={id}>
                 <td className="px-3 py-1">{event.type === 'other' ? '—' : event.channel}</td>
                 <td className="px-3 py-1 font-sans text-sm text-heading">{describe(event)}</td>
-                <td className="px-3 py-1 whitespace-nowrap text-glow/80">{hex(event.bytes)}</td>
+                <td className="px-3 py-1 whitespace-nowrap text-foreground">{hex(event.bytes)}</td>
               </tr>
             ))}
         </tbody>
