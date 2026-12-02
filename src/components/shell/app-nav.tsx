@@ -1,5 +1,4 @@
 import {
-  Activity,
   Disc3,
   FolderOpen,
   Grid3x3,
@@ -19,7 +18,6 @@ const LIVE: [Route, LucideIcon][] = [
   ['samples', Library],
   ['kit', Grid3x3],
   ['patches', Disc3],
-  ['monitor', Activity],
 ]
 const GATED: [Route, LucideIcon][] = [
   ['sound', SlidersHorizontal],
