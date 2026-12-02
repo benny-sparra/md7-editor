@@ -72,7 +72,11 @@ export function Md7Link({
               ))}
             </select>
           </div>
-          <p role="status" className="text-heading">
+          {/* The header already shows a live link, so only problems take space here. */}
+          <p
+            role="status"
+            className={state.connection === 'connected' ? 'sr-only' : 'text-heading'}
+          >
             {t(`monitor.state.${state.connection}`)}
           </p>
           {state.connection !== 'connected' && <p>{t('monitor.help')}</p>}

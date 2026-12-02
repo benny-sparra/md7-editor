@@ -16,13 +16,16 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   quietOnChrome: 'border border-transparent bg-transparent text-chrome-ink hover:bg-white/6',
 }
 
-interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {
+export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {
   variant?: ButtonVariant
+  /** `display` sets the label in the heading face, for a dialog's main action. */
+  face?: 'body' | 'display'
   icon?: ReactNode
 }
 
 export function Button({
   variant = 'secondary',
+  face = 'body',
   icon,
   className,
   children,
@@ -32,7 +35,8 @@ export function Button({
     <button
       type="button"
       className={cn(
-        'inline-flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+        face === 'display' ? 'font-display font-bold tracking-[0.06em] uppercase' : 'font-medium',
         BUTTON_VARIANTS[variant],
         className,
       )}
@@ -148,6 +152,6 @@ export function Notice({
 }
 
 export const inputClass =
-  'well rounded-xs px-2 py-1 text-sm text-heading placeholder:text-muted-foreground disabled:opacity-50'
+  'field rounded-xs px-2 py-1 text-sm text-heading placeholder:text-muted-foreground disabled:opacity-50'
 
 export const labelClass = 'flex flex-col gap-1 text-sm text-muted-foreground'

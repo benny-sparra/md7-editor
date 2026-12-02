@@ -36,16 +36,24 @@ function Svg({ size = 16, className, children, ...props }: IconProps & { childre
 
 /**
  * One platter. `turning` spins it at the MD-7's 33⅓ RPM (it stays still under reduced motion), for busy
- * states and a live link; `muted` greys the tick too, for something switched off or absent.
+ * states; `slow` turns it at a third of that, for a calm live link; `muted` greys the tick too, for
+ * something switched off or absent.
  */
 export function DiscIcon({
   turning = false,
   muted = false,
+  slow = false,
   className,
   ...props
-}: IconProps & { turning?: boolean; muted?: boolean }) {
+}: IconProps & { turning?: boolean; slow?: boolean; muted?: boolean }) {
   return (
-    <Svg className={cn(turning && 'motion-safe:animate-platter', className)} {...props}>
+    <Svg
+      className={cn(
+        turning && (slow ? 'motion-safe:animate-platter-slow' : 'motion-safe:animate-platter'),
+        className,
+      )}
+      {...props}
+    >
       <circle cx="12" cy="12" r="9" />
       <line
         {...TICK}
@@ -76,50 +84,15 @@ export function DiscProgress({ value, ...props }: IconProps & { value: number })
   )
 }
 
-/** Card: the SD card with one platter on it. */
-export function CardIcon(props: IconProps) {
+/**
+ * A round play button's platter while its sound plays: one ink tick on the rim that turns at the
+ * MD-7's 33⅓ RPM in place of the play mark, like the discs on the device. Still under reduced motion.
+ * Sits inside a `relative` button.
+ */
+export function PlatterSpin() {
   return (
-    <Svg {...props}>
-      <path d="M7 3h10l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a4 4 0 0 1 4-4Z" />
-      <circle cx="12" cy="13" r="4.5" />
-      <line x1="12" y1="13" x2="13.8" y2="9.9" strokeWidth={2.5} className="stroke-accent" />
-    </Svg>
-  )
-}
-
-/** Samples: a platter with a groove, like a record holding sound. */
-export function SamplesIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <circle cx="12" cy="12" r="4.5" strokeWidth={1.5} />
-      <line x1="14.6" y1="7.5" x2="16.5" y2="4.2" strokeWidth={2.5} className="stroke-accent" />
-    </Svg>
-  )
-}
-
-/** Kit: four pads as small platters, one lit. */
-export function KitIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <g strokeWidth={1.8}>
-        <circle cx="7" cy="7" r="4" />
-        <circle cx="17" cy="7" r="4" />
-        <circle cx="7" cy="17" r="4" />
-        <circle cx="17" cy="17" r="4" className="stroke-accent" />
-      </g>
-    </Svg>
-  )
-}
-
-/** Patches: the MD-7's two platters, M0 and M1, each at its own angle. */
-export function PatchesIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <circle cx="8" cy="12" r="6" />
-      <circle cx="17.5" cy="12" r="4.5" />
-      <line x1="8" y1="9.8" x2="8" y2="7.3" strokeWidth={2.5} className="stroke-accent" />
-      <line x1="19" y1="10.5" x2="20.3" y2="9.2" strokeWidth={2.5} className="stroke-accent" />
-    </Svg>
+    <span aria-hidden className="pointer-events-none absolute inset-0 motion-safe:animate-platter">
+      <span className="absolute top-[3px] left-1/2 h-1.5 w-0.5 -translate-x-1/2 rounded-full bg-on-accent" />
+    </span>
   )
 }

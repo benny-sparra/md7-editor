@@ -18,8 +18,10 @@ test('opens the editor shell', { tag: '@smoke' }, async ({ page, browserName }) 
 test('browses the factory patches', async ({ page }) => {
   await page.goto('/patches')
   await expect(page.getByText('258 patches')).toBeVisible()
-  await page.getByRole('searchbox', { name: 'Search' }).fill('piano')
+  await page.getByRole('searchbox', { name: 'Search patches' }).fill('piano')
   await expect(
-    page.getByRole('list', { name: 'Patches' }).getByText(/piano/i).first(),
+    page.getByRole('table', { name: 'Patches' }).getByText(/piano/i).first(),
   ).toBeVisible()
+  await page.getByRole('tab', { name: /^Piano/ }).click()
+  await expect(page.getByText(/^\d+ patch/)).toBeVisible()
 })

@@ -91,7 +91,10 @@
         "node": true
       },
       "rules": {
-        "vitest/expect-expect": "error",
+        "vitest/expect-expect": [
+          "error",
+          { "assertFunctionNames": ["expect", "expectNoAxeViolations"] }
+        ],
         "vitest/no-conditional-expect": "error",
         "vitest/no-disabled-tests": "error",
         "vitest/no-focused-tests": "error",

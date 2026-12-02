@@ -92,7 +92,7 @@ export function CardScreen({ card }: { card: CardController }) {
   if (status !== 'ready') {
     return (
       <div className="flex flex-col gap-4">
-        <h2 className="text-xl">{t('card.title')}</h2>
+        <h2 className="sr-only">{t('card.title')}</h2>
         <Panel>
           <CardError card={card} />
           <p className="mb-3">{t('card.intro')}</p>
@@ -108,7 +108,7 @@ export function CardScreen({ card }: { card: CardController }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl">{t('card.title')}</h2>
+        <h2 className="sr-only">{t('card.title')}</h2>
         <div className="flex flex-wrap gap-2">
           <Button
             variant="primary"

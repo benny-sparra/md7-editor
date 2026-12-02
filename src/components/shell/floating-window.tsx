@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/controls'
 
 /** Keeps the title bar on screen. */
 const MARGIN = 8
-/** Windows stack above the page (z-20 header and footer) in the order they were last touched. */
+/** Windows stack above the page (the z-20 header) in the order they were last touched. */
 let topZ = 30
 
 interface FloatingWindowProps {

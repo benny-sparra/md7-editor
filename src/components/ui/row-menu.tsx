@@ -1,0 +1,103 @@
+import { EllipsisVertical } from 'lucide-react'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
+
+import { IconButton } from './icon-button'
+
+export interface RowMenuItem {
+  label: string
+  onSelect: () => void
+}
+
+/** The native popover gives light dismiss, Escape and focus return; jsdom lacks it. */
+const POPOVER = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype
+
+/**
+ * A kebab button that drops down a short menu of text actions for one row. The menu is an `auto`
+ * popover invoked by the button, so it sits in the top layer (clear of scrolling tables), closes
+ * on Escape or a press elsewhere and hands focus back. Arrow keys, `Home` and `End` move between
+ * items (see `.row-menu` in `src/index.css` for placement). It sets no `display`, which would
+ * override the popover’s own hiding while closed.
+ */
+export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] }) {
+  const id = useId()
+  const menu = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+
+  const itemButtons = () =>
+    Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])
+
+  const close = () => {
+    if (POPOVER) menu.current?.hidePopover()
+    else setOpen(false)
+  }
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const buttons = itemButtons()
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement)
+    const move: Record<string, number> = {
+      ArrowDown: (at + 1) % buttons.length,
+      ArrowUp: (at - 1 + buttons.length) % buttons.length,
+      Home: 0,
+      End: buttons.length - 1,
+    }
+    if (event.key in move) {
+      event.preventDefault()
+      buttons[move[event.key]!]?.focus()
+    } else if (event.key === 'Escape' && !POPOVER) {
+      setOpen(false)
+      document.querySelector<HTMLButtonElement>(`[aria-controls="${id}"]`)?.focus()
+    }
+  }
+
+  return (
+    <>
+      <IconButton
+        variant="quiet"
+        className="px-1.5 text-muted-foreground hover:text-foreground"
+        label={label}
+        icon={<EllipsisVertical size={16} aria-hidden />}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={id}
+        popoverTarget={POPOVER ? id : undefined}
+        onClick={POPOVER ? undefined : () => setOpen(!open)}
+      />
+      <div
+        ref={menu}
+        id={id}
+        popover={POPOVER ? 'auto' : undefined}
+        hidden={!POPOVER && !open}
+        role="menu"
+        tabIndex={-1}
+        aria-label={label}
+        onToggle={(event) => {
+          const opened = event.newState === 'open'
+          setOpen(opened)
+          if (opened) itemButtons()[0]?.focus()
+        }}
+        onKeyDown={onKeyDown}
+        // Tabbing away closes it, as a menu holds focus only while it's in use.
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) close()
+        }}
+        className="row-menu m-0 min-w-40 rounded-sm border border-border-strong bg-raised p-1 text-sm text-foreground"
+      >
+        {items.map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            onClick={() => {
+              close()
+              item.onSelect()
+            }}
+            className="block w-full rounded-xs px-3 py-1.5 text-left whitespace-nowrap text-foreground hover:bg-raised-hover focus-visible:-outline-offset-2"
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
