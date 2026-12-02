@@ -1,0 +1,173 @@
+/**
+ * Behaviour every `SampleLibrary` shares, written once and run against `OpfsIdbSampleLibrary` and
+ * `MemorySampleLibrary`, so the fake WP8's hook tests use behaves like the real thing.
+ */
+import { describe, expect, it } from 'vitest'
+import { makeWav, md7Wav } from '@/test/fixtures/wav'
+import type { WavInfo } from '@/lib/wav/types'
+import { WorkspaceError } from './errors'
+import type { SampleLibrary } from './types'
+
+export type MakeSampleLibrary = (options: { now: () => number }) => Promise<SampleLibrary>
+
+const info = (overrides: Partial<WavInfo> = {}): WavInfo => ({
+  formatTag: 1,
+  extensible: false,
+  bitsPerSample: 16,
+  channels: 1,
+  sampleRate: 48_000,
+  frames: 100,
+  dataOffset: 44,
+  dataBytes: 200,
+  fmtBeforeData: true,
+  ...overrides,
+})
+
+/** An `add` input whose original differs for each `seed`. */
+export function sampleInput(
+  seed: number,
+  overrides: Partial<Parameters<SampleLibrary['add']>[0]> = {},
+) {
+  return {
+    name: `Sample ${seed}`,
+    fileName: `sample-${seed}.wav`,
+    original: makeWav({ frames: 10 + seed, bitsPerSample: 24 }),
+    originalInfo: info({ bitsPerSample: 24, frames: 10 + seed }),
+    md7: md7Wav(10 + seed),
+    md7Info: info({ frames: 10 + seed }),
+    ...overrides,
+  }
+}
+
+const rejectsWith = async (promise: Promise<unknown>, code: string) => {
+  const error = await promise.then(
+    () => undefined,
+    (reason: unknown) => reason,
+  )
+  expect(error).toBeInstanceOf(WorkspaceError)
+  expect((error as WorkspaceError).code).toBe(code)
+}
+
+export function describeSampleLibrary(name: string, make: MakeSampleLibrary) {
+  describe(`${name} (SampleLibrary contract)`, () => {
+    let clock = 1_000
+    const now = () => clock++
+    const open = () => make({ now })
+
+    it('adds a sample keyed by the SHA-256 of the original', async () => {
+      const library = await open()
+      const input = sampleInput(1, { tags: [' kick ', 'drums', 'kick', ''], mimeType: 'audio/wav' })
+      const sample = await library.add(input)
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', input.original.slice()))
+      expect(sample).toEqual({
+        id: Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join(''),
+        name: 'Sample 1',
+        source: { fileName: 'sample-1.wav', info: input.originalInfo, mimeType: 'audio/wav' },
+        md7: { info: input.md7Info, bytes: input.md7.byteLength },
+        tags: ['kick', 'drums'],
+        addedAt: expect.any(Number),
+      })
+      expect(await library.get(sample.id)).toEqual(sample)
+      expect(await library.readMd7(sample.id)).toEqual(input.md7)
+      expect(await library.readOriginal(sample.id)).toEqual(input.original)
+    })
+
+    it('keeps a decoded original with no WAV info', async () => {
+      const library = await open()
+      const input = sampleInput(2, {
+        fileName: 'loop.MP3',
+        original: new Uint8Array([0xff, 0xfb, 1, 2, 3]),
+        originalInfo: null,
+        mimeType: 'audio/mpeg',
+      })
+      const sample = await library.add(input)
+      expect(sample.source).toEqual({ fileName: 'loop.MP3', info: null, mimeType: 'audio/mpeg' })
+      expect(await library.readOriginal(sample.id)).toEqual(input.original)
+    })
+
+    it('returns the existing record when the same file is imported again', async () => {
+      const library = await open()
+      const first = await library.add(sampleInput(1))
+      const again = await library.add(sampleInput(1, { name: 'Renamed', md7: md7Wav(999) }))
+      expect(again).toEqual(first)
+      expect(await library.list()).toHaveLength(1)
+      expect(await library.readMd7(first.id)).toEqual(md7Wav(11))
+    })
+
+    it('lists by name in natural order, filtered by text and tag', async () => {
+      const library = await open()
+      const ten = await library.add(sampleInput(10, { name: 'Kick 10', tags: ['drums'] }))
+      const two = await library.add(sampleInput(2, { name: 'kick 2', tags: ['drums', 'kick'] }))
+      const pad = await library.add(sampleInput(3, { name: 'Pad', fileName: 'warm-KICK.wav' }))
+      expect(await library.list()).toEqual([two, ten, pad])
+      expect(await library.list({ tag: 'drums' })).toEqual([two, ten])
+      expect(await library.list({ tag: 'kick' })).toEqual([two])
+      expect(await library.list({ text: '  KICK ' })).toEqual([two, ten, pad])
+      expect(await library.list({ text: 'kick', tag: 'drums' })).toEqual([two, ten])
+      expect(await library.list({ text: 'snare' })).toEqual([])
+      expect(await library.list({ tag: 'missing' })).toEqual([])
+    })
+
+    it('updates the name and tags', async () => {
+      const library = await open()
+      const sample = await library.add(sampleInput(1, { tags: ['a'] }))
+      const renamed = await library.update(sample.id, { name: 'Better' })
+      expect(renamed).toEqual({ ...sample, name: 'Better' })
+      const retagged = await library.update(sample.id, { tags: ['b', ' b', 'c'] })
+      expect(retagged).toEqual({ ...sample, name: 'Better', tags: ['b', 'c'] })
+      expect(await library.get(sample.id)).toEqual(retagged)
+      expect(await library.list({ tag: 'a' })).toEqual([])
+      expect(await library.list({ tag: 'c' })).toEqual([retagged])
+    })
+
+    it('reports a missing sample as not-found', async () => {
+      const library = await open()
+      expect(await library.get('nope')).toBeUndefined()
+      await rejectsWith(library.readMd7('nope'), 'not-found')
+      await rejectsWith(library.readOriginal('nope'), 'not-found')
+      await rejectsWith(library.update('nope', { name: 'x' }), 'not-found')
+    })
+
+    it('removes a sample and its bytes, and removing twice is fine', async () => {
+      const library = await open()
+      const keep = await library.add(sampleInput(1))
+      const gone = await library.add(sampleInput(2))
+      await library.remove(gone.id)
+      await library.remove(gone.id)
+      expect(await library.get(gone.id)).toBeUndefined()
+      expect(await library.list()).toEqual([keep])
+      await rejectsWith(library.readMd7(gone.id), 'not-found')
+      // Importing it again starts afresh.
+      const back = await library.add(sampleInput(2))
+      expect(back.id).toBe(gone.id)
+      expect(await library.readMd7(back.id)).toEqual(md7Wav(12))
+    })
+
+    it("doesn't let callers change stored data through what they pass or get", async () => {
+      const library = await open()
+      const input = sampleInput(1, { tags: ['a'] })
+      const sample = await library.add(input)
+      input.md7.fill(0)
+      input.md7Info.frames = 0
+      sample.tags.push('b')
+      sample.md7.info.frames = 0
+      const bytes = await library.readMd7(sample.id)
+      bytes.fill(0)
+      const stored = await library.get(sample.id)
+      expect(stored?.tags).toEqual(['a'])
+      expect(stored?.md7.info.frames).toBe(11)
+      expect(await library.readMd7(sample.id)).toEqual(md7Wav(11))
+    })
+
+    it('reports storage usage and persistence', async () => {
+      const library = await open()
+      const usage = await library.usage()
+      expect(usage).toEqual({
+        used: expect.any(Number),
+        quota: expect.any(Number),
+        persisted: expect.any(Boolean),
+      })
+      expect(typeof (await library.requestPersistence())).toBe('boolean')
+    })
+  })
+}
