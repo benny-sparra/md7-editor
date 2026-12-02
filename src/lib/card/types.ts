@@ -97,6 +97,7 @@ export type IssueCode =
   // Slots
   | 'slot.out-of-range'
   | 'slot.duplicate'
+  | 'slot.invalid-record'
   | 'slot.file-missing'
   | 'slot.file-truncated'
   | 'slot.format-missing'
