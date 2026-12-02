@@ -4,7 +4,14 @@
  * emulated device.
  */
 import { GripHorizontal, Plug, Unplug, X } from 'lucide-react'
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type RefObject,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { KIT_FIRST_NOTE } from '@/lib/card/types'
@@ -22,6 +29,40 @@ function setDeviceChannel(md7: VirtualMd7, channel: number) {
 /** Keeps the window's title bar on screen. */
 const MARGIN = 8
 
+/** Whether the window is phone-sized, where the device drops its discs to stay small. */
+function useNarrow() {
+  const query = '(max-width: 639px)'
+  const [narrow, setNarrow] = useState(() => window.matchMedia?.(query).matches ?? false)
+  useEffect(() => {
+    const list = window.matchMedia?.(query)
+    if (!list) return
+    const onChange = () => setNarrow(list.matches)
+    list.addEventListener('change', onChange)
+    return () => list.removeEventListener('change', onChange)
+  }, [])
+  return narrow
+}
+
+/**
+ * Publishes the window's height as `--device-pad`, so the page leaves room at the bottom and
+ * everything can be scrolled out from under the floating window.
+ */
+function usePagePadding(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const element = ref.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const root = document.documentElement
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty('--device-pad', `${element.offsetHeight + 24}px`)
+    })
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--device-pad')
+    }
+  }, [ref])
+}
+
 export function VirtualMd7Panel({ md7, onClose }: { md7: VirtualMd7; onClose: () => void }) {
   const { t } = useTranslation()
   const [velocity, setVelocity] = useState(100)
@@ -32,6 +73,8 @@ export function VirtualMd7Panel({ md7, onClose }: { md7: VirtualMd7; onClose: ()
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
   const held = useRef(new Set<number>())
   const windowRef = useRef<HTMLElement>(null)
+  const narrow = useNarrow()
+  usePagePadding(windowRef)
   const drag = useRef<{ x: number; y: number } | null>(null)
 
   const press = (key: number) => {
@@ -82,7 +125,7 @@ export function VirtualMd7Panel({ md7, onClose }: { md7: VirtualMd7; onClose: ()
       aria-label={t('emulator.panel')}
       style={position ? { left: position.left, top: position.top } : undefined}
       className={cn(
-        'fixed z-30 w-[min(30rem,calc(100vw-1rem))] overflow-hidden rounded-[10px] border border-black/60 bg-surface shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)]',
+        'fixed z-30 max-h-[70vh] w-[min(30rem,calc(100vw-1rem))] overflow-y-auto rounded-sm border border-black/60 bg-surface shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)]',
         !position && 'right-2 bottom-2 sm:right-6 sm:bottom-6',
       )}
     >
@@ -91,14 +134,14 @@ export function VirtualMd7Panel({ md7, onClose }: { md7: VirtualMd7; onClose: ()
         onPointerMove={moveDrag}
         onPointerUp={stopDrag}
         onPointerCancel={stopDrag}
-        className="flex cursor-move touch-none items-center gap-2 border-b border-black/50 bg-raised py-1.5 pr-1.5 pl-3 select-none"
+        className="flex cursor-move touch-none items-center gap-2 border-b border-black/50 metal py-1.5 pr-1.5 pl-3 select-none"
       >
         <span className="flex items-center gap-2" title={t('emulator.drag')}>
-          <GripHorizontal size={16} aria-hidden className="text-muted-foreground" />
-          <h2 className="text-sm">{t('emulator.panel')}</h2>
+          <GripHorizontal size={16} aria-hidden className="text-metal-ink-muted" />
+          <h2 className="text-sm text-metal-ink">{t('emulator.panel')}</h2>
         </span>
         <Button
-          variant="quiet"
+          variant="quietOnMetal"
           className="ml-auto px-1.5"
           aria-label={t('emulator.close')}
           icon={<X size={16} aria-hidden />}
@@ -109,13 +152,14 @@ export function VirtualMd7Panel({ md7, onClose }: { md7: VirtualMd7; onClose: ()
       <div className="flex flex-col gap-3 p-3">
         <Md7Device
           navigable
+          controls={!narrow}
           label={t('emulator.keys')}
           screen={
             <>
               <span className="truncate">
                 {last === null ? t('emulator.screenIdle') : kitKeyName(last)}
               </span>
-              <span className="truncate text-glow/70">
+              <span className="hidden truncate text-glow/70 sm:block">
                 {t('emulator.screenStatus', { channel, velocity })}
               </span>
             </>

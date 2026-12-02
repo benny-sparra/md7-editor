@@ -35,7 +35,7 @@ export function Md7Device({
           <div className="flex items-center gap-3">
             {[0, 1, 2].map((aux) => (
               <span key={aux} className="flex flex-col items-center gap-1.5">
-                <span className="size-1.5 rounded-full bg-glow/70 shadow-[0_0_4px_var(--color-glow)]" />
+                <span className="size-1.5 rounded-full bg-metal-ink-muted" />
                 <span className="block size-5 key-cap-dark rounded-full! sm:size-6" />
               </span>
             ))}

@@ -22,3 +22,4 @@ package-lock.json
 .agents
 skills-lock.json
 
+.impeccable/hook.cache.json

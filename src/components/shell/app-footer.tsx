@@ -1,6 +1,5 @@
 /**
- * The footer: where the data lives, the MIDI log and the virtual MD-7, project links, and the line
- * saying the editor is unofficial.
+ * The aluminium footer: where the data lives, the MIDI log and the virtual MD-7, and project links.
  */
 import {
   CodeXml,
@@ -15,8 +14,7 @@ import { cn } from '@/lib/utils'
 
 const REPO_URL = 'https://github.com/benny-sparra/md7-editor'
 
-const footerButton =
-  'inline-flex items-center gap-1.5 rounded-xs px-1.5 py-0.5 hover:bg-raised hover:text-heading'
+const footerButton = 'inline-flex items-center gap-1.5 rounded-xs px-1.5 py-0.5 hover:bg-black/10'
 
 export function AppFooter({
   logCount,
@@ -37,23 +35,23 @@ export function AppFooter({
     [`${REPO_URL}/issues/new`, t('footer.issue'), MessageCircleWarning],
   ]
   return (
-    <footer className="mt-8 border-t border-border bg-well text-xs text-muted-foreground">
+    <footer className="mt-8 border-t border-black/50 metal text-xs">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
         <p className="flex items-center gap-1.5">
           <HardDriveDownload size={14} aria-hidden />
           {t('footer.local')}
         </p>
-        <span aria-hidden className="hidden h-3 w-px bg-border-strong sm:block" />
+        <span aria-hidden className="hidden h-3 w-px bg-black/25 sm:block" />
         <button type="button" className={footerButton} onClick={onOpenLog}>
           <ScrollText size={14} aria-hidden />
           {t('footer.log')}
-          <span className="font-mono text-glow">{logCount}</span>
+          <span className="font-mono font-medium">{logCount}</span>
         </button>
         {emulator && (
           <button
             type="button"
             aria-pressed={deviceOpen}
-            className={cn(footerButton, deviceOpen && 'text-glow')}
+            className={cn(footerButton, deviceOpen && 'bg-black/10')}
             onClick={onToggleDevice}
           >
             <Keyboard size={14} aria-hidden />
@@ -67,7 +65,7 @@ export function AppFooter({
                 href={href}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 hover:text-heading hover:underline"
+                className="inline-flex items-center gap-1.5 hover:underline"
               >
                 <Icon size={14} aria-hidden />
                 {label}
@@ -76,11 +74,6 @@ export function AppFooter({
             </li>
           ))}
         </ul>
-      </div>
-      <div className="border-t border-border">
-        <p className="mx-auto max-w-6xl px-4 py-2 text-muted-foreground">
-          {t('footer.disclaimer')}
-        </p>
       </div>
     </footer>
   )

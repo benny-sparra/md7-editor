@@ -6,12 +6,14 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
-type ButtonVariant = 'primary' | 'secondary' | 'quiet'
+type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'quietOnMetal'
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'machined-accent text-white',
-  secondary: 'machined text-heading',
+  primary:
+    'machined-accent text-white disabled:bg-none disabled:bg-raised disabled:text-muted-foreground',
+  secondary: 'metal-button',
   quiet: 'border border-transparent bg-transparent text-foreground hover:bg-raised',
+  quietOnMetal: 'border border-transparent bg-transparent text-metal-ink hover:bg-black/10',
 }
 
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {
@@ -30,7 +32,7 @@ export function Button({
     <button
       type="button"
       className={cn(
-        'inline-flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45',
+        'inline-flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60',
         BUTTON_VARIANTS[variant],
         className,
       )}
@@ -62,9 +64,14 @@ export function Panel({
       className={cn('rounded-sm border border-border trim-top bg-surface p-4', className)}
     >
       {(title || actions) && (
-        <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <header
+          className={cn(
+            'mb-4 flex flex-wrap items-center justify-between gap-2',
+            title && '-mx-4 -mt-4 rounded-t-sm border-b border-black/40 metal px-4 py-2',
+          )}
+        >
           {title && (
-            <h2 id={labelledBy} className="text-lg">
+            <h2 id={labelledBy} className="text-lg text-metal-ink">
               {title}
             </h2>
           )}

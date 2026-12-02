@@ -61,7 +61,7 @@ export default function App() {
   }, [route])
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col pb-(--device-pad,0px)">
       <a
         href="#main"
         // The hash names the screen, so move focus without changing it.

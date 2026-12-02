@@ -282,7 +282,7 @@ describe('Monitor screen', () => {
 })
 
 describe('Footer', () => {
-  it('links to the project and says it is unofficial', async () => {
+  it('links to the project', async () => {
     await renderApp(fakeDevice(), 'card')
     const footer = screen.getByRole('contentinfo')
     expect(
@@ -295,6 +295,5 @@ describe('Footer', () => {
         .getByRole('link', { name: /Report an issue/ })
         .getAttribute('href'),
     ).toBe('https://github.com/benny-sparra/md7-editor/issues/new')
-    expect(within(footer).getByText(/Not affiliated with or endorsed by Mach Devices/)).toBeTruthy()
   })
 })

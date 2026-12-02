@@ -1,5 +1,5 @@
 /** F4: the 258 factory patches with search, bank filter, favourites and notes (§7). */
-import { Send, Star } from 'lucide-react'
+import { NotebookPen, Send, Star } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -19,31 +19,112 @@ function NoteField({
   name,
   note,
   onSave,
+  onDone,
 }: {
   index: number
   name: string
   note: string
   onSave: (index: number, note: string) => Promise<boolean>
+  onDone: () => void
 }) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState<string | null>(null)
   return (
     <input
       type="text"
+      // Opened by its own button, so it takes focus at once.
+      // oxlint-disable-next-line jsx-a11y/no-autofocus
+      autoFocus
       aria-label={t('patches.noteFor', { name })}
       placeholder={t('patches.notePlaceholder')}
       className={cn(inputClass, 'w-full')}
       value={draft ?? note}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => {
-        if (draft === null || draft === note) return setDraft(null)
-        void onSave(index, draft).then((saved) => saved && setDraft(null))
+        if (draft === null || draft === note) return onDone()
+        void onSave(index, draft).then((saved) => saved && onDone())
       }}
       onKeyDown={(event) => {
         if (event.key === 'Enter') event.currentTarget.blur()
-        if (event.key === 'Escape') setDraft(null)
+        if (event.key === 'Escape') {
+          setDraft(null)
+          onDone()
+        }
       }}
     />
+  )
+}
+
+/** One patch: number, name, disc position, a note shown as text, and its actions. */
+function PatchRow({
+  index,
+  name,
+  favourite,
+  note,
+  discClicks,
+  sendNoteId,
+  onFavourite,
+  onSaveNote,
+}: {
+  index: number
+  name: string
+  favourite: boolean
+  note: string
+  discClicks: number
+  sendNoteId: string
+  onFavourite: () => void
+  onSaveNote: (index: number, note: string) => Promise<boolean>
+}) {
+  const { t } = useTranslation()
+  const [editing, setEditing] = useState(false)
+  return (
+    <li className="grid grid-cols-[3rem_minmax(0,1fr)_7.5rem] items-center gap-x-3 px-3 py-1.5 text-sm">
+      <span
+        className="font-mono text-muted-foreground"
+        aria-label={t('patches.discPosition', { count: discClicks })}
+      >
+        {index}
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-heading">{name}</span>
+        {editing ? (
+          <NoteField
+            index={index}
+            name={name}
+            note={note}
+            onSave={onSaveNote}
+            onDone={() => setEditing(false)}
+          />
+        ) : (
+          note && <span className="block truncate text-xs text-muted-foreground">{note}</span>
+        )}
+      </span>
+      <span className="flex justify-end gap-1">
+        <Button
+          variant="quiet"
+          aria-label={note ? t('patches.editNote', { name }) : t('patches.addNote', { name })}
+          aria-expanded={editing}
+          icon={<NotebookPen size={16} aria-hidden />}
+          onClick={() => setEditing(true)}
+        />
+        <Button
+          variant="quiet"
+          aria-pressed={favourite}
+          aria-label={t('patches.favourite', { name })}
+          icon={
+            <Star size={16} aria-hidden className={favourite ? 'fill-glow text-glow' : undefined} />
+          }
+          onClick={onFavourite}
+        />
+        <Button
+          variant="quiet"
+          disabled
+          aria-label={t('patches.send', { name })}
+          aria-describedby={sendNoteId}
+          icon={<Send size={16} aria-hidden />}
+        />
+      </span>
+    </li>
   )
 }
 
@@ -105,55 +186,44 @@ export function PatchesScreen() {
           </Notice>
         )}
       </Panel>
-      <ul
-        aria-label={t('patches.list')}
-        className="flex flex-col divide-y divide-border border border-border"
-      >
-        {state.results.map(({ patch, favourite, note, discClicks }) => (
-          <li
-            key={patch.index}
-            className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 bg-surface px-3 py-2 text-sm md:grid-cols-[3rem_minmax(0,16rem)_minmax(0,1fr)_auto]"
-          >
-            <span className="font-mono text-muted-foreground">{patch.index}</span>
-            <span className="min-w-0">
-              <span className="block truncate text-heading">{patch.name}</span>
-              <span className="block text-xs text-muted-foreground">
-                {tKey(t, PATCH_BANK_LABEL_KEYS[patch.bank])} ·{' '}
-                {t('patches.discPosition', { count: discClicks })}
-              </span>
-            </span>
-            <span className="col-span-3 md:col-span-1">
-              <NoteField
-                index={patch.index}
-                name={patch.name}
-                note={note}
-                onSave={actions.setNote}
-              />
-            </span>
-            <span className="col-start-3 row-start-1 flex gap-1 md:col-start-4">
-              <Button
-                variant="quiet"
-                aria-pressed={favourite}
-                aria-label={t('patches.favourite', { name: patch.name })}
-                icon={
-                  <Star
-                    size={16}
-                    aria-hidden
-                    className={favourite ? 'fill-accent text-accent' : undefined}
+      <ul aria-label={t('patches.list')} className="flex flex-col gap-4">
+        {BANKS.map((bank) => {
+          const rows = state.results.filter(({ patch }) => patch.bank === bank)
+          if (rows.length === 0) return null
+          return (
+            <li key={bank} className="overflow-clip rounded-sm border border-border bg-surface">
+              <h3 className="sticky top-0 z-10 flex items-baseline gap-2 border-b border-black/40 metal px-3 py-1.5 text-base text-metal-ink">
+                {tKey(t, PATCH_BANK_LABEL_KEYS[bank])}
+                <span className="font-mono text-xs font-medium text-metal-ink-muted">
+                  {rows.length}
+                </span>
+              </h3>
+              <div
+                aria-hidden
+                className="grid grid-cols-[3rem_minmax(0,1fr)_7.5rem] gap-x-3 border-b border-border px-3 py-1 text-xs text-muted-foreground"
+              >
+                <span>{t('patches.col.number')}</span>
+                <span>{t('patches.col.name')}</span>
+                <span />
+              </div>
+              <ul className="divide-y divide-border">
+                {rows.map(({ patch, favourite, note, discClicks }) => (
+                  <PatchRow
+                    key={patch.index}
+                    index={patch.index}
+                    name={patch.name}
+                    favourite={favourite}
+                    note={note}
+                    discClicks={discClicks}
+                    sendNoteId={noteId}
+                    onFavourite={() => void actions.toggleFavourite(patch.index)}
+                    onSaveNote={actions.setNote}
                   />
-                }
-                onClick={() => void actions.toggleFavourite(patch.index)}
-              />
-              <Button
-                variant="quiet"
-                disabled
-                aria-label={t('patches.send', { name: patch.name })}
-                aria-describedby={noteId}
-                icon={<Send size={16} aria-hidden />}
-              />
-            </span>
-          </li>
-        ))}
+                ))}
+              </ul>
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

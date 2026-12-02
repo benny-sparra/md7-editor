@@ -17,6 +17,15 @@ import { Md7Device, keyCapClass } from '@/components/device/md7-device'
 
 const SLOT_MIME = 'application/x-md7-slot'
 
+/** A sample name for a key cap: no `.wav`, and free to wrap after each underscore. */
+function keyLabel(name: string | null | undefined) {
+  if (name == null) return undefined
+  return name
+    .replace(/\.wav$/i, '')
+    .split('_')
+    .flatMap((part, index) => (index === 0 ? [part] : [<wbr key={index} />, `_${part}`]))
+}
+
 export function KitScreen({ card, monitor }: { card: CardController; monitor: MonitorState }) {
   const { t } = useTranslation()
   if (card.state.status !== 'ready') {
@@ -144,11 +153,13 @@ function KitEditor({ card, monitor }: { card: CardController; monitor: MonitorSt
                     <span className="font-mono opacity-70">{kitKeyName(key)}</span>
                     <span
                       className={cn(
-                        'line-clamp-3 w-full font-medium wrap-anywhere',
-                        item.slot === null && 'opacity-50',
+                        'line-clamp-3 w-full font-medium break-words',
+                        item.slot === null &&
+                          !held &&
+                          (black ? 'opacity-75' : 'text-key-ink-muted'),
                       )}
                     >
-                      {item.displayName?.replace(/\.wav$/i, '') ??
+                      {keyLabel(item.displayName) ??
                         (item.slot === null
                           ? t('kit.empty')
                           : t('kit.missing', { slot: item.slot }))}

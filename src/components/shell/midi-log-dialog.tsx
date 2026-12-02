@@ -35,17 +35,17 @@ export function MidiLogDialog({
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-[min(44rem,calc(100vw-1rem))] rounded-[10px] border border-black/60 bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60"
+      className="m-auto w-[min(44rem,calc(100vw-1rem))] rounded-sm border border-black/60 bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60"
     >
-      <div className="flex items-center gap-2 border-b border-black/50 bg-raised py-1.5 pr-1.5 pl-4">
-        <h2 id={titleId} className="text-base">
+      <div className="flex items-center gap-2 border-b border-black/50 metal py-1.5 pr-1.5 pl-4">
+        <h2 id={titleId} className="text-base text-metal-ink">
           {t('monitor.log')}
         </h2>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs text-metal-ink-muted">
           {t('footer.logCount', { count: log.length })}
         </span>
         <Button
-          variant="quiet"
+          variant="quietOnMetal"
           className="ml-auto px-1.5"
           aria-label={t('common.close')}
           icon={<X size={16} aria-hidden />}

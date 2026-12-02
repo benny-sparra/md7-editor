@@ -106,10 +106,13 @@ export function SlotTable({ card, rows, audition, onTrim, onPick, onClear }: Slo
                     event.dataTransfer.setData('application/x-md7-slot', String(slot))
                     event.dataTransfer.effectAllowed = 'link'
                   }}
-                  className={cn(
-                    record ? 'bg-surface' : 'bg-background text-muted-foreground',
-                    playing && 'bg-accent/15',
-                  )}
+                  className={
+                    playing
+                      ? 'bg-accent/15'
+                      : record
+                        ? 'bg-surface'
+                        : 'bg-background text-muted-foreground'
+                  }
                 >
                   <td className="px-2 py-1">
                     {record && (
@@ -152,13 +155,17 @@ export function SlotTable({ card, rows, audition, onTrim, onPick, onClear }: Slo
                       <td className="px-2 py-1.5 whitespace-nowrap">
                         {formatRate(t, record.sample_rate_hz, record.channels, i18n.language)}
                       </td>
-                      <td className="px-2 py-1.5 font-mono text-xs whitespace-nowrap">
-                        {record.start === 0 && record.end === 0
-                          ? t('slots.trimFull')
-                          : t('slots.trimRange', {
+                      <td className="px-2 py-1.5 text-xs whitespace-nowrap">
+                        {record.start === 0 && record.end === 0 ? (
+                          t('slots.trimFull')
+                        ) : (
+                          <span className="font-mono">
+                            {t('slots.trimRange', {
                               start: record.start,
                               end: record.end === 0 ? t('trim.endOfFile') : record.end,
                             })}
+                          </span>
+                        )}
                       </td>
                       <td className="px-2 py-1.5 font-mono text-xs whitespace-nowrap">
                         {row.semitones === 0 && row.cents === 0
