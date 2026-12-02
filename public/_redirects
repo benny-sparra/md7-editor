@@ -1,0 +1,11 @@
+# Each screen's address serves the editor; it reads the path to pick the screen. Any other path
+# that has no file gets 404.html (wrangler.jsonc), so a missing chunk is never answered with the app.
+# Keep in step with ROUTES in src/components/shell/route.ts (checked by route.test.ts).
+/card / 200
+/samples / 200
+/kit / 200
+/patches / 200
+/monitor / 200
+/sound / 200
+/effects / 200
+/settings / 200

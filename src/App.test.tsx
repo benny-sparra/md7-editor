@@ -25,9 +25,13 @@ async function renderApp(device: FakeDevice, route = 'card') {
   return rendered
 }
 
-async function openCard(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'Open demo card' }))
-  await waitFor(() => expect(screen.queryByText(/Reading \d+ WAV/)).toBeNull())
+/** Waits for the emulator's demo card, which the app opens on load, to finish loading. */
+async function cardOpened() {
+  await waitFor(() => {
+    expect(screen.queryByText('Opening…')).toBeNull()
+    expect(screen.queryByText('Open the MD-7’s SD card to use this screen.')).toBeNull()
+    expect(screen.queryByText(/Reading \d+ WAV/)).toBeNull()
+  })
 }
 
 beforeEach(() => {
@@ -92,7 +96,7 @@ describe('Card screen', () => {
     const store = new MemoryCardStore(brokenCard().files)
     const user = userEvent.setup()
     await renderApp(fakeDevice({ card: store }))
-    await openCard(user)
+    await cardOpened()
 
     const errors = screen.getByRole('region', { name: /Errors: won’t work/ })
     expect(within(errors).getByText('The file missing/GONE.wav isn’t on the card.')).toBeTruthy()
@@ -115,7 +119,7 @@ describe('Card screen', () => {
     const user = userEvent.setup()
     const device = fakeDevice({ card: new MemoryCardStore(brokenCard().files, { label: 'SD' }) })
     await renderApp(device)
-    await openCard(user)
+    await cardOpened()
     expect(screen.queryByText('Manifests kept in this browser')).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Clear slot 259' }))
@@ -135,9 +139,8 @@ describe('Card screen', () => {
   })
 
   it('says there are no problems on a good card', async () => {
-    const user = userEvent.setup()
     await renderApp(fakeDevice({ card: new MemoryCardStore(typicalCard().files) }))
-    await openCard(user)
+    await cardOpened()
     expect(screen.getByText(/No problems found/)).toBeTruthy()
   })
 })
@@ -147,7 +150,7 @@ describe('Kit screen', () => {
     const store = new MemoryCardStore(typicalCard().files)
     const user = userEvent.setup()
     await renderApp(fakeDevice({ card: store }), 'kit')
-    await openCard(user)
+    await cardOpened()
 
     const pads = within(screen.getByRole('toolbar', { name: 'Kit keys' })).getAllByRole('button')
     expect(pads).toHaveLength(13)
@@ -167,9 +170,8 @@ describe('Kit screen', () => {
 
   it('lights the pad the MD-7 plays', async () => {
     const device = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
-    const user = userEvent.setup()
     await renderApp(device, 'kit')
-    await openCard(user)
+    await cardOpened()
     await waitFor(() => expect(screen.getByText('MD-7 connected')).toBeTruthy())
     act(() => device.md7.press(62, 90))
     const pad = screen.getByRole('button', { name: /^D4:/ })
@@ -186,7 +188,6 @@ describe('Samples screen', () => {
     const store = new MemoryCardStore(files)
     const user = userEvent.setup()
     await renderApp(fakeDevice({ card: store }), 'samples')
-    await user.click(screen.getByRole('button', { name: 'Open demo card' }))
     await waitFor(() => screen.getByRole('button', { name: 'Clear slot 258' }))
     await user.click(screen.getByRole('button', { name: 'Clear slot 258' }))
     await user.click(screen.getByRole('button', { name: 'Save to card' }))
@@ -199,7 +200,7 @@ describe('Samples screen', () => {
   it('shows end = 0 as end of file and edits the trim from the keyboard', async () => {
     const user = userEvent.setup()
     await renderApp(fakeDevice({ card: new MemoryCardStore(typicalCard().files) }), 'samples')
-    await openCard(user)
+    await cardOpened()
     await user.click(screen.getByRole('button', { name: 'Trim and tune slot 258' }))
     const end = screen.getByRole('slider', { name: 'Trim end' })
     expect(end.getAttribute('aria-valuetext')).toBe('End of file')
@@ -246,7 +247,6 @@ describe('Firmware-gated screens', () => {
     async (route) => {
       await renderApp(fakeDevice(), route)
       const controls = [...screen.queryAllByRole('slider'), ...screen.queryAllByRole('combobox')]
-      // The virtual MD-7 panel has its own velocity and channel controls.
       const gated = controls.filter((control) => !control.closest('aside'))
       expect(gated.length).toBeGreaterThan(3)
       for (const control of gated) {
@@ -272,7 +272,7 @@ describe('MD-7 link on the Kit screen', () => {
     await renderApp(device, 'monitor')
     await waitFor(() => expect(window.location.pathname).toBe('/kit'))
     const user = userEvent.setup()
-    await openCard(user)
+    await cardOpened()
     await waitFor(() => expect(screen.getByText(/Connected: listening/)).toBeTruthy())
     const key = screen.getByRole('button', { name: 'Virtual MD-7 key E4' })
     await user.pointer({ keys: '[MouseLeft>]', target: key })
