@@ -11,6 +11,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { emptyLoadInfo, parseLoadInfo } from '@/lib/card/parse'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
 import { MANIFEST_PATH, type LoadInfo } from '@/lib/card/types'
+import { md7Playable } from '@/lib/wav/md7-compat'
+import { readWavInfo } from '@/lib/wav/read'
 import {
   brokenCard,
   emptyCard,
@@ -79,16 +81,7 @@ function verdict(result: WavResult): Verdict {
  * Cards where the firmware and the editor disagree today, with why. Their tests use `it.fails`, so
  * they keep passing while the difference stands and fail once WP1 closes it: then delete the entry.
  */
-const KNOWN_DIFFERENCES: Record<string, string> = {
-  'trailing-text':
-    'cJSON_Parse ignores text after the root value, so the device loads this manifest; JSON.parse rejects it as invalid JSON.',
-  'duplicate-keys':
-    'cJSON_GetObjectItemCaseSensitive returns the first of two equal keys; JSON.parse keeps the last.',
-  'file-split-utf8':
-    'load_info.c truncates `file` with strncpy to 120 bytes, splitting a UTF-8 character; parseLoadInfo cuts at the last whole character.',
-  'empty-file-field':
-    'The firmware treats `"file": ""` as an empty slot (and a later empty duplicate erases an earlier record); parseLoadInfo keeps a record with an empty file.',
-}
+const KNOWN_DIFFERENCES: Record<string, string> = {}
 
 const cards: CardFixture[] = [
   emptyCard(),
@@ -151,6 +144,21 @@ describe.skipIf(!built)('firmware conformance', () => {
     it('matches the committed verdicts for every brokenCard() WAV', () => {
       const actual = Object.fromEntries(wavs.map((file) => [file, verdict(results.get(file)!)]))
       expect(actual).toEqual(expectedWav)
+    })
+
+    it('agrees with md7Playable on every brokenCard() WAV', () => {
+      for (const [file, data] of broken.files.filter(([name]) => wavs.includes(name))) {
+        const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data
+        const read = readWavInfo(bytes, bytes.length)
+        const { probe, amy } = results.get(file)!
+        // An unreadable header is wav.unreadable in the editor, so neither parser may accept it.
+        const playable = read.status === 'ok' ? md7Playable(read.info) : undefined
+        const editor = {
+          plays: playable?.ok ?? false,
+          probeAccepts: playable?.probeAccepts ?? false,
+        }
+        expect.soft(editor, file).toEqual({ plays: probe.ok && amy.ok, probeAccepts: probe.ok })
+      }
     })
 
     it('rejects every file behind a wav.* trigger in at least one firmware parser', () => {
