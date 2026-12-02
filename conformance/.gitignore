@@ -1,0 +1,4 @@
+# Fetched firmware sources and the extracted functions (conformance/fetch.sh).
+/vendor/
+# Harness build output (make -C conformance).
+/build/
