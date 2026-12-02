@@ -14,6 +14,7 @@ import { IdbCardSnapshotStore } from '@/lib/workspace/card-snapshots'
 import { IdbPatchMetaStore } from '@/lib/workspace/patch-meta'
 import { OpfsIdbSampleLibrary } from '@/lib/workspace/sample-library'
 import { typicalCard } from '@/test/fixtures/cards'
+import { downloadFile } from './download'
 import { browserAudioContext } from './real-device'
 import type { Device } from './types'
 
@@ -23,8 +24,10 @@ export const DEMO_CARD_FOLDER = 'demo-card'
 export interface EmulatedDeviceOptions {
   /** OPFS root for the demo card and the sample library. Tests pass a fake handle. */
   opfsRoot?: FsaDirectoryHandle
-  /** Replace any workspace store or the audio context, as tests do. */
-  overrides?: Partial<Pick<Device, 'library' | 'patchMeta' | 'snapshots' | 'createAudioContext'>>
+  /** Replace any workspace store, the download or the audio context, as tests do. */
+  overrides?: Partial<
+    Pick<Device, 'library' | 'patchMeta' | 'snapshots' | 'download' | 'createAudioContext'>
+  >
 }
 
 /** Opens the demo card, writing `typicalCard()` into it if the folder is empty. */
@@ -49,6 +52,7 @@ export function createEmulatedDevice(options: EmulatedDeviceOptions = {}): Devic
     library: overrides.library ?? new OpfsIdbSampleLibrary(opfsRoot ? { root: opfsRoot } : {}),
     patchMeta: overrides.patchMeta ?? new IdbPatchMetaStore(),
     snapshots: overrides.snapshots ?? new IdbCardSnapshotStore(),
+    download: overrides.download ?? downloadFile,
     createAudioContext: overrides.createAudioContext ?? browserAudioContext,
     emulator: { md7 },
   }

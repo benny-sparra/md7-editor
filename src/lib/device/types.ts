@@ -45,6 +45,8 @@ export interface Device {
   readonly library: SampleLibrary
   readonly patchMeta: PatchMetaStore
   readonly snapshots: CardSnapshotStore
+  /** Offers `bytes` to the user as a file download, such as a card backup zip. */
+  download(bytes: Uint8Array, fileName: string, type: string): void
   /** A new audio context, or `null` when the browser has no Web Audio. Call from a user gesture. */
   createAudioContext(): AudioContextLike | null
   /** Only on the emulated device: the virtual MD-7, for on-screen pads and tests. */

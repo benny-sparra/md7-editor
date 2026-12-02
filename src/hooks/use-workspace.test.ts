@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { fakeDevice, withDevice } from './test/fake-device'
 import { useWorkspace } from './use-workspace'
@@ -19,6 +19,23 @@ describe('useWorkspace', () => {
     expect(result.current.state.snapshots.map((item) => item.manifestText)).toEqual(['two', 'one'])
     rerender({ label: null })
     await waitFor(() => expect(result.current.state.snapshots).toEqual([]))
+  })
+
+  it('lists a snapshot as soon as one is added elsewhere, such as by a save', async () => {
+    const device = fakeDevice()
+    const { result, unmount } = renderHook(() => useWorkspace('A'), {
+      wrapper: withDevice(device),
+    })
+    await waitFor(() => expect(result.current.state.usage).not.toBeNull())
+    expect(result.current.state.snapshots).toEqual([])
+    await act(() => device.snapshots.add({ cardLabel: 'A', takenAt: 5, manifestText: 'kept' }))
+    await waitFor(() => expect(result.current.state.snapshots).toHaveLength(1))
+    expect(result.current.state.snapshots[0].manifestText).toBe('kept')
+
+    unmount()
+    const list = vi.spyOn(device.snapshots, 'list')
+    await device.snapshots.add({ cardLabel: 'A', takenAt: 6, manifestText: 'later' })
+    expect(list).not.toHaveBeenCalled()
   })
 
   it('requests persistence', async () => {

@@ -74,4 +74,6 @@ export interface CardSnapshotStore {
   latest(cardLabel: string): Promise<CardSnapshot | undefined>
   list(cardLabel: string): Promise<CardSnapshot[]>
   add(snapshot: CardSnapshot): Promise<void>
+  /** Calls `listener` after each `add`. Returns a function that stops the calls. */
+  subscribe(listener: () => void): () => void
 }

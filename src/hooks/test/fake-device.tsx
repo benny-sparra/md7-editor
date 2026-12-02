@@ -35,6 +35,7 @@ export class MemoryPatchMetaStore implements PatchMetaStore {
 export class MemorySnapshotStore implements CardSnapshotStore {
   readonly items: CardSnapshot[] = []
   failWith: WorkspaceErrorCode | null = null
+  readonly #listeners = new Set<() => void>()
 
   async latest(cardLabel: string): Promise<CardSnapshot | undefined> {
     return (await this.list(cardLabel))[0]
@@ -48,7 +49,20 @@ export class MemorySnapshotStore implements CardSnapshotStore {
   async add(snapshot: CardSnapshot): Promise<void> {
     if (this.failWith) throw new WorkspaceError(this.failWith)
     this.items.push({ ...snapshot })
+    for (const listener of this.#listeners) listener()
   }
+
+  subscribe(listener: () => void): () => void {
+    const call = () => listener()
+    this.#listeners.add(call)
+    return () => this.#listeners.delete(call)
+  }
+}
+
+interface Download {
+  bytes: Uint8Array
+  fileName: string
+  type: string
 }
 
 export class FakeAudioSource implements AudioSourceLike {
@@ -112,6 +126,8 @@ export interface FakeDevice extends Device {
   readonly snapshots: MemorySnapshotStore
   readonly md7: ReturnType<typeof createVirtualMd7>
   readonly midi: VirtualMidiAccess
+  /** Files offered as downloads so far. */
+  readonly downloads: Download[]
   /** Audio contexts made so far. */
   readonly audio: FakeAudioContext[]
   /** What `openCard` returns next; an `Error` is thrown. */
@@ -132,6 +148,7 @@ export function fakeDevice(options: { card?: CardStore | null; quota?: number } 
     midiError: null,
     webAudio: true,
     audio: [],
+    downloads: [],
     md7,
     midi,
     library: new MemorySampleLibrary({ quota: options.quota, now: () => 1_700_000_000_000 }),
@@ -144,6 +161,9 @@ export function fakeDevice(options: { card?: CardStore | null; quota?: number } 
     async requestMidi() {
       if (device.midiError) throw device.midiError
       return midi
+    },
+    download(bytes, fileName, type) {
+      device.downloads.push({ bytes, fileName, type })
     },
     createAudioContext() {
       if (!device.webAudio) return null

@@ -5,6 +5,7 @@ import { WebMidiAccess } from '@/lib/midi/webmidi-access'
 import { IdbCardSnapshotStore } from '@/lib/workspace/card-snapshots'
 import { IdbPatchMetaStore } from '@/lib/workspace/patch-meta'
 import { OpfsIdbSampleLibrary } from '@/lib/workspace/sample-library'
+import { downloadFile } from './download'
 import type { AudioContextLike, Device } from './types'
 
 /** Web Audio's `AudioContext`, or `null` where the browser has none. */
@@ -34,6 +35,7 @@ export function createRealDevice(): Device {
     library: new OpfsIdbSampleLibrary(),
     patchMeta: new IdbPatchMetaStore(),
     snapshots: new IdbCardSnapshotStore(),
+    download: downloadFile,
     createAudioContext: browserAudioContext,
   }
 }
