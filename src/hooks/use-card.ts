@@ -5,6 +5,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { saveManifest } from '@/lib/card/adapters/save-manifest'
+import { backupFileName, buildBackupZip } from '@/lib/card/backup-zip'
 import { parentPath, type CardEntry, type CardStore } from '@/lib/card/card-store'
 import { emptyLoadInfo, parseLoadInfo, utf8Length } from '@/lib/card/parse'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
@@ -16,12 +17,18 @@ import { probeWav } from '@/lib/device/probe-wav'
 import type { WavInfo } from '@/lib/wav/types'
 import type { CardSnapshot } from '@/lib/workspace/types'
 
-type CardAction = 'open' | 'load' | 'probe' | 'save' | 'write' | 'remove'
+type CardAction = 'open' | 'load' | 'probe' | 'backup' | 'save' | 'write' | 'remove'
 
 interface CardError {
   action: CardAction
   code: DeviceErrorCode
   path?: string
+}
+
+/** The backup zip downloaded before the first write to this card in the session. */
+interface BackupZip {
+  fileName: string
+  takenAt: number
 }
 
 export interface CardState {
@@ -49,6 +56,11 @@ export interface CardState {
   saving: boolean
   /** The manifest saved to the workspace before this card's first save in the session. */
   backup: CardSnapshot | null
+  /**
+   * The zip of the manifest and its WAVs downloaded before the first write to this card in the
+   * session (docs/v1-spec.md §4.3). `null` until then, and for a card with no manifest.
+   */
+  backupZip: BackupZip | null
   error: CardError | null
 }
 
@@ -67,7 +79,10 @@ export interface CardActions {
   edit: (change: (info: LoadInfo) => LoadInfo) => void
   /** Replaces the edited manifest with `text`, such as a snapshot being restored. */
   restore: (text: string) => void
-  /** Writes the manifest, after backing up the one on the card the first time. */
+  /**
+   * Writes the manifest. The first write of the session (this, `writeFile` or `removeStaleTemp`)
+   * first downloads the backup zip; the first save also keeps the old manifest in the workspace.
+   */
   save: () => Promise<boolean>
   /** Writes a file (a sample being copied in) and reads its header. Resolves null on failure. */
   writeFile: (path: string, data: Uint8Array) => Promise<WavInfo | null | undefined>
@@ -89,6 +104,7 @@ interface Core {
   probing: number
   saving: boolean
   backup: CardSnapshot | null
+  backupZip: BackupZip | null
   error: CardError | null
 }
 
@@ -106,6 +122,7 @@ const closed = (): Core => {
     probing: 0,
     saving: false,
     backup: null,
+    backupZip: null,
     error: null,
   }
 }
@@ -153,6 +170,8 @@ export function useCard(): { state: CardState; actions: CardActions } {
   const ref = useRef(core)
   // Bumped when a different card is opened or the card is closed, so late results are dropped.
   const generation = useRef(0)
+  // The backup zip for this card, once started, so concurrent first writes share one download.
+  const zipping = useRef<Promise<void> | null>(null)
 
   const update = useCallback((change: (current: Core) => Core) => {
     ref.current = change(ref.current)
@@ -166,6 +185,30 @@ export function useCard(): { state: CardState; actions: CardActions } {
     },
     [update],
   )
+
+  /**
+   * Downloads the backup zip before the first write to this card in the session. Rejects, and
+   * tries again next time, if the card can't be read: the caller then mustn't write.
+   */
+  const backUpFirst = useCallback(() => {
+    const { store, entries, manifestText } = ref.current
+    if (!store) return Promise.resolve()
+    const gen = generation.current
+    zipping.current ??= (async () => {
+      // A card with no manifest references no WAVs, so there's nothing to keep.
+      if (manifestText === null) return
+      const { info } = parseLoadInfo(manifestText)
+      const bytes = await buildBackupZip(store, entries, info)
+      if (gen !== generation.current) return
+      const zip = { fileName: backupFileName(store.label), takenAt: Date.now() }
+      device.download(bytes, zip.fileName, 'application/zip')
+      update((current) => ({ ...current, backupZip: zip }))
+    })().catch((error: unknown) => {
+      if (gen === generation.current) zipping.current = null
+      throw error
+    })
+    return zipping.current
+  }, [device, update])
 
   const probe = useCallback<CardActions['probe']>(
     async (paths, options = {}) => {
@@ -256,6 +299,7 @@ export function useCard(): { state: CardState; actions: CardActions } {
       return false
     }
     generation.current++
+    zipping.current = null
     update(() => ({ ...closed(), status: 'loading', store }))
     await load(store, false)
     return ref.current.store === store && ref.current.error?.action !== 'load'
@@ -263,6 +307,7 @@ export function useCard(): { state: CardState; actions: CardActions } {
 
   const close = useCallback(() => {
     generation.current++
+    zipping.current = null
     update(() => closed())
   }, [update])
 
@@ -294,6 +339,15 @@ export function useCard(): { state: CardState; actions: CardActions } {
     const gen = generation.current
     const text = serialiseLoadInfo(info)
     update((current) => ({ ...current, saving: true, error: null }))
+    try {
+      await backUpFirst()
+    } catch (error) {
+      if (gen !== generation.current) return false
+      update((current) => ({ ...current, saving: false }))
+      fail('backup', error)
+      return false
+    }
+    if (gen !== generation.current) return false
     let taken = backup
     try {
       if (!taken && manifestText !== null) {
@@ -322,13 +376,20 @@ export function useCard(): { state: CardState; actions: CardActions } {
       ),
     }))
     return true
-  }, [device, fail, update])
+  }, [backUpFirst, device, fail, update])
 
   const writeFile = useCallback<CardActions['writeFile']>(
     async (path, data) => {
       const { store } = ref.current
       if (!store) return undefined
       const gen = generation.current
+      try {
+        await backUpFirst()
+      } catch (error) {
+        if (gen === generation.current) fail('backup', error)
+        return undefined
+      }
+      if (gen !== generation.current) return undefined
       try {
         await store.write(path, data)
       } catch (error) {
@@ -339,12 +400,18 @@ export function useCard(): { state: CardState; actions: CardActions } {
       update((current) => ({ ...current, entries: withFile(current.entries, path, data.length) }))
       return (await probe([path], { force: true })).get(path)
     },
-    [fail, probe, update],
+    [backUpFirst, fail, probe, update],
   )
 
   const removeStaleTemp = useCallback(async () => {
     const { store } = ref.current
     if (!store) return false
+    try {
+      await backUpFirst()
+    } catch (error) {
+      fail('backup', error)
+      return false
+    }
     try {
       await store.remove(MANIFEST_TMP_PATH)
     } catch (error) {
@@ -356,7 +423,7 @@ export function useCard(): { state: CardState; actions: CardActions } {
       entries: current.entries.filter((entry) => entry.path !== MANIFEST_TMP_PATH),
     }))
     return true
-  }, [fail, update])
+  }, [backUpFirst, fail, update])
 
   const clearError = useCallback(() => update((current) => ({ ...current, error: null })), [update])
 
@@ -382,6 +449,7 @@ export function useCard(): { state: CardState; actions: CardActions } {
     dirty,
     saving: core.saving,
     backup: core.backup,
+    backupZip: core.backupZip,
     error: core.error,
   }
   const actions = useMemo<CardActions>(

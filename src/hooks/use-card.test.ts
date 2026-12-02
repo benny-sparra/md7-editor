@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
+import { unzipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 
 import { FsaCardStore } from '@/lib/card/adapters/fsa-card-store'
@@ -8,7 +9,13 @@ import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { clearKitKey, setTrim } from '@/lib/card/model'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
 import { KIT_EMPTY, MANIFEST_PATH, MANIFEST_TMP_PATH } from '@/lib/card/types'
-import { brokenCard, emptyCard, typicalCard, type CardFixture } from '@/test/fixtures/cards'
+import {
+  brokenCard,
+  emptyCard,
+  firmwareExampleCard,
+  typicalCard,
+  type CardFixture,
+} from '@/test/fixtures/cards'
 import { md7Wav } from '@/test/fixtures/wav'
 import { fakeDevice, withDevice } from './test/fake-device'
 import { useCard } from './use-card'
@@ -181,6 +188,113 @@ describe('useCard', () => {
     expect(await store.exists(MANIFEST_PATH)).toBe(true)
     expect(device.snapshots.items).toEqual([])
     expect(result.current.state.entries.map((entry) => entry.path)).toEqual([MANIFEST_PATH])
+  })
+
+  describe('backup zip', () => {
+    const unzip = (bytes: Uint8Array) => unzipSync(bytes)
+
+    it('downloads the card as it was before the first save, once per session', async () => {
+      const store = memoryCard(firmwareExampleCard(), 'SDCARD')
+      const { result, device } = await openCard(store)
+      const original = result.current.state.manifestText
+      act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
+      await act(() => result.current.actions.save())
+
+      expect(device.downloads).toHaveLength(1)
+      const [download] = device.downloads
+      expect(download.type).toBe('application/zip')
+      expect(download.fileName).toMatch(/^SDCARD-backup-\d{4}-\d{2}-\d{2}-\d{4}\.zip$/)
+      const files = unzip(download.bytes)
+      expect(Object.keys(files).sort()).toEqual(
+        [MANIFEST_PATH, 'MIC_TAKE_03.WAV', 'kits/808/KICK_808.wav'].sort(),
+      )
+      expect(new TextDecoder().decode(files[MANIFEST_PATH])).toBe(original)
+      expect(result.current.state.backupZip).toEqual({
+        fileName: download.fileName,
+        takenAt: expect.any(Number),
+      })
+
+      act(() => result.current.actions.edit((info) => clearKitKey(info, 1)))
+      await act(() => result.current.actions.save())
+      await act(() => result.current.actions.writeFile('NEW.wav', md7Wav(10)))
+      expect(device.downloads).toHaveLength(1)
+    })
+
+    it('downloads before a sample is first copied to the card', async () => {
+      const store = memoryCard(typicalCard())
+      const { result, device } = await openCard(store)
+      await act(async () => {
+        await Promise.all([
+          result.current.actions.writeFile('samples/A.wav', md7Wav(10)),
+          result.current.actions.writeFile('samples/B.wav', md7Wav(10)),
+        ])
+      })
+      expect(device.downloads).toHaveLength(1)
+      expect(Object.keys(unzip(device.downloads[0].bytes))).not.toContain('samples/A.wav')
+      expect(await store.exists('samples/B.wav')).toBe(true)
+    })
+
+    it('downloads before a stale temp manifest is removed', async () => {
+      const store = memoryCard({
+        name: 'tmp',
+        files: [...firmwareExampleCard().files, [MANIFEST_TMP_PATH, '{}']],
+      })
+      const { result, device } = await openCard(store)
+      await act(() => result.current.actions.removeStaleTemp())
+      expect(device.downloads).toHaveLength(1)
+      expect(Object.keys(unzip(device.downloads[0].bytes))).not.toContain(MANIFEST_TMP_PATH)
+    })
+
+    it('downloads nothing for a card with no manifest', async () => {
+      const { result, device } = await openCard(memoryCard(emptyCard()))
+      await act(() => result.current.actions.save())
+      act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
+      await act(() => result.current.actions.save())
+      expect(device.downloads).toEqual([])
+      expect(result.current.state.backupZip).toBeNull()
+    })
+
+    it('takes a new zip when the card is opened again', async () => {
+      const store = memoryCard(typicalCard())
+      const { result, device } = await openCard(store)
+      act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
+      await act(() => result.current.actions.save())
+      await act(() => result.current.actions.open())
+      expect(result.current.state.backupZip).toBeNull()
+      act(() => result.current.actions.edit((info) => clearKitKey(info, 1)))
+      await act(() => result.current.actions.save())
+      expect(device.downloads).toHaveLength(2)
+    })
+
+    it('writes nothing when the card cannot be read for the zip, and tries again', async () => {
+      const fs = new FakeFileSystem(typicalCard().files)
+      const { result, device } = await openCard(await FsaCardStore.open(fs.root))
+      const before = fs.peek(MANIFEST_PATH)
+      act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
+      fs.fail('getFile', 'NotFoundError')
+      let saved = true
+      await act(async () => {
+        saved = await result.current.actions.save()
+      })
+      expect(saved).toBe(false)
+      expect(result.current.state.error).toEqual({ action: 'backup', code: 'card.not-found' })
+      expect(result.current.state).toMatchObject({ dirty: true, saving: false, backup: null })
+      expect(fs.peek(MANIFEST_PATH)).toBe(before)
+      expect(device.snapshots.items).toEqual([])
+      expect(device.downloads).toEqual([])
+
+      let header: unknown = null
+      await act(async () => {
+        header = await result.current.actions.writeFile('samples/X.wav', md7Wav(10))
+      })
+      expect(header).toBeUndefined()
+      expect(fs.peek('samples/X.wav')).toBeUndefined()
+
+      fs.clearFailures()
+      await act(() => result.current.actions.save())
+      expect(result.current.state).toMatchObject({ dirty: false, error: null })
+      expect(device.downloads).toHaveLength(1)
+    })
   })
 
   it('restores a snapshot as an edit', async () => {

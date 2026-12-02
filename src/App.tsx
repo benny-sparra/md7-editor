@@ -1,12 +1,6 @@
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { CardScreen } from '@/components/card/card-screen'
-import { GatedScreen } from '@/components/gated/gated-screen'
-import { KitScreen } from '@/components/kit/kit-screen'
-import { MonitorScreen } from '@/components/monitor/monitor-screen'
-import { PatchesScreen } from '@/components/patches/patches-screen'
-import { SamplesScreen } from '@/components/samples/samples-screen'
 import { AppHeader } from '@/components/shell/app-header'
 import { AppNav } from '@/components/shell/app-nav'
 import { useRoute } from '@/components/shell/route'
@@ -15,6 +9,35 @@ import { VirtualMd7Panel } from '@/components/shell/virtual-md7-panel'
 import { useCard } from '@/hooks/use-card'
 import { useMonitor } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
+
+// Each screen is its own chunk, loaded when first visited, so the main chunk stays small.
+const CardScreen = lazy(() =>
+  import('@/components/card/card-screen').then((m) => ({ default: m.CardScreen })),
+)
+const SamplesScreen = lazy(() =>
+  import('@/components/samples/samples-screen').then((m) => ({ default: m.SamplesScreen })),
+)
+const KitScreen = lazy(() =>
+  import('@/components/kit/kit-screen').then((m) => ({ default: m.KitScreen })),
+)
+const PatchesScreen = lazy(() =>
+  import('@/components/patches/patches-screen').then((m) => ({ default: m.PatchesScreen })),
+)
+const MonitorScreen = lazy(() =>
+  import('@/components/monitor/monitor-screen').then((m) => ({ default: m.MonitorScreen })),
+)
+const GatedScreen = lazy(() =>
+  import('@/components/gated/gated-screen').then((m) => ({ default: m.GatedScreen })),
+)
+
+function ScreenLoading() {
+  const { t } = useTranslation()
+  return (
+    <p role="status" className="text-sm text-muted-foreground">
+      {t('app.loadingScreen')}
+    </p>
+  )
+}
 
 export default function App() {
   const { t } = useTranslation()
@@ -48,14 +71,16 @@ export default function App() {
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 md:flex-row">
         <AppNav route={route} />
         <main id="main" tabIndex={-1} className="min-w-0 flex-1">
-          {route === 'card' && <CardScreen card={card} />}
-          {route === 'samples' && <SamplesScreen card={card} />}
-          {route === 'kit' && <KitScreen card={card} monitor={monitor.state} />}
-          {route === 'patches' && <PatchesScreen />}
-          {route === 'monitor' && <MonitorScreen monitor={monitor} />}
-          {(route === 'sound' || route === 'effects' || route === 'settings') && (
-            <GatedScreen group={route} />
-          )}
+          <Suspense fallback={<ScreenLoading />}>
+            {route === 'card' && <CardScreen card={card} />}
+            {route === 'samples' && <SamplesScreen card={card} />}
+            {route === 'kit' && <KitScreen card={card} monitor={monitor.state} />}
+            {route === 'patches' && <PatchesScreen />}
+            {route === 'monitor' && <MonitorScreen monitor={monitor} />}
+            {(route === 'sound' || route === 'effects' || route === 'settings') && (
+              <GatedScreen group={route} />
+            )}
+          </Suspense>
         </main>
       </div>
       {device.emulator && <VirtualMd7Panel md7={device.emulator.md7} />}

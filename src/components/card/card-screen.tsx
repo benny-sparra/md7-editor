@@ -1,76 +1,24 @@
 /** F1: open the SD card, see what's wrong with it, save and back up (docs/v1-spec.md §4). */
-import { Archive, FolderOpen, History, RefreshCw, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Archive, History, RefreshCw, X } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
 import { useWorkspace } from '@/hooks/use-workspace'
+import { backupFileName, buildBackupZip } from '@/lib/card/backup-zip'
 import { KIT_EMPTY } from '@/lib/card/types'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { errorMessage } from '@/components/messages'
 import { Button, Notice, Panel } from '@/components/ui/controls'
-import { backupFileName, buildBackupZip, downloadBytes } from './backup-zip'
+import { CardError, OpenCardButton } from './card-gate'
 import { IssueList } from './issue-list'
-
-/** Shows the card's last error, saying what the app was doing. */
-export function CardError({ card }: { card: CardController }) {
-  const { t } = useTranslation()
-  const { error } = card.state
-  if (!error) return null
-  return (
-    <Notice tone="error" role="alert" className="mb-4">
-      <p>
-        {t(`card.errorAction.${error.action}`)} {errorMessage(t, error.code)}
-      </p>
-      {error.path && <p className="font-mono text-xs break-all">{error.path}</p>}
-      <Button variant="quiet" className="mt-1" onClick={card.actions.clearError}>
-        {t('common.dismiss')}
-      </Button>
-    </Notice>
-  )
-}
-
-/** The open button, which every card-dependent screen shows while no card is open. */
-function OpenCardButton({ card }: { card: CardController }) {
-  const { t } = useTranslation()
-  const device = useDevice()
-  const busy = card.state.status === 'opening' || card.state.status === 'loading'
-  return (
-    <Button
-      variant="primary"
-      icon={<FolderOpen size={16} aria-hidden />}
-      disabled={busy || !device.cardSupport.picker}
-      aria-describedby={device.cardSupport.picker ? undefined : 'card-unsupported'}
-      onClick={() => void card.actions.open()}
-    >
-      {busy ? t('card.opening') : device.emulator ? t('card.openDemo') : t('card.open')}
-    </Button>
-  )
-}
-
-/** What a card-dependent screen shows while no card is open. */
-export function NeedsCard({ card }: { card: CardController }) {
-  const { t } = useTranslation()
-  return (
-    <Panel>
-      <CardError card={card} />
-      <p className="mb-3">{t('card.needed')}</p>
-      <OpenCardButton card={card} />
-    </Panel>
-  )
-}
 
 function BackupPanel({ card }: { card: CardController }) {
   const { t, i18n } = useTranslation()
-  const { store, entries, info, label, backup } = card.state
+  const device = useDevice()
+  const { store, entries, info, label, backup, backupZip } = card.state
   const workspace = useWorkspace(label)
-  const { refresh } = workspace.actions
-  // The first save keeps the old manifest in the browser; list it once it's there.
-  const backupAt = backup?.takenAt
-  useEffect(() => {
-    if (backupAt !== undefined) void refresh()
-  }, [backupAt, refresh])
   const [zipping, setZipping] = useState(false)
   const [zipError, setZipError] = useState<DeviceErrorCode | null>(null)
   const time = (at: number) =>
@@ -82,7 +30,7 @@ function BackupPanel({ card }: { card: CardController }) {
     setZipError(null)
     try {
       const bytes = await buildBackupZip(store, entries, info)
-      downloadBytes(bytes, backupFileName(label), 'application/zip')
+      device.download(bytes, backupFileName(label), 'application/zip')
     } catch (failure) {
       setZipError(toDeviceErrorCode(failure))
     }
@@ -103,6 +51,11 @@ function BackupPanel({ card }: { card: CardController }) {
         <Notice tone="error" role="alert" className="mt-3">
           {errorMessage(t, zipError)}
         </Notice>
+      )}
+      {backupZip && (
+        <p className="mt-3 text-sm" role="status">
+          {t('card.backup.zipTaken', { file: backupZip.fileName, time: time(backupZip.takenAt) })}
+        </p>
       )}
       {backup && (
         <p className="mt-3 text-sm" role="status">
