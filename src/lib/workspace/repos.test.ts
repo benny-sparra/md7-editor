@@ -1,0 +1,71 @@
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { IdbCardSnapshotStore } from './card-snapshots'
+import { openWorkspaceDb } from './db'
+import { IdbPatchMetaStore } from './patch-meta'
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory()
+})
+
+describe('IdbPatchMetaStore', () => {
+  it('stores favourites and notes by patch index', async () => {
+    const store = new IdbPatchMetaStore()
+    expect(await store.all()).toEqual([])
+    await store.set({ index: 12, favourite: true, note: '' })
+    await store.set({ index: 3, favourite: false, note: 'warm pad' })
+    await store.set({ index: 12, favourite: true, note: 'lead' })
+    expect(await store.all()).toEqual([
+      { index: 3, favourite: false, note: 'warm pad' },
+      { index: 12, favourite: true, note: 'lead' },
+    ])
+  })
+
+  it('forgets a patch that is no longer a favourite and has no note', async () => {
+    const store = new IdbPatchMetaStore(openWorkspaceDb())
+    await store.set({ index: 1, favourite: true, note: '' })
+    await store.set({ index: 1, favourite: false, note: '' })
+    await store.set({ index: 2, favourite: false, note: '' })
+    expect(await store.all()).toEqual([])
+  })
+})
+
+describe('IdbCardSnapshotStore', () => {
+  const snapshot = (cardLabel: string, takenAt: number, manifestText: string) => ({
+    cardLabel,
+    takenAt,
+    manifestText,
+  })
+
+  it('lists snapshots per card, newest first', async () => {
+    const store = new IdbCardSnapshotStore(openWorkspaceDb())
+    await store.add(snapshot('MD7', 100, '{"a":1}'))
+    await store.add(snapshot('OTHER', 150, '{"a":1}'))
+    await store.add(snapshot('MD7', 300, '{"a":3}'))
+    await store.add(snapshot('MD7', 200, '{"a":2}'))
+    await store.add(snapshot('MD7-2', 400, '{"z":1}'))
+
+    expect(await store.list('MD7')).toEqual([
+      snapshot('MD7', 300, '{"a":3}'),
+      snapshot('MD7', 200, '{"a":2}'),
+      snapshot('MD7', 100, '{"a":1}'),
+    ])
+    expect(await store.list('OTHER')).toEqual([snapshot('OTHER', 150, '{"a":1}')])
+    expect(await store.list('missing')).toEqual([])
+    expect(await store.latest('MD7')).toEqual(snapshot('MD7', 300, '{"a":3}'))
+    expect(await store.latest('missing')).toBeUndefined()
+  })
+
+  it('keeps one snapshot per manifest, moving a repeat to the front', async () => {
+    const store = new IdbCardSnapshotStore()
+    await store.add(snapshot('MD7', 100, 'one'))
+    await store.add(snapshot('MD7', 200, 'two'))
+    await store.add({ ...snapshot('MD7', 300, 'one'), extra: true } as never)
+    expect(await store.list('MD7')).toEqual([
+      snapshot('MD7', 300, 'one'),
+      snapshot('MD7', 200, 'two'),
+    ])
+    expect(await store.latest('MD7')).toEqual(snapshot('MD7', 300, 'one'))
+  })
+})
