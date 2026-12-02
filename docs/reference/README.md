@@ -1,6 +1,7 @@
 # MD-7 reference docs (for building the browser editor)
 
 Researched 2026-12-01 from:
+
 - https://github.com/moriarty486/md7_display: Board A, UI master (ESP32-S3)
 - https://github.com/moriarty486/md7_foc: Board B, motor discs (ESP32)
 - https://github.com/moriarty486/md7_sound_engine_amy: Board C, AMY audio, USB/BLE MIDI (ESP32-S3)
@@ -10,16 +11,16 @@ Researched 2026-12-01 from:
 All repos were cloned at their HEAD on 2026-12-01 (shallow). `file:line` citations refer to those
 commits: display `a58eecc`, foc `f144708`, sound engine `a169f97`, protocol `03ad6a7`.
 
-| Doc | Contents |
-|---|---|
-| [01-product-and-hardware.md](01-product-and-hardware.md) | Product, marketing claims, hardware spec, ports, modes and controls, firmware flasher |
-| [02-external-interfaces.md](02-external-interfaces.md) | **USB-MIDI / BLE-MIDI / HID** (output-only), what MIDI is sent, Board A USB serial console |
-| [03-internal-uart-protocol.md](03-internal-uart-protocol.md) | Inter-board UART framing and every command, param IDs, enums |
-| [04-board-c-sound-engine.md](04-board-c-sound-engine.md) | AMY engine: command handlers, param scaling, patch bank, synth allocation, effects, AMY wire/SysEx format |
+| Doc                                                                      | Contents                                                                                                           |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| [01-product-and-hardware.md](01-product-and-hardware.md)                 | Product, marketing claims, hardware spec, ports, modes and controls, firmware flasher                              |
+| [02-external-interfaces.md](02-external-interfaces.md)                   | **USB-MIDI / BLE-MIDI / HID** (output-only), what MIDI is sent, Board A USB serial console                         |
+| [03-internal-uart-protocol.md](03-internal-uart-protocol.md)             | Inter-board UART framing and every command, param IDs, enums                                                       |
+| [04-board-c-sound-engine.md](04-board-c-sound-engine.md)                 | AMY engine: command handlers, param scaling, patch bank, synth allocation, effects, AMY wire/SysEx format          |
 | [05-board-a-modes-and-parameters.md](05-board-a-modes-and-parameters.md) | Every mode and every user parameter (range, default, wire command, persistence), Board A NVS keys, patch name list |
-| [06-board-c-storage-sd-nvs.md](06-board-c-storage-sd-nvs.md) | SD layout, `load_info.json` schema, WAV constraints, Board C NVS |
-| [07-board-b-motor-knobs.md](07-board-b-motor-knobs.md) | Haptic disc modes, motor commands and telemetry, knob table, calibration |
-| [09-editor-feasibility.md](09-editor-feasibility.md) | **Start here.** What an editor can do today, transport options, firmware prerequisites, bug list |
+| [06-board-c-storage-sd-nvs.md](06-board-c-storage-sd-nvs.md)             | SD layout, `load_info.json` schema, WAV constraints, Board C NVS                                                   |
+| [07-board-b-motor-knobs.md](07-board-b-motor-knobs.md)                   | Haptic disc modes, motor commands and telemetry, knob table, calibration                                           |
+| [09-editor-feasibility.md](09-editor-feasibility.md)                     | **Start here.** What an editor can do today, transport options, firmware prerequisites, bug list                   |
 
 ## Key facts at a glance
 

@@ -1,0 +1,266 @@
+/**
+ * Fixture SD cards, built in code. Each returns the files to put on a card, so unit tests can wrap
+ * them in a `MemoryCardStore` and Playwright can write them into OPFS (`e2e/support/card.ts`).
+ *
+ * Firmware rules come from docs/reference/06-board-c-storage-sd-nvs.md ("ref 06").
+ *
+ * Imports are relative, not `@/`, because Playwright also loads this file.
+ */
+import { KIT_EMPTY, KIT_KEYS, MANIFEST_PATH, MANIFEST_TMP_PATH } from '../../lib/card/types.ts'
+import type { IssueCode, LoadInfo, SlotRecord } from '../../lib/card/types.ts'
+import { cjsonPrint } from './cjson.ts'
+import { makeWav, md7Wav } from './wav.ts'
+
+export type CardFile = [path: string, data: Uint8Array | string]
+
+export interface CardFixture {
+  name: string
+  files: CardFile[]
+}
+
+export interface BrokenCardFixture extends CardFixture {
+  /** For each issue the card triggers, a path or slot number where it shows up. */
+  triggers: Partial<Record<IssueCode, string | number>>
+}
+
+const frameCount = (seconds: number, rate = 48_000) => Math.round(seconds * rate)
+
+function slotRecord(
+  slot: number,
+  file: string,
+  frames: number,
+  extra: Partial<Omit<SlotRecord, 'slot' | 'file' | 'frames'>> = {},
+): SlotRecord {
+  const sampleRate = extra.sample_rate_hz ?? 48_000
+  return {
+    slot,
+    file,
+    start: 0,
+    end: 0,
+    sample_rate_hz: sampleRate,
+    channels: 1,
+    frames,
+    duration_ms: Math.floor((frames * 1000) / sampleRate),
+    pitch: { mode: 'original', base_note: 60, fine_cents: 0 },
+    ...extra,
+  }
+}
+
+function kitOf(assigned: number[]): number[] {
+  return Array.from({ length: KIT_KEYS }, (_, index) => assigned[index] ?? KIT_EMPTY)
+}
+
+/** Prints a manifest exactly as the firmware would write it. */
+export function firmwareManifest(info: LoadInfo): string {
+  return cjsonPrint({
+    version: info.version,
+    trim_unit: info.trim_unit,
+    kit: info.kit,
+    slots: info.slots.map((slot) => ({ ...slot, pitch: { ...slot.pitch } })),
+  })
+}
+
+/** A blank card: no manifest, no files. */
+export function emptyCard(): CardFixture {
+  return { name: 'empty', files: [] }
+}
+
+/**
+ * The example manifest from ref 06 §6, printed the way the firmware's cJSON writes it, with WAV
+ * files that match its format fields. Note that the kit's third key points at slot 260, which has
+ * no record: the firmware allows that.
+ */
+export function firmwareExampleCard(): CardFixture {
+  const info: LoadInfo = {
+    version: 3,
+    trim_unit: 'frames',
+    kit: kitOf([258, 259, 260]),
+    slots: [
+      slotRecord(258, 'kits/808/KICK_808.wav', 21_600),
+      slotRecord(259, 'MIC_TAKE_03.WAV', 144_000, {
+        start: 1200,
+        end: 96_000,
+        pitch: { mode: 'key-track', base_note: 62, fine_cents: -15 },
+      }),
+    ],
+  }
+  return {
+    name: 'firmware-example',
+    files: [
+      [MANIFEST_PATH, firmwareManifest(info)],
+      ['kits/808/KICK_808.wav', md7Wav(21_600)],
+      ['MIC_TAKE_03.WAV', md7Wav(144_000)],
+    ],
+  }
+}
+
+/** A realistic card: two kit folders, a stereo 44.1 kHz loop, a 7-key kit, trims and tuning. */
+export function typicalCard(): CardFixture {
+  const drums = ['KICK', 'SNARE', 'CLAP', 'CHH', 'OHH']
+  const percussion = ['CONGA_HI', 'CONGA_LO', 'SHAKER']
+  const files: CardFile[] = []
+  const slots: SlotRecord[] = []
+  let slot = 258
+
+  for (const name of drums) {
+    const path = `kits/808/${name}.wav`
+    const frames = frameCount(0.3)
+    files.push([path, md7Wav(frames)])
+    slots.push(slotRecord(slot++, path, frames))
+  }
+  for (const name of percussion) {
+    const path = `kits/perc/${name}.wav`
+    const frames = frameCount(0.2)
+    files.push([path, md7Wav(frames)])
+    slots.push(slotRecord(slot++, path, frames))
+  }
+
+  const loopFrames = frameCount(4, 44_100)
+  files.push(['loops/BREAK_96.wav', md7Wav(loopFrames, 2, 44_100)])
+  slots.push(
+    slotRecord(slot++, 'loops/BREAK_96.wav', loopFrames, {
+      sample_rate_hz: 44_100,
+      channels: 2,
+      start: 2205,
+      end: loopFrames - 4410,
+      duration_ms: Math.floor((loopFrames * 1000) / 44_100),
+    }),
+  )
+
+  // Tune the conga down a fourth and slightly flat.
+  slots[5] = { ...slots[5], pitch: { mode: 'original', base_note: 55, fine_cents: -12 } }
+  // An unassigned file that isn't in any slot yet.
+  files.push(['kits/perc/COWBELL.wav', md7Wav(frameCount(0.25))])
+
+  const info: LoadInfo = {
+    version: 3,
+    trim_unit: 'frames',
+    kit: kitOf([258, 259, 260, 261, 262, 263, 266]),
+    slots,
+  }
+  return { name: 'typical', files: [[MANIFEST_PATH, firmwareManifest(info)], ...files] }
+}
+
+/**
+ * A card that breaks every validation rule in docs/v1-spec.md §4.2 except the manifest size limit
+ * (see `oversizedManifestCard`). The manifest is written as raw text so it can contain things the
+ * typed model can't, like duplicate slots.
+ */
+export function brokenCard(): BrokenCardFixture {
+  const ok = md7Wav(4800)
+  const longFolder = `samples/${'very_long_folder_name_'.repeat(4)}`
+  const longPath = `${longFolder}/kick.wav`
+  const crowded = Array.from(
+    { length: 33 },
+    (_, index) => `crowded/HIT_${String(index).padStart(2, '0')}.wav`,
+  )
+
+  const files: CardFile[] = [
+    ['bad/EXTENSIBLE.wav', makeWav({ extensible: true })],
+    ['bad/BITS24.wav', makeWav({ bitsPerSample: 24 })],
+    ['bad/FLOAT32.wav', makeWav({ formatTag: 3, bitsPerSample: 32 })],
+    ['bad/BITS8.wav', makeWav({ bitsPerSample: 8 })],
+    ['bad/FMT_AFTER_DATA.wav', makeWav({ fmtAfterData: true })],
+    ['bad/EMPTY_DATA.wav', makeWav({ emptyData: true })],
+    ['bad/SIX_CHANNELS.wav', makeWav({ channels: 6 })],
+    ['bad/NOT_A_WAV.wav', 'this is not a RIFF file'],
+    ['names/DRUM_LOOP_FUNKY_01.wav', ok],
+    ['names/DRUM_LOOP_FUNKY_02.wav', ok],
+    ['names/CAFÉ_HIT.wav', ok],
+    ['MIC_TAKE_01.WAV', ok],
+    ['long/LONG_LOOP.wav', md7Wav(600_000)],
+    [longPath, ok],
+    ...crowded.map((path): CardFile => [path, ok]),
+    [MANIFEST_TMP_PATH, '{"version":3'],
+  ]
+
+  const record = (slot: number, file: string, frames = 4800, extra: Partial<SlotRecord> = {}) =>
+    slotRecord(slot, file, frames, extra)
+
+  const manifest = cjsonPrint({
+    version: 3,
+    trim_unit: 'frames',
+    kit: [
+      258,
+      'oops',
+      300,
+      999,
+      259,
+      KIT_EMPTY,
+      KIT_EMPTY,
+      KIT_EMPTY,
+      KIT_EMPTY,
+      KIT_EMPTY,
+      KIT_EMPTY,
+      KIT_EMPTY,
+    ],
+    slots: [
+      { ...record(258, 'bad/EXTENSIBLE.wav', 480) },
+      { ...record(259, 'missing/GONE.wav') },
+      { ...record(260, 'names/DRUM_LOOP_FUNKY_01.wav', 4800, { start: 4000, end: 1000 }) },
+      { ...record(261, 'names/DRUM_LOOP_FUNKY_02.wav', 4800, { end: 9000 }) },
+      { ...record(262, 'names/CAFÉ_HIT.wav', 4800, { sample_rate_hz: 44_100 }) },
+      { ...record(263, 'MIC_TAKE_01.WAV', 0, { sample_rate_hz: 0, duration_ms: 0 }) },
+      { ...record(264, 'long/LONG_LOOP.wav', 600_000) },
+      { ...record(265, longPath) },
+      { ...record(265, 'names/DRUM_LOOP_FUNKY_01.wav') },
+      { ...record(400, 'names/DRUM_LOOP_FUNKY_01.wav') },
+      {
+        ...record(266, 'names/DRUM_LOOP_FUNKY_02.wav', 4800, {
+          pitch: { mode: 'bend' as never, base_note: 60, fine_cents: 0 },
+        }),
+      },
+    ],
+  })
+
+  return {
+    name: 'broken',
+    files: [[MANIFEST_PATH, manifest], ...files],
+    triggers: {
+      'manifest.tmp-present': MANIFEST_TMP_PATH,
+      'kit.wrong-length': MANIFEST_PATH,
+      'kit.invalid-entry': MANIFEST_PATH,
+      'kit.unknown-slot': 260,
+      'slot.out-of-range': 400,
+      'slot.duplicate': 265,
+      'slot.file-missing': 259,
+      'slot.format-mismatch': 262,
+      'slot.format-missing': 263,
+      'slot.pitch-mode-unknown': 266,
+      'slot.too-long-for-patch-sampler': 264,
+      'trim.start-after-end': 260,
+      'trim.end-past-frames': 261,
+      'path.too-long': longPath,
+      'name.non-ascii': 'names/CAFÉ_HIT.wav',
+      'name.prefix-clash': 'names/DRUM_LOOP_FUNKY_01.wav',
+      'folder.over-limit': 'crowded',
+      'wav.extensible': 'bad/EXTENSIBLE.wav',
+      'wav.not-16-bit': 'bad/BITS24.wav',
+      'wav.not-pcm': 'bad/FLOAT32.wav',
+      'wav.fmt-after-data': 'bad/FMT_AFTER_DATA.wav',
+      'wav.no-data': 'bad/EMPTY_DATA.wav',
+      'wav.channels': 'bad/SIX_CHANNELS.wav',
+      'wav.unreadable': 'bad/NOT_A_WAV.wav',
+      'mic-take.may-be-corrupt': 'MIC_TAKE_01.WAV',
+    },
+  }
+}
+
+/** A manifest over the 64 KB limit: the device ignores it and boots with no slots (ref 06 §6). */
+export function oversizedManifestCard(): CardFixture {
+  const padding = 'x'.repeat(70_000)
+  const info: LoadInfo = {
+    version: 3,
+    trim_unit: 'frames',
+    kit: kitOf([258]),
+    slots: [slotRecord(258, `kick.wav`, 4800)],
+  }
+  const manifest = firmwareManifest(info).replace('"frames"', `"frames${padding}"`)
+  return {
+    name: 'oversized-manifest',
+    files: [
+      [MANIFEST_PATH, manifest],
+      ['kick.wav', md7Wav(4800)],
+    ],
+  }
+}

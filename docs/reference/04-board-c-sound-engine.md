@@ -6,15 +6,15 @@ document.
 
 Key files:
 
-| File | Role |
-|---|---|
-| `main/comm/uart_slave_c.c` | UART2 receiver, command switch (`handle_command`, line 620), all C→A replies |
-| `main/amy_bridge.cpp` / `.h` | Turns commands into `amy_event`s: patches, filter, ADSR, samplers, sequencer, looper, DJ |
-| `main/es8388_bridge.cpp`, `main/es8388_driver.c` | Codec volume, speaker/headphone/dual-out gating |
-| `main/usb_audio_host.c` | USB Audio Class host (USB speaker/headset + mic) |
-| `main/mic_recorder.c` | Mic take recorder to SD |
-| `main/sd_card_bridge.cpp`, `main/load_info.c` | SD card, WAV banks, slot manifest (see doc 06) |
-| `main/amy/` | Vendored AMY engine (locally patched: 48 kHz, file-streamed PCM, reverse play, trim) |
+| File                                             | Role                                                                                     |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `main/comm/uart_slave_c.c`                       | UART2 receiver, command switch (`handle_command`, line 620), all C→A replies             |
+| `main/amy_bridge.cpp` / `.h`                     | Turns commands into `amy_event`s: patches, filter, ADSR, samplers, sequencer, looper, DJ |
+| `main/es8388_bridge.cpp`, `main/es8388_driver.c` | Codec volume, speaker/headphone/dual-out gating                                          |
+| `main/usb_audio_host.c`                          | USB Audio Class host (USB speaker/headset + mic)                                         |
+| `main/mic_recorder.c`                            | Mic take recorder to SD                                                                  |
+| `main/sd_card_bridge.cpp`, `main/load_info.c`    | SD card, WAV banks, slot manifest (see doc 06)                                           |
+| `main/amy/`                                      | Vendored AMY engine (locally patched: 48 kHz, file-streamed PCM, reverse play, trim)     |
 
 External MIDI on Board C is output-only (see doc 02). This document does not repeat that.
 
@@ -24,23 +24,23 @@ External MIDI on Board C is output-only (see doc 02). This document does not rep
 
 `amy_bridge_init()` (`main/amy_bridge.cpp:577`):
 
-| Setting | Value | Line |
-|---|---|---|
-| Audio out | `AMY_AUDIO_IS_NONE`. AMY renders into a buffer; the bridge writes I2S itself | 582 |
-| MIDI | `AMY_MIDI_IS_UART`, `midi_in = -1` (no RX pin) | 585–586 |
-| `max_voices` | 32 | 589 |
-| `max_oscs` | 120 | 590 |
-| FX | chorus = 1, reverb = 1, echo = 1 | 593–595 |
-| `default_synths` | 1 (AMY boot synths, see §3) | 596 |
-| `startup_bleep` | 1 | 597 |
-| Cores | multicore + multithread | 600–601 |
-| Sample rate | `AMY_SAMPLE_RATE = 48000` on ESP (patched in `main/amy/amy.h:78-85`) | |
-| Block size | `AMY_BLOCK_SIZE = 256` frames (5.33 ms) | `amy.h:76` |
-| Buses | `AMY_NUM_BUSES = 4` (each bus has its own EQ/chorus/reverb/echo) | `amy.h:109-110` |
-| Sequencer | `sequencer_init(256)` (256 tags), PPQ 48 | 637, `amy.h:190` |
-| Beat hook | `amy_external_sequencer_hook = amy_bridge_beat_hook` | 641 |
-| Bus 0 volume | `volume[0] = 7.0` (`AMY_BUS_FULL_SCALE`, "-3 dB under AMY's 10.0") | 563, 623–629 |
-| Drum bend | synth 10 `freq_coefs[COEF_BEND] = 0` so octave/bend never transposes drums | 608–613 |
+| Setting          | Value                                                                        | Line             |
+| ---------------- | ---------------------------------------------------------------------------- | ---------------- |
+| Audio out        | `AMY_AUDIO_IS_NONE`. AMY renders into a buffer; the bridge writes I2S itself | 582              |
+| MIDI             | `AMY_MIDI_IS_UART`, `midi_in = -1` (no RX pin)                               | 585–586          |
+| `max_voices`     | 32                                                                           | 589              |
+| `max_oscs`       | 120                                                                          | 590              |
+| FX               | chorus = 1, reverb = 1, echo = 1                                             | 593–595          |
+| `default_synths` | 1 (AMY boot synths, see §3)                                                  | 596              |
+| `startup_bleep`  | 1                                                                            | 597              |
+| Cores            | multicore + multithread                                                      | 600–601          |
+| Sample rate      | `AMY_SAMPLE_RATE = 48000` on ESP (patched in `main/amy/amy.h:78-85`)         |                  |
+| Block size       | `AMY_BLOCK_SIZE = 256` frames (5.33 ms)                                      | `amy.h:76`       |
+| Buses            | `AMY_NUM_BUSES = 4` (each bus has its own EQ/chorus/reverb/echo)             | `amy.h:109-110`  |
+| Sequencer        | `sequencer_init(256)` (256 tags), PPQ 48                                     | 637, `amy.h:190` |
+| Beat hook        | `amy_external_sequencer_hook = amy_bridge_beat_hook`                         | 641              |
+| Bus 0 volume     | `volume[0] = 7.0` (`AMY_BUS_FULL_SCALE`, "-3 dB under AMY's 10.0")           | 563, 623–629     |
+| Drum bend        | synth 10 `freq_coefs[COEF_BEND] = 0` so octave/bend never transposes drums   | 608–613          |
 
 Output gain chain (`amy_bridge.cpp:1040-1072`): AMY bus mixer (0.1 × 7.0) → AMY soft limiter →
 AMY's ESP `>>1` → bridge doubles every sample with saturation (recovers 6 dB) → ES8388 DAC
@@ -50,28 +50,28 @@ digital (always 0 dB unless muted) → analogue OUT1/OUT2 volume (§10).
 
 All MD-7 wire values are bytes. AMY uses floats.
 
-| Quantity | Wire | AMY | Formula | Source |
-|---|---|---|---|---|
-| Velocity | 0..127 | `velocity` 0..1 | `v / 127` | `amy_bridge.cpp:2048` |
-| Master volume | 0..127 | bus `volume[b]` | `7.0 × v/127 × track_frac` | 2205–2221, 1530–1535 |
-| Filter cutoff | 0..127 | `filter_freq_coefs[CONST]` Hz | `65 × 2^(v × 7.53/127)` → 65 Hz .. ~12.0 kHz | 908–912 |
-| Resonance | 0..127 | `resonance` (Q) | `0.7 × 2^(v/32)` → 0.70 .. ~10.9 | 949–951 |
-| Filter env depth | 0..127 | `filter_freq_coefs[COEF_EG0]` | `v × 5/127` (0..5 octaves) | 945–947 |
-| Key tracking | 0..127 | `filter_freq_coefs[COEF_NOTE]` | `v / 127` (1.0 = full) | 941–943 |
-| Filter LFO depth | 0..127 | cutoff swept by bridge | `cutoff × 2^((v×2/127) × sin(2π·5.5Hz·t))`, ±2 oct at 127, 200 Hz updates | 971–991 |
-| Filter type | 0..3 | `filter_type` | 0→LPF(1), 1→LPF24(4), 2→BPF(2), 3→HPF(3); value `& 3` | 904–906, 997–1003 |
-| Attack | 0..127 | `eg0_times[0]` ms | `v × 2000/127` (0..2000 ms), level 1.0 | 2051–2052 |
-| Decay | 0..127 | `eg0_times[1]` ms | `v × 3000/127` (0..3000 ms) | 2053 |
-| Sustain | 0..127 | `eg0_values[1]` | `v / 127` | 2054 |
-| Release | 0..127 | `eg0_times[2]` ms | `v × 3000/127` (0..3000 ms), level 0 | 2055–2056 |
-| Vibrato depth | 0..127 | global `pitch_bend` | `base + (v/127 × 0.5) × sin(2π·5.5Hz·t)`, 4 ms tick | 1145–1162 |
-| Octave | int8 | global `pitch_bend` | `oct × 12` | 2231–2243 |
-| Pitch bend | 14-bit | global `pitch_bend` | `(raw − 8192) / 4096` (meant as ±2 semitones) | 2245–2256 |
-| Pan (seq/looper) | 0..127 | `pan_coefs[CONST]` 0..1 | `v / 127` (64 ≈ centre) | 1488, 1747 |
-| Track volume | 0..127 | bus `volume[track]` | `7.0 × master × v/127 × ¼` | 1518–1535 |
-| BPM | 16-bit | `tempo` | clamp 20..400 | 2546–2554 |
-| Slot tune | semi, cents | PCM `freq_coefs[CONST]` | `440 × 2^(((base−60) + fine/100)/12)` | 1355–1362, 1849–1857 |
-| DJ rate | ‰ int16 | deck osc `freq_coefs[CONST]` | `440 × |rate|/1000`, clamp 2500 | 2352–2358 |
+| Quantity         | Wire        | AMY                            | Formula                                                                   | Source                |
+| ---------------- | ----------- | ------------------------------ | ------------------------------------------------------------------------- | --------------------- |
+| Velocity         | 0..127      | `velocity` 0..1                | `v / 127`                                                                 | `amy_bridge.cpp:2048` |
+| Master volume    | 0..127      | bus `volume[b]`                | `7.0 × v/127 × track_frac`                                                | 2205–2221, 1530–1535  |
+| Filter cutoff    | 0..127      | `filter_freq_coefs[CONST]` Hz  | `65 × 2^(v × 7.53/127)` → 65 Hz .. ~12.0 kHz                              | 908–912               |
+| Resonance        | 0..127      | `resonance` (Q)                | `0.7 × 2^(v/32)` → 0.70 .. ~10.9                                          | 949–951               |
+| Filter env depth | 0..127      | `filter_freq_coefs[COEF_EG0]`  | `v × 5/127` (0..5 octaves)                                                | 945–947               |
+| Key tracking     | 0..127      | `filter_freq_coefs[COEF_NOTE]` | `v / 127` (1.0 = full)                                                    | 941–943               |
+| Filter LFO depth | 0..127      | cutoff swept by bridge         | `cutoff × 2^((v×2/127) × sin(2π·5.5Hz·t))`, ±2 oct at 127, 200 Hz updates | 971–991               |
+| Filter type      | 0..3        | `filter_type`                  | 0→LPF(1), 1→LPF24(4), 2→BPF(2), 3→HPF(3); value `& 3`                     | 904–906, 997–1003     |
+| Attack           | 0..127      | `eg0_times[0]` ms              | `v × 2000/127` (0..2000 ms), level 1.0                                    | 2051–2052             |
+| Decay            | 0..127      | `eg0_times[1]` ms              | `v × 3000/127` (0..3000 ms)                                               | 2053                  |
+| Sustain          | 0..127      | `eg0_values[1]`                | `v / 127`                                                                 | 2054                  |
+| Release          | 0..127      | `eg0_times[2]` ms              | `v × 3000/127` (0..3000 ms), level 0                                      | 2055–2056             |
+| Vibrato depth    | 0..127      | global `pitch_bend`            | `base + (v/127 × 0.5) × sin(2π·5.5Hz·t)`, 4 ms tick                       | 1145–1162             |
+| Octave           | int8        | global `pitch_bend`            | `oct × 12`                                                                | 2231–2243             |
+| Pitch bend       | 14-bit      | global `pitch_bend`            | `(raw − 8192) / 4096` (meant as ±2 semitones)                             | 2245–2256             |
+| Pan (seq/looper) | 0..127      | `pan_coefs[CONST]` 0..1        | `v / 127` (64 ≈ centre)                                                   | 1488, 1747            |
+| Track volume     | 0..127      | bus `volume[track]`            | `7.0 × master × v/127 × ¼`                                                | 1518–1535             |
+| BPM              | 16-bit      | `tempo`                        | clamp 20..400                                                             | 2546–2554             |
+| Slot tune        | semi, cents | PCM `freq_coefs[CONST]`        | `440 × 2^(((base−60) + fine/100)/12)`                                     | 1355–1362, 1849–1857  |
+| DJ rate          | ‰ int16     | deck osc `freq_coefs[CONST]`   | `440 ×                                                                    | rate                  | /1000`, clamp 2500 | 2352–2358 |
 
 **Probable unit bug (verify on hardware):** AMY's global `pitch_bend` is in **octaves**, not
 semitones. `amy.c:1547` feeds `amy_global.pitch_bend` straight into the log-frequency (octave)
@@ -86,17 +86,17 @@ An editor should not depend on these three until this is checked.
 
 ### Synth (instrument) numbers in use
 
-| Synth | Purpose | Voices × oscs/voice | Bus | Created by |
-|---|---|---|---|---|
-| 0 | Melodic: patch 256 (piano) / 257 (amyboard). At boot: AMY sine "bleeper" | 4 × 25 (piano), 4 × 4 (257); boot 1 × 1 | 0 | `sound_fx_apply` 2118–2126; AMY `api.c:288-295` |
-| 1 | Melodic: Juno-6 patches 0–127 (boot default, patch 0) | 4 × 6 (boot: 6 × 6) | 0 | 2110–2113; `api.c:317-321` |
-| 2 | Melodic: DX7 patches 128–255 (boot: patch 128) | 4 × 8 (boot: 6 × 8) | 0 | 2114–2117; `api.c:309-313` |
-| 3 | Patch sampler (user patch 1024 = one RAM PCM osc) | 8 × 1 | 0 | 1832–1834, 1984–1988 |
-| 4–7 | Sequencer NOTES tracks 0–3 | 3 × (patch) | track k | 295–296, 1571–1579 |
-| 10 | GM drum kit (`_SYNTH_FLAGS_MIDI_DRUMS \| IGNORE_NOTE_OFFS`, amp const 5.0) | 6 × 1 PCM | 0 | AMY `api.c:298-306`, rebuilt by `drums_restore` 2599–2628 |
-| 11–13 | Per-track GM drum kits for sequencer tracks 1–3 (track 0 uses synth 10) | 4 × 1 PCM | track | 1437–1459 |
-| 20–26 | Drum looper voices 0–6, one 1-voice PCM synth each (`IGNORE_NOTE_OFFS` only) | 1 × 1 | 0 | 282–283, 1713–1736 |
-| 30 | Factory tone test (sine) | 1 × 1 | 0 | 731, 758–789 |
+| Synth | Purpose                                                                      | Voices × oscs/voice                     | Bus     | Created by                                                |
+| ----- | ---------------------------------------------------------------------------- | --------------------------------------- | ------- | --------------------------------------------------------- |
+| 0     | Melodic: patch 256 (piano) / 257 (amyboard). At boot: AMY sine "bleeper"     | 4 × 25 (piano), 4 × 4 (257); boot 1 × 1 | 0       | `sound_fx_apply` 2118–2126; AMY `api.c:288-295`           |
+| 1     | Melodic: Juno-6 patches 0–127 (boot default, patch 0)                        | 4 × 6 (boot: 6 × 6)                     | 0       | 2110–2113; `api.c:317-321`                                |
+| 2     | Melodic: DX7 patches 128–255 (boot: patch 128)                               | 4 × 8 (boot: 6 × 8)                     | 0       | 2114–2117; `api.c:309-313`                                |
+| 3     | Patch sampler (user patch 1024 = one RAM PCM osc)                            | 8 × 1                                   | 0       | 1832–1834, 1984–1988                                      |
+| 4–7   | Sequencer NOTES tracks 0–3                                                   | 3 × (patch)                             | track k | 295–296, 1571–1579                                        |
+| 10    | GM drum kit (`_SYNTH_FLAGS_MIDI_DRUMS \| IGNORE_NOTE_OFFS`, amp const 5.0)   | 6 × 1 PCM                               | 0       | AMY `api.c:298-306`, rebuilt by `drums_restore` 2599–2628 |
+| 11–13 | Per-track GM drum kits for sequencer tracks 1–3 (track 0 uses synth 10)      | 4 × 1 PCM                               | track   | 1437–1459                                                 |
+| 20–26 | Drum looper voices 0–6, one 1-voice PCM synth each (`IGNORE_NOTE_OFFS` only) | 1 × 1                                   | 0       | 282–283, 1713–1736                                        |
+| 30    | Factory tone test (sine)                                                     | 1 × 1                                   | 0       | 731, 758–789                                              |
 
 Osc counts per patch come from `patch_oscs[]` in `main/amy/patches.h:272`: 6 for 0–127, 8 for
 128–255, 25 for 256, 4 for 257. (The comment at `amy_bridge.cpp:228` saying "5 oscs/voice" is
@@ -104,11 +104,11 @@ stale.)
 
 ### Fixed oscillators (outside the voice allocator)
 
-| Osc | Use | Source |
-|---|---|---|
-| 110, 111 | DJ deck 0, 1 (`PCM_MIX`, file preset 240/241, `COEF_BEND` 0, pan 0.5) | 253–254, 517–526 |
-| 112–115 | Streamed sampler voices 0–3 (keyboard kit + sequencer SAMPLER tracks) | 260–261 |
-| 120–123 | AMY chorus mod sources (`AMY_OSCS + bus`) | `amy.h:169`, `amy_bridge.cpp:256-259` |
+| Osc      | Use                                                                   | Source                                |
+| -------- | --------------------------------------------------------------------- | ------------------------------------- |
+| 110, 111 | DJ deck 0, 1 (`PCM_MIX`, file preset 240/241, `COEF_BEND` 0, pan 0.5) | 253–254, 517–526                      |
+| 112–115  | Streamed sampler voices 0–3 (keyboard kit + sequencer SAMPLER tracks) | 260–261                               |
+| 120–123  | AMY chorus mod sources (`AMY_OSCS + bus`)                             | `amy.h:169`, `amy_bridge.cpp:256-259` |
 
 These fixed indices sit inside the 120-osc pool, so they share space with allocator voices.
 
@@ -130,12 +130,12 @@ Sequencer NOTES tracks use 3 voices each "so four Juno/DX7 tracks fit the 120-os
 
 ### PCM preset numbers
 
-| Preset | Type | Use |
-|---|---|---|
-| ROM 0..N | AMY built-in drum samples | GM drum map via `setup_drum_event()` (`patches.c`) |
-| 240–255 | FILE (streamed from SD) | WAV banks 0–15 (`SD_WAV_PRESET_BASE`, `sd_card_bridge.h:25-31`). Convention: banks 0/1 = DJ decks, 2..14 = kit keys (key k → bank 2+k), 15 spare |
-| 260, 261 | MEMORY (PSRAM) | Patch sampler, used alternately (`amy_bridge.cpp:1838`) |
-| user patch 1024 | patch | Patch sampler wrapper (`_PATCHES_FIRST_USER_PATCH`, `patches.c:9`) |
+| Preset          | Type                      | Use                                                                                                                                              |
+| --------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ROM 0..N        | AMY built-in drum samples | GM drum map via `setup_drum_event()` (`patches.c`)                                                                                               |
+| 240–255         | FILE (streamed from SD)   | WAV banks 0–15 (`SD_WAV_PRESET_BASE`, `sd_card_bridge.h:25-31`). Convention: banks 0/1 = DJ decks, 2..14 = kit keys (key k → bank 2+k), 15 spare |
+| 260, 261        | MEMORY (PSRAM)            | Patch sampler, used alternately (`amy_bridge.cpp:1838`)                                                                                          |
+| user patch 1024 | patch                     | Patch sampler wrapper (`_PATCHES_FIRST_USER_PATCH`, `patches.c:9`)                                                                               |
 
 ---
 
@@ -145,13 +145,13 @@ Sequencer NOTES tracks use 3 voices each "so four Juno/DX7 tracks fit the 120-os
 `uart_slave_c.c:679-685` → `amy_bridge_set_sound_fx()` → `sound_fx_apply()`
 (`amy_bridge.cpp:2094-2149`).
 
-| ID | Bank | Synth | Voices |
-|---|---|---|---|
-| 0–127 | Juno-6 (AMY `patches.h` strings, e.g. 0 = "Juno A11 Brass Set 1") | 1 | 4 |
-| 128–255 | DX7 (e.g. 128 = "DX7 BRASS 1") | 2 | 4 |
-| 256 | dpwe piano (`INTERP_PARTIALS`, locally trimmed to amp 0.25, `patches.h:262-269`) | 0 | 4 |
-| 257 | amyboard default | 0 | 4 |
-| ≥ 258 | **clamped to 0** (`amy_bridge.cpp:2102`). User WAV slots 258..359 cannot be selected this way; Board A uses `CMD_SLOT_PATCH_ARM` | | |
+| ID      | Bank                                                                                                                             | Synth | Voices |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ |
+| 0–127   | Juno-6 (AMY `patches.h` strings, e.g. 0 = "Juno A11 Brass Set 1")                                                                | 1     | 4      |
+| 128–255 | DX7 (e.g. 128 = "DX7 BRASS 1")                                                                                                   | 2     | 4      |
+| 256     | dpwe piano (`INTERP_PARTIALS`, locally trimmed to amp 0.25, `patches.h:262-269`)                                                 | 0     | 4      |
+| 257     | amyboard default                                                                                                                 | 0     | 4      |
+| ≥ 258   | **clamped to 0** (`amy_bridge.cpp:2102`). User WAV slots 258..359 cannot be selected this way; Board A uses `CMD_SLOT_PATCH_ARM` |       |        |
 
 Sequence for a patch change:
 
@@ -185,12 +185,12 @@ engine. Board C ignores it and reads the ID as an AMY patch number.
 
 AMY effect parameter ranges, if firmware ever exposes them (per bus, `amy.h:164-187`):
 
-| FX | Fields | Defaults |
-|---|---|---|
-| Reverb `h` | level, liveness (0..1), damping (0..1), xover_hz | 0, 0.85, 0.5, 3000 |
-| Chorus `k` | level, max_delay (samples), lfo_freq (Hz), depth | 0, 320, 0.5, 0.5 |
-| Echo `M` | level, delay_ms, max_delay_ms, feedback, filter_coef | 0, 500, 743.039, 0, 0 |
-| EQ `x` | low, mid, high (dB; centres 800 / 2500 / 7000 Hz) | 0, 0, 0 |
+| FX         | Fields                                               | Defaults              |
+| ---------- | ---------------------------------------------------- | --------------------- |
+| Reverb `h` | level, liveness (0..1), damping (0..1), xover_hz     | 0, 0.85, 0.5, 3000    |
+| Chorus `k` | level, max_delay (samples), lfo_freq (Hz), depth     | 0, 320, 0.5, 0.5      |
+| Echo `M`   | level, delay_ms, max_delay_ms, feedback, filter_coef | 0, 500, 743.039, 0, 0 |
+| EQ `x`     | low, mid, high (dB; centres 800 / 2500 / 7000 Hz)    | 0, 0, 0               |
 
 ---
 
@@ -199,32 +199,32 @@ AMY effect parameter ranges, if firmware ever exposes them (per bus, `amy.h:164-
 Dispatch: `uart_slave_c.c:645-663`. Every handler stores the value and pushes it to the
 **currently active melodic synth** (`s_active_synth`).
 
-| ID | Name | Handled | Effect / maths | AMY target |
-|---|---|---|---|---|
-| 0x00 | `PARAM_VOLUME` | yes | `s_master_frac = v/127`. Writes all 4 bus volumes: `7.0 × frac × (owned ? track_vol/127 × ¼ : 1)` | `volume[0..3]` (`amy_bridge.cpp:2205`) |
-| 0x01 | `PARAM_FX_TYPE` | **no** | dropped silently | — |
-| 0x02 | `PARAM_FX_MIX` | **no** | dropped silently | — |
-| 0x03 | `PARAM_FX_TIME` | **no** | dropped silently | — |
-| 0x04 | `PARAM_FX_FEEDBACK` | **no** | dropped silently | — |
-| 0x05 | `PARAM_FX_RATE` | **no** | dropped silently | — |
-| 0x06 | `PARAM_FILTER_CUTOFF` | yes | `65·2^(v·7.53/127)` Hz. Not sent while MOD > 0 (the LFO owns the cutoff) | `filter_freq_coefs[CONST]` (993, 937–940) |
-| 0x07 | `PARAM_FILTER_RES` | yes | `Q = 0.7·2^(v/32)` | `resonance` (994, 949–951) |
-| 0x08 | `PARAM_MOTOR0_ASSIGN` | **no** | Board A-side only | — |
-| 0x09 | `PARAM_MOTOR1_ASSIGN` | **no** | Board A-side only | — |
-| 0x0A | `PARAM_ARP_MODE` | **no** | Board A-side only | — |
-| 0x0B | `PARAM_ARP_OCTAVES` | **no** | Board A-side only | — |
-| 0x0C | `PARAM_SOUND_C1` | **no** | — | — |
-| 0x0D | `PARAM_SOUND_C2` | **no** | — | — |
-| 0x0E | `PARAM_VIBRATO` | yes | 0 = stop the timer and restore the base bend. 1..127 = 4 ms `esp_timer` writes `pitch_bend = base + (v/127)·0.5·sin(2π·5.5·t)` | global `pitch_bend` (1164–1187) |
-| 0x0F | `PARAM_ADSR_ATTACK` | yes | stores A and sets `s_adsr_active = true`. Used on the **next note-on**: `eg0_times[0] = v·2000/127` ms → 1.0 | `eg0` breakpoints (1189–1201, 2049–2058) |
-| 0x10 | `PARAM_ADSR_DECAY` | yes | `eg0_times[1] = v·3000/127` ms | eg0 |
-| 0x11 | `PARAM_ADSR_SUSTAIN` | yes | `eg0_values[1] = v/127` | eg0 |
-| 0x12 | `PARAM_ADSR_RELEASE` | yes | `eg0_times[2] = v·3000/127` ms → 0 | eg0 |
-| 0x13 | `PARAM_FILTER_TYPE` | yes | `v & 3`: 0 LPF12, 1 LPF24, 2 BPF, 3 HPF | `filter_type` (997–1003) |
-| 0x14 | `PARAM_FILTER_ENV` | yes | `v·5/127` octaves | `filter_freq_coefs[COEF_EG0]` |
-| 0x15 | `PARAM_FILTER_KBD` | yes | `v/127` | `filter_freq_coefs[COEF_NOTE]` |
-| 0x16 | `PARAM_FILTER_MOD` | yes | 0→>0 caches the current cutoff as the sweep centre. >0 runs a 5.5 Hz sine sweep of ±`v·2/127` octaves from `flt_service()` every ≥5 ms. >0→0 restores the centre | `filter_freq_coefs[CONST]` (1004–1020, 971–991) |
-| ≥ 0x17 | — | no | dropped | — |
+| ID     | Name                  | Handled | Effect / maths                                                                                                                                                   | AMY target                                      |
+| ------ | --------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 0x00   | `PARAM_VOLUME`        | yes     | `s_master_frac = v/127`. Writes all 4 bus volumes: `7.0 × frac × (owned ? track_vol/127 × ¼ : 1)`                                                                | `volume[0..3]` (`amy_bridge.cpp:2205`)          |
+| 0x01   | `PARAM_FX_TYPE`       | **no**  | dropped silently                                                                                                                                                 | —                                               |
+| 0x02   | `PARAM_FX_MIX`        | **no**  | dropped silently                                                                                                                                                 | —                                               |
+| 0x03   | `PARAM_FX_TIME`       | **no**  | dropped silently                                                                                                                                                 | —                                               |
+| 0x04   | `PARAM_FX_FEEDBACK`   | **no**  | dropped silently                                                                                                                                                 | —                                               |
+| 0x05   | `PARAM_FX_RATE`       | **no**  | dropped silently                                                                                                                                                 | —                                               |
+| 0x06   | `PARAM_FILTER_CUTOFF` | yes     | `65·2^(v·7.53/127)` Hz. Not sent while MOD > 0 (the LFO owns the cutoff)                                                                                         | `filter_freq_coefs[CONST]` (993, 937–940)       |
+| 0x07   | `PARAM_FILTER_RES`    | yes     | `Q = 0.7·2^(v/32)`                                                                                                                                               | `resonance` (994, 949–951)                      |
+| 0x08   | `PARAM_MOTOR0_ASSIGN` | **no**  | Board A-side only                                                                                                                                                | —                                               |
+| 0x09   | `PARAM_MOTOR1_ASSIGN` | **no**  | Board A-side only                                                                                                                                                | —                                               |
+| 0x0A   | `PARAM_ARP_MODE`      | **no**  | Board A-side only                                                                                                                                                | —                                               |
+| 0x0B   | `PARAM_ARP_OCTAVES`   | **no**  | Board A-side only                                                                                                                                                | —                                               |
+| 0x0C   | `PARAM_SOUND_C1`      | **no**  | —                                                                                                                                                                | —                                               |
+| 0x0D   | `PARAM_SOUND_C2`      | **no**  | —                                                                                                                                                                | —                                               |
+| 0x0E   | `PARAM_VIBRATO`       | yes     | 0 = stop the timer and restore the base bend. 1..127 = 4 ms `esp_timer` writes `pitch_bend = base + (v/127)·0.5·sin(2π·5.5·t)`                                   | global `pitch_bend` (1164–1187)                 |
+| 0x0F   | `PARAM_ADSR_ATTACK`   | yes     | stores A and sets `s_adsr_active = true`. Used on the **next note-on**: `eg0_times[0] = v·2000/127` ms → 1.0                                                     | `eg0` breakpoints (1189–1201, 2049–2058)        |
+| 0x10   | `PARAM_ADSR_DECAY`    | yes     | `eg0_times[1] = v·3000/127` ms                                                                                                                                   | eg0                                             |
+| 0x11   | `PARAM_ADSR_SUSTAIN`  | yes     | `eg0_values[1] = v/127`                                                                                                                                          | eg0                                             |
+| 0x12   | `PARAM_ADSR_RELEASE`  | yes     | `eg0_times[2] = v·3000/127` ms → 0                                                                                                                               | eg0                                             |
+| 0x13   | `PARAM_FILTER_TYPE`   | yes     | `v & 3`: 0 LPF12, 1 LPF24, 2 BPF, 3 HPF                                                                                                                          | `filter_type` (997–1003)                        |
+| 0x14   | `PARAM_FILTER_ENV`    | yes     | `v·5/127` octaves                                                                                                                                                | `filter_freq_coefs[COEF_EG0]`                   |
+| 0x15   | `PARAM_FILTER_KBD`    | yes     | `v/127`                                                                                                                                                          | `filter_freq_coefs[COEF_NOTE]`                  |
+| 0x16   | `PARAM_FILTER_MOD`    | yes     | 0→>0 caches the current cutoff as the sweep centre. >0 runs a 5.5 Hz sine sweep of ±`v·2/127` octaves from `flt_service()` every ≥5 ms. >0→0 restores the centre | `filter_freq_coefs[CONST]` (1004–1020, 971–991) |
+| ≥ 0x17 | —                     | no      | dropped                                                                                                                                                          | —                                               |
 
 Notes for an editor:
 
@@ -232,7 +232,7 @@ Notes for an editor:
   Once touched, it stays applied until reboot. **There is no "reset to patch value" command**.
   A patch change does not clear the overrides, so they carry over to the next patch.
 - ADSR defaults before any write are A=0, D=0, S=127, R=0, inactive (`amy_bridge.cpp:1142`).
-  Once any ADSR param is written, *all four* are applied to every note on the melodic synth
+  Once any ADSR param is written, _all four_ are applied to every note on the melodic synth
   (not to the patch sampler, streamed sampler or drums). The ADSR replaces the patch's own eg0
   for each note-on event.
 - Filter events go to `synth = s_active_synth` and expand to each voice's base osc. For Juno
@@ -249,74 +249,74 @@ the file header comment is stale). In the switch, `len` counts the CMD byte, so 
 first payload byte. Frames shorter than the stated minimum are dropped silently. Multi-byte fields
 are **little-endian** unless marked BE.
 
-| Cmd | Name | Payload (min len) | Handler → effect | Reply |
-|---|---|---|---|---|
-| 0x30 | NOTE_ON | note, vel (3) | `amy_bridge_note_on` (2027): MIDI-out mirror, then patch sampler → streamed sampler → active synth (+ADSR, + filter re-send) | — |
-| 0x31 | NOTE_OFF | note, vel (3, vel ignored) | `amy_bridge_note_off` (2067) | — |
-| 0x33 | SET_PARAM | id, value (3) | §5 | — |
-| 0x34 | SET_BPM | **bpm_lo, bpm_hi** (3) | `tempo` clamp 20..400 (2546). The header says "hi, lo", but the code reads LE (`uart_slave_c.c:1397`) | — |
-| 0x36 | SET_OCTAVE | int8 (2) | global `pitch_bend = oct×12` (see unit note §2) | — |
-| 0x37 | REQ_STATUS | — | | 0x37, 5 bytes (§7) |
-| 0x39 | SET_DRUM_PATTERN | step, pattern_len, drum_note, vel, tag (6) | sets beat length, schedules a looping drum event on synth 10: tick = step×step_ticks, period = len×step_ticks (2633). The header's "+ pattern(1)" is wrong | — |
-| 0x3A | ALL_NOTES_OFF | — | stop sampler voices, all-notes-off on synths 0,1,2,3,4–7, then release and re-instantiate the melodic synth (or reload patch 1024) (2151–2203). Also MIDI-out all-notes-off | — |
-| 0x3B | SET_MUTE | flag (2) | stores `s_muted`, but **nothing reads it**: no effect | — |
-| 0x3C | SET_SOUND_FX | lo, hi (3) | §4 | — |
-| 0x3D | KEYPRESS_BITS | mask_lo, mask_hi (3) | diffs a 12-bit mask against the previous one. Bit i → note 60+i, vel 100. First frame after a >250 ms gap only re-baselines (`uart_slave_c.c:731-767`) | — |
-| 0x3F | SET_SPEAKER_VOL | pct (2) | `es8388_set_speaker_vol` (§10) | — |
-| 0x40 | SET_HP_VOL | pct (2) | `es8388_set_hp_vol` | — |
-| 0x41 | SD_LIST | [path_len, path] (1) | list dir (§ doc 06) | 0x43 header + entries |
-| 0x42 | SD_LOAD | bank, preset_idx, fname_len, fname (4) | `.wav` → `sd_card_load_wav(fname, bank)`. `.sf2` → stub (fails) | 0x44 |
-| 0x45 | SD_LIST_PRESETS | fname_len, fname (2) | SF2 stub: always count 0 | 0x46 |
-| 0x47 | SET_SUSTAIN | flag (2) | `pedal` on active synth (2223) | — |
-| 0x48 | DRUM_NOTE | note, vel (3) | `(0,0)` = drums off. Otherwise an immediate one-shot on synth 10 (`sequence[0] = -1`) | — |
-| 0x49 | SEQUENCER_RUN | run (2) | run: `drums_restore` + AMY message `"zY1"`. Stop: `"zY0"` (2556) | — |
-| 0x4A | SEQUENCER_CLEAR | — | AMY message `"S4096"` (`RESET_SEQUENCER`) (2566) | — |
-| 0x4C | DRUMS_ON | — | `drums_restore` (rebuild synth 10 if missing, zero bend) | — |
-| 0x4D | PITCH_BEND | lo7, hi7 (3) | `(hi<<7 \| lo) − 8192) / 4096` → `pitch_bend` | — |
-| 0x4E | SET_PATTERN_LEN | len (2) [+ step_ticks] | beat-pulse length 1..64. Optional byte = ticks/step 1..96 (12 = 16th, 48 = beat) (2715–2725) | — |
-| 0x50 | UART_TEST | seq(2)+payload (3) | | 0x51 echoes payload verbatim |
-| 0x53 | SET_USB_AUDIO | enabled (2) | NVS `system/usb_audio`, **reboots** if changed (§11) | — |
-| 0x54 | SET_USB_VOL | pct (2) | UAC speaker volume 0..100 (not persisted) | — |
-| 0x55 | DJ_LOAD | deck(0/1), fname_len, fname (3) | `amy_bridge_dj_load` → file preset 240+deck | **0x44** (SD_LOAD_RESP form, preset_cnt 0) |
-| 0x56 | DJ_TRANSPORT | deck, playing (3) | §9 | — |
-| 0x57 | DJ_MIX | param, value (3) | §9 | — |
-| 0x58 | DJ_SCRUB | deck, **delta_cdeg int16 BE** (4) | §9 | — |
-| 0x59 | DJ_STATUS | — | | 0x59, 25 bytes (§7) |
-| 0x5A | DJ_RATE | deck, **rate‰ int16 BE** (4) | §9 | — |
-| 0x5B | DJ_POS | deck, **travel_cdeg int32 BE** (6) | §9 | — |
-| 0x5C | VU_STREAM | on (2) | start/stop the VU feed (§8) | 0x5D stream |
-| 0x5E | WAVE_STREAM | on (2) | start/stop the scope feed | 0x5F stream |
-| 0x60 | SAMPLER_MODE | on [, bank, keytrack] (2) | §8.1 | — |
-| 0x61 | SAMPLER_KIT | 13 × {slot_lo, slot_hi, bank} (40) | §8.1 | — |
-| 0x63 | SD_UNLOAD | bank (2) | `pcm_unload_preset(240+bank)`, clears name | — |
-| 0x64 | SLOT_INFO | slot (3) | reads load_info.json record | 0x65, 26 bytes |
-| 0x66 | WAVEFORM | slot, buckets (4) | min/max envelope, buckets clamped 8..240 | 0x67 chunks |
-| 0x68 | TRIM_SET | slot, start u32, end u32 (11) | JSON trim (end 0 = EOF). Refused before restore | 0x69 |
-| 0x6A | SLOT_SET | slot, fname_len, fname (4) | probe header, write JSON record | 0x6B |
-| 0x6C | SLOT_LIST_REQ | — | silent until load_info is ready | 0x6D × n |
-| 0x6E | SLOT_BANK_LOAD | slot, bank (4) | open the slot's file into bank (<16) | 0x6F |
-| 0x70 | KIT_GET | — | | 0x71, 27 bytes |
-| 0x72 | KIT_SET | 13 × slot u16 (27) | sanitised, saved to JSON | 0x73 |
-| 0x74 | MIC_REC | action (2) | 1 start, 0 stop, 2 status, 3 clear, 4 cancel+delete | 0x75 |
-| 0x76 | SET_MIC_VOL | pct (2) | UAC capture feature-unit volume (default 50, not persisted) | — |
-| 0x77 | SLOT_PITCH_SET | slot, semi i8, cents i8 (5) | clamp ±24 / ±100. JSON `base_note = 60+semi`, mode kept. Live re-tune if armed | 0x78 |
-| 0x79 | SLOT_PATCH_ARM | slot (3) | §8.2, blocks ~0.1–1 s | 0x7A |
-| 0x7B | SEQ_NOTE | step, len, note, vel, dur, target, tag, tag_off (9) | §8.3 | — |
-| 0x7C | MIDI_CFG | flags, channel (3) | doc 02. Changing the USB bit reboots | — |
-| 0x7D | MIDI_HID | kind, dx i8, dy i8 (4) | doc 02 | — |
-| 0x7E | MIDI_STATUS_REQ | — | | 0x7F, 10 bytes |
-| 0x80 | SEQ_TRK_SETUP | track, type, patch_lo, patch_hi (5) | §8.3 | — |
-| 0x81 | SEQ_TRK_KIT | track, 13 × {kind, val_lo, val_hi, bank} (54) | §8.3 | — |
-| 0x82 | SEQ_TRK_NOTE | track, on, note, vel (5) | §8.3 | — |
-| 0x83 | SEQ_TRK_PARAM | track, param, value (4) | §8.3 | — |
-| 0x84 | DIAG_CODEC | — | | 0x84, 9 bytes |
-| 0x85 | DIAG_TONE | freq_lo, freq_hi, dur_10ms (4) | task, L then R channel | 0x85, 9 bytes |
-| 0x86 | DIAG_SD | [size in 4 KB units] (1) | default 256 KB | 0x86, 11 bytes |
-| 0x87 | LOOPER_VOICE_NOTE | voice, drum_note, vel (4) | §8.4 | — |
-| 0x88 | LOOPER_VOICE_FX | voice, pan, pitch+24 (4) | §8.4 | — |
-| 0x89 | SET_DUAL_OUT | enabled (2) | NVS `system/dual_out` (§10) | — |
-| 0x8A | SD_MAKE_TEST | — | creates `/testdir`, `/testdir/empty`, `root_tone.wav`, `testdir/sub_tone.wav` | — |
-| 0xFF | PING | — | records the time | 0xFE PONG, 34 bytes |
+| Cmd  | Name              | Payload (min len)                                   | Handler → effect                                                                                                                                                            | Reply                                      |
+| ---- | ----------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| 0x30 | NOTE_ON           | note, vel (3)                                       | `amy_bridge_note_on` (2027): MIDI-out mirror, then patch sampler → streamed sampler → active synth (+ADSR, + filter re-send)                                                | —                                          |
+| 0x31 | NOTE_OFF          | note, vel (3, vel ignored)                          | `amy_bridge_note_off` (2067)                                                                                                                                                | —                                          |
+| 0x33 | SET_PARAM         | id, value (3)                                       | §5                                                                                                                                                                          | —                                          |
+| 0x34 | SET_BPM           | **bpm_lo, bpm_hi** (3)                              | `tempo` clamp 20..400 (2546). The header says "hi, lo", but the code reads LE (`uart_slave_c.c:1397`)                                                                       | —                                          |
+| 0x36 | SET_OCTAVE        | int8 (2)                                            | global `pitch_bend = oct×12` (see unit note §2)                                                                                                                             | —                                          |
+| 0x37 | REQ_STATUS        | —                                                   |                                                                                                                                                                             | 0x37, 5 bytes (§7)                         |
+| 0x39 | SET_DRUM_PATTERN  | step, pattern_len, drum_note, vel, tag (6)          | sets beat length, schedules a looping drum event on synth 10: tick = step×step_ticks, period = len×step_ticks (2633). The header's "+ pattern(1)" is wrong                  | —                                          |
+| 0x3A | ALL_NOTES_OFF     | —                                                   | stop sampler voices, all-notes-off on synths 0,1,2,3,4–7, then release and re-instantiate the melodic synth (or reload patch 1024) (2151–2203). Also MIDI-out all-notes-off | —                                          |
+| 0x3B | SET_MUTE          | flag (2)                                            | stores `s_muted`, but **nothing reads it**: no effect                                                                                                                       | —                                          |
+| 0x3C | SET_SOUND_FX      | lo, hi (3)                                          | §4                                                                                                                                                                          | —                                          |
+| 0x3D | KEYPRESS_BITS     | mask_lo, mask_hi (3)                                | diffs a 12-bit mask against the previous one. Bit i → note 60+i, vel 100. First frame after a >250 ms gap only re-baselines (`uart_slave_c.c:731-767`)                      | —                                          |
+| 0x3F | SET_SPEAKER_VOL   | pct (2)                                             | `es8388_set_speaker_vol` (§10)                                                                                                                                              | —                                          |
+| 0x40 | SET_HP_VOL        | pct (2)                                             | `es8388_set_hp_vol`                                                                                                                                                         | —                                          |
+| 0x41 | SD_LIST           | [path_len, path] (1)                                | list dir (§ doc 06)                                                                                                                                                         | 0x43 header + entries                      |
+| 0x42 | SD_LOAD           | bank, preset_idx, fname_len, fname (4)              | `.wav` → `sd_card_load_wav(fname, bank)`. `.sf2` → stub (fails)                                                                                                             | 0x44                                       |
+| 0x45 | SD_LIST_PRESETS   | fname_len, fname (2)                                | SF2 stub: always count 0                                                                                                                                                    | 0x46                                       |
+| 0x47 | SET_SUSTAIN       | flag (2)                                            | `pedal` on active synth (2223)                                                                                                                                              | —                                          |
+| 0x48 | DRUM_NOTE         | note, vel (3)                                       | `(0,0)` = drums off. Otherwise an immediate one-shot on synth 10 (`sequence[0] = -1`)                                                                                       | —                                          |
+| 0x49 | SEQUENCER_RUN     | run (2)                                             | run: `drums_restore` + AMY message `"zY1"`. Stop: `"zY0"` (2556)                                                                                                            | —                                          |
+| 0x4A | SEQUENCER_CLEAR   | —                                                   | AMY message `"S4096"` (`RESET_SEQUENCER`) (2566)                                                                                                                            | —                                          |
+| 0x4C | DRUMS_ON          | —                                                   | `drums_restore` (rebuild synth 10 if missing, zero bend)                                                                                                                    | —                                          |
+| 0x4D | PITCH_BEND        | lo7, hi7 (3)                                        | `(hi<<7 \| lo) − 8192) / 4096` → `pitch_bend`                                                                                                                               | —                                          |
+| 0x4E | SET_PATTERN_LEN   | len (2) [+ step_ticks]                              | beat-pulse length 1..64. Optional byte = ticks/step 1..96 (12 = 16th, 48 = beat) (2715–2725)                                                                                | —                                          |
+| 0x50 | UART_TEST         | seq(2)+payload (3)                                  |                                                                                                                                                                             | 0x51 echoes payload verbatim               |
+| 0x53 | SET_USB_AUDIO     | enabled (2)                                         | NVS `system/usb_audio`, **reboots** if changed (§11)                                                                                                                        | —                                          |
+| 0x54 | SET_USB_VOL       | pct (2)                                             | UAC speaker volume 0..100 (not persisted)                                                                                                                                   | —                                          |
+| 0x55 | DJ_LOAD           | deck(0/1), fname_len, fname (3)                     | `amy_bridge_dj_load` → file preset 240+deck                                                                                                                                 | **0x44** (SD_LOAD_RESP form, preset_cnt 0) |
+| 0x56 | DJ_TRANSPORT      | deck, playing (3)                                   | §9                                                                                                                                                                          | —                                          |
+| 0x57 | DJ_MIX            | param, value (3)                                    | §9                                                                                                                                                                          | —                                          |
+| 0x58 | DJ_SCRUB          | deck, **delta_cdeg int16 BE** (4)                   | §9                                                                                                                                                                          | —                                          |
+| 0x59 | DJ_STATUS         | —                                                   |                                                                                                                                                                             | 0x59, 25 bytes (§7)                        |
+| 0x5A | DJ_RATE           | deck, **rate‰ int16 BE** (4)                        | §9                                                                                                                                                                          | —                                          |
+| 0x5B | DJ_POS            | deck, **travel_cdeg int32 BE** (6)                  | §9                                                                                                                                                                          | —                                          |
+| 0x5C | VU_STREAM         | on (2)                                              | start/stop the VU feed (§8)                                                                                                                                                 | 0x5D stream                                |
+| 0x5E | WAVE_STREAM       | on (2)                                              | start/stop the scope feed                                                                                                                                                   | 0x5F stream                                |
+| 0x60 | SAMPLER_MODE      | on [, bank, keytrack] (2)                           | §8.1                                                                                                                                                                        | —                                          |
+| 0x61 | SAMPLER_KIT       | 13 × {slot_lo, slot_hi, bank} (40)                  | §8.1                                                                                                                                                                        | —                                          |
+| 0x63 | SD_UNLOAD         | bank (2)                                            | `pcm_unload_preset(240+bank)`, clears name                                                                                                                                  | —                                          |
+| 0x64 | SLOT_INFO         | slot (3)                                            | reads load_info.json record                                                                                                                                                 | 0x65, 26 bytes                             |
+| 0x66 | WAVEFORM          | slot, buckets (4)                                   | min/max envelope, buckets clamped 8..240                                                                                                                                    | 0x67 chunks                                |
+| 0x68 | TRIM_SET          | slot, start u32, end u32 (11)                       | JSON trim (end 0 = EOF). Refused before restore                                                                                                                             | 0x69                                       |
+| 0x6A | SLOT_SET          | slot, fname_len, fname (4)                          | probe header, write JSON record                                                                                                                                             | 0x6B                                       |
+| 0x6C | SLOT_LIST_REQ     | —                                                   | silent until load_info is ready                                                                                                                                             | 0x6D × n                                   |
+| 0x6E | SLOT_BANK_LOAD    | slot, bank (4)                                      | open the slot's file into bank (<16)                                                                                                                                        | 0x6F                                       |
+| 0x70 | KIT_GET           | —                                                   |                                                                                                                                                                             | 0x71, 27 bytes                             |
+| 0x72 | KIT_SET           | 13 × slot u16 (27)                                  | sanitised, saved to JSON                                                                                                                                                    | 0x73                                       |
+| 0x74 | MIC_REC           | action (2)                                          | 1 start, 0 stop, 2 status, 3 clear, 4 cancel+delete                                                                                                                         | 0x75                                       |
+| 0x76 | SET_MIC_VOL       | pct (2)                                             | UAC capture feature-unit volume (default 50, not persisted)                                                                                                                 | —                                          |
+| 0x77 | SLOT_PITCH_SET    | slot, semi i8, cents i8 (5)                         | clamp ±24 / ±100. JSON `base_note = 60+semi`, mode kept. Live re-tune if armed                                                                                              | 0x78                                       |
+| 0x79 | SLOT_PATCH_ARM    | slot (3)                                            | §8.2, blocks ~0.1–1 s                                                                                                                                                       | 0x7A                                       |
+| 0x7B | SEQ_NOTE          | step, len, note, vel, dur, target, tag, tag_off (9) | §8.3                                                                                                                                                                        | —                                          |
+| 0x7C | MIDI_CFG          | flags, channel (3)                                  | doc 02. Changing the USB bit reboots                                                                                                                                        | —                                          |
+| 0x7D | MIDI_HID          | kind, dx i8, dy i8 (4)                              | doc 02                                                                                                                                                                      | —                                          |
+| 0x7E | MIDI_STATUS_REQ   | —                                                   |                                                                                                                                                                             | 0x7F, 10 bytes                             |
+| 0x80 | SEQ_TRK_SETUP     | track, type, patch_lo, patch_hi (5)                 | §8.3                                                                                                                                                                        | —                                          |
+| 0x81 | SEQ_TRK_KIT       | track, 13 × {kind, val_lo, val_hi, bank} (54)       | §8.3                                                                                                                                                                        | —                                          |
+| 0x82 | SEQ_TRK_NOTE      | track, on, note, vel (5)                            | §8.3                                                                                                                                                                        | —                                          |
+| 0x83 | SEQ_TRK_PARAM     | track, param, value (4)                             | §8.3                                                                                                                                                                        | —                                          |
+| 0x84 | DIAG_CODEC        | —                                                   |                                                                                                                                                                             | 0x84, 9 bytes                              |
+| 0x85 | DIAG_TONE         | freq_lo, freq_hi, dur_10ms (4)                      | task, L then R channel                                                                                                                                                      | 0x85, 9 bytes                              |
+| 0x86 | DIAG_SD           | [size in 4 KB units] (1)                            | default 256 KB                                                                                                                                                              | 0x86, 11 bytes                             |
+| 0x87 | LOOPER_VOICE_NOTE | voice, drum_note, vel (4)                           | §8.4                                                                                                                                                                        | —                                          |
+| 0x88 | LOOPER_VOICE_FX   | voice, pan, pitch+24 (4)                            | §8.4                                                                                                                                                                        | —                                          |
+| 0x89 | SET_DUAL_OUT      | enabled (2)                                         | NVS `system/dual_out` (§10)                                                                                                                                                 | —                                          |
+| 0x8A | SD_MAKE_TEST      | —                                                   | creates `/testdir`, `/testdir/empty`, `root_tone.wav`, `testdir/sub_tone.wav`                                                                                               | —                                          |
+| 0xFF | PING              | —                                                   | records the time                                                                                                                                                            | 0xFE PONG, 34 bytes                        |
 
 **Defined in `md7_protocol.h` as A→C but not handled** (they fall to `default:` and are logged
 "unknown", `uart_slave_c.c:1594`): `CMD_SELECT_PRESET` 0x32, `CMD_PLAY_CHORD` 0x35,
@@ -329,35 +329,35 @@ exists (`midi_out.c:206`).
 
 All multi-byte fields are LE unless marked BE.
 
-| Cmd | Bytes | Layout |
-|---|---|---|
-| 0x37 REQ_STATUS | 5 | `[0]` cpu=0, `[1]` underrun=0, `[2]` usb_status, `[3..4]` usb_err u16 (`uart_slave_c.c:142-154`). The header's "7 bytes" is wrong |
-| 0xFE PONG | 34 | `[0]` 0, `[1]` 0, `[2]` usb_status, `[3..4]` usb_err, `[5]` dj_playing_mask, `[6..9]` deck0 cur_frame u32, `[10..13]` deck0 total u32, `[14..17]` deck1 cur, `[18..21]` deck1 total, `[22]` mic_streaming, `[23]` mic_level 0..100, `[24]` headset HID status, `[25]` HID report count, `[26]` HID last mask, `[27]` USB volume, `[28]` mic_status, `[29..30]` mic_err, `[31]` mic_prev_status, `[32..33]` mic_prev_err (157–202) |
-| 0x59 DJ_STATUS | 25 | `[0]` playing mask (bit d set if deck d plays and its osc is audible), `[1+8d..4+8d]` cur u32, `[5+8d..8+8d]` total u32, `[17+4d..20+4d]` sample_rate u32 (204–228) |
-| 0x7F MIDI_STATUS | 10 | ble_en, usb_en, ble_adv, ble_conn, usb_mounted, channel, notes_sent u16, ble_stage, ble_error (230–247). The header lists 8 |
-| 0x4B BEAT_PULSE | 2 | step, total_steps (from `beat_report_task`, `main.cpp:135-145`) |
-| 0x52 HP_STATUS | 1 | 1 = headphones plugged. Sent on change and every 1 s (`main.cpp:117-131`) |
-| 0x8B USB_HEADSET_REPORT | n+2 | len, report[len ≤ 64], usb_volume (263–276) |
-| 0x5D VU_LEVEL | 1 | 0..100 (§8.5) |
-| 0x5F WAVE_DATA | 128 | int8 samples |
-| 0x43 SD_LIST_RESP | 1, then 2+n each | header frame `[count]`, then one frame per entry `[flags][name_len][name]`. flags: 0x01 wav, 0x02 sf2, 0x04 dir |
-| 0x44 SD_LOAD_RESP | 4+n | bank, result (0 ok / 1 fail), preset_cnt (always 0), name_len, name (the bank's current file name, ≤ 120) |
-| 0x46 SD_LIST_PRESETS_RESP | 1 | total = 0 (SF2 stub) |
-| 0x65 SLOT_INFO_RESP | **26** | slot u16, ok, rate u32, ch, frames u32, dur_ms u32, trim_start u32, trim_end u32, **semi i8 (base−60), cents i8** (1097–1152). The header says 24 |
-| 0x67 WAVEFORM_RESP | 3+2n | seq, total, n (≤ 48), n × (min i8, max i8). Failure is a single `0,0,0` frame |
-| 0x69 TRIM_SET_RESP | 3 | slot u16, ok |
-| 0x6B SLOT_SET_RESP | 3 | slot u16, ok |
-| 0x6D SLOT_LIST_RESP | 5+n | total, idx, slot u16, name_len (≤ 20, truncated), name. Empty set = `0,0,FF,FF,0` |
-| 0x6F SLOT_BANK_LOAD_RESP | 4 | slot u16, bank, ok |
-| 0x71 KIT_GET_RESP | 27 | ok (0 = load_info not restored yet), 13 × slot u16 (0xFFFF = none) |
-| 0x73 KIT_SET_RESP | 1 | ok |
-| 0x75 MIC_RESP | 6+n | state, level, peak, secs u16, name_len (≤ 31), name. States: 0 idle, 1 rec, 2 no-mic, 3 saved, 4 error, 5 saving (`mic_recorder.h:31-36`) |
-| 0x78 SLOT_PITCH_SET_RESP | 3 | slot u16, ok |
-| 0x7A SLOT_PATCH_ARM_RESP | 3 | slot u16, ok |
-| 0x84 DIAG_CODEC | 9 | ok, then {reg, val} for regs 0x00, 0x01, 0x04, 0x2E (1533–1556) |
-| 0x85 DIAG_TONE | **9** | ok (L and R peaks both > 200), peak u16 **BE**, usb_streaming, attempts, peakL u16 BE, peakR u16 BE (442–451). The header lists 4 |
-| 0x86 DIAG_SD | 11 | mounted, ok bits (1 = write, 2 = read), wr_kbps u16 **BE**, rd_kbps BE, size_kb BE, verified, free_mb BE (601–609) |
-| 0x51 UART_TEST_ACK | n | payload echo |
+| Cmd                       | Bytes            | Layout                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0x37 REQ_STATUS           | 5                | `[0]` cpu=0, `[1]` underrun=0, `[2]` usb_status, `[3..4]` usb_err u16 (`uart_slave_c.c:142-154`). The header's "7 bytes" is wrong                                                                                                                                                                                                                                                                                                 |
+| 0xFE PONG                 | 34               | `[0]` 0, `[1]` 0, `[2]` usb_status, `[3..4]` usb_err, `[5]` dj_playing_mask, `[6..9]` deck0 cur_frame u32, `[10..13]` deck0 total u32, `[14..17]` deck1 cur, `[18..21]` deck1 total, `[22]` mic_streaming, `[23]` mic_level 0..100, `[24]` headset HID status, `[25]` HID report count, `[26]` HID last mask, `[27]` USB volume, `[28]` mic_status, `[29..30]` mic_err, `[31]` mic_prev_status, `[32..33]` mic_prev_err (157–202) |
+| 0x59 DJ_STATUS            | 25               | `[0]` playing mask (bit d set if deck d plays and its osc is audible), `[1+8d..4+8d]` cur u32, `[5+8d..8+8d]` total u32, `[17+4d..20+4d]` sample_rate u32 (204–228)                                                                                                                                                                                                                                                               |
+| 0x7F MIDI_STATUS          | 10               | ble_en, usb_en, ble_adv, ble_conn, usb_mounted, channel, notes_sent u16, ble_stage, ble_error (230–247). The header lists 8                                                                                                                                                                                                                                                                                                       |
+| 0x4B BEAT_PULSE           | 2                | step, total_steps (from `beat_report_task`, `main.cpp:135-145`)                                                                                                                                                                                                                                                                                                                                                                   |
+| 0x52 HP_STATUS            | 1                | 1 = headphones plugged. Sent on change and every 1 s (`main.cpp:117-131`)                                                                                                                                                                                                                                                                                                                                                         |
+| 0x8B USB_HEADSET_REPORT   | n+2              | len, report[len ≤ 64], usb_volume (263–276)                                                                                                                                                                                                                                                                                                                                                                                       |
+| 0x5D VU_LEVEL             | 1                | 0..100 (§8.5)                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 0x5F WAVE_DATA            | 128              | int8 samples                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 0x43 SD_LIST_RESP         | 1, then 2+n each | header frame `[count]`, then one frame per entry `[flags][name_len][name]`. flags: 0x01 wav, 0x02 sf2, 0x04 dir                                                                                                                                                                                                                                                                                                                   |
+| 0x44 SD_LOAD_RESP         | 4+n              | bank, result (0 ok / 1 fail), preset_cnt (always 0), name_len, name (the bank's current file name, ≤ 120)                                                                                                                                                                                                                                                                                                                         |
+| 0x46 SD_LIST_PRESETS_RESP | 1                | total = 0 (SF2 stub)                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 0x65 SLOT_INFO_RESP       | **26**           | slot u16, ok, rate u32, ch, frames u32, dur_ms u32, trim_start u32, trim_end u32, **semi i8 (base−60), cents i8** (1097–1152). The header says 24                                                                                                                                                                                                                                                                                 |
+| 0x67 WAVEFORM_RESP        | 3+2n             | seq, total, n (≤ 48), n × (min i8, max i8). Failure is a single `0,0,0` frame                                                                                                                                                                                                                                                                                                                                                     |
+| 0x69 TRIM_SET_RESP        | 3                | slot u16, ok                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 0x6B SLOT_SET_RESP        | 3                | slot u16, ok                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 0x6D SLOT_LIST_RESP       | 5+n              | total, idx, slot u16, name_len (≤ 20, truncated), name. Empty set = `0,0,FF,FF,0`                                                                                                                                                                                                                                                                                                                                                 |
+| 0x6F SLOT_BANK_LOAD_RESP  | 4                | slot u16, bank, ok                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 0x71 KIT_GET_RESP         | 27               | ok (0 = load_info not restored yet), 13 × slot u16 (0xFFFF = none)                                                                                                                                                                                                                                                                                                                                                                |
+| 0x73 KIT_SET_RESP         | 1                | ok                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 0x75 MIC_RESP             | 6+n              | state, level, peak, secs u16, name_len (≤ 31), name. States: 0 idle, 1 rec, 2 no-mic, 3 saved, 4 error, 5 saving (`mic_recorder.h:31-36`)                                                                                                                                                                                                                                                                                         |
+| 0x78 SLOT_PITCH_SET_RESP  | 3                | slot u16, ok                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 0x7A SLOT_PATCH_ARM_RESP  | 3                | slot u16, ok                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 0x84 DIAG_CODEC           | 9                | ok, then {reg, val} for regs 0x00, 0x01, 0x04, 0x2E (1533–1556)                                                                                                                                                                                                                                                                                                                                                                   |
+| 0x85 DIAG_TONE            | **9**            | ok (L and R peaks both > 200), peak u16 **BE**, usb_streaming, attempts, peakL u16 BE, peakR u16 BE (442–451). The header lists 4                                                                                                                                                                                                                                                                                                 |
+| 0x86 DIAG_SD              | 11               | mounted, ok bits (1 = write, 2 = read), wr_kbps u16 **BE**, rd_kbps BE, size_kb BE, verified, free_mb BE (601–609)                                                                                                                                                                                                                                                                                                                |
+| 0x51 UART_TEST_ACK        | n                | payload echo                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 USB status codes (`usb_audio_host.c:48-58`): 0 disabled, 1 waiting, 2 streaming, 3 unsupported,
 4 init error, 5 open error, 6 start error, 7 transfer error, 8 write error. Error = `esp_err_t`
@@ -379,7 +379,7 @@ truncated to 16 bits. `0xBEEF` marks a successful re-open after a stale handle.
   tag, else a free voice (status not AUDIBLE and not triggered within 100 ms), else round-robin
   steal. On note-on: look up the slot's trim/pitch in load_info, `pcm_set_file_trim(end)`, seek to
   `trim_start`, reset the osc, then `{wave PCM_MIX, preset 240+bank, vel, amp 1, freq_const
-  440×tune, bend 0, pan}`. A bus is routed in a separate event after the trigger.
+440×tune, bend 0, pan}`. A bus is routed in a separate event after the trigger.
 - Note-off (legacy kit voices only) does a hard `reset_osc`. There is no envelope or release.
 - Limitation: a FILE preset has **one read cursor**, so two voices on the same bank fight
   (`doc/wav_as_patch_study.md` §2).
@@ -395,7 +395,7 @@ truncated to 16 bits. `0xBEEF` marks a successful re-open after a stale handle.
 3. Disarms the previous one. Loads into RAM preset 260 or 261 (alternating) with
    `pcm_load(preset, frames, rate, ch, midinote 60)`, which uses PSRAM.
 4. Resets user patch 1024 and defines osc 0 as `PCM_MIX, preset, freq_coefs {CONST 440×tune,
-   NOTE 1, BEND 0}`.
+NOTE 1, BEND 0}`.
 5. Loads patch 1024 on synth 3 with 8 voices. Stops the streamed sampler.
 
 While armed, every `NOTE_ON/OFF` goes to synth 3 (fully polyphonic, AMY voice stealing).
@@ -420,12 +420,12 @@ AMY's internal sequencer runs at PPQ 48. `s_step_ticks` defaults to 12 (1/16 not
 
 **4-track sequencer (`CMD_SEQ_TRK_*`)**, `SEQ_TRK_COUNT = 4`, 13 keys:
 
-| Command | Behaviour |
-|---|---|
-| `SETUP track, type, patch` | `NOTES` (0): patch (≥ 258 → 0) loaded on synth 4+track, 3 voices, `bus = track`, bus gain = 7·master·vol/127·¼, then sticky filter/pan/bend-0. `SAMPLER` (1): all-notes-off and release synth 4+track. `OFF` (0xFF): as SAMPLER, plus bus back to calibration, sampler oscs back to bus 0, per-track drum synth released (1563–1620) |
-| `KIT track, 13×{kind, val_lo, val_hi, bank}` | kind 0 none, 1 WAV (val = slot 258..359, bank < 16 else none), 2 DRUM (val = GM note ≤ 127) (1622–1649) |
-| `NOTE track, on, note, vel` | SAMPLER: key = note−60 (0..12). WAV → streamed sampler on the track bus (tagged), DRUM → synth 10 (track 0) or 10+track (one-shot). NOTES: synth 4+track, optional per-track ADSR as in §2, plus a "bend guard" timer that zeroes `COEF_BEND` on fresh voice oscs (297–404, 1651–1697) |
-| `PARAM track, param, value` | 0 ATK (`eg0_times[0] = v·2000/127`), 4 REL (`v·3000/127`). Either one enables the per-track ADSR; D and S stay at the array defaults **0 / 0** (not 127), so the per-track envelope decays to 0 in 0 ms after the attack. Check this before exposing it. 1 LPF / 2 HPF: cutoff `65·2^(v·7.53/127)`, type LPF24 or HPF. 5 PAN `v/127`. 6 VOL: bus gain (applies to SAMPLER tracks too). 3 PITCH is ignored (Board A transposes). All except VOL are ignored on SAMPLER tracks (1775–1821) |
+| Command                                      | Behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SETUP track, type, patch`                   | `NOTES` (0): patch (≥ 258 → 0) loaded on synth 4+track, 3 voices, `bus = track`, bus gain = 7·master·vol/127·¼, then sticky filter/pan/bend-0. `SAMPLER` (1): all-notes-off and release synth 4+track. `OFF` (0xFF): as SAMPLER, plus bus back to calibration, sampler oscs back to bus 0, per-track drum synth released (1563–1620)                                                                                                                                                     |
+| `KIT track, 13×{kind, val_lo, val_hi, bank}` | kind 0 none, 1 WAV (val = slot 258..359, bank < 16 else none), 2 DRUM (val = GM note ≤ 127) (1622–1649)                                                                                                                                                                                                                                                                                                                                                                                  |
+| `NOTE track, on, note, vel`                  | SAMPLER: key = note−60 (0..12). WAV → streamed sampler on the track bus (tagged), DRUM → synth 10 (track 0) or 10+track (one-shot). NOTES: synth 4+track, optional per-track ADSR as in §2, plus a "bend guard" timer that zeroes `COEF_BEND` on fresh voice oscs (297–404, 1651–1697)                                                                                                                                                                                                   |
+| `PARAM track, param, value`                  | 0 ATK (`eg0_times[0] = v·2000/127`), 4 REL (`v·3000/127`). Either one enables the per-track ADSR; D and S stay at the array defaults **0 / 0** (not 127), so the per-track envelope decays to 0 in 0 ms after the attack. Check this before exposing it. 1 LPF / 2 HPF: cutoff `65·2^(v·7.53/127)`, type LPF24 or HPF. 5 PAN `v/127`. 6 VOL: bus gain (applies to SAMPLER tracks too). 3 PITCH is ignored (Board A transposes). All except VOL are ignored on SAMPLER tracks (1775–1821) |
 
 ### 8.4 Drum looper voices
 
@@ -467,16 +467,16 @@ Board A re-sends `VU_STREAM` every 5 s. Neither stream stops by itself; A must s
 
 Two decks, each a FILE preset (240 + deck) played on fixed osc 110 + deck.
 
-| Command | Behaviour (`amy_bridge.cpp`) |
-|---|---|
-| `DJ_LOAD deck, name` | reset osc, wait 2 blocks, `sd_card_load_dj_wav` (any relative `.wav` path), configure osc. Reply is `CMD_SD_LOAD_RESP` (2258) |
-| `DJ_TRANSPORT deck, 1` | rewind if at EOF, set anchor pending, reset, trigger `vel 1.0` at `sysclock+1`. `0` → reset osc (stop) (2275) |
-| `DJ_MIX 0, v` | crossfader 0..100 (default 50): equal-power, deck 0 `cos(v/100·π/2)`, deck 1 `sin(…)` × master |
-| `DJ_MIX 1, v` | master 0..100 (default 80) → `amp_coefs[CONST]` per deck |
-| `DJ_MIX 2, v` | EQ tilt on **bus 0**: `tilt = (v−50)·0.18` dB, `eq_l = −tilt, eq_m = 0, eq_h = +tilt` (±9 dB) (2313–2333) |
-| `DJ_SCRUB deck, Δcdeg` | seek `Δcdeg × sample_rate / 20000` frames (20 000 cdeg of platter = 1 s audio) (2335) |
-| `DJ_RATE deck, ‰` | 1000 = 33⅓ RPM native. Sign = direction (`pcm_set_file_direction`), |rate| clamp 2500 → `freq_const = 440·rate/1000`. 0 = park (stop, keep position). Retriggers if parked or silent, at most every 200 ms (2369–2419) |
-| `DJ_POS deck, Δcdeg` | position servo: expected = anchor + cdeg·sr/20000. Forward only, and not while at the rate clamp. Seeks if the error is > sr/33 (~30 ms), at most every 200 ms (2427–2509) |
+| Command                | Behaviour (`amy_bridge.cpp`)                                                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DJ_LOAD deck, name`   | reset osc, wait 2 blocks, `sd_card_load_dj_wav` (any relative `.wav` path), configure osc. Reply is `CMD_SD_LOAD_RESP` (2258)                                              |
+| `DJ_TRANSPORT deck, 1` | rewind if at EOF, set anchor pending, reset, trigger `vel 1.0` at `sysclock+1`. `0` → reset osc (stop) (2275)                                                              |
+| `DJ_MIX 0, v`          | crossfader 0..100 (default 50): equal-power, deck 0 `cos(v/100·π/2)`, deck 1 `sin(…)` × master                                                                             |
+| `DJ_MIX 1, v`          | master 0..100 (default 80) → `amp_coefs[CONST]` per deck                                                                                                                   |
+| `DJ_MIX 2, v`          | EQ tilt on **bus 0**: `tilt = (v−50)·0.18` dB, `eq_l = −tilt, eq_m = 0, eq_h = +tilt` (±9 dB) (2313–2333)                                                                  |
+| `DJ_SCRUB deck, Δcdeg` | seek `Δcdeg × sample_rate / 20000` frames (20 000 cdeg of platter = 1 s audio) (2335)                                                                                      |
+| `DJ_RATE deck, ‰`      | 1000 = 33⅓ RPM native. Sign = direction (`pcm_set_file_direction`),                                                                                                        | rate | clamp 2500 → `freq_const = 440·rate/1000`. 0 = park (stop, keep position). Retriggers if parked or silent, at most every 200 ms (2369–2419) |
+| `DJ_POS deck, Δcdeg`   | position servo: expected = anchor + cdeg·sr/20000. Forward only, and not while at the rate clamp. Seeks if the error is > sr/33 (~30 ms), at most every 200 ms (2427–2509) |
 
 Values are not persisted. `[DJDBG]` console logging is on (temporary).
 
@@ -517,11 +517,11 @@ Values are not persisted. `[DJDBG]` console logging is on (temporary).
 The ESP32-S3 OTG is one peripheral, so there are two mutually exclusive roles. Each change is
 persisted and followed by a reboot:
 
-| Role | NVS | Set by | Boot behaviour |
-|---|---|---|---|
-| USB Audio host (headset/speaker/mic) | `system/usb_audio = 1` | `CMD_SET_USB_AUDIO 1` → `usb_audio_host_set_enabled` saves, toggles GPIO45, `esp_restart()` (`usb_audio_host.c:766-788`) | `usb_audio_host_start()` only if `md7_midi/usb == 0` (`main.cpp:185-191`) |
-| USB-MIDI + HID device | `md7_midi/usb = 1` | `CMD_MIDI_CFG` bit 1 → `midi_out_set_enabled` saves, forces `usb_audio = 0` (which reboots if it was on), else `esp_restart()` (`midi_out.c:107-141`) | `midi_out_init()` starts the TinyUSB device |
-| Neither | both 0 | | the serial-JTAG console stays on the port |
+| Role                                 | NVS                    | Set by                                                                                                                                                | Boot behaviour                                                            |
+| ------------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| USB Audio host (headset/speaker/mic) | `system/usb_audio = 1` | `CMD_SET_USB_AUDIO 1` → `usb_audio_host_set_enabled` saves, toggles GPIO45, `esp_restart()` (`usb_audio_host.c:766-788`)                              | `usb_audio_host_start()` only if `md7_midi/usb == 0` (`main.cpp:185-191`) |
+| USB-MIDI + HID device                | `md7_midi/usb = 1`     | `CMD_MIDI_CFG` bit 1 → `midi_out_set_enabled` saves, forces `usb_audio = 0` (which reboots if it was on), else `esp_restart()` (`midi_out.c:107-141`) | `midi_out_init()` starts the TinyUSB device                               |
+| Neither                              | both 0                 |                                                                                                                                                       | the serial-JTAG console stays on the port                                 |
 
 BLE-MIDI can be re-aimed live without a reboot. If both BLE and USB are requested, USB wins
 (`midi_out.c:41-47`).
@@ -552,50 +552,50 @@ the `amy_event` C API, which carries the same fields.
 
 ### Top-level fields
 
-| Letter | Field | Value |
-|---|---|---|
-| `a` | amp coefs | list of up to 9: const, note, vel, eg0, eg1, mod, bend, ext0, ext1 (`COEF_*`, `amy.h:232-240`) |
-| `A` | eg0 breakpoints | `t_ms,val,t_ms,val,…` (sets `bp_is_set[0]`) |
-| `B` | eg1 breakpoints | same |
-| `b` | feedback | float |
-| `c` | chained osc | int |
-| `d` | duty coefs | coef list |
-| `D` | debug dump | int |
-| `f` | freq coefs | coef list. **const in Hz**, `note` 1 = key tracking, `bend` 1 = follow global bend |
-| `F` | filter freq coefs | coef list, const in Hz (AMY floor ≈ 65 Hz) |
-| `G` | filter type | 0 none, 1 LPF, 2 BPF, 3 HPF, 4 LPF24 |
-| `h` | reverb | level, liveness, damping, xover_hz |
-| `H` | sequence | tick, period, tag (PPQ 48) |
-| `i` | synth layer | `i<n>` = synth number, or sub-commands below |
-| `I` | ratio | float (FM) |
-| `j` | tempo | BPM |
-| `k` | chorus | level, max_delay, lfo_freq, depth |
-| `K` | patch number | 0–257 ROM, 1024+ user |
-| `l` | velocity | float. 0 = note off |
-| `L` | mod source | osc |
-| `m` | portamento | ms |
-| `M` | echo | level, delay_ms, max_delay_ms, feedback, filter_coef |
-| `n` | MIDI note | float |
-| `N` | latency | ms |
-| `o` | algorithm | DX7 algorithm |
-| `O` | algo sources | list |
-| `p` | preset | PCM / partials preset |
-| `P` | phase | float |
-| `Q` | pan coefs | coef list (0 = L, 1 = R) |
-| `r` | voices | list |
-| `R` | resonance | Q |
-| `s` | pitch bend | global, **octaves** |
-| `S` | reset | bitmask: 4096 sequencer, 8192 all oscs, 16384 timebase, 32768 AMY, 65536 events, 131072 all notes, 262144 synths, 524288 patch, 1 048 576 queue (`amy.h:307-315`). Values below 4096 = reset that osc |
-| `t` | time | ms (sysclock) |
-| `T` / `X` | eg0 / eg1 type | 0 normal, 1 linear, 2 DX7, 3 true exponential |
-| `u` | store user patch | rest of message is the patch string (with `K` = number) |
-| `v` | osc | int (wraps modulo `AMY_OSCS + 1`) |
-| `V` | bus volumes | list of 4 |
-| `w` | wave | 0 SINE, 1 PULSE, 2 SAW_DOWN, 3 SAW_UP, 4 TRIANGLE, 5 NOISE, 6 KS, 7 PCM, 8 ALGO, 9 PARTIAL, 10 BYO_PARTIALS, 11 INTERP_PARTIALS, 12/13 AUDIO_IN0/1, 14/15 AUDIO_EXT0/1, 16 AMY_MIDI, 17 PCM_LEFT, 18 PCM_RIGHT, 19 WAVETABLE, 20 SILENT, 21 CUSTOM, 22 WAVE_OFF (`amy.h:252-275`) |
-| `x` | EQ | low, mid, high dB |
-| `y` | bus | 0..3 |
-| `z` | transfer layer | below |
-| `Z` | end of message | |
+| Letter    | Field             | Value                                                                                                                                                                                                                                                                             |
+| --------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `a`       | amp coefs         | list of up to 9: const, note, vel, eg0, eg1, mod, bend, ext0, ext1 (`COEF_*`, `amy.h:232-240`)                                                                                                                                                                                    |
+| `A`       | eg0 breakpoints   | `t_ms,val,t_ms,val,…` (sets `bp_is_set[0]`)                                                                                                                                                                                                                                       |
+| `B`       | eg1 breakpoints   | same                                                                                                                                                                                                                                                                              |
+| `b`       | feedback          | float                                                                                                                                                                                                                                                                             |
+| `c`       | chained osc       | int                                                                                                                                                                                                                                                                               |
+| `d`       | duty coefs        | coef list                                                                                                                                                                                                                                                                         |
+| `D`       | debug dump        | int                                                                                                                                                                                                                                                                               |
+| `f`       | freq coefs        | coef list. **const in Hz**, `note` 1 = key tracking, `bend` 1 = follow global bend                                                                                                                                                                                                |
+| `F`       | filter freq coefs | coef list, const in Hz (AMY floor ≈ 65 Hz)                                                                                                                                                                                                                                        |
+| `G`       | filter type       | 0 none, 1 LPF, 2 BPF, 3 HPF, 4 LPF24                                                                                                                                                                                                                                              |
+| `h`       | reverb            | level, liveness, damping, xover_hz                                                                                                                                                                                                                                                |
+| `H`       | sequence          | tick, period, tag (PPQ 48)                                                                                                                                                                                                                                                        |
+| `i`       | synth layer       | `i<n>` = synth number, or sub-commands below                                                                                                                                                                                                                                      |
+| `I`       | ratio             | float (FM)                                                                                                                                                                                                                                                                        |
+| `j`       | tempo             | BPM                                                                                                                                                                                                                                                                               |
+| `k`       | chorus            | level, max_delay, lfo_freq, depth                                                                                                                                                                                                                                                 |
+| `K`       | patch number      | 0–257 ROM, 1024+ user                                                                                                                                                                                                                                                             |
+| `l`       | velocity          | float. 0 = note off                                                                                                                                                                                                                                                               |
+| `L`       | mod source        | osc                                                                                                                                                                                                                                                                               |
+| `m`       | portamento        | ms                                                                                                                                                                                                                                                                                |
+| `M`       | echo              | level, delay_ms, max_delay_ms, feedback, filter_coef                                                                                                                                                                                                                              |
+| `n`       | MIDI note         | float                                                                                                                                                                                                                                                                             |
+| `N`       | latency           | ms                                                                                                                                                                                                                                                                                |
+| `o`       | algorithm         | DX7 algorithm                                                                                                                                                                                                                                                                     |
+| `O`       | algo sources      | list                                                                                                                                                                                                                                                                              |
+| `p`       | preset            | PCM / partials preset                                                                                                                                                                                                                                                             |
+| `P`       | phase             | float                                                                                                                                                                                                                                                                             |
+| `Q`       | pan coefs         | coef list (0 = L, 1 = R)                                                                                                                                                                                                                                                          |
+| `r`       | voices            | list                                                                                                                                                                                                                                                                              |
+| `R`       | resonance         | Q                                                                                                                                                                                                                                                                                 |
+| `s`       | pitch bend        | global, **octaves**                                                                                                                                                                                                                                                               |
+| `S`       | reset             | bitmask: 4096 sequencer, 8192 all oscs, 16384 timebase, 32768 AMY, 65536 events, 131072 all notes, 262144 synths, 524288 patch, 1 048 576 queue (`amy.h:307-315`). Values below 4096 = reset that osc                                                                             |
+| `t`       | time              | ms (sysclock)                                                                                                                                                                                                                                                                     |
+| `T` / `X` | eg0 / eg1 type    | 0 normal, 1 linear, 2 DX7, 3 true exponential                                                                                                                                                                                                                                     |
+| `u`       | store user patch  | rest of message is the patch string (with `K` = number)                                                                                                                                                                                                                           |
+| `v`       | osc               | int (wraps modulo `AMY_OSCS + 1`)                                                                                                                                                                                                                                                 |
+| `V`       | bus volumes       | list of 4                                                                                                                                                                                                                                                                         |
+| `w`       | wave              | 0 SINE, 1 PULSE, 2 SAW_DOWN, 3 SAW_UP, 4 TRIANGLE, 5 NOISE, 6 KS, 7 PCM, 8 ALGO, 9 PARTIAL, 10 BYO_PARTIALS, 11 INTERP_PARTIALS, 12/13 AUDIO_IN0/1, 14/15 AUDIO_EXT0/1, 16 AMY_MIDI, 17 PCM_LEFT, 18 PCM_RIGHT, 19 WAVETABLE, 20 SILENT, 21 CUSTOM, 22 WAVE_OFF (`amy.h:252-275`) |
+| `x`       | EQ                | low, mid, high dB                                                                                                                                                                                                                                                                 |
+| `y`       | bus               | 0..3                                                                                                                                                                                                                                                                              |
+| `z`       | transfer layer    | below                                                                                                                                                                                                                                                                             |
+| `Z`       | end of message    |                                                                                                                                                                                                                                                                                   |
 
 Unused letters: `C`, `J`, `q`, `Y`. Reserved by other hosts: `g`, `U`, `W`.
 
