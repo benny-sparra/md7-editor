@@ -51,6 +51,28 @@ in `docs/plan/handoff/`). Each package edits only the folders it owns (`docs/pla
 instead. Only WP0 edits `package.json` and the lockfile; if you need another package, say so in
 your final report rather than installing it.
 
+## Accessibility
+
+The app targets WCAG 2.2 AA, the same bar as the FM1 Editor & Librarian. `ACCESSIBILITY.md` is
+the public statement; update it when a feature changes how the app is used.
+
+- Prefer semantic HTML, the native `<dialog>` and `popover`, so Escape, modality and focus return
+  come from the browser.
+- Every interaction works from the keyboard. A group of like controls (pads, keys, mode switches)
+  is one tab stop moved with the arrow keys, `Home` and `End`.
+- Accessible names and descriptions come from the locale files. A disabled control says why in
+  its accessible description.
+- Progress is `role="status"`, errors `role="alert"`. Decoration is `aria-hidden` and takes no
+  focus.
+- Animations play only under `motion-safe:`; transitions of position or size add
+  `motion-reduce:transition-none`. `src/test/reduced-motion.test.ts` enforces both.
+- Use the theme tokens. Text needs 4.5:1 and icons, control edges, focus rings and state markers
+  3:1 on every surface they sit on. Text fields and selects use `inputClass` (the `field` edge).
+  A token on a new surface adds its pairing to `src/test/colour-contrast.test.ts`.
+- Each new interaction gets a rendered test of its names and keyboard route. A new screen, dialog
+  or window adds a rendered state to `src/test/accessibility.a11y.test.tsx`, which runs axe
+  (`npm run test:a11y`).
+
 ## Code style
 
 - Prettier: two spaces, single quotes, no semicolons, trailing commas, 100 columns, LF.

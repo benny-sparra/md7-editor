@@ -22,10 +22,12 @@
   --color-well: #070708;
   --color-foreground: #d9d5cc;
   --color-heading: #f4f1ea;
-  --color-muted-foreground: #8d897f;
+  --color-muted-foreground: #97938a;
   --color-surface-foreground: #ece7dd;
   --color-border: rgb(255 255 255 / 0.08);
   --color-border-strong: rgb(255 255 255 / 0.16);
+  /* The edge of a text field or select, which is all that marks where it is: 3:1 on every surface. */
+  --color-field-edge: #706c64;
 
   /* Signal orange: `accent` fills behind `on-accent` ink, `glow` is for text and light. */
   --color-accent: #ff5a1f;
@@ -37,11 +39,14 @@
   /* Chrome: the header, footer, nav and title bars, and the ink on them. */
   --color-chrome: #1b1b1d;
   --color-chrome-ink: #f4f1ea;
-  --color-chrome-ink-muted: #8d897f;
+  --color-chrome-ink-muted: #97938a;
+  /* The faint horizontal rules ruled across the header and footer (`chrome-lines`). */
+  --color-chrome-line: #232326;
 
   /* Key caps: soft white keys and smoked accidentals. */
   --color-key: #e9ebe8;
   --color-key-ink: #2a2f33;
+  --color-key-edge: #a9aca8;
   --color-key-ink-muted: #5b6166;
   --color-key-dark: #25292d;
 
@@ -52,9 +57,36 @@
 
   /* One turn of the platter at the MD-7's 33⅓ RPM: busy states and a live MIDI link. */
   --animate-platter: platter 1.8s linear infinite;
+  /* A third of that, so a live link in the header turns calmly rather than looking busy. */
+  --animate-platter-slow: platter 5.4s linear infinite;
   @keyframes platter {
     to {
       transform: rotate(360deg);
+    }
+  }
+
+  /* A screen or tab panel arriving: a short fade with a nudge in from the right. */
+  --animate-enter: enter 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateX(10px);
+    }
+  }
+
+  /* A picked row's tick drawing itself in, stroke first and with a slight pop. The dash length
+     (24) covers Lucide's check path, which runs about 22.6 units. */
+  --animate-tick: tick 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
+  @keyframes tick {
+    from {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 24;
+      transform: scale(0.7);
+    }
+    to {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 0;
+      transform: scale(1);
     }
   }
 }
@@ -130,6 +162,22 @@
   background-color: var(--color-chrome);
 }
 
+/*
+ * Chrome ruled with faint horizontal lines, for the header and footer. Tune the rhythm with
+ * `--chrome-line` (thickness) and `--chrome-gap` (space between), on the element or here.
+ */
+@utility chrome-lines {
+  --chrome-line: 5px;
+  --chrome-gap: 5px;
+  color: var(--color-chrome-ink);
+  background-color: var(--color-chrome);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--color-chrome-line) 0 var(--chrome-line),
+    transparent var(--chrome-line) calc(var(--chrome-line) + var(--chrome-gap))
+  );
+}
+
 /* A flat control on ink: a raised fill with a hairline, pressed or selected in signal orange. */
 @utility machined {
   border: 1px solid var(--color-border-strong);
@@ -172,10 +220,16 @@
   }
 }
 
-/* A recessed well: inputs and logs sit in one. */
+/* A recessed well: logs and drop zones sit in one. */
 @utility well {
   background-color: var(--color-well);
   border: 1px solid var(--color-border);
+}
+
+/* A text field or select: a well whose edge is visible at 3:1 (WCAG 1.4.11). */
+@utility field {
+  background-color: var(--color-well);
+  border: 1px solid var(--color-field-edge);
 }
 
 /* The MD-7's key caps: soft square white keys, smoked accidentals, lit in signal orange when down. */
@@ -299,4 +353,32 @@
     inset 0 0 0 1px rgb(0 0 0 / 0.7),
     inset 0 2px 6px rgb(0 0 0 / 0.8),
     0 1px 0 rgb(255 255 255 / 0.5);
+}
+
+/* The InfoTip popover, placed under its invoker (the implicit anchor) and flipped when cramped. */
+/* An icon button's label, just above it, flipping below near the top of the viewport. */
+@utility icon-tip {
+  inset: auto;
+  margin-bottom: 0.25rem;
+  position-area: top;
+  position-try-fallbacks: flip-block;
+  pointer-events: auto;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.5);
+}
+
+@utility info-tip {
+  inset: auto;
+  margin-top: 0.25rem;
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-block, flip-inline;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.5);
+}
+
+/* A RowMenu, dropped under its kebab (the implicit anchor), right edges aligned, flipped when cramped. */
+@utility row-menu {
+  inset: auto;
+  margin-top: 0.25rem;
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-block, flip-inline;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.5);
 }

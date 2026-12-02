@@ -1,6 +1,6 @@
 /**
- * The aluminium footer, pinned to the bottom of the window: where the data lives, the MIDI log and
- * project links.
+ * The aluminium footer, after the page content, or at the bottom of the window when the page is
+ * short: where the data lives, the MIDI log and project links.
  */
 import { CodeXml, MessageCircleWarning } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -16,7 +16,7 @@ export function AppFooter({ onOpenLog }: { onOpenLog: () => void }) {
     [`${REPO_URL}/issues/new`, t('footer.issue'), MessageCircleWarning],
   ]
   return (
-    <footer className="sticky bottom-0 z-20 border-t border-accent chrome text-xs">
+    <footer className="border-t border-accent chrome-lines text-xs">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
         <p>{t('footer.local')}</p>
         <span aria-hidden className="hidden h-3 w-px bg-border-strong sm:block" />

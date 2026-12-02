@@ -1,9 +1,10 @@
-/** The MD-7 link on the Kit screen, driven by the emulator's virtual MD-7 (`?emulator=1`). */
+/** The MD-7 link (Kit screen and editor settings), driven by the emulator's virtual MD-7 (`?emulator=1`). */
 import { expect, test } from '@playwright/test'
 
 test('lights kit keys the virtual MD-7 plays and logs them', async ({ page }) => {
   await page.goto('/kit?emulator=1')
-  await expect(page.getByText('Connected: listening to the MD-7.')).toBeVisible()
+  await expect(page.getByText('MD-7 connected')).toBeVisible()
+  await page.getByRole('button', { name: 'Virtual MD-7', exact: true }).click()
 
   const panel = page.getByRole('complementary', { name: 'Virtual MD-7' })
   const pad = page.getByRole('button', { name: /^E4:/ })
@@ -12,15 +13,21 @@ test('lights kit keys the virtual MD-7 plays and logs them', async ({ page }) =>
   await expect(pad).toHaveClass(/key-cap-lit/)
   await page.mouse.up()
   await expect(pad).not.toHaveClass(/key-cap-lit/)
-  await expect(page.getByTestId('monitor-channel')).toHaveText('1')
-  await expect(page.getByTestId('monitor-count')).toHaveText('1')
 
   // Keyboard on the virtual panel plays keys too.
   await panel.getByRole('button', { name: 'Virtual MD-7 key C5' }).focus()
   await page.keyboard.down('Space')
   await expect(page.getByRole('button', { name: /^C5:/ })).toHaveClass(/key-cap-lit/)
   await page.keyboard.up('Space')
-  await expect(page.getByTestId('monitor-count')).toHaveText('2')
+
+  // The link's details live in the editor settings.
+  await page.getByRole('button', { name: 'Editor settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Editor settings' })
+  await expect(settings.getByRole('status')).toHaveText('Connected: listening to the MD-7.')
+  await expect(settings.getByTestId('monitor-channel')).toHaveText('1')
+  await expect(settings.getByTestId('monitor-count')).toHaveText('2')
+  await page.keyboard.press('Escape')
+  await expect(settings).toBeHidden()
 
   // The message log opens from the footer.
   await page.getByRole('button', { name: /^MIDI log/ }).click()

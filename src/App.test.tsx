@@ -45,11 +45,12 @@ afterEach(() => {
 })
 
 describe('App shell', () => {
-  it('shows the virtual MD-7 and its toggle, and no unsupported notice', async () => {
+  it('shows the virtual MD-7 toggle with the window closed, and no unsupported notice', async () => {
     await renderApp(fakeDevice())
     expect(screen.getByRole('heading', { level: 1, name: 'MD-7 Editor' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Virtual MD-7' })).toBeTruthy()
-    expect(screen.getByRole('complementary', { name: 'Virtual MD-7' })).toBeTruthy()
+    const toggle = screen.getByRole('button', { name: 'Virtual MD-7' })
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByRole('complementary', { name: 'Virtual MD-7' })).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -110,7 +111,11 @@ describe('Card screen', () => {
     expect(screen.queryByText('The file missing/GONE.wav isn’t on the card.')).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Save to card' }))
-    await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save to card' }).hasAttribute('disabled')).toBe(
+        true,
+      ),
+    )
     const saved = JSON.parse(new TextDecoder().decode(await store.read(MANIFEST_PATH)))
     expect(saved.slots.map((record: { slot: number }) => record.slot)).not.toContain(259)
   })
@@ -124,7 +129,11 @@ describe('Card screen', () => {
 
     await user.click(screen.getByRole('button', { name: 'Clear slot 259' }))
     await user.click(screen.getByRole('button', { name: 'Save to card' }))
-    await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save to card' }).hasAttribute('disabled')).toBe(
+        true,
+      ),
+    )
 
     expect(device.downloads.map((download) => download.fileName)).toEqual([
       expect.stringMatching(/^SD-backup-.+\.zip$/),
@@ -164,7 +173,11 @@ describe('Kit screen', () => {
 
     await user.click(screen.getByRole('link', { name: 'Card' }))
     await user.click(screen.getByRole('button', { name: 'Save to card' }))
-    await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save to card' }).hasAttribute('disabled')).toBe(
+        true,
+      ),
+    )
     const saved = JSON.parse(new TextDecoder().decode(await store.read(MANIFEST_PATH)))
     expect(saved.kit[1]).toBe(KIT_EMPTY)
   })
@@ -189,11 +202,16 @@ describe('Samples screen', () => {
     const store = new MemoryCardStore(files)
     const user = userEvent.setup()
     await renderApp(fakeDevice({ card: store }), 'samples')
-    await waitFor(() => screen.getByRole('button', { name: 'Clear slot 258' }))
-    await user.click(screen.getByRole('button', { name: 'Clear slot 258' }))
+    await waitFor(() => screen.getByRole('button', { name: 'Slot 258 actions' }))
+    await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Clear slot' }))
     await user.click(screen.getByRole('link', { name: 'Card' }))
     await user.click(screen.getByRole('button', { name: 'Save to card' }))
-    await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save to card' }).hasAttribute('disabled')).toBe(
+        true,
+      ),
+    )
     const saved = JSON.parse(new TextDecoder().decode(await store.read(MANIFEST_PATH)))
     expect(saved.kit[0]).toBe(KIT_EMPTY)
     expect(saved.kit[12]).toBe(KIT_EMPTY)
@@ -203,14 +221,18 @@ describe('Samples screen', () => {
     const user = userEvent.setup()
     await renderApp(fakeDevice({ card: new MemoryCardStore(typicalCard().files) }), 'samples')
     await cardOpened()
-    await user.click(screen.getByRole('button', { name: 'Trim and tune slot 258' }))
+    await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Trim and tune…' }))
     const end = screen.getByRole('slider', { name: 'Trim end' })
     expect(end.getAttribute('aria-valuetext')).toBe('End of file')
     const start = screen.getByRole('slider', { name: 'Trim start' })
     start.focus()
     await user.keyboard('{ArrowRight}')
     expect(Number(start.getAttribute('aria-valuenow'))).toBeGreaterThan(0)
-    expect(screen.getByText('Unsaved changes')).toBeTruthy()
+    await user.click(screen.getByRole('link', { name: 'Card' }))
+    expect(screen.getByRole('button', { name: 'Save to card' }).hasAttribute('disabled')).toBe(
+      false,
+    )
   })
 })
 
@@ -220,26 +242,51 @@ describe('Patches screen', () => {
     const user = userEvent.setup()
     const { unmount } = await renderApp(device, 'patches')
     expect(await screen.findByText('258 patches')).toBeTruthy()
-    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'piano')
-    const list = screen.getByRole('list', { name: 'Patches' })
-    expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(0)
-    const first = within(list).getAllByRole('button', { name: /^Favourite / })[0]
+    await user.type(screen.getByRole('searchbox', { name: 'Search patches' }), 'piano')
+    const table = screen.getByRole('table', { name: 'Patches' })
+    expect(within(table).getAllByRole('row').length).toBeGreaterThan(1)
+    const first = within(table).getAllByRole('button', { name: /^Favourite / })[0]
     await user.click(first)
     await waitFor(() => expect(first.getAttribute('aria-pressed')).toBe('true'))
     unmount()
 
     await renderApp(device, 'patches')
-    await user.click(await screen.findByRole('checkbox', { name: 'Favourites only' }))
+    await user.click(await screen.findByRole('switch', { name: 'Favourites only' }))
     await waitFor(() => expect(screen.getByText('1 patch')).toBeTruthy())
   })
 
-  it('disables Send to MD-7 and says why', async () => {
+  it('shows one bank per tab, moved with the arrow keys', async () => {
+    const user = userEvent.setup()
     await renderApp(fakeDevice(), 'patches')
-    const send = screen.getAllByRole('button', { name: /^Send .* to the MD-7$/ })[0]
-    expect(send).toHaveProperty('disabled', true)
-    expect(send.getAttribute('aria-describedby')).toBeTruthy()
-    const note = document.getElementById(send.getAttribute('aria-describedby')!)
-    expect(note?.textContent).toMatch(/Needs firmware update/)
+    const all = await screen.findByRole('tab', { name: /^All/ })
+    expect(all.getAttribute('aria-selected')).toBe('true')
+    all.focus()
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('tab', { name: /^Juno-6/ }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByText('128 patches')).toBeTruthy()
+    await user.keyboard('{End}')
+    expect(screen.getByRole('tab', { name: /^AMYboard/ })).toBe(document.activeElement)
+    expect(screen.getByText('1 patch')).toBeTruthy()
+  })
+
+  it('adds a note from the row menu', async () => {
+    const user = userEvent.setup()
+    await renderApp(fakeDevice(), 'patches')
+    const menu = (await screen.findAllByRole('button', { name: /^Actions for / }))[0]!
+    await user.click(menu)
+    await user.click(screen.getAllByRole('menuitem', { name: 'Add note' })[0]!)
+    const field = screen.getByRole('textbox', { name: /^Note for / })
+    await user.type(field, 'Big pad{Enter}')
+    expect(await screen.findByText('Big pad')).toBeTruthy()
+  })
+
+  it('explains in an info tip why patches can’t be sent', async () => {
+    await renderApp(fakeDevice(), 'patches')
+    expect(await screen.findByRole('button', { name: 'Needs firmware update' })).toBeTruthy()
+    const link = screen.getByRole('link', { name: /Follow the firmware request/, hidden: true })
+    expect(link.getAttribute('href')).toBe(
+      'https://github.com/moriarty486/md7_sound_engine_amy/issues/1',
+    )
   })
 })
 
@@ -267,7 +314,7 @@ describe('Firmware-gated screens', () => {
   )
 })
 
-describe('MD-7 link on the Kit screen', () => {
+describe('MD-7 link', () => {
   it('lights keys the virtual MD-7 plays, counts them and logs them', async () => {
     const device = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
     // Old /monitor links land on the Kit screen.
@@ -275,13 +322,21 @@ describe('MD-7 link on the Kit screen', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/kit'))
     const user = userEvent.setup()
     await cardOpened()
-    await waitFor(() => expect(screen.getByText(/Connected: listening/)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('MD-7 connected')).toBeTruthy())
+    await user.click(screen.getByRole('button', { name: 'Virtual MD-7' }))
     const key = screen.getByRole('button', { name: 'Virtual MD-7 key E4' })
     await user.pointer({ keys: '[MouseLeft>]', target: key })
     expect(screen.getByRole('button', { name: /^E4:/ }).className).toContain('key-cap-lit')
     await user.pointer({ keys: '[/MouseLeft]', target: key })
     expect(screen.getByRole('button', { name: /^E4:/ }).className).not.toContain('key-cap-lit')
-    expect(screen.getByTestId('monitor-count').textContent).toBe('1')
+
+    // The link's details live in the editor settings.
+    await user.click(screen.getByRole('button', { name: 'Editor settings' }))
+    const settings = screen.getByRole('dialog', { name: 'Editor settings' })
+    expect(within(settings).getByText(/Connected: listening/)).toBeTruthy()
+    expect(within(settings).getByTestId('monitor-count').textContent).toBe('1')
+    expect(within(settings).getByRole('region', { name: 'This browser' })).toBeTruthy()
+    await user.click(within(settings).getByRole('button', { name: 'Close' }))
 
     // The log opens from the footer.
     await user.click(screen.getByRole('button', { name: /^MIDI log/ }))
@@ -290,9 +345,11 @@ describe('MD-7 link on the Kit screen', () => {
     expect(within(log).getByText('Note off E4')).toBeTruthy()
   })
 
-  it('closes the virtual MD-7 window and reopens it from the header', async () => {
+  it('opens the virtual MD-7 window from the header and closes it again', async () => {
     await renderApp(fakeDevice(), 'kit')
     const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Virtual MD-7' }))
+    expect(screen.getByRole('complementary', { name: 'Virtual MD-7' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Close the virtual MD-7' }))
     expect(screen.queryByRole('complementary', { name: 'Virtual MD-7' })).toBeNull()
     const toggle = screen.getByRole('button', { name: 'Virtual MD-7' })

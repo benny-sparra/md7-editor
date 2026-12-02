@@ -1,20 +1,21 @@
 /** F3: assign the 13 keys (C4–C5) to slots (docs/v1-spec.md §6). */
-import { Eraser, Info, Play, Square } from 'lucide-react'
+import { Eraser, Play, Usb } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
 import type { CardController } from '@/hooks/use-card'
 import { useKit } from '@/hooks/use-kit'
-import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
+import type { MonitorState } from '@/hooks/use-monitor'
 import { KIT_FIRST_NOTE, LIMITS, SLOT_MAX, SLOT_MIN } from '@/lib/card/types'
 import { baseName } from '@/lib/card/card-store'
 import { cn } from '@/lib/utils'
 import { NeedsCard } from '@/components/card/card-gate'
 import { errorMessage, kitKeyName } from '@/components/messages'
 import { Button, Notice, Panel, inputClass, labelClass } from '@/components/ui/controls'
+import { PlatterSpin } from '@/components/ui/disc'
+import { InfoTip } from '@/components/ui/info-tip'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
-import { DeviceLink } from './device-link'
 
 const SLOT_MIME = 'application/x-md7-slot'
 
@@ -27,26 +28,27 @@ function keyLabel(name: string | null | undefined) {
     .flatMap((part, index) => (index === 0 ? [part] : [<wbr key={index} />, `_${part}`]))
 }
 
-type Monitor = { state: MonitorState; actions: MonitorActions }
+interface KitScreenProps {
+  card: CardController
+  monitor: MonitorState
+  /** Opens the editor settings, where the MD-7 link lives. */
+  onOpenSettings: () => void
+}
 
-export function KitScreen({ card, monitor }: { card: CardController; monitor: Monitor }) {
+export function KitScreen(props: KitScreenProps) {
   const { t } = useTranslation()
-  if (card.state.status !== 'ready') {
+  if (props.card.state.status !== 'ready') {
     return (
       <div className="flex flex-col gap-4">
-        <h2 className="text-xl">{t('kit.title')}</h2>
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <NeedsCard card={card} />
-          <DeviceLink monitor={monitor} />
-        </div>
+        <h2 className="sr-only">{t('kit.title')}</h2>
+        <NeedsCard card={props.card} />
       </div>
     )
   }
-  return <KitEditor card={card} monitor={monitor} />
+  return <KitEditor {...props} />
 }
 
-function KitEditor({ card, monitor: link }: { card: CardController; monitor: Monitor }) {
-  const monitor = link.state
+function KitEditor({ card, monitor, onOpenSettings }: KitScreenProps) {
   const { t } = useTranslation()
   const kit = useKit(card)
   const audition = useAudition()
@@ -93,10 +95,7 @@ function KitEditor({ card, monitor: link }: { card: CardController; monitor: Mon
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl">{t('kit.title')}</h2>
-      <Notice tone="info" icon={<Info size={16} aria-hidden />}>
-        {t('kit.bootNote')}
-      </Notice>
+      <h2 className="sr-only">{t('kit.title')}</h2>
       {audition.state.error && (
         <Notice tone="error" role="alert">
           {errorMessage(t, audition.state.error)}
@@ -178,11 +177,11 @@ function KitEditor({ card, monitor: link }: { card: CardController; monitor: Mon
                 )
               }}
             />
-            <p className="mt-2 text-xs text-muted-foreground">{t('kit.keyboardHint')}</p>
           </Panel>
           <Panel
             title={t('kit.keyTitle', { note: kitKeyName(selected) })}
             labelledBy={`${panelId}-h`}
+            actions={<InfoTip>{t('kit.bootNote')}</InfoTip>}
           >
             <div id={panelId} className="flex flex-wrap items-end gap-3">
               <label className={labelClass}>
@@ -231,8 +230,20 @@ function KitEditor({ card, monitor: link }: { card: CardController; monitor: Mon
               />
               {t('kit.playFromDevice')}
             </label>
+            {monitor.connection !== 'connected' && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span>{t(`monitor.state.${monitor.connection}`)}</span>
+                <Button
+                  variant="quiet"
+                  className="px-2 py-0.5 text-xs"
+                  icon={<Usb size={14} aria-hidden />}
+                  onClick={onOpenSettings}
+                >
+                  {t('monitor.setUp')}
+                </Button>
+              </div>
+            )}
           </Panel>
-          <DeviceLink monitor={link} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <Panel title={t('kit.slotsTitle')} labelledBy={`${panelId}-slots`}>
@@ -260,12 +271,12 @@ function KitEditor({ card, monitor: link }: { card: CardController; monitor: Mon
                             : store && void audition.actions.playSlot(store, record)
                         }
                         className={cn(
-                          'flex size-6 shrink-0 items-center justify-center rounded-full',
+                          'relative flex size-6 shrink-0 items-center justify-center rounded-full',
                           playing ? 'machined-accent text-on-accent' : 'machined text-glow',
                         )}
                       >
                         {playing ? (
-                          <Square size={10} aria-hidden fill="currentColor" />
+                          <PlatterSpin />
                         ) : (
                           <Play size={11} aria-hidden fill="currentColor" className="ml-px" />
                         )}

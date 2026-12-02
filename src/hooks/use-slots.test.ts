@@ -57,7 +57,7 @@ describe('useSlots', () => {
       kitKeys: [0],
       semitones: 0,
       cents: 0,
-      wav: { frames: 14_400 },
+      wav: { frames: 28_800 },
       issues: [],
     })
     expect(rows[5]).toMatchObject({ slot: 263, semitones: -5, cents: -12, kitKeys: [5] })

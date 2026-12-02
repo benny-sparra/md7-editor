@@ -1,0 +1,84 @@
+# Accessibility
+
+MD-7 Editor should be usable by anyone who plays an MD-7, whether they work with a mouse, a
+keyboard, a screen reader, a translator, or reduced motion. This page describes what the app aims
+for, how that is checked, and where it still falls short. It holds the same bar as the FM1 Editor &
+Librarian.
+
+## Goal
+
+The app targets [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA. It has not been audited by a
+third party, so treat that as a goal the checks below enforce, not a certified conformance claim.
+
+## What the app does
+
+- **Keyboard.** Every action is reachable from the keyboard. The kit's pads and the key bed are
+  one tab stop moved with the arrow keys, `Home`, and `End`, and `Delete` clears a pad. Trim
+  markers take the arrow keys for fine steps, `Page Up` and `Page Down` for coarse ones, and
+  `Shift` for ten times either. Mode switches are one tab stop moved with the arrow keys. Knobs
+  are native sliders: the arrow keys, `Page Up`, `Page Down`, `Home` and `End` turn them, and a
+  pointer turns them by dragging up or down, with `Shift` for fine steps. Each sample slot's
+  actions sit in a menu behind its ⋮ button: the arrow keys, `Home` and `End` move through it,
+  and `Escape` closes it and returns focus to the button.
+- **Screen readers.** Controls have translated accessible names. Firmware-gated controls are
+  disabled and say why in their accessible description. Dialogs use the native `<dialog>`
+  element and help tips the native popover, so both close with `Esc` and return focus to the
+  control that opened them. Progress is announced as a status, and errors as alerts. Decorative
+  discs and the MD-7 wireframe are hidden from assistive technology.
+- **Colour and contrast.** Text meets 4.5:1, and the focus ring, the edges of text fields and
+  selects, and selected-state markers meet 3:1, against every surface they sit on.
+- **Motion.** With reduced motion requested, the platter discs stand still, screens appear
+  without sliding in, and the nav and mode-switch indicators snap into place.
+- **Language.** Every string comes from the locale files and the page's `lang` attribute follows
+  the chosen language. British English is the only language so far.
+
+## Known barriers
+
+- **The MD-7 itself.** The app cannot make the instrument's own screen, keys, or sound more
+  accessible.
+- **Browser support.** The card editor needs the File System Access directory picker and the
+  device link needs Web MIDI, which only Chromium browsers have.
+- **One dark theme.** There is no light theme, and the app does not yet adapt to forced colours
+  (such as Windows High Contrast).
+- **Moving the virtual MD-7.** Its floating window can only be moved by dragging its title bar
+  with a pointer. It is fully playable from the keyboard where it opens.
+
+If something else gets in your way, please report it.
+
+## How it is checked
+
+Every change runs `npm run check`, which includes:
+
+- Oxlint's JSX accessibility rules for roles, names, labels, and keyboard patterns.
+- [axe-core](https://github.com/dequelabs/axe-core) against representative rendered states:
+  every screen with a card open, a broken card's issues, no card, the editor settings, the MIDI
+  log, and the virtual MD-7 (`npm run test:a11y`).
+- A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text
+  colour pairing from the theme tokens in `src/index.css`. jsdom has no layout, so axe cannot
+  judge colour.
+- A reduced-motion test (`src/test/reduced-motion.test.ts`) that every animation is gated by
+  `motion-safe:` and every moving transition snaps under `motion-reduce:`.
+- Rendered tests that controls carry their accessible names, keyboard routes, and gated-control
+  descriptions.
+
+Playwright journeys cover layout-dependent behaviour. Screen readers and focus visibility are not
+tested automatically.
+
+## Reporting a barrier
+
+Open an [issue](https://github.com/benny-sparra/md7-editor/issues/new) describing what you were
+trying to do, what happened instead, and your browser, operating system, and any assistive
+technology you use. Accessibility barriers are treated as bugs, and a barrier that stops someone
+completing a task is fixed before new features.
+
+## Contributing
+
+New UI follows the accessibility rules in [`AGENTS.md`](AGENTS.md#accessibility): semantic HTML,
+native dialogs and popovers, accessible names from the locale files, keyboard support for every
+interaction, and the reduced-motion snap for every animation, with a rendered test for each. A
+change that puts a colour on a new surface adds the pairing to the contrast test.
+
+## Ownership
+
+The project maintainer, [Ben Sparrow](https://github.com/benny-sparra), is responsible for this
+statement and reviews it whenever a feature changes how the app is used. Last reviewed December 2026.
