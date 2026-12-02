@@ -12,6 +12,10 @@ updates:
     # Security updates are not delayed.
     cooldown:
       default-days: 7
+    ignore:
+      # Node types follow the runtime pinned in .node-version (Node 24), not the newest Node.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       production-minor-and-patch:
         dependency-type: production
