@@ -1,4 +1,4 @@
-import { FlaskConical, HardDrive, Keyboard, Save } from 'lucide-react'
+import { Activity, FlaskConical, HardDrive, Keyboard, Save } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
@@ -16,11 +16,15 @@ export function AppHeader({
   monitor,
   deviceOpen,
   onToggleDevice,
+  monitorOpen,
+  onToggleMonitor,
 }: {
   card: CardController
   monitor: MonitorState
   deviceOpen: boolean
   onToggleDevice: () => void
+  monitorOpen: boolean
+  onToggleMonitor: () => void
 }) {
   const { t } = useTranslation()
   const device = useDevice()
@@ -38,6 +42,14 @@ export function AppHeader({
               {t('app.emulatorBadge')}
             </span>
           )}
+          <Button
+            className="px-2 py-1 text-xs"
+            aria-pressed={monitorOpen}
+            icon={<Activity size={14} aria-hidden />}
+            onClick={onToggleMonitor}
+          >
+            {t('app.monitorToggle')}
+          </Button>
           {device.emulator && (
             <Button
               className="px-2 py-1 text-xs"

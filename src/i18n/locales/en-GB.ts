@@ -11,6 +11,8 @@ const enGB = {
     loadingScreen: 'Loading…',
     emulatorBadge: 'Emulator',
     deviceToggle: 'Virtual MD-7',
+    monitorToggle: 'Live monitor',
+    dragWindow: 'Drag to move',
     noCard: 'No card open',
     unsaved: 'Unsaved changes',
     midi: {
@@ -45,7 +47,6 @@ const enGB = {
     panel: 'Virtual MD-7',
     keys: 'Virtual MD-7 keys',
     key: 'Virtual MD-7 key {{note}}',
-    drag: 'Drag to move',
     close: 'Close the virtual MD-7',
     screenIdle: 'Ready',
     screenStatus: 'CH{{channel}} V{{velocity}}',
@@ -319,6 +320,7 @@ const enGB = {
   },
   monitor: {
     title: 'Live monitor',
+    close: 'Close the live monitor',
     connection: 'Connection',
     connectIntro:
       'The monitor listens to the MD-7’s MIDI output. Your browser will ask for permission.',

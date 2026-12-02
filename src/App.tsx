@@ -25,8 +25,8 @@ const KitScreen = lazy(() =>
 const PatchesScreen = lazy(() =>
   import('@/components/patches/patches-screen').then((m) => ({ default: m.PatchesScreen })),
 )
-const MonitorScreen = lazy(() =>
-  import('@/components/monitor/monitor-screen').then((m) => ({ default: m.MonitorScreen })),
+const MonitorWindow = lazy(() =>
+  import('@/components/monitor/monitor-window').then((m) => ({ default: m.MonitorWindow })),
 )
 const GatedScreen = lazy(() =>
   import('@/components/gated/gated-screen').then((m) => ({ default: m.GatedScreen })),
@@ -45,10 +45,18 @@ export default function App() {
   const { t } = useTranslation()
   const device = useDevice()
   const card = useCard()
-  // The real device asks for MIDI from the monitor screen, so the browser doesn't prompt on load.
+  // The real device asks for MIDI from the monitor window, so the browser doesn't prompt on load.
   const monitor = useMonitor({ autoConnect: device.kind === 'emulated' })
-  const [route] = useRoute()
+  const [route, navigate] = useRoute()
   const [logOpen, setLogOpen] = useState(false)
+  const [monitorOpen, setMonitorOpen] = useState(false)
+
+  // The monitor was a screen; old `#monitor` links open its window over the Card screen.
+  useEffect(() => {
+    if (route !== 'monitor') return
+    setMonitorOpen(true)
+    navigate('card')
+  }, [route, navigate])
   // The virtual MD-7 floats over the screen, so it starts closed on phone-sized windows.
   const [deviceOpen, setDeviceOpen] = useState(
     () => window.matchMedia?.('(min-width: 768px)').matches ?? true,
@@ -78,6 +86,8 @@ export default function App() {
         monitor={monitor.state}
         deviceOpen={deviceOpen}
         onToggleDevice={() => setDeviceOpen(!deviceOpen)}
+        monitorOpen={monitorOpen}
+        onToggleMonitor={() => setMonitorOpen(!monitorOpen)}
       />
       <UnsupportedNotice />
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pt-6 pb-10 md:flex-row">
@@ -88,7 +98,6 @@ export default function App() {
             {route === 'samples' && <SamplesScreen card={card} />}
             {route === 'kit' && <KitScreen card={card} monitor={monitor.state} />}
             {route === 'patches' && <PatchesScreen />}
-            {route === 'monitor' && <MonitorScreen monitor={monitor} />}
             {(route === 'sound' || route === 'effects' || route === 'settings') && (
               <GatedScreen group={route} />
             )}
@@ -101,6 +110,11 @@ export default function App() {
         log={monitor.state.monitor.log}
         onClose={() => setLogOpen(false)}
       />
+      {monitorOpen && (
+        <Suspense fallback={null}>
+          <MonitorWindow monitor={monitor} onClose={() => setMonitorOpen(false)} />
+        </Suspense>
+      )}
       {device.emulator && deviceOpen && (
         <VirtualMd7Panel md7={device.emulator.md7} onClose={() => setDeviceOpen(false)} />
       )}

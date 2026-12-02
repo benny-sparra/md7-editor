@@ -1,6 +1,6 @@
 /**
- * F5: the live monitor (docs/v1-spec.md §8): port picker and live key bed. The message log opens
- * from the footer.
+ * F5: the live monitor (docs/v1-spec.md §8) as a floating window: the MIDI input, the key bed as the
+ * MD-7 plays it, and the counters. The message log opens from the footer.
  */
 import { Info, RotateCcw, Usb } from 'lucide-react'
 import { useId } from 'react'
@@ -10,12 +10,15 @@ import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { cn } from '@/lib/utils'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
 import { errorMessage, kitKeyName, noteName } from '@/components/messages'
-import { Button, Notice, Panel, inputClass, labelClass } from '@/components/ui/controls'
+import { Button, Notice, inputClass } from '@/components/ui/controls'
+import { FloatingWindow } from '@/components/shell/floating-window'
 
-export function MonitorScreen({
+export function MonitorWindow({
   monitor,
+  onClose,
 }: {
   monitor: { state: MonitorState; actions: MonitorActions }
+  onClose: () => void
 }) {
   const { t } = useTranslation()
   const { state, actions } = monitor
@@ -23,9 +26,14 @@ export function MonitorScreen({
   const { heldNotes, outsideNotes, lastVelocity, channel, noteCount } = state.monitor
 
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl">{t('monitor.title')}</h2>
-      <Panel title={t('monitor.connection')} labelledBy={`${portId}-h`}>
+    <FloatingWindow
+      title={t('monitor.title')}
+      closeLabel={t('monitor.close')}
+      onClose={onClose}
+      width="w-[min(30rem,calc(100vw-1rem))]"
+      placement="left-2 top-20 sm:left-6"
+    >
+      <div className="flex flex-col gap-3 p-3 text-sm">
         {state.access !== 'ready' ? (
           <div className="flex flex-col items-start gap-2">
             {state.error && (
@@ -44,13 +52,13 @@ export function MonitorScreen({
             </Button>
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
-            <label className={labelClass} htmlFor={portId}>
+          <div className="flex flex-col gap-1.5">
+            <label className="flex items-center gap-2 text-muted-foreground" htmlFor={portId}>
               {t('monitor.port')}
             </label>
             <select
               id={portId}
-              className={cn(inputClass, 'max-w-md')}
+              className={cn(inputClass, 'w-full')}
               value={state.autoDetect ? '' : (state.selectedId ?? '')}
               onChange={(event) => actions.select(event.target.value || null)}
             >
@@ -63,27 +71,15 @@ export function MonitorScreen({
                 </option>
               ))}
             </select>
-            <p role="status" className="text-sm text-heading">
+            <p role="status" className="text-heading">
               {t(`monitor.state.${state.connection}`)}
             </p>
-            {state.connection !== 'connected' && <p className="text-sm">{t('monitor.help')}</p>}
+            {state.connection !== 'connected' && <p>{t('monitor.help')}</p>}
           </div>
         )}
-      </Panel>
-
-      <Panel
-        title={t('monitor.keys')}
-        labelledBy={`${portId}-keys`}
-        actions={
-          <Button icon={<RotateCcw size={16} aria-hidden />} onClick={actions.reset}>
-            {t('monitor.reset')}
-          </Button>
-        }
-      >
         <Md7Device
           controls={false}
           label={t('monitor.keyBed')}
-          className="max-w-lg"
           screen={
             <>
               <span>{t('monitor.screenChannel', { channel: channel ?? '—' })}</span>
@@ -115,13 +111,13 @@ export function MonitorScreen({
             )
           }}
         />
-        <p className="mt-3 text-sm">
+        <p>
           {t('monitor.outside')}{' '}
           <span className="font-mono text-heading">
             {outsideNotes.length ? outsideNotes.map(noteName).join(' ') : '—'}
           </span>
         </p>
-        <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+        <dl className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2">
           <div>
             <dt className="text-muted-foreground">{t('monitor.channel')}</dt>
             <dd className="font-mono text-lg text-heading" data-testid="monitor-channel">
@@ -138,11 +134,14 @@ export function MonitorScreen({
               {noteCount}
             </dd>
           </div>
+          <Button icon={<RotateCcw size={16} aria-hidden />} onClick={actions.reset}>
+            {t('monitor.reset')}
+          </Button>
         </dl>
-        <Notice tone="info" className="mt-3" icon={<Info size={16} aria-hidden />}>
+        <Notice tone="info" icon={<Info size={16} aria-hidden />}>
           {t('monitor.cc7Note')}
         </Notice>
-      </Panel>
-    </div>
+      </div>
+    </FloatingWindow>
   )
 }

@@ -3,15 +3,8 @@
  * send what the real key bed sends, plus its channel, velocity and cable. Only shown on the
  * emulated device.
  */
-import { GripHorizontal, Plug, Unplug, X } from 'lucide-react'
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-  type RefObject,
-} from 'react'
+import { Plug, Unplug } from 'lucide-react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { KIT_FIRST_NOTE } from '@/lib/card/types'
@@ -20,14 +13,12 @@ import { cn } from '@/lib/utils'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
 import { kitKeyName } from '@/components/messages'
 import { Button, inputClass } from '@/components/ui/controls'
+import { FloatingWindow } from './floating-window'
 
 /** The virtual MD-7 is an object with a settable channel, like the device's MIDI page. */
 function setDeviceChannel(md7: VirtualMd7, channel: number) {
   md7.channel = channel
 }
-
-/** Keeps the window's title bar on screen. */
-const MARGIN = 8
 
 /** Whether the window is phone-sized, where the device drops its discs to stay small. */
 function useNarrow() {
@@ -43,26 +34,6 @@ function useNarrow() {
   return narrow
 }
 
-/**
- * Publishes the window's height as `--device-pad`, so the page leaves room at the bottom and
- * everything can be scrolled out from under the floating window.
- */
-function usePagePadding(ref: RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const element = ref.current
-    if (!element || typeof ResizeObserver === 'undefined') return
-    const root = document.documentElement
-    const observer = new ResizeObserver(() => {
-      root.style.setProperty('--device-pad', `${element.offsetHeight + 24}px`)
-    })
-    observer.observe(element)
-    return () => {
-      observer.disconnect()
-      root.style.removeProperty('--device-pad')
-    }
-  }, [ref])
-}
-
 export function VirtualMd7Panel({ md7, onClose }: { md7: VirtualMd7; onClose: () => void }) {
   const { t } = useTranslation()
   const [velocity, setVelocity] = useState(100)
@@ -70,12 +41,8 @@ export function VirtualMd7Panel({ md7, onClose }: { md7: VirtualMd7; onClose: ()
   const [plugged, setPlugged] = useState(md7.input.state === 'connected')
   const [down, setDown] = useState<ReadonlySet<number>>(new Set())
   const [last, setLast] = useState<number | null>(null)
-  const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
   const held = useRef(new Set<number>())
-  const windowRef = useRef<HTMLElement>(null)
   const narrow = useNarrow()
-  usePagePadding(windowRef)
-  const drag = useRef<{ x: number; y: number } | null>(null)
 
   const press = (key: number) => {
     if (held.current.has(key)) return
@@ -96,59 +63,15 @@ export function VirtualMd7Panel({ md7, onClose }: { md7: VirtualMd7; onClose: ()
     if (!isDown) release(key)
   }
 
-  const startDrag = (event: PointerEvent<HTMLDivElement>) => {
-    const rect = windowRef.current?.getBoundingClientRect()
-    if (!rect) return
-    drag.current = { x: event.clientX - rect.left, y: event.clientY - rect.top }
-    setPosition({ left: rect.left, top: rect.top })
-    event.currentTarget.setPointerCapture?.(event.pointerId)
-  }
-  const moveDrag = (event: PointerEvent<HTMLDivElement>) => {
-    const offset = drag.current
-    const rect = windowRef.current?.getBoundingClientRect()
-    if (!offset || !rect) return
-    setPosition({
-      left: Math.min(
-        window.innerWidth - rect.width - MARGIN,
-        Math.max(MARGIN, event.clientX - offset.x),
-      ),
-      top: Math.min(window.innerHeight - 96, Math.max(MARGIN, event.clientY - offset.y)),
-    })
-  }
-  const stopDrag = () => {
-    drag.current = null
-  }
-
   return (
-    <aside
-      ref={windowRef}
-      aria-label={t('emulator.panel')}
-      style={position ? { left: position.left, top: position.top } : undefined}
-      className={cn(
-        'fixed z-30 max-h-[70vh] w-[min(30rem,calc(100vw-1rem))] overflow-y-auto rounded-sm border border-black/60 bg-surface shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)]',
-        !position && 'right-2 bottom-20 sm:right-6',
-      )}
+    <FloatingWindow
+      title={t('emulator.panel')}
+      closeLabel={t('emulator.close')}
+      onClose={onClose}
+      padPage
+      width="w-[min(30rem,calc(100vw-1rem))]"
+      placement="right-2 bottom-20 sm:right-6"
     >
-      <div
-        onPointerDown={startDrag}
-        onPointerMove={moveDrag}
-        onPointerUp={stopDrag}
-        onPointerCancel={stopDrag}
-        className="flex cursor-move touch-none items-center gap-2 border-b border-black/50 metal py-1.5 pr-1.5 pl-3 select-none"
-      >
-        <span className="flex items-center gap-2" title={t('emulator.drag')}>
-          <GripHorizontal size={16} aria-hidden className="text-metal-ink-muted" />
-          <h2 className="text-sm text-metal-ink">{t('emulator.panel')}</h2>
-        </span>
-        <Button
-          variant="quietOnMetal"
-          className="ml-auto px-1.5"
-          aria-label={t('emulator.close')}
-          icon={<X size={16} aria-hidden />}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={onClose}
-        />
-      </div>
       <div className="flex flex-col gap-3 p-3">
         <Md7Device
           navigable
@@ -234,6 +157,6 @@ export function VirtualMd7Panel({ md7, onClose }: { md7: VirtualMd7; onClose: ()
           </Button>
         </div>
       </div>
-    </aside>
+    </FloatingWindow>
   )
 }
