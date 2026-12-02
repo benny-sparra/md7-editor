@@ -45,3 +45,4 @@ coverage
 
 # Design review screenshots (local only)
 .impeccable/review/
+.wrangler/
