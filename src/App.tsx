@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AppFooter } from '@/components/shell/app-footer'
@@ -46,6 +46,16 @@ export default function App() {
   const monitor = useMonitor({ autoConnect: device.kind === 'emulated' })
   const [route, navigate] = useRoute()
   const [logOpen, setLogOpen] = useState(false)
+
+  // The emulator opens its demo card straight away, so there is something to edit on arrival.
+  // The ref stops Strict Mode's second effect run opening it twice.
+  const autoOpened = useRef(false)
+  const { open: openCard } = card.actions
+  useEffect(() => {
+    if (device.kind !== 'emulated' || autoOpened.current) return
+    autoOpened.current = true
+    void openCard()
+  }, [device.kind, openCard])
 
   // The monitor is part of the Kit screen now; old `/monitor` links go there.
   useEffect(() => {
