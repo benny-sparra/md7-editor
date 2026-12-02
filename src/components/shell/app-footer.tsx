@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 
 const REPO_URL = 'https://github.com/benny-sparra/md7-editor'
 
-const footerButton = 'inline-flex items-center gap-1.5 rounded-xs px-1.5 py-0.5 hover:bg-black/10'
+const footerButton = 'inline-flex items-center gap-1.5 rounded-xs px-1.5 py-0.5 hover:bg-white/6'
 
 export function AppFooter({ onOpenLog }: { onOpenLog: () => void }) {
   const { t } = useTranslation()
@@ -16,13 +16,13 @@ export function AppFooter({ onOpenLog }: { onOpenLog: () => void }) {
     [`${REPO_URL}/issues/new`, t('footer.issue'), MessageCircleWarning],
   ]
   return (
-    <footer className="sticky bottom-0 z-20 border-t border-black/50 metal text-xs">
+    <footer className="sticky bottom-0 z-20 border-t border-border chrome text-xs">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
         <p className="flex items-center gap-1.5">
           <HardDriveDownload size={14} aria-hidden />
           {t('footer.local')}
         </p>
-        <span aria-hidden className="hidden h-3 w-px bg-black/25 sm:block" />
+        <span aria-hidden className="hidden h-3 w-px bg-border-strong sm:block" />
         <button type="button" className={footerButton} onClick={onOpenLog}>
           <ScrollText size={14} aria-hidden />
           {t('footer.log')}

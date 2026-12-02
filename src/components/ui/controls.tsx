@@ -1,19 +1,19 @@
 /**
- * Machined controls in the graphite and silver look (`src/index.css`). Every element gets one
+ * Machined controls in the flat ink and signal-orange look (`src/index.css`). Every element gets one
  * utility per property, because `cn` does not resolve Tailwind conflicts.
  */
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
-type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'quietOnMetal'
+type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'quietOnChrome'
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'machined-accent text-white disabled:bg-none disabled:bg-raised disabled:text-muted-foreground',
-  secondary: 'metal-button',
+    'machined-accent text-on-accent disabled:bg-none disabled:bg-raised disabled:text-muted-foreground',
+  secondary: 'button-secondary',
   quiet: 'border border-transparent bg-transparent text-foreground hover:bg-raised',
-  quietOnMetal: 'border border-transparent bg-transparent text-metal-ink hover:bg-black/10',
+  quietOnChrome: 'border border-transparent bg-transparent text-chrome-ink hover:bg-white/6',
 }
 
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {
@@ -61,17 +61,17 @@ export function Panel({
   return (
     <section
       aria-labelledby={labelledBy}
-      className={cn('rounded-sm border border-border trim-top bg-surface p-4', className)}
+      className={cn('rounded-sm border border-border bg-surface p-4', className)}
     >
       {(title || actions) && (
         <header
           className={cn(
             'mb-4 flex flex-wrap items-center justify-between gap-2',
-            title && '-mx-4 -mt-4 rounded-t-sm border-b border-black/40 metal px-4 py-2',
+            title && '-mx-4 -mt-4 rounded-t-sm border-b border-border chrome px-4 py-2',
           )}
         >
           {title && (
-            <h2 id={labelledBy} className="text-lg text-metal-ink">
+            <h2 id={labelledBy} className="text-lg text-chrome-ink">
               {title}
             </h2>
           )}

@@ -21,7 +21,7 @@ interface SavedSlot {
 
 test('opens a card, imports a WAV, assigns it to a slot and a key, and saves', async ({ page }) => {
   await seedCard(page, typicalCard())
-  await page.goto('/?emulator=0#card')
+  await page.goto('/card?emulator=0')
 
   await page.getByRole('button', { name: 'Open card' }).click()
   await expect(page.getByText(/No problems found/)).toBeVisible()

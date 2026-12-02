@@ -21,7 +21,7 @@ const ACCEPT = 'audio/*,.wav,.wave,.aif,.aiff,.mp3,.flac,.ogg,.zip,application/z
 const FOLDER_PICKER = { webkitdirectory: '' } as Record<string, string>
 
 const pickButton =
-  'metal-button inline-flex cursor-pointer items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium has-focus-visible:outline-2 has-focus-visible:outline-glow'
+  'button-secondary inline-flex cursor-pointer items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium has-focus-visible:outline-2 has-focus-visible:outline-glow'
 
 /** Every file under a dropped folder, read through the entry API. */
 async function filesIn(entry: FileSystemEntry): Promise<File[]> {

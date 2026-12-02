@@ -16,7 +16,7 @@ test('opens the editor shell', { tag: '@smoke' }, async ({ page, browserName }) 
 })
 
 test('browses the factory patches', async ({ page }) => {
-  await page.goto('/#patches')
+  await page.goto('/patches')
   await expect(page.getByText('258 patches')).toBeVisible()
   await page.getByRole('searchbox', { name: 'Search' }).fill('piano')
   await expect(

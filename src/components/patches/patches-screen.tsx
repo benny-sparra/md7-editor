@@ -192,9 +192,9 @@ export function PatchesScreen() {
           if (rows.length === 0) return null
           return (
             <li key={bank} className="overflow-clip rounded-sm border border-border bg-surface">
-              <h3 className="sticky top-0 z-10 flex items-baseline gap-2 border-b border-black/40 metal px-3 py-1.5 text-base text-metal-ink">
+              <h3 className="sticky top-0 z-10 flex items-baseline gap-2 border-b border-border chrome px-3 py-1.5 text-base text-chrome-ink">
                 {tKey(t, PATCH_BANK_LABEL_KEYS[bank])}
-                <span className="font-mono text-xs font-medium text-metal-ink-muted">
+                <span className="font-mono text-xs font-medium text-chrome-ink-muted">
                   {rows.length}
                 </span>
               </h3>
