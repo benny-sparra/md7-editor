@@ -49,10 +49,6 @@ const enGB = {
     close: 'Close the virtual MD-7',
     screenIdle: 'Ready',
     screenStatus: 'CH{{channel}} V{{velocity}}',
-    velocityLabel: 'Velocity',
-    channel: 'MIDI channel',
-    unplug: 'Unplug',
-    plug: 'Plug in',
   },
   footer: {
     local: 'Runs in your browser: your card and samples stay on this computer.',

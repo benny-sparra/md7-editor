@@ -5,20 +5,26 @@ import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
 
+/** The only branch that may be deployed: Cloudflare Workers Builds publishes every build it makes. */
+const productionBranch = 'main'
+
 /**
- * GitHub Pages serves `404.html` for any path it has no file for. Screens are addressed by path
- * (`/kit`), so the 404 page is the app itself: a copy of `index.html`, which then reads the path.
+ * Stops a Cloudflare Workers Builds build of any branch but `main`, which would otherwise replace
+ * the live site with unmerged work (as happened to the FM1 editor). Only Workers Builds sets
+ * `WORKERS_CI_BRANCH`, so local builds, CI and Playwright are unaffected.
  */
-function pagesFallback(): Plugin {
-  let outDir = 'dist'
+function deployBranchGuard(): Plugin {
   return {
-    name: 'md7:pages-404',
+    name: 'md7:deploy-branch-guard',
     apply: 'build',
-    configResolved(config) {
-      outDir = path.resolve(config.root, config.build.outDir)
-    },
-    closeBundle() {
-      fs.copyFileSync(path.join(outDir, 'index.html'), path.join(outDir, '404.html'))
+    buildStart() {
+      const branch = process.env.WORKERS_CI_BRANCH?.trim()
+      if (branch && branch !== productionBranch) {
+        this.error(
+          `Cloudflare Workers Builds is building "${branch}", but only "${productionBranch}" may ` +
+            'be deployed: every build it makes goes to the live site.',
+        )
+      }
     },
   }
 }
@@ -36,10 +42,7 @@ export default defineConfig(({ mode }) => {
       : undefined
 
   return {
-    // A GitHub Pages project site lives under the repository's name: build it with
-    // `BASE_PATH=/md7-editor/ npm run build`. Local builds and the dev server use the root.
-    base: process.env.BASE_PATH ?? '/',
-    plugins: [react(), tailwindcss(), pagesFallback()],
+    plugins: [react(), tailwindcss(), deployBranchGuard()],
     preview: {
       host: '127.0.0.1',
     },

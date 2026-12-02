@@ -108,24 +108,31 @@ The card parser and writer are tested against the MD-7 sound-engine firmware's o
 code, compiled on your machine, so what the editor shows is what the device will do. See
 [conformance/README.md](conformance/README.md) to run it.
 
-## Deploy to GitHub Pages
+## Deploy to Cloudflare
 
-Screens have their own addresses (`/kit`, `/samples`). Every build writes `dist/404.html`, a copy
-of the app, so GitHub Pages serves the editor for those addresses instead of a "not found" page.
+The site is served by Cloudflare Workers static assets, set up in `wrangler.jsonc`, with Workers
+Builds building `main` from GitHub. Use `npm run build` as the build command, `npx wrangler deploy`
+as the deploy command, and `dist/` is what gets published. There is no Worker code.
 
-The `Deploy to GitHub Pages` workflow (`.github/workflows/pages.yml`) builds and publishes the
-editor on every push to `main`, and can be run by hand from the Actions tab. It needs Pages set to
-deploy from GitHub Actions: in the repository's Settings → Pages, set the source to GitHub Actions.
-The workflow picks the base path itself: `/md7-editor/` for the project site, or `/` on a custom
-domain.
+- **Screen addresses:** `public/_redirects` serves the editor for each screen's address (`/kit`,
+  `/samples`). A unit test checks it lists every screen.
+- **Not found:** any other path that has no file gets `public/404.html` with a 404 status, so a
+  request for a chunk an old deployment named never gets the editor back in its place.
+- **Headers:** `public/_headers` sets the security headers, allowing Web MIDI and no other
+  permission, and caches the hashed files in `assets/` for a year.
+- **Production branch only:** Workers Builds publishes every build it makes to the live site, so the
+  build fails when Cloudflare is building any branch other than `main` (`WORKERS_CI_BRANCH`). Also
+  switch off builds for other branches in the Worker's build settings.
 
-To build for Pages by hand, set the base path:
+To try the production setup locally:
 
 ```bash
-BASE_PATH=/md7-editor/ npm run build
+npm run build
 ```
 
-Other static hosts need the same rule as Pages: serve `index.html` for any path that has no file.
+```bash
+npx wrangler dev
+```
 
 ## Licence
 
