@@ -1,10 +1,11 @@
 /**
- * Screens addressed by the URL path (`/samples`), so the query string keeps `?emulator=`. The
- * host must serve `index.html` for unknown paths, as Vite's dev and preview servers do.
+ * Screens addressed by the URL path (`/samples`), so the query string keeps `?emulator=`. The host
+ * must serve the editor at each screen's path: Vite's servers do, and on Cloudflare
+ * `public/_redirects` lists them.
  */
 import { useEffect, useSyncExternalStore } from 'react'
 
-const ROUTES = [
+export const ROUTES = [
   'card',
   'samples',
   'kit',

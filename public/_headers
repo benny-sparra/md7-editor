@@ -1,0 +1,12 @@
+# Security headers for every response. The policy allows Web MIDI and nothing else that needs
+# permission. HSTS starts at one day: raise it only once the site is HTTPS-only.
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=86400
+  Referrer-Policy: strict-origin-when-cross-origin
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: midi=(self), camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=()
+
+# Built files carry a content hash in their names, so they never change.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
