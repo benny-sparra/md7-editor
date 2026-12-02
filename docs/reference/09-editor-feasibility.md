@@ -35,12 +35,12 @@ This doc pulls together docs 01–07 to answer one question: what can a browser 
 
 ## Recommended direction (for discussion with the firmware author)
 
-| Option | Transport | Firmware work | Pros | Cons |
-|---|---|---|---|---|
-| A. Board A serial editor protocol | Web Serial, Power-In port | New line or framed commands in `synthesizer_app.c` console task (24-char buffer must grow); expose param get/set and pattern dump/load | Single source of truth (Board A); UI stays in sync; no USB role conflict; works with Chrome/Edge like the existing flasher | Not MIDI; Chromium-only; needs persistence work anyway |
-| B. MD-7 SysEx over USB/BLE MIDI | Web MIDI, Data port / BLE | Board C parses MIDI in, forwards a new C→A "remote param" command so Board A updates its state; define a manufacturer SysEx format | Standard MIDI; DAWs can use it too; Web MIDI is wider than Web Serial | Data port is lost in USB-audio mode; two boards to change; BLE path needs writes handled |
-| C. AMY SysEx passthrough | Web MIDI | Minimal: feed MIDI-in into AMY's existing parser and route its replies to USB/BLE | Very little code; full AMY expressiveness (`v`,`f`,`F`,`R`,`A`,`h`,`k`,`M`,`x`…) | Device UI becomes out of sync; no persistence; easy to break voice/osc budgets |
-| D. Offline SD editor | File System Access API | None | Works today for kits, slot trim/pitch and WAV prep | No synth or sequencer data; card must be removed |
+| Option                            | Transport                 | Firmware work                                                                                                                          | Pros                                                                                                                       | Cons                                                                                     |
+| --------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| A. Board A serial editor protocol | Web Serial, Power-In port | New line or framed commands in `synthesizer_app.c` console task (24-char buffer must grow); expose param get/set and pattern dump/load | Single source of truth (Board A); UI stays in sync; no USB role conflict; works with Chrome/Edge like the existing flasher | Not MIDI; Chromium-only; needs persistence work anyway                                   |
+| B. MD-7 SysEx over USB/BLE MIDI   | Web MIDI, Data port / BLE | Board C parses MIDI in, forwards a new C→A "remote param" command so Board A updates its state; define a manufacturer SysEx format     | Standard MIDI; DAWs can use it too; Web MIDI is wider than Web Serial                                                      | Data port is lost in USB-audio mode; two boards to change; BLE path needs writes handled |
+| C. AMY SysEx passthrough          | Web MIDI                  | Minimal: feed MIDI-in into AMY's existing parser and route its replies to USB/BLE                                                      | Very little code; full AMY expressiveness (`v`,`f`,`F`,`R`,`A`,`h`,`k`,`M`,`x`…)                                           | Device UI becomes out of sync; no persistence; easy to break voice/osc budgets           |
+| D. Offline SD editor              | File System Access API    | None                                                                                                                                   | Works today for kits, slot trim/pitch and WAV prep                                                                         | No synth or sequencer data; card must be removed                                         |
 
 A pragmatic plan: build **D first**, since it needs no firmware. In parallel, propose **A**
 (or B) upstream, together with the persistence features below.
@@ -60,19 +60,19 @@ A pragmatic plan: build **D first**, since it needs no firmware. In parallel, pr
 
 ## Bugs and discrepancies found (worth reporting upstream)
 
-| # | Where | Issue | Doc |
-|---|---|---|---|
-| 1 | Board C `uart_slave_c.c` | `CMD_MIDI_CC` (0x62) has no handler, so the MIDI-page "CC7" knob feature sends nothing despite manual/spec | 02 |
-| 2 | Board C | `CMD_SET_PARAM` 0x01–0x05 (FX) ignored; reverb/echo stuck at 0 | 04 |
-| 3 | Board C `amy_bridge.cpp` | Pitch bend written in semitones, AMY expects octaves (possible ×12 error), needs testing on hardware | 04 |
-| 4 | Board C `mic_recorder.c:29` | int16 samples in a `uint8_t*` ring buffer, so recordings may be corrupt | 04/06 |
-| 5 | Protocol header | `CMD_SET_BPM` sent little-endian vs header "hi, lo"; several reply lengths differ from header comments | 03/04/05 |
-| 6 | Board C | `CMD_SELECT_PRESET`, `CMD_PLAY_CHORD`, `CMD_LOOPER_CTL` unhandled; `SET_MUTE` stored but unused | 04 |
-| 7 | Board B | HAPTIC_CLICKS / FINE_DETENT only on M0, so MIDI page "Clicks 24" on M1 gives free spin | 07 |
-| 8 | Board A | Chord mode unreachable; Effects / Motor-assign pages are placeholders | 05 |
-| 9 | Board A | MIDI knob-PC actions not loaded at boot until MIDI page opened; Settings LED hints off-by-row; keys always vel 100 | 05 |
-| 10 | Board C | WAVE_FORMAT_EXTENSIBLE WAVs probe OK but play silent; `load_info.json` format fields not re-measured | 06 |
-| 11 | USB descriptor | Serial string hard-coded `MD7-0001`, so two units on one host can't be told apart | 02 |
+| #   | Where                       | Issue                                                                                                              | Doc      |
+| --- | --------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------- |
+| 1   | Board C `uart_slave_c.c`    | `CMD_MIDI_CC` (0x62) has no handler, so the MIDI-page "CC7" knob feature sends nothing despite manual/spec         | 02       |
+| 2   | Board C                     | `CMD_SET_PARAM` 0x01–0x05 (FX) ignored; reverb/echo stuck at 0                                                     | 04       |
+| 3   | Board C `amy_bridge.cpp`    | Pitch bend written in semitones, AMY expects octaves (possible ×12 error), needs testing on hardware               | 04       |
+| 4   | Board C `mic_recorder.c:29` | int16 samples in a `uint8_t*` ring buffer, so recordings may be corrupt                                            | 04/06    |
+| 5   | Protocol header             | `CMD_SET_BPM` sent little-endian vs header "hi, lo"; several reply lengths differ from header comments             | 03/04/05 |
+| 6   | Board C                     | `CMD_SELECT_PRESET`, `CMD_PLAY_CHORD`, `CMD_LOOPER_CTL` unhandled; `SET_MUTE` stored but unused                    | 04       |
+| 7   | Board B                     | HAPTIC_CLICKS / FINE_DETENT only on M0, so MIDI page "Clicks 24" on M1 gives free spin                             | 07       |
+| 8   | Board A                     | Chord mode unreachable; Effects / Motor-assign pages are placeholders                                              | 05       |
+| 9   | Board A                     | MIDI knob-PC actions not loaded at boot until MIDI page opened; Settings LED hints off-by-row; keys always vel 100 | 05       |
+| 10  | Board C                     | WAVE_FORMAT_EXTENSIBLE WAVs probe OK but play silent; `load_info.json` format fields not re-measured               | 06       |
+| 11  | USB descriptor              | Serial string hard-coded `MD7-0001`, so two units on one host can't be told apart                                  | 02       |
 
 ## Editor-ready data (no firmware needed)
 
