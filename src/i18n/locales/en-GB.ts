@@ -10,6 +10,7 @@ const enGB = {
     skip: 'Skip to content',
     loadingScreen: 'Loading…',
     emulatorBadge: 'Emulator',
+    deviceToggle: 'Virtual MD-7',
     noCard: 'No card open',
     unsaved: 'Unsaved changes',
     midi: {
@@ -58,7 +59,6 @@ const enGB = {
     log: 'MIDI log',
     logCount_one: '{{count}} message',
     logCount_other: '{{count}} messages',
-    device: 'Virtual MD-7',
     github: 'GitHub',
     issue: 'Report an issue',
   },

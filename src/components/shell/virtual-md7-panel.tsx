@@ -112,7 +112,7 @@ export function VirtualMd7Panel({ md7, onClose }: { md7: VirtualMd7; onClose: ()
         window.innerWidth - rect.width - MARGIN,
         Math.max(MARGIN, event.clientX - offset.x),
       ),
-      top: Math.min(window.innerHeight - 48, Math.max(MARGIN, event.clientY - offset.y)),
+      top: Math.min(window.innerHeight - 96, Math.max(MARGIN, event.clientY - offset.y)),
     })
   }
   const stopDrag = () => {
@@ -126,7 +126,7 @@ export function VirtualMd7Panel({ md7, onClose }: { md7: VirtualMd7; onClose: ()
       style={position ? { left: position.left, top: position.top } : undefined}
       className={cn(
         'fixed z-30 max-h-[70vh] w-[min(30rem,calc(100vw-1rem))] overflow-y-auto rounded-sm border border-black/60 bg-surface shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)]',
-        !position && 'right-2 bottom-2 sm:right-6 sm:bottom-6',
+        !position && 'right-2 bottom-20 sm:right-6',
       )}
     >
       <div

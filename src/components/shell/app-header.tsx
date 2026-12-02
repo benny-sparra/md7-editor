@@ -1,4 +1,4 @@
-import { FlaskConical, HardDrive, Save } from 'lucide-react'
+import { FlaskConical, HardDrive, Keyboard, Save } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
@@ -11,7 +11,17 @@ import { Button } from '@/components/ui/controls'
  * The aluminium top plate: the name, then a read-out in the style of the device's screen with the
  * MIDI link, the open card and whether it has unsaved changes, then Save.
  */
-export function AppHeader({ card, monitor }: { card: CardController; monitor: MonitorState }) {
+export function AppHeader({
+  card,
+  monitor,
+  deviceOpen,
+  onToggleDevice,
+}: {
+  card: CardController
+  monitor: MonitorState
+  deviceOpen: boolean
+  onToggleDevice: () => void
+}) {
   const { t } = useTranslation()
   const device = useDevice()
   const { status, label, dirty, saving, writable } = card.state
@@ -27,6 +37,16 @@ export function AppHeader({ card, monitor }: { card: CardController; monitor: Mo
               <FlaskConical size={12} aria-hidden />
               {t('app.emulatorBadge')}
             </span>
+          )}
+          {device.emulator && (
+            <Button
+              className="px-2 py-1 text-xs"
+              aria-pressed={deviceOpen}
+              icon={<Keyboard size={14} aria-hidden />}
+              onClick={onToggleDevice}
+            >
+              {t('app.deviceToggle')}
+            </Button>
           )}
         </div>
         <div className="order-3 flex w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-1 device-screen px-3 py-1.5 text-sm sm:order-2 sm:ml-auto sm:w-auto">
