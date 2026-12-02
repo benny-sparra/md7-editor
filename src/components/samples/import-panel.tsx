@@ -1,17 +1,60 @@
-/** Drag in or pick audio files; each is converted to an MD-7 WAV and kept in the library (§5.2). */
-import { CheckCircle2, CircleAlert, Loader2, Upload } from 'lucide-react'
+/**
+ * Drag in or pick audio files, zips of them or whole folders; each file is converted to an MD-7 WAV
+ * and kept in the library (§5.2).
+ */
+import { CheckCircle2, CircleAlert, FileAudio, FolderOpen, Loader2, Upload } from 'lucide-react'
 import { useId, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ImportActions, ImportState } from '@/hooks/use-import'
 import { cn } from '@/lib/utils'
+import { expandSources, type BundleSource } from '@/lib/workspace/sample-bundle'
 import { errorMessage } from '@/components/messages'
-import { Button, Panel } from '@/components/ui/controls'
+import { Button, Notice, Panel } from '@/components/ui/controls'
 
 const OPTIONS = ['keep44100', 'mono', 'normalise', 'trimSilence', 'convertPlayable'] as const
 type Option = (typeof OPTIONS)[number]
 
-const ACCEPT = 'audio/*,.wav,.wave,.aif,.aiff,.mp3,.flac,.ogg'
+const ACCEPT = 'audio/*,.wav,.wave,.aif,.aiff,.mp3,.flac,.ogg,.zip,application/zip'
+
+/** Chromium's folder picker; not in React's input attributes. */
+const FOLDER_PICKER = { webkitdirectory: '' } as Record<string, string>
+
+const pickButton =
+  'metal-button inline-flex cursor-pointer items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium has-focus-visible:outline-2 has-focus-visible:outline-glow'
+
+/** Every file under a dropped folder, read through the entry API. */
+async function filesIn(entry: FileSystemEntry): Promise<File[]> {
+  if (entry.isFile) {
+    return new Promise((resolve) =>
+      (entry as FileSystemFileEntry).file(
+        (file) => resolve([file]),
+        () => resolve([]),
+      ),
+    )
+  }
+  if (!entry.isDirectory) return []
+  const reader = (entry as FileSystemDirectoryEntry).createReader()
+  const children: FileSystemEntry[] = []
+  // A directory reader hands entries over in batches until it returns an empty one.
+  for (;;) {
+    const batch = await new Promise<FileSystemEntry[]>((resolve) =>
+      reader.readEntries(resolve, () => resolve([])),
+    )
+    if (batch.length === 0) break
+    children.push(...batch)
+  }
+  return (await Promise.all(children.map(filesIn))).flat()
+}
+
+/** The files in a drop, walking into folders where the browser lets us. */
+async function droppedFiles(transfer: DataTransfer): Promise<BundleSource[]> {
+  const entries = [...transfer.items]
+    .map((item) => item.webkitGetAsEntry?.())
+    .filter((entry): entry is FileSystemEntry => Boolean(entry))
+  if (entries.length === 0) return [...transfer.files]
+  return (await Promise.all(entries.map(filesIn))).flat()
+}
 
 interface ImportPanelProps {
   state: ImportState
@@ -23,7 +66,9 @@ interface ImportPanelProps {
 export function ImportPanel({ state, actions, onFirstImport }: ImportPanelProps) {
   const { t } = useTranslation()
   const inputId = useId()
+  const folderId = useId()
   const headingId = useId()
+  const [left, setLeft] = useState<{ unreadable: string[]; skipped: number } | null>(null)
   const [over, setOver] = useState(false)
   const [options, setOptions] = useState<Record<Option, boolean>>({
     keep44100: false,
@@ -33,8 +78,10 @@ export function ImportPanel({ state, actions, onFirstImport }: ImportPanelProps)
     convertPlayable: false,
   })
 
-  const add = (files: FileList | null) => {
-    if (!files || files.length === 0) return
+  const add = async (sources: Iterable<BundleSource>) => {
+    const { files, unreadable, skipped } = await expandSources(sources)
+    setLeft(unreadable.length || skipped.length ? { unreadable, skipped: skipped.length } : null)
+    if (files.length === 0) return
     onFirstImport()
     actions.add(files, options)
   }
@@ -42,7 +89,7 @@ export function ImportPanel({ state, actions, onFirstImport }: ImportPanelProps)
   const onDrop = (event: DragEvent) => {
     event.preventDefault()
     setOver(false)
-    add(event.dataTransfer.files)
+    void droppedFiles(event.dataTransfer).then(add)
   }
 
   const { finished, total } = state.progress
@@ -58,30 +105,53 @@ export function ImportPanel({ state, actions, onFirstImport }: ImportPanelProps)
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
         className={cn(
-          'flex flex-col items-center gap-2 border border-dashed p-4 text-center text-sm',
-          over ? 'border-accent bg-background' : 'border-border',
+          'flex flex-col items-center gap-3 rounded-sm border-dashed well p-6 text-center text-sm',
+          over && 'outline-2 outline-glow outline-dashed',
         )}
       >
-        <Upload size={20} aria-hidden />
-        <p>{t('import.drop')}</p>
-        <label
-          htmlFor={inputId}
-          className="cursor-pointer border border-border bg-background px-3 py-1.5 text-surface-foreground hover:border-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
-        >
-          {t('import.choose')}
-          <input
-            id={inputId}
-            type="file"
-            multiple
-            accept={ACCEPT}
-            className="sr-only"
-            onChange={(event) => {
-              add(event.target.files)
-              event.target.value = ''
-            }}
-          />
-        </label>
+        <Upload size={22} aria-hidden className="text-muted-foreground" />
+        <p className="max-w-prose">{t('import.drop')}</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <label htmlFor={inputId} className={pickButton}>
+            <FileAudio size={16} aria-hidden />
+            {t('import.choose')}
+            <input
+              id={inputId}
+              type="file"
+              multiple
+              accept={ACCEPT}
+              className="sr-only"
+              onChange={(event) => {
+                void add([...(event.target.files ?? [])])
+                event.target.value = ''
+              }}
+            />
+          </label>
+          <label htmlFor={folderId} className={pickButton}>
+            <FolderOpen size={16} aria-hidden />
+            {t('import.chooseFolder')}
+            <input
+              id={folderId}
+              type="file"
+              multiple
+              {...FOLDER_PICKER}
+              className="sr-only"
+              onChange={(event) => {
+                void add([...(event.target.files ?? [])])
+                event.target.value = ''
+              }}
+            />
+          </label>
+        </div>
       </div>
+      {left && (
+        <Notice tone="warning" role="status" className="mt-3">
+          {left.unreadable.length > 0 && (
+            <p>{t('import.unreadableZip', { names: left.unreadable.join(', ') })}</p>
+          )}
+          {left.skipped > 0 && <p>{t('import.skipped', { count: left.skipped })}</p>}
+        </Notice>
+      )}
       <fieldset className="mt-3 flex flex-col gap-1 text-sm">
         <legend className="mb-1 text-heading">{t('import.options')}</legend>
         {OPTIONS.map((option) => (

@@ -157,6 +157,21 @@ describe('useSlots', () => {
     )
   })
 
+  it('gives same-named samples their own files when assigned back to back', async () => {
+    const device = fakeDevice()
+    const { result } = await renderSlots(new MemoryCardStore(typicalCard().files), device)
+    const first = await addSample(device, 'Hat', md7Wav(4800))
+    const second = await addSample(device, 'Hat', md7Wav(960))
+    // Both start before the card's entries update, as "Add all to free slots" does.
+    const { assignSample } = result.current.slots.actions
+    await act(async () => {
+      await assignSample(280, first.id)
+      await assignSample(281, second.id)
+    })
+    const files = [280, 281].map((slot) => result.current.slots.state.rows[slot - 258].record?.file)
+    expect(new Set(files).size).toBe(2)
+  })
+
   it('reports a library sample that is gone', async () => {
     const { result } = await renderSlots(new MemoryCardStore(typicalCard().files))
     await act(() => result.current.slots.actions.assignSample(280, 'missing'))
