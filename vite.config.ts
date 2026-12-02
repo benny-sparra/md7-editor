@@ -1,8 +1,27 @@
 import { configDefaults, defineConfig } from 'vitest/config'
+import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
+
+/**
+ * GitHub Pages serves `404.html` for any path it has no file for. Screens are addressed by path
+ * (`/kit`), so the 404 page is the app itself: a copy of `index.html`, which then reads the path.
+ */
+function pagesFallback(): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'md7:pages-404',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir)
+    },
+    closeBundle() {
+      fs.copyFileSync(path.join(outDir, 'index.html'), path.join(outDir, '404.html'))
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -17,7 +36,10 @@ export default defineConfig(({ mode }) => {
       : undefined
 
   return {
-    plugins: [react(), tailwindcss()],
+    // A GitHub Pages project site lives under the repository's name: build it with
+    // `BASE_PATH=/md7-editor/ npm run build`. Local builds and the dev server use the root.
+    base: process.env.BASE_PATH ?? '/',
+    plugins: [react(), tailwindcss(), pagesFallback()],
     preview: {
       host: '127.0.0.1',
     },
