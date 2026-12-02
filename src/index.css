@@ -35,7 +35,7 @@
   --color-glow: #ff8350;
 
   /* Chrome: the header, footer, nav and title bars, and the ink on them. */
-  --color-chrome: #121213;
+  --color-chrome: #1b1b1d;
   --color-chrome-ink: #f4f1ea;
   --color-chrome-ink-muted: #8d897f;
 
@@ -49,6 +49,14 @@
   --color-error: #ff6b7a;
   --color-warning: #f2d45c;
   --color-info: #8cc8ee;
+
+  /* One turn of the platter at the MD-7's 33⅓ RPM: busy states and a live MIDI link. */
+  --animate-platter: platter 1.8s linear infinite;
+  @keyframes platter {
+    to {
+      transform: rotate(360deg);
+    }
+  }
 }
 
 @layer base {

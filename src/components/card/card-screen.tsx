@@ -1,5 +1,5 @@
 /** F1: open the SD card, see what's wrong with it, save and back up (docs/v1-spec.md §4). */
-import { Archive, History, RefreshCw, X } from 'lucide-react'
+import { Archive, History, RefreshCw, Save, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -87,7 +87,7 @@ function BackupPanel({ card }: { card: CardController }) {
 
 export function CardScreen({ card }: { card: CardController }) {
   const { t } = useTranslation()
-  const { status, label, writable, entries, info, probing } = card.state
+  const { status, label, writable, entries, info, probing, dirty, saving } = card.state
 
   if (status !== 'ready') {
     return (
@@ -109,7 +109,15 @@ export function CardScreen({ card }: { card: CardController }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl">{t('card.title')}</h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="primary"
+            icon={<Save size={16} aria-hidden />}
+            disabled={!dirty || saving || !writable}
+            onClick={() => void card.actions.save()}
+          >
+            {saving ? t('card.saving') : t('card.save')}
+          </Button>
           <Button
             icon={<RefreshCw size={16} aria-hidden />}
             onClick={() => void card.actions.rescan()}

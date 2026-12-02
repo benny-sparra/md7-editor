@@ -12,6 +12,7 @@ import { buildLibraryZip, libraryZipName } from '@/lib/workspace/sample-bundle'
 import { formatBytes, formatRate, formatSeconds } from '@/components/format'
 import { errorMessage } from '@/components/messages'
 import { Button, Notice, Panel, inputClass } from '@/components/ui/controls'
+import { DiscIcon } from '@/components/ui/disc'
 import type { AuditionController } from './types'
 
 interface LibraryPanelProps {
@@ -131,7 +132,7 @@ export function LibraryPanel({
               </Button>
             )}
             <Button
-              icon={<Download size={16} aria-hidden />}
+              icon={busy === 'export' ? <DiscIcon turning /> : <Download size={16} aria-hidden />}
               disabled={busy !== null}
               onClick={() => void exportAll()}
             >

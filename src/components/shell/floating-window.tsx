@@ -46,12 +46,23 @@ export function FloatingWindow({
     const element = ref.current
     if (!padPage || !element || typeof ResizeObserver === 'undefined') return
     const root = document.documentElement
-    const observer = new ResizeObserver(() => {
-      root.style.setProperty('--device-pad', `${element.offsetHeight + 24}px`)
-    })
+    // Only leave room when the page scrolls anyway: a page that fits the window has nothing to
+    // scroll clear of the device, and the padding alone would add a scroll bar.
+    const update = () => {
+      const current = parseFloat(root.style.getPropertyValue('--device-pad')) || 0
+      if (root.scrollHeight - current > window.innerHeight) {
+        root.style.setProperty('--device-pad', `${element.offsetHeight + 24}px`)
+      } else {
+        root.style.removeProperty('--device-pad')
+      }
+    }
+    const observer = new ResizeObserver(update)
     observer.observe(element)
+    observer.observe(document.body)
+    window.addEventListener('resize', update)
     return () => {
       observer.disconnect()
+      window.removeEventListener('resize', update)
       root.style.removeProperty('--device-pad')
     }
   }, [padPage])

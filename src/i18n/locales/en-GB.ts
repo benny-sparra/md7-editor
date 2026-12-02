@@ -5,15 +5,18 @@ const enGB = {
     description: 'Edit patches for the Mach Devices MD-7.',
   },
   app: {
-    heading: 'MD-7 Editor',
+    /** The header shows the two halves of the name on two lines, sized to the same width. */
+    headingDevice: 'MD-7',
+    headingProduct: 'Editor',
     tagline: 'An editor for the Mach Devices MD-7.',
     skip: 'Skip to content',
     loadingScreen: 'Loading…',
-    emulatorBadge: 'Emulator',
     deviceToggle: 'Virtual MD-7',
     dragWindow: 'Drag to move',
-    noCard: 'No card open',
     unsaved: 'Unsaved changes',
+    readout: {
+      midi: 'MIDI',
+    },
     midi: {
       connected: 'MD-7 connected',
       disconnected: 'MD-7 disconnected',
