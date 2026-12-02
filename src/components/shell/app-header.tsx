@@ -6,6 +6,7 @@ import type { MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/controls'
+import { Md7Wireframe } from '@/components/shell/md7-wireframe'
 
 /**
  * The aluminium top plate: the name, then a read-out in the style of the device's screen with the
@@ -31,6 +32,7 @@ export function AppHeader({
     <header className="relative z-20 border-b border-border chrome">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
         <div className="flex items-center gap-3">
+          <Md7Wireframe className="h-20 w-44 shrink-0" />
           <h1 className="text-2xl text-chrome-ink">{t('app.heading')}</h1>
           {device.emulator && (
             <span className="inline-flex items-center gap-1 rounded-xs bg-chrome-ink px-1.5 py-0.5 text-xs font-medium text-chrome">
