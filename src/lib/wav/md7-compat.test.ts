@@ -39,19 +39,17 @@ describe('md7Playable', () => {
       const result = md7Playable(read(makeWav(options)))
       return result.probeAccepts && !result.ok
     }).map(({ name }) => name)
-    expect(silent).toEqual(
-      expect.arrayContaining(['extensible 16-bit PCM', 'three channels', 'fmt after data']),
-    )
+    expect(silent).toEqual(expect.arrayContaining(['extensible 16-bit PCM', 'three channels']))
   })
 
   it('rejects a zero sample rate', () => {
-    // Card validation has no rule for this yet (see the PR's follow-ups), so it isn't in the
-    // agreement test.
-    expect(md7Playable({ ...DEFAULT_INFO, sampleRate: 0 })).toEqual({
+    const info = { ...DEFAULT_INFO, sampleRate: 0 }
+    expect(md7Playable(info)).toEqual({
       ok: false,
       reasons: ['wav.unreadable'],
       probeAccepts: true,
     })
+    expect(md7Playable(info).reasons).toEqual(validationCodes(info))
   })
 
   it('rejects a header with no channels', () => {

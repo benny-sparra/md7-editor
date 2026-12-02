@@ -17,7 +17,8 @@ import {
   type LoadInfo,
   type SlotRecord,
 } from '@/lib/card/types'
-import { WAV_FORMAT, type WavInfo } from '@/lib/wav/types'
+import { md7Playable } from '@/lib/wav/md7-compat'
+import type { WavInfo } from '@/lib/wav/types'
 
 /** The device skips listing names this long (`SD_MAX_FILENAME`, ref 06 §3). */
 const LISTED_NAME_MAX_BYTES = 120
@@ -71,25 +72,61 @@ function pathIssues(path: string, slot?: number): Issue[] {
   return []
 }
 
-function wavIssues(path: string, wav: WavInfo | null): Issue[] {
-  const issue = (code: Issue['code'], data?: Issue['data']): Issue => ({
-    code,
-    severity: 'error',
-    path,
-    ...(data ? { data } : {}),
-  })
-  if (wav === null) return [issue('wav.unreadable')]
+/** The header value each `wav.*` code is about, for the UI's message. */
+const WAV_ACTUAL: Partial<Record<Issue['code'], 'formatTag' | 'bitsPerSample' | 'channels'>> = {
+  'wav.not-pcm': 'formatTag',
+  'wav.not-16-bit': 'bitsPerSample',
+  'wav.channels': 'channels',
+}
 
-  const issues: Issue[] = []
-  if (wav.extensible) issues.push(issue('wav.extensible'))
-  if (wav.formatTag !== WAV_FORMAT.pcm) issues.push(issue('wav.not-pcm', { actual: wav.formatTag }))
-  if (wav.bitsPerSample !== 16) issues.push(issue('wav.not-16-bit', { actual: wav.bitsPerSample }))
-  if (wav.channels !== 1 && wav.channels !== 2) {
-    issues.push(issue('wav.channels', { actual: wav.channels }))
-  }
-  if (!wav.fmtBeforeData) issues.push(issue('wav.fmt-after-data'))
-  if (wav.dataBytes === 0 || wav.frames === 0) issues.push(issue('wav.no-data'))
-  return issues
+/** The device's WAV rules, from WP3's `md7Playable` so there is one copy of them. */
+function wavIssues(path: string, wav: WavInfo | null): Issue[] {
+  if (wav === null) return [{ code: 'wav.unreadable', severity: 'error', path }]
+  return md7Playable(wav).reasons.map((code) => {
+    const field = WAV_ACTUAL[code]
+    return {
+      code,
+      severity: 'error',
+      path,
+      ...(field ? { data: { actual: wav[field] } } : {}),
+    }
+  })
+}
+
+const UINT32_MAX = 0xffff_ffff
+const UINT8_MAX = 0xff
+const INT16 = { min: -0x8000, max: 0x7fff }
+
+/**
+ * `load_info.c` casts each number straight to the C type it stores. A value the type can't hold is
+ * undefined behaviour, so what the device ends up with depends on its CPU.
+ */
+const C_RANGES = [
+  ['start', 0, UINT32_MAX],
+  ['end', 0, UINT32_MAX],
+  ['sample_rate_hz', 0, UINT32_MAX],
+  ['channels', 0, UINT8_MAX],
+  ['frames', 0, UINT32_MAX],
+  ['duration_ms', 0, UINT32_MAX],
+  ['base_note', INT16.min, INT16.max],
+  ['fine_cents', INT16.min, INT16.max],
+] as const
+
+function rangeIssues(record: SlotRecord): Issue[] {
+  return C_RANGES.flatMap(([field, min, max]): Issue[] => {
+    const value =
+      field === 'base_note' || field === 'fine_cents' ? record.pitch[field] : record[field]
+    if (value >= min && value <= max) return []
+    return [
+      {
+        code: 'slot.value-out-of-range',
+        severity: 'error',
+        slot: record.slot,
+        path: MANIFEST_PATH,
+        data: { field, value, min, max },
+      },
+    ]
+  })
 }
 
 const FORMAT_FIELDS = [
@@ -104,7 +141,7 @@ function slotIssues(
   wav: WavInfo | null | undefined,
 ): Issue[] {
   const { slot, file } = record
-  const issues = pathIssues(file, slot)
+  const issues = [...pathIssues(file, slot), ...rangeIssues(record)]
 
   if (!entry) issues.push({ code: 'slot.file-missing', severity: 'error', slot, path: file })
 

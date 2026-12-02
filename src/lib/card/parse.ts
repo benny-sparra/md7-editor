@@ -14,8 +14,10 @@ import {
   type SlotPitch,
   type SlotRecord,
 } from '@/lib/card/types'
+import { parseCJson } from '@/lib/card/cjson'
 
 const encoder = new TextEncoder()
+const decoder = new TextDecoder()
 
 /** UTF-8 length, which is what the firmware's byte buffers measure. */
 export function utf8Length(text: string): number {
@@ -46,17 +48,12 @@ const isNumber = (value: unknown): value is number =>
 /** cJSON's `valueint`: the double truncated towards zero. */
 const toInt = (value: number) => Math.trunc(value)
 
-/** Cuts `text` to at most `maxBytes` UTF-8 bytes without splitting a character. */
+/**
+ * Cuts `text` to `maxBytes` UTF-8 bytes, as the firmware's `strncpy` does. A character split by
+ * the cut becomes U+FFFD: that's how the firmware's bytes read back once it rewrites the manifest.
+ */
 function truncateUtf8(text: string, maxBytes: number): string {
-  let out = ''
-  let bytes = 0
-  for (const char of text) {
-    const size = utf8Length(char)
-    if (bytes + size > maxBytes) break
-    out += char
-    bytes += size
-  }
-  return out
+  return decoder.decode(encoder.encode(text).subarray(0, maxBytes))
 }
 
 function parseKit(root: Json, issues: Issue[]): number[] {
@@ -142,7 +139,15 @@ function parsePitch(raw: unknown, slot: number, defaulted: string[], issues: Iss
   return pitch
 }
 
-function parseSlot(raw: unknown, index: number, issues: Issue[]): SlotRecord | undefined {
+/**
+ * One `slots[]` entry: `undefined` when the firmware skips it, or `{ slot }` alone when the firmware
+ * clears the slot (an empty `file`).
+ */
+function parseSlot(
+  raw: unknown,
+  index: number,
+  issues: Issue[],
+): { slot: number; record?: SlotRecord } | undefined {
   if (!isObject(raw) || !isNumber(raw.slot) || typeof raw.file !== 'string') {
     issues.push({
       code: 'slot.invalid-record',
@@ -163,6 +168,18 @@ function parseSlot(raw: unknown, index: number, issues: Issue[]): SlotRecord | u
       data: { index, min: SLOT_MIN, max: SLOT_MAX },
     })
     return undefined
+  }
+
+  // The firmware marks an unused slot with an empty name, so this clears the slot.
+  if (raw.file === '') {
+    issues.push({
+      code: 'slot.file-empty',
+      severity: 'warning',
+      path: MANIFEST_PATH,
+      slot,
+      data: { index },
+    })
+    return { slot }
   }
 
   let file = raw.file
@@ -199,7 +216,7 @@ function parseSlot(raw: unknown, index: number, issues: Issue[]): SlotRecord | u
     })
   }
 
-  return {
+  const record: SlotRecord = {
     slot,
     file,
     start: numbers.start,
@@ -210,6 +227,7 @@ function parseSlot(raw: unknown, index: number, issues: Issue[]): SlotRecord | u
     duration_ms: numbers.duration_ms,
     pitch,
   }
+  return { slot, record }
 }
 
 function parseSlots(root: Json, issues: Issue[]): SlotRecord[] {
@@ -225,18 +243,15 @@ function parseSlots(root: Json, issues: Issue[]): SlotRecord[] {
 
   const bySlot = new Map<number, SlotRecord>()
   root.slots.forEach((raw: unknown, index) => {
-    const record = parseSlot(raw, index, issues)
-    if (!record) return
-    if (bySlot.has(record.slot)) {
-      // The last one wins.
-      issues.push({
-        code: 'slot.duplicate',
-        severity: 'warning',
-        slot: record.slot,
-        data: { index },
-      })
+    const parsed = parseSlot(raw, index, issues)
+    if (!parsed) return
+    const { slot, record } = parsed
+    if (bySlot.has(slot)) {
+      // The last one wins, and an empty one clears the slot.
+      issues.push({ code: 'slot.duplicate', severity: 'warning', slot, data: { index } })
     }
-    bySlot.set(record.slot, record)
+    if (record) bySlot.set(slot, record)
+    else bySlot.delete(slot)
   })
   return [...bySlot.values()].sort((a, b) => a.slot - b.slot)
 }
@@ -257,13 +272,10 @@ export function parseLoadInfo(text: string): { info: LoadInfo; issues: Issue[] }
     }
   }
 
-  let root: unknown
-  try {
-    root = JSON.parse(text)
-  } catch {
-    root = undefined
-  }
-  if (!isObject(root)) {
+  // cJSON, not JSON.parse: the firmware accepts trailing text and takes the first of two equal keys.
+  const parsed = parseCJson(text)
+  const root: unknown = parsed?.value
+  if (!parsed || !isObject(root)) {
     return {
       info: emptyLoadInfo(),
       issues: [{ code: 'manifest.invalid-json', severity: 'error', path: MANIFEST_PATH }],
@@ -271,6 +283,20 @@ export function parseLoadInfo(text: string): { info: LoadInfo; issues: Issue[] }
   }
 
   const issues: Issue[] = []
+  if (parsed.trailing) {
+    issues.push({ code: 'manifest.trailing-text', severity: 'warning', path: MANIFEST_PATH })
+  }
+  if (parsed.nonStandard) {
+    issues.push({ code: 'manifest.non-standard-json', severity: 'warning', path: MANIFEST_PATH })
+  }
+  for (const key of parsed.duplicateKeys) {
+    issues.push({
+      code: 'manifest.duplicate-key',
+      severity: 'warning',
+      path: MANIFEST_PATH,
+      data: { key },
+    })
+  }
   const kit = parseKit(root, issues)
   const slots = parseSlots(root, issues)
   return { info: { version: 3, trim_unit: 'frames', kit, slots }, issues }
