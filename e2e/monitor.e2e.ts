@@ -11,10 +11,8 @@ test('shows keys pressed on the virtual MD-7 on the key bed and in the log', asy
   await key.hover()
   await page.mouse.down()
   await expect(page.getByRole('img', { name: 'E4, held' })).toBeVisible()
-  await expect(page.getByText('Note on E4, velocity 100')).toBeVisible()
   await page.mouse.up()
   await expect(page.getByRole('img', { name: 'E4', exact: true })).toBeVisible()
-  await expect(page.getByText('Note off E4')).toBeVisible()
   await expect(page.getByTestId('monitor-channel')).toHaveText('5')
   await expect(page.getByTestId('monitor-count')).toHaveText('1')
 
@@ -24,4 +22,22 @@ test('shows keys pressed on the virtual MD-7 on the key bed and in the log', asy
   await expect(page.getByRole('img', { name: 'C5, held' })).toBeVisible()
   await page.keyboard.up('Space')
   await expect(page.getByTestId('monitor-count')).toHaveText('2')
+
+  // The message log opens from the footer.
+  await page.getByRole('button', { name: /^MIDI log/ }).click()
+  const log = page.getByRole('dialog', { name: 'MIDI message log' })
+  await expect(log.getByText('Note on E4, velocity 100')).toBeVisible()
+  await expect(log.getByText('Note off E4')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(log).toBeHidden()
+
+  // The virtual MD-7 window drags by its title bar.
+  const bar = panel.getByRole('heading', { name: 'Virtual MD-7' })
+  const before = await panel.boundingBox()
+  await bar.hover()
+  await page.mouse.down()
+  await page.mouse.move(200, 120, { steps: 4 })
+  await page.mouse.up()
+  const after = await panel.boundingBox()
+  expect(after?.x).not.toBe(before?.x)
 })

@@ -1,5 +1,5 @@
 /** F3: assign the 13 keys (C4–C5) to slots (docs/v1-spec.md §6). */
-import { Eraser, Info, Play } from 'lucide-react'
+import { Eraser, Info, Play, Square } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { NeedsCard } from '@/components/card/card-gate'
 import { errorMessage, kitKeyName } from '@/components/messages'
 import { Button, Notice, Panel, inputClass, labelClass } from '@/components/ui/controls'
-import { KeyBed } from './key-bed'
+import { Md7Device, keyCapClass } from '@/components/device/md7-device'
 
 const SLOT_MIME = 'application/x-md7-slot'
 
@@ -49,6 +49,8 @@ function KitEditor({ card, monitor }: { card: CardController; monitor: MonitorSt
     const record = pads[key]?.record
     if (record && store) void audition.actions.playSlot(store, record)
   }
+  const selectedName =
+    pad.displayName ?? (pad.slot === null ? t('kit.empty') : t('kit.missing', { slot: pad.slot }))
 
   // Audition keys as the MD-7 plays them (spec §6). Only new presses play.
   const heldBefore = useRef<readonly number[]>([])
@@ -87,9 +89,16 @@ function KitEditor({ card, monitor }: { card: CardController; monitor: MonitorSt
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <Panel>
-            <KeyBed
+            <Md7Device
               navigable
+              controls={false}
               label={t('kit.pads')}
+              screen={
+                <>
+                  <span>{kitKeyName(selected)}</span>
+                  <span className="truncate text-glow/70">{selectedName}</span>
+                </>
+              }
               renderKey={(key, black) => {
                 const item = pads[key]
                 const held = monitor.monitor.heldNotes.includes(item.note)
@@ -125,19 +134,28 @@ function KitEditor({ card, monitor }: { card: CardController; monitor: MonitorSt
                     onDragLeave={() => setDropTarget(null)}
                     onDrop={(event) => onDrop(key, event)}
                     className={cn(
-                      'flex h-24 w-full min-w-0 flex-col items-start justify-between border p-1.5 text-left text-xs',
-                      selected === key || dropTarget === key ? 'border-accent' : 'border-border',
-                      held ? 'bg-accent text-heading' : black ? 'bg-background' : 'bg-surface',
+                      'flex w-full min-w-0 flex-col items-start justify-between p-1.5 text-left text-[11px] leading-tight outline-offset-2',
+                      black ? 'h-20' : 'h-28',
+                      keyCapClass(black, held),
+                      (selected === key || dropTarget === key) &&
+                        'outline-2 outline-glow outline-solid',
                     )}
                   >
-                    <span className="font-mono text-muted-foreground">{kitKeyName(key)}</span>
-                    <span className="w-full truncate text-heading">
-                      {item.displayName ??
+                    <span className="font-mono opacity-70">{kitKeyName(key)}</span>
+                    <span
+                      className={cn(
+                        'line-clamp-3 w-full font-medium wrap-anywhere',
+                        item.slot === null && 'opacity-50',
+                      )}
+                    >
+                      {item.displayName?.replace(/\.wav$/i, '') ??
                         (item.slot === null
                           ? t('kit.empty')
                           : t('kit.missing', { slot: item.slot }))}
                     </span>
-                    {item.slot !== null && <span className="font-mono">{item.slot}</span>}
+                    {item.slot !== null && (
+                      <span className="font-mono opacity-70">{item.slot}</span>
+                    )}
                   </button>
                 )
               }}
@@ -203,30 +221,54 @@ function KitEditor({ card, monitor }: { card: CardController; monitor: MonitorSt
             <p className="text-sm">{t('kit.noSlots')}</p>
           ) : (
             <ul className="flex max-h-96 flex-col overflow-y-auto text-sm">
-              {records.map((record) => (
-                <li key={record.slot}>
-                  <button
-                    type="button"
-                    draggable
-                    onDragStart={(event) => {
-                      event.dataTransfer.setData(SLOT_MIME, String(record.slot))
-                      event.dataTransfer.effectAllowed = 'link'
-                    }}
-                    onClick={() => kit.actions.assign(selected, record.slot)}
-                    aria-label={t('kit.assignTo', {
-                      slot: record.slot,
-                      name: baseName(record.file).slice(0, LIMITS.nameDisplayChars),
-                      note: kitKeyName(selected),
-                    })}
-                    className="flex w-full cursor-grab gap-2 px-1 py-0.5 text-left hover:bg-background"
-                  >
-                    <span className="font-mono text-muted-foreground">{record.slot}</span>
-                    <span className="truncate text-heading">
-                      {baseName(record.file).slice(0, LIMITS.nameDisplayChars)}
-                    </span>
-                  </button>
-                </li>
-              ))}
+              {records.map((record) => {
+                const playing = audition.state.playing === `slot:${record.slot}`
+                const name = baseName(record.file).slice(0, LIMITS.nameDisplayChars)
+                return (
+                  <li key={record.slot} className="flex items-center gap-1.5 py-0.5">
+                    <button
+                      type="button"
+                      aria-label={
+                        playing ? t('audition.stop') : t('kit.preview', { slot: record.slot, name })
+                      }
+                      aria-pressed={playing}
+                      onClick={() =>
+                        playing
+                          ? audition.actions.stop()
+                          : store && void audition.actions.playSlot(store, record)
+                      }
+                      className={cn(
+                        'flex size-6 shrink-0 items-center justify-center rounded-full',
+                        playing ? 'machined-accent text-white' : 'machined text-glow',
+                      )}
+                    >
+                      {playing ? (
+                        <Square size={10} aria-hidden fill="currentColor" />
+                      ) : (
+                        <Play size={11} aria-hidden fill="currentColor" className="ml-px" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      draggable
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData(SLOT_MIME, String(record.slot))
+                        event.dataTransfer.effectAllowed = 'link'
+                      }}
+                      onClick={() => kit.actions.assign(selected, record.slot)}
+                      aria-label={t('kit.assignTo', {
+                        slot: record.slot,
+                        name,
+                        note: kitKeyName(selected),
+                      })}
+                      className="flex min-w-0 flex-1 cursor-grab gap-2 rounded-xs px-1.5 py-1 text-left hover:bg-raised"
+                    >
+                      <span className="font-mono text-muted-foreground">{record.slot}</span>
+                      <span className="truncate text-heading">{name}</span>
+                    </button>
+                  </li>
+                )
+              })}
             </ul>
           )}
         </Panel>

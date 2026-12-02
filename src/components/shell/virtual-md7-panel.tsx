@@ -1,37 +1,44 @@
 /**
- * The emulator's on-screen MD-7: 13 keys that send what the real key bed sends, plus its channel,
- * velocity and cable. Only shown on the emulated device.
+ * The emulator's on-screen MD-7: a floating window you can drag by its title bar, with 13 keys that
+ * send what the real key bed sends, plus its channel, velocity and cable. Only shown on the
+ * emulated device.
  */
-import { ChevronDown, ChevronUp, Plug, Unplug } from 'lucide-react'
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { GripHorizontal, Plug, Unplug, X } from 'lucide-react'
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { KIT_FIRST_NOTE } from '@/lib/card/types'
 import type { VirtualMd7 } from '@/lib/midi/midi-access'
 import { cn } from '@/lib/utils'
-import { KeyBed } from '@/components/kit/key-bed'
+import { Md7Device, keyCapClass } from '@/components/device/md7-device'
 import { kitKeyName } from '@/components/messages'
-import { Button, inputClass, labelClass } from '@/components/ui/controls'
+import { Button, inputClass } from '@/components/ui/controls'
 
 /** The virtual MD-7 is an object with a settable channel, like the device's MIDI page. */
 function setDeviceChannel(md7: VirtualMd7, channel: number) {
   md7.channel = channel
 }
 
-export function VirtualMd7Panel({ md7 }: { md7: VirtualMd7 }) {
+/** Keeps the window's title bar on screen. */
+const MARGIN = 8
+
+export function VirtualMd7Panel({ md7, onClose }: { md7: VirtualMd7; onClose: () => void }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(true)
   const [velocity, setVelocity] = useState(100)
   const [channel, setChannel] = useState(md7.channel)
   const [plugged, setPlugged] = useState(md7.input.state === 'connected')
   const [down, setDown] = useState<ReadonlySet<number>>(new Set())
+  const [last, setLast] = useState<number | null>(null)
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
   const held = useRef(new Set<number>())
-  const bodyId = useId()
+  const windowRef = useRef<HTMLElement>(null)
+  const drag = useRef<{ x: number; y: number } | null>(null)
 
   const press = (key: number) => {
     if (held.current.has(key)) return
     held.current.add(key)
     setDown(new Set(held.current))
+    setLast(key)
     md7.press(KIT_FIRST_NOTE + key, velocity)
   }
   const release = (key: number) => {
@@ -46,66 +53,113 @@ export function VirtualMd7Panel({ md7 }: { md7: VirtualMd7 }) {
     if (!isDown) release(key)
   }
 
+  const startDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const rect = windowRef.current?.getBoundingClientRect()
+    if (!rect) return
+    drag.current = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+    setPosition({ left: rect.left, top: rect.top })
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }
+  const moveDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const offset = drag.current
+    const rect = windowRef.current?.getBoundingClientRect()
+    if (!offset || !rect) return
+    setPosition({
+      left: Math.min(
+        window.innerWidth - rect.width - MARGIN,
+        Math.max(MARGIN, event.clientX - offset.x),
+      ),
+      top: Math.min(window.innerHeight - 48, Math.max(MARGIN, event.clientY - offset.y)),
+    })
+  }
+  const stopDrag = () => {
+    drag.current = null
+  }
+
   return (
     <aside
+      ref={windowRef}
       aria-label={t('emulator.panel')}
-      className="sticky bottom-0 z-10 border-t border-accent bg-surface"
+      style={position ? { left: position.left, top: position.top } : undefined}
+      className={cn(
+        'fixed z-30 w-[min(30rem,calc(100vw-1rem))] overflow-hidden rounded-[10px] border border-black/60 bg-surface shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)]',
+        !position && 'right-2 bottom-2 sm:right-6 sm:bottom-6',
+      )}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2">
-        <h2 className="text-sm">{t('emulator.panel')}</h2>
+      <div
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={stopDrag}
+        onPointerCancel={stopDrag}
+        className="flex cursor-move touch-none items-center gap-2 border-b border-black/50 bg-raised py-1.5 pr-1.5 pl-3 select-none"
+      >
+        <span className="flex items-center gap-2" title={t('emulator.drag')}>
+          <GripHorizontal size={16} aria-hidden className="text-muted-foreground" />
+          <h2 className="text-sm">{t('emulator.panel')}</h2>
+        </span>
         <Button
           variant="quiet"
-          aria-expanded={open}
-          aria-controls={bodyId}
-          onClick={() => setOpen(!open)}
-          icon={open ? <ChevronDown size={16} aria-hidden /> : <ChevronUp size={16} aria-hidden />}
-        >
-          {open ? t('emulator.hide') : t('emulator.show')}
-        </Button>
+          className="ml-auto px-1.5"
+          aria-label={t('emulator.close')}
+          icon={<X size={16} aria-hidden />}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={onClose}
+        />
       </div>
-      <div id={bodyId} hidden={!open} className="mx-auto max-w-6xl px-4 pb-3">
-        <div className="flex flex-wrap items-end gap-4">
-          <KeyBed
-            navigable
-            label={t('emulator.keys')}
-            className="w-full max-w-md"
-            renderKey={(key, black) => (
-              <button
-                type="button"
-                data-key={key}
-                aria-label={t('emulator.key', { note: kitKeyName(key) })}
-                aria-pressed={down.has(key)}
-                onPointerDown={(event) => {
-                  event.currentTarget.setPointerCapture?.(event.pointerId)
-                  press(key)
-                }}
-                onPointerUp={() => release(key)}
-                onPointerCancel={() => release(key)}
-                onKeyDown={(event) => onKey(key, event, true)}
-                onKeyUp={(event) => onKey(key, event, false)}
-                onBlur={() => release(key)}
-                className={cn(
-                  'h-10 w-full touch-none border text-xs select-none',
-                  down.has(key) ? 'border-accent bg-accent text-heading' : 'border-border',
-                  !down.has(key) && (black ? 'bg-background' : 'bg-surface-foreground/10'),
-                )}
-              >
-                {kitKeyName(key)}
-              </button>
-            )}
-          />
-          <label className={labelClass}>
-            {t('emulator.velocity', { value: velocity })}
+      <div className="flex flex-col gap-3 p-3">
+        <Md7Device
+          navigable
+          label={t('emulator.keys')}
+          screen={
+            <>
+              <span className="truncate">
+                {last === null ? t('emulator.screenIdle') : kitKeyName(last)}
+              </span>
+              <span className="truncate text-glow/70">
+                {t('emulator.screenStatus', { channel, velocity })}
+              </span>
+            </>
+          }
+          renderKey={(key, black) => (
+            <button
+              type="button"
+              data-key={key}
+              aria-label={t('emulator.key', { note: kitKeyName(key) })}
+              aria-pressed={down.has(key)}
+              onPointerDown={(event) => {
+                event.currentTarget.setPointerCapture?.(event.pointerId)
+                press(key)
+              }}
+              onPointerUp={() => release(key)}
+              onPointerCancel={() => release(key)}
+              onKeyDown={(event) => onKey(key, event, true)}
+              onKeyUp={(event) => onKey(key, event, false)}
+              onBlur={() => release(key)}
+              className={cn(
+                'flex w-full touch-none items-end justify-center pb-1 text-[10px] font-medium select-none',
+                black ? 'h-9' : 'h-12',
+                keyCapClass(black, down.has(key)),
+              )}
+            >
+              {kitKeyName(key)}
+            </button>
+          )}
+        />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <label className="flex items-center gap-2 text-muted-foreground">
+            {t('emulator.velocityLabel')}
             <input
               type="range"
               min={1}
               max={127}
               value={velocity}
+              aria-valuetext={String(velocity)}
               onChange={(event) => setVelocity(Number(event.target.value))}
-              className="accent-accent"
+              className="w-28 accent-glow"
             />
+            <span className="w-7 font-mono text-heading">{velocity}</span>
           </label>
-          <label className={labelClass}>
+          <label className="flex items-center gap-2 text-muted-foreground">
             {t('emulator.channel')}
             <select
               className={inputClass}
@@ -124,6 +178,7 @@ export function VirtualMd7Panel({ md7 }: { md7: VirtualMd7 }) {
             </select>
           </label>
           <Button
+            className="ml-auto"
             onClick={() => {
               if (plugged) md7.disconnect()
               else md7.reconnect()

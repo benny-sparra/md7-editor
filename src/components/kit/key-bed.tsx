@@ -34,6 +34,8 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
 
 interface KeyBedProps {
   label: string
+  /** Shown in the top row after A#, where the MD-7 has its colour screen. */
+  screen?: ReactNode
   /** The keys are controls: arrow keys move between them, as in a toolbar. */
   navigable?: boolean
   /** Renders one key; the element must carry `data-key={key}` to take part in arrow keys. */
@@ -41,13 +43,20 @@ interface KeyBedProps {
   className?: string
 }
 
-export function KeyBed({ label, navigable = false, renderKey, className }: KeyBedProps) {
+export function KeyBed({ label, screen, navigable = false, renderKey, className }: KeyBedProps) {
   const keys = Array.from({ length: KIT_KEYS }, (_, key) => (
     <div key={key} style={placement(key)} className="flex min-w-0">
       {renderKey(key, isBlackKey(key))}
     </div>
   ))
-  const layout = cn('grid grid-cols-16 gap-1', className)
+  if (screen) {
+    keys.push(
+      <div key="screen" style={{ gridColumn: '14 / span 3', gridRow: 1 }} className="flex min-w-0">
+        {screen}
+      </div>,
+    )
+  }
+  const layout = cn('grid grid-cols-16 gap-1.5', className)
   return navigable ? (
     <div role="toolbar" tabIndex={-1} aria-label={label} onKeyDown={moveFocus} className={layout}>
       {keys}

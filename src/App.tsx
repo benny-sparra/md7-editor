@@ -1,8 +1,10 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AppFooter } from '@/components/shell/app-footer'
 import { AppHeader } from '@/components/shell/app-header'
 import { AppNav } from '@/components/shell/app-nav'
+import { MidiLogDialog } from '@/components/shell/midi-log-dialog'
 import { useRoute } from '@/components/shell/route'
 import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
 import { VirtualMd7Panel } from '@/components/shell/virtual-md7-panel'
@@ -46,6 +48,11 @@ export default function App() {
   // The real device asks for MIDI from the monitor screen, so the browser doesn't prompt on load.
   const monitor = useMonitor({ autoConnect: device.kind === 'emulated' })
   const [route] = useRoute()
+  const [logOpen, setLogOpen] = useState(false)
+  // The virtual MD-7 floats over the screen, so it starts closed on phone-sized windows.
+  const [deviceOpen, setDeviceOpen] = useState(
+    () => window.matchMedia?.('(min-width: 768px)').matches ?? true,
+  )
 
   // A new screen starts at the top, as a new page would. Newer Chromium returns a promise from
   // `scrollTo`, which an effect must not return.
@@ -62,7 +69,7 @@ export default function App() {
           event.preventDefault()
           document.getElementById('main')?.focus()
         }}
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:bg-surface focus:p-2"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-surface focus:p-2"
       >
         {t('app.skip')}
       </a>
@@ -83,7 +90,21 @@ export default function App() {
           </Suspense>
         </main>
       </div>
-      {device.emulator && <VirtualMd7Panel md7={device.emulator.md7} />}
+      <AppFooter
+        logCount={monitor.state.monitor.log.length}
+        onOpenLog={() => setLogOpen(true)}
+        emulator={Boolean(device.emulator)}
+        deviceOpen={deviceOpen}
+        onToggleDevice={() => setDeviceOpen(!deviceOpen)}
+      />
+      <MidiLogDialog
+        open={logOpen}
+        log={monitor.state.monitor.log}
+        onClose={() => setLogOpen(false)}
+      />
+      {device.emulator && deviceOpen && (
+        <VirtualMd7Panel md7={device.emulator.md7} onClose={() => setDeviceOpen(false)} />
+      )}
     </div>
   )
 }

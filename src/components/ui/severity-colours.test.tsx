@@ -19,8 +19,8 @@ describe('severity colours', () => {
         <Notice tone="info">I</Notice>
       </>,
     )
-    expect(screen.getByText('E').className).toMatch(/\bborder-error text-error\b/)
-    expect(screen.getByText('W').className).toMatch(/\bborder-warning text-warning\b/)
+    expect(screen.getByText('E').className).toMatch(/\bborder-error\/50 text-error\b/)
+    expect(screen.getByText('W').className).toMatch(/\bborder-warning\/50 text-warning\b/)
     expect(screen.getByText('I').closest('[class*="text-info"]')).not.toBeNull()
   })
 

@@ -1,5 +1,5 @@
 /**
- * Flat, square controls in the first-pass look (docs/plan/README.md §5). Every element gets one
+ * Machined controls in the graphite and silver look (`src/index.css`). Every element gets one
  * utility per property, because `cn` does not resolve Tailwind conflicts.
  */
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
@@ -9,9 +9,9 @@ import { cn } from '@/lib/utils'
 type ButtonVariant = 'primary' | 'secondary' | 'quiet'
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'border-accent bg-accent text-heading hover:bg-surface',
-  secondary: 'border-border bg-surface text-surface-foreground hover:border-accent',
-  quiet: 'border-transparent bg-transparent text-foreground hover:border-border',
+  primary: 'machined-accent text-white',
+  secondary: 'machined text-heading',
+  quiet: 'border border-transparent bg-transparent text-foreground hover:bg-raised',
 }
 
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {
@@ -30,7 +30,7 @@ export function Button({
     <button
       type="button"
       className={cn(
-        'inline-flex items-center gap-2 border px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45',
         BUTTON_VARIANTS[variant],
         className,
       )}
@@ -59,10 +59,10 @@ export function Panel({
   return (
     <section
       aria-labelledby={labelledBy}
-      className={cn('border border-border bg-surface p-4', className)}
+      className={cn('rounded-sm border border-border trim-top bg-surface p-4', className)}
     >
       {(title || actions) && (
-        <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
           {title && (
             <h2 id={labelledBy} className="text-lg">
               {title}
@@ -79,11 +79,11 @@ export function Panel({
 type Tone = 'error' | 'warning' | 'info' | 'accent' | 'muted'
 
 const TONES: Record<Tone, string> = {
-  error: 'border-error text-error',
-  warning: 'border-warning text-warning',
-  info: 'border-info text-info',
-  accent: 'border-accent text-surface-foreground',
-  muted: 'border-border text-muted-foreground',
+  error: 'border-error/50 text-error',
+  warning: 'border-warning/50 text-warning',
+  info: 'border-info/50 text-info',
+  accent: 'border-glow/50 text-glow',
+  muted: 'border-border-strong text-muted-foreground',
 }
 
 export function Badge({
@@ -97,7 +97,11 @@ export function Badge({
 }) {
   return (
     <span
-      className={cn('inline-flex items-center gap-1 border px-1.5 text-xs', TONES[tone], className)}
+      className={cn(
+        'inline-flex items-center gap-1 rounded-xs border px-1.5 text-xs font-medium',
+        TONES[tone],
+        className,
+      )}
     >
       {children}
     </span>
@@ -125,7 +129,7 @@ export function Notice({
       id={id}
       role={role}
       className={cn(
-        'flex items-start gap-2 border-l-2 bg-surface px-3 py-2 text-sm',
+        'flex items-start gap-2 rounded-sm border bg-raised px-3 py-2 text-sm',
         TONES[tone],
         className,
       )}
@@ -137,6 +141,6 @@ export function Notice({
 }
 
 export const inputClass =
-  'border border-border bg-background px-2 py-1 text-sm text-heading placeholder:text-muted-foreground disabled:opacity-50'
+  'well rounded-xs px-2 py-1 text-sm text-heading placeholder:text-muted-foreground disabled:opacity-50'
 
 export const labelClass = 'flex flex-col gap-1 text-sm text-muted-foreground'
