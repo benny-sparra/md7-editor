@@ -1,0 +1,140 @@
+/**
+ * Immutable edits to a `LoadInfo`. Each returns a new manifest and leaves its input alone.
+ * Out-of-range arguments are programming errors, not card issues, so they throw `RangeError`.
+ *
+ * The rules follow the firmware's `CMD_SLOT_SET`, `CMD_TRIM_SET`, `CMD_SLOT_PITCH_SET` and
+ * `CMD_KIT_SET` (ref 06 §5–6).
+ */
+import { isSlotNumber } from '@/lib/card/parse'
+import {
+  KIT_EMPTY,
+  KIT_FIRST_NOTE,
+  KIT_KEYS,
+  LIMITS,
+  SLOT_MAX,
+  SLOT_MIN,
+  type LoadInfo,
+  type SlotNumber,
+  type SlotPitch,
+  type SlotRecord,
+} from '@/lib/card/types'
+import type { WavInfo } from '@/lib/wav/types'
+
+const defaultPitch = (): SlotPitch => ({
+  mode: 'original',
+  base_note: KIT_FIRST_NOTE,
+  fine_cents: 0,
+})
+
+/** `floor(frames × 1000 / rate)`, or 0 when the rate is unknown. */
+function durationMs(frames: number, rate: number): number {
+  return rate > 0 ? Math.floor((frames * 1000) / rate) : 0
+}
+
+function withDuration(record: SlotRecord): SlotRecord {
+  return { ...record, duration_ms: durationMs(record.frames, record.sample_rate_hz) }
+}
+
+function assertSlot(slot: number): void {
+  if (!isSlotNumber(slot)) throw new RangeError(`slot ${slot} is outside ${SLOT_MIN}..${SLOT_MAX}`)
+}
+
+function assertInt(name: string, value: number, min: number, max: number): void {
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new RangeError(`${name} ${value} is outside ${min}..${max}`)
+  }
+}
+
+function findSlot(info: LoadInfo, slot: number): SlotRecord {
+  assertSlot(slot)
+  const record = info.slots.find((item) => item.slot === slot)
+  if (!record) throw new RangeError(`slot ${slot} is empty`)
+  return record
+}
+
+function replaceSlot(info: LoadInfo, record: SlotRecord): LoadInfo {
+  const slots = info.slots.filter((item) => item.slot !== record.slot)
+  slots.push(withDuration(record))
+  slots.sort((a, b) => a.slot - b.slot)
+  return { ...info, kit: [...info.kit], slots }
+}
+
+/**
+ * Puts `file` in `slot` with the measured format from `wav`. Re-assigning the same file keeps its
+ * trim and pitch; a different file resets them.
+ */
+export function assignSlot(info: LoadInfo, slot: SlotNumber, file: string, wav: WavInfo): LoadInfo {
+  assertSlot(slot)
+  if (file === '') throw new RangeError('file is empty')
+  const existing = info.slots.find((item) => item.slot === slot)
+  const keep = existing?.file === file
+  return replaceSlot(info, {
+    slot,
+    file,
+    start: keep ? existing.start : 0,
+    end: keep ? existing.end : 0,
+    sample_rate_hz: wav.sampleRate,
+    channels: wav.channels,
+    frames: wav.frames,
+    duration_ms: 0,
+    pitch: keep ? { ...existing.pitch } : defaultPitch(),
+  })
+}
+
+/** Empties `slot` and unassigns every kit key that pointed at it. */
+export function clearSlot(info: LoadInfo, slot: SlotNumber): LoadInfo {
+  assertSlot(slot)
+  return {
+    ...info,
+    kit: info.kit.map((value) => (value === slot ? KIT_EMPTY : value)),
+    slots: info.slots.filter((item) => item.slot !== slot).map(withDuration),
+  }
+}
+
+/** Sets the trim in frames. `end` 0 means the end of the file; otherwise `start < end ≤ frames`. */
+export function setTrim(info: LoadInfo, slot: SlotNumber, start: number, end: number): LoadInfo {
+  const record = findSlot(info, slot)
+  const frames = record.frames
+  assertInt('start', start, 0, Math.max(frames - 1, 0))
+  if (end !== 0) assertInt('end', end, start + 1, frames)
+  return replaceSlot(info, { ...record, start, end })
+}
+
+/** Sets tuning as a transpose from native speed: `base_note = 60 + semitones`. */
+export function setTune(
+  info: LoadInfo,
+  slot: SlotNumber,
+  semitones: number,
+  cents: number,
+): LoadInfo {
+  const record = findSlot(info, slot)
+  assertInt('semitones', semitones, -LIMITS.tuneSemitones, LIMITS.tuneSemitones)
+  assertInt('cents', cents, -LIMITS.tuneCents, LIMITS.tuneCents)
+  return replaceSlot(info, {
+    ...record,
+    pitch: { ...record.pitch, base_note: KIT_FIRST_NOTE + semitones, fine_cents: cents },
+  })
+}
+
+/** Points kit `key` (0 = C4 … 12 = C5) at `slot`. The firmware allows an empty slot. */
+export function setKitKey(info: LoadInfo, key: number, slot: SlotNumber): LoadInfo {
+  assertInt('key', key, 0, KIT_KEYS - 1)
+  assertSlot(slot)
+  const kit = [...info.kit]
+  kit[key] = slot
+  return { ...info, kit, slots: info.slots.map(withDuration) }
+}
+
+export function clearKitKey(info: LoadInfo, key: number): LoadInfo {
+  assertInt('key', key, 0, KIT_KEYS - 1)
+  const kit = [...info.kit]
+  kit[key] = KIT_EMPTY
+  return { ...info, kit, slots: info.slots.map(withDuration) }
+}
+
+/** The lowest slot without a record, or `undefined` when all are used. */
+export function firstFreeSlot(info: LoadInfo): SlotNumber | undefined {
+  const used = new Set(info.slots.map((item) => item.slot))
+  for (let slot = SLOT_MIN; slot <= SLOT_MAX; slot++) if (!used.has(slot)) return slot
+  return undefined
+}
