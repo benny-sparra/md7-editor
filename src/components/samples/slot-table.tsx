@@ -127,7 +127,7 @@ export function SlotTable({ card, rows, audition, onTrim, onPick, onClear }: Slo
                         }
                         className={cn(
                           'flex size-7 items-center justify-center rounded-full',
-                          playing ? 'machined-accent text-white' : 'machined text-glow',
+                          playing ? 'machined-accent text-on-accent' : 'machined text-glow',
                         )}
                       >
                         {playing ? (

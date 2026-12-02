@@ -98,14 +98,14 @@ export function FloatingWindow({
         onPointerMove={moveDrag}
         onPointerUp={stopDrag}
         onPointerCancel={stopDrag}
-        className="sticky top-0 z-10 flex cursor-move touch-none items-center gap-2 border-b border-black/50 metal py-1.5 pr-1.5 pl-3 select-none"
+        className="sticky top-0 z-10 flex cursor-move touch-none items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-3 select-none"
       >
         <span className="flex items-center gap-2" title={t('app.dragWindow')}>
-          <GripHorizontal size={16} aria-hidden className="text-metal-ink-muted" />
-          <h2 className="text-sm text-metal-ink">{title}</h2>
+          <GripHorizontal size={16} aria-hidden className="text-chrome-ink-muted" />
+          <h2 className="text-sm text-chrome-ink">{title}</h2>
         </span>
         <Button
-          variant="quietOnMetal"
+          variant="quietOnChrome"
           className="ml-auto px-1.5"
           aria-label={closeLabel}
           icon={<X size={16} aria-hidden />}

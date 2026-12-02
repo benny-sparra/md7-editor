@@ -261,7 +261,7 @@ function KitEditor({ card, monitor: link }: { card: CardController; monitor: Mon
                         }
                         className={cn(
                           'flex size-6 shrink-0 items-center justify-center rounded-full',
-                          playing ? 'machined-accent text-white' : 'machined text-glow',
+                          playing ? 'machined-accent text-on-accent' : 'machined text-glow',
                         )}
                       >
                         {playing ? (

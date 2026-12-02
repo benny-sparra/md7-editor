@@ -47,9 +47,9 @@ export default function App() {
   const [route, navigate] = useRoute()
   const [logOpen, setLogOpen] = useState(false)
 
-  // The monitor is part of the Kit screen now; old `#monitor` links go there.
+  // The monitor is part of the Kit screen now; old `/monitor` links go there.
   useEffect(() => {
-    if (route === 'monitor') navigate('kit')
+    if (route === 'monitor') navigate('kit', { replace: true })
   }, [route, navigate])
   // The virtual MD-7 floats over the screen, so it starts closed on phone-sized windows.
   const [deviceOpen, setDeviceOpen] = useState(
@@ -66,7 +66,7 @@ export default function App() {
     <div className="flex min-h-screen flex-col">
       <a
         href="#main"
-        // The hash names the screen, so move focus without changing it.
+        // Move focus without adding `#main` to the address.
         onClick={(event) => {
           event.preventDefault()
           document.getElementById('main')?.focus()

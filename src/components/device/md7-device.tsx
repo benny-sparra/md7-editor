@@ -1,7 +1,8 @@
 /**
- * The MD-7 drawn as an object: a brushed aluminium body with its two discs, three AUX buttons and
- * the two-row key bed with the colour screen. Drawn in CSS from the device's layout, not from any
- * product photo. The discs and buttons are decoration; the keys come from `renderKey`.
+ * The MD-7 drawn as an object: a matte aluminium body with its two large discs, the speaker slots
+ * at either edge, three AUX buttons between the discs, and the key bed: smoked accidentals and the
+ * colour screen in black housings, white keys and the clear Fn key below. Drawn in CSS from the
+ * device's layout. The discs, buttons and Fn key are decoration; the keys come from `renderKey`.
  */
 import type { ReactNode } from 'react'
 
@@ -28,26 +29,26 @@ export function Md7Device({
   className,
 }: Md7DeviceProps) {
   return (
-    <div className={cn('rounded-[14px] metal p-3 sm:p-4', className)}>
+    <div className={cn('rounded-[18px] md7-body p-3 sm:p-4', className)}>
       {controls && (
-        <div aria-hidden className="mb-4 flex items-center justify-between gap-4 px-1">
-          <div className="aspect-square w-[22%] max-w-24 min-w-12 disc" />
-          <div className="flex items-center gap-3">
+        <div aria-hidden className="relative mb-4 flex items-center justify-between px-[5%]">
+          <span className="absolute top-1/2 left-[1.5%] h-[30%] w-[3px] -translate-y-1/2 md7-slot" />
+          <span className="absolute top-1/2 right-[1.5%] h-[30%] w-[3px] -translate-y-1/2 md7-slot" />
+          <div className="md7-disc aspect-square w-[37%]" />
+          <div className="flex shrink-0 gap-2 self-end sm:gap-3">
             {[0, 1, 2].map((aux) => (
-              <span key={aux} className="flex flex-col items-center gap-1.5">
-                <span className="size-1.5 rounded-full bg-metal-ink-muted" />
-                <span className="block size-5 key-cap-dark rounded-full! sm:size-6" />
-              </span>
+              <span key={aux} className="block size-4 shrink-0 md7-aux sm:size-5" />
             ))}
           </div>
-          <div className="aspect-square w-[22%] max-w-24 min-w-12 disc" />
+          <div className="md7-disc aspect-square w-[37%]" />
         </div>
       )}
       <KeyBed
         label={label}
         navigable={navigable}
         renderKey={renderKey}
-        className="rounded-[8px] bg-metal-ink/85 p-1.5 shadow-[inset_0_2px_4px_rgb(0_0_0/0.6)] sm:p-2"
+        housingClass="-m-1 rounded-[7px] md7-housing sm:-m-1.5"
+        fnKey={<span className="block w-full key-cap-clear" />}
         screen={
           <div className="flex w-full min-w-0 flex-col justify-center overflow-hidden device-screen px-2 py-1 font-mono text-[11px] leading-tight">
             {screen}

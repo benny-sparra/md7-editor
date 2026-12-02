@@ -11,7 +11,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
-import type { Route } from './route'
+import { navigate, routeHref, type Route } from './route'
 
 const LIVE: [Route, LucideIcon][] = [
   ['card', FolderOpen],
@@ -32,26 +32,30 @@ function NavList({ items, current }: { items: [Route, LucideIcon][]; current: Ro
       {items.map(([route, Icon]) => (
         <li key={route}>
           <a
-            href={`#${route}`}
+            href={routeHref(route)}
+            onClick={(event) => {
+              // Let modified clicks open a new tab; plain clicks switch screens in place.
+              const { button, metaKey, ctrlKey, shiftKey, altKey } = event
+              if (button !== 0 || metaKey || ctrlKey || shiftKey || altKey) return
+              event.preventDefault()
+              navigate(route)
+            }}
             aria-current={route === current ? 'page' : undefined}
             className={cn(
               'flex items-center gap-2.5 rounded-sm px-3 py-1.5 text-sm',
               route === current
-                ? 'well text-heading'
-                : 'border border-transparent text-metal-ink hover:bg-black/8',
+                ? 'border border-transparent bg-raised text-heading shadow-[inset_2px_0_0_var(--color-accent)]'
+                : 'border border-transparent text-chrome-ink hover:bg-white/6',
             )}
           >
             <Icon
               size={16}
               aria-hidden
-              className={route === current ? 'text-glow' : 'text-metal-ink-muted'}
+              className={route === current ? 'text-glow' : 'text-chrome-ink-muted'}
             />
             {t(`nav.${route}`)}
             {route === current && (
-              <span
-                aria-hidden
-                className="ml-auto size-1.5 rounded-full bg-glow shadow-[0_0_6px_var(--color-glow)]"
-              />
+              <span aria-hidden className="ml-auto size-1.5 rounded-full bg-glow" />
             )}
           </a>
         </li>
@@ -65,11 +69,11 @@ export function AppNav({ route }: { route: Route }) {
   return (
     <nav
       aria-label={t('nav.label')}
-      className="flex shrink-0 flex-col gap-3 self-start rounded-sm metal p-2 md:w-48"
+      className="flex shrink-0 flex-col gap-3 self-start rounded-sm chrome p-2 md:w-48"
     >
       <NavList items={LIVE} current={route} />
       <div>
-        <p className="mb-1 border-t border-black/15 px-3 pt-2 text-xs font-medium text-metal-ink">
+        <p className="mb-1 border-t border-border px-3 pt-2 text-xs font-medium text-chrome-ink">
           {t('nav.gated')}
         </p>
         <NavList items={GATED} current={route} />

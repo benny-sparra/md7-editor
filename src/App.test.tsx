@@ -15,7 +15,7 @@ async function screenLoaded() {
 }
 
 async function renderApp(device: FakeDevice, route = 'card') {
-  window.location.hash = route
+  window.history.replaceState(null, '', `/${route}`)
   const rendered = render(
     <DeviceProvider device={device}>
       <App />
@@ -37,7 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
-  window.location.hash = ''
+  window.history.replaceState(null, '', '/')
 })
 
 describe('App shell', () => {
@@ -50,7 +50,7 @@ describe('App shell', () => {
   })
 
   it('loads each screen when it is first visited', async () => {
-    window.location.hash = 'patches'
+    window.history.replaceState(null, '', '/patches')
     render(
       <DeviceProvider device={fakeDevice()}>
         <App />
@@ -59,6 +59,22 @@ describe('App shell', () => {
     expect(screen.getByRole('status').textContent).toBe('Loading…')
     expect(await screen.findByRole('heading', { level: 2, name: 'Factory patches' })).toBeTruthy()
     expect(screen.queryByText('Loading…')).toBeNull()
+  })
+
+  it('moves old #patches links to /patches and switches screens from the nav', async () => {
+    window.history.replaceState(null, '', '/?emulator=1#patches')
+    render(
+      <DeviceProvider device={fakeDevice()}>
+        <App />
+      </DeviceProvider>,
+    )
+    expect(await screen.findByRole('heading', { level: 2, name: 'Factory patches' })).toBeTruthy()
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(
+      '/patches?emulator=1',
+    )
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Kit' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/kit'))
+    expect(window.location.search).toBe('?emulator=1')
   })
 
   it('explains when the browser has no directory picker', async () => {
@@ -252,9 +268,9 @@ describe('Firmware-gated screens', () => {
 describe('MD-7 link on the Kit screen', () => {
   it('lights keys the virtual MD-7 plays, counts them and logs them', async () => {
     const device = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
-    // Old #monitor links land on the Kit screen.
+    // Old /monitor links land on the Kit screen.
     await renderApp(device, 'monitor')
-    await waitFor(() => expect(window.location.hash).toBe('#kit'))
+    await waitFor(() => expect(window.location.pathname).toBe('/kit'))
     const user = userEvent.setup()
     await openCard(user)
     await waitFor(() => expect(screen.getByText(/Connected: listening/)).toBeTruthy())
