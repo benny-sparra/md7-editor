@@ -1,47 +1,294 @@
 @import 'tailwindcss';
 
 /*
- * First-pass look, taken from the Mach Devices marketing site (docs/plan/README.md §5). Change the
- * look here, in one place. Controls are flat with square corners: don't add rounded utilities.
+ * Ink and signal orange: a flat, warm near-black workspace with bone-white type and one signal-orange
+ * accent. Surfaces are solid fills and hairlines, with no gloss. Only the virtual MD-7 keeps its
+ * aluminium, because it depicts the hardware. Change the look here, in one place.
+ * Edges are machined, not round: use the `rounded-xs` / `rounded-sm` radii only.
  */
 @theme {
-  --font-sans: 'Zilla Slab', ui-serif, Georgia, serif;
-  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --tracking-normal: 0.04em;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  --color-background: #000;
-  --color-foreground: rgb(255 255 255 / 0.75);
-  --color-heading: #fff;
-  --color-muted-foreground: rgb(255 255 255 / 0.5);
-  --color-surface: #121212;
-  --color-surface-foreground: #d7efeb;
-  --color-accent: #4a8e7c;
-  --color-border: rgb(255 255 255 / 0.15);
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+
+  /* Warm ink ground, from the deepest well to raised controls. */
+  --color-background: #0c0c0d;
+  --color-surface: #151516;
+  --color-raised: #1f1f21;
+  --color-raised-hover: #29292c;
+  --color-well: #070708;
+  --color-foreground: #d9d5cc;
+  --color-heading: #f4f1ea;
+  --color-muted-foreground: #8d897f;
+  --color-surface-foreground: #ece7dd;
+  --color-border: rgb(255 255 255 / 0.08);
+  --color-border-strong: rgb(255 255 255 / 0.16);
+
+  /* Signal orange: `accent` fills behind `on-accent` ink, `glow` is for text and light. */
+  --color-accent: #ff5a1f;
+  --color-accent-hover: #ff7340;
+  --color-accent-active: #e64a12;
+  --color-on-accent: #0c0c0d;
+  --color-glow: #ff8350;
+
+  /* Chrome: the header, footer, nav and title bars, and the ink on them. */
+  --color-chrome: #121213;
+  --color-chrome-ink: #f4f1ea;
+  --color-chrome-ink-muted: #8d897f;
+
+  /* Key caps: soft white keys and smoked accidentals. */
+  --color-key: #e9ebe8;
+  --color-key-ink: #2a2f33;
+  --color-key-ink-muted: #5b6166;
+  --color-key-dark: #25292d;
 
   /* Issue severities (docs/v1-spec.md §4.2): errors, warnings and notes. */
-  --color-error: var(--color-red-400);
-  --color-warning: var(--color-amber-300);
-  --color-info: var(--color-sky-300);
+  --color-error: #ff6b7a;
+  --color-warning: #f2d45c;
+  --color-info: #8cc8ee;
 }
 
 @layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-color: #2e2e31 var(--color-background);
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-weight: 500;
-    letter-spacing: var(--tracking-normal);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1,
   h2,
   h3 {
     color: var(--color-heading);
+    font-family: var(--font-display);
     font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: rgb(255 90 31 / 0.32);
+    color: var(--color-heading);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--color-glow);
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  table,
+  .font-mono,
+  input[type='number'] {
+    font-variant-numeric: tabular-nums;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-glow);
     outline-offset: 2px;
   }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-background);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2e2e31;
+    border: 2px solid var(--color-background);
+    border-radius: 4px;
+  }
+}
+
+/* Chrome: the flat bars around the workspace (header, footer, nav, title bars). */
+@utility chrome {
+  color: var(--color-chrome-ink);
+  background-color: var(--color-chrome);
+}
+
+/* A flat control on ink: a raised fill with a hairline, pressed or selected in signal orange. */
+@utility machined {
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-raised);
+  &:hover:not(:disabled) {
+    background-color: var(--color-raised-hover);
+  }
+  &:active:not(:disabled),
+  &[aria-pressed='true'],
+  &[aria-selected='true'] {
+    border-color: var(--color-accent);
+    background-color: var(--color-well);
+  }
+}
+
+/* The one primary action on a view: a solid signal-orange fill. */
+@utility machined-accent {
+  border: 1px solid transparent;
+  background-color: var(--color-accent);
+  &:hover:not(:disabled) {
+    background-color: var(--color-accent-hover);
+  }
+  &:active:not(:disabled) {
+    background-color: var(--color-accent-active);
+  }
+}
+
+/* Everyday actions: the same flat control with heading ink. */
+@utility button-secondary {
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-heading);
+  background-color: var(--color-raised);
+  &:hover:not(:disabled) {
+    background-color: var(--color-raised-hover);
+  }
+  &:active:not(:disabled),
+  &[aria-pressed='true'] {
+    border-color: var(--color-accent);
+    background-color: var(--color-well);
+  }
+}
+
+/* A recessed well: inputs and logs sit in one. */
+@utility well {
+  background-color: var(--color-well);
+  border: 1px solid var(--color-border);
+}
+
+/* The MD-7's key caps: soft square white keys, smoked accidentals, lit in signal orange when down. */
+@utility key-cap {
+  border-radius: 5px;
+  color: var(--color-key-ink);
+  background-image: linear-gradient(180deg, #f7f8f6, var(--color-key) 70%, #d6d9d5);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -3px 0 rgb(0 0 0 / 0.1),
+    0 1px 0 rgb(0 0 0 / 0.35),
+    0 2px 4px rgb(0 0 0 / 0.25);
+}
+@utility key-cap-dark {
+  border-radius: 5px;
+  color: #c9ced2;
+  background-image:
+    radial-gradient(70% 55% at 50% 0%, rgb(255 255 255 / 0.22), transparent 70%),
+    linear-gradient(180deg, #2a2e32, #121416 70%, #08090a);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    inset 0 -3px 0 rgb(0 0 0 / 0.5),
+    0 2px 4px rgb(0 0 0 / 0.5);
+}
+@utility key-cap-lit {
+  border-radius: 5px;
+  color: var(--color-on-accent);
+  background-image: linear-gradient(180deg, #ffa27c, var(--color-accent));
+  box-shadow:
+    inset 0 1px 2px rgb(0 0 0 / 0.25),
+    0 0 0 1px rgb(0 0 0 / 0.25),
+    0 0 10px rgb(255 90 31 / 0.45);
+  transform: translateY(1px);
+}
+
+/* The MD-7's body: bead-blasted aluminium, lit from above, darkening towards the key bed. */
+@utility md7-body {
+  color: #1d2124;
+  background-color: #b9bec2;
+  background-image:
+    radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.35), transparent 70%),
+    linear-gradient(180deg, #d3d6d9, #b6bbbf 60%, #a3a8ad);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    inset 0 -2px 0 rgb(0 0 0 / 0.15),
+    0 8px 18px rgb(0 0 0 / 0.45);
+}
+
+/* A disc: flush with the body, an engraved rim, a notch at twelve and a soft centre. */
+@utility md7-disc {
+  position: relative;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.22) 0 16%, transparent 26%),
+    radial-gradient(circle at 42% 35%, #d4d7da, #bcc1c5 75%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.35),
+    0 0 0 1px rgb(0 0 0 / 0.45),
+    0 1px 0 1px rgb(255 255 255 / 0.45);
+  &::after {
+    content: '';
+    position: absolute;
+    top: 9%;
+    left: 50%;
+    width: 2.5%;
+    height: 8%;
+    min-width: 2px;
+    border-radius: 9999px;
+    background-color: #3d4348;
+    transform: translateX(-50%);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
+  }
+}
+
+/* The slots at the body's outer edges. */
+@utility md7-slot {
+  border-radius: 9999px;
+  background-color: #1d2124;
+  box-shadow:
+    inset 0 1px 2px rgb(0 0 0 / 0.8),
+    0 1px 0 rgb(255 255 255 / 0.5);
+}
+
+/* An AUX button: a flat aluminium button set into the body. */
+@utility md7-aux {
+  border-radius: 9999px;
+  background-image: linear-gradient(180deg, #c8ccd0, #b4b9bd);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 0 0 1px rgb(0 0 0 / 0.25),
+    0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+/* The black housing the accidentals, the screen and the key tray sit in. */
+@utility md7-housing {
+  background-color: #0c0d0e;
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 0.8),
+    0 1px 0 rgb(255 255 255 / 0.4);
+}
+
+/* The clear Fn key: acrylic over the circuit board. */
+@utility key-cap-clear {
+  border-radius: 5px;
+  background-color: rgb(210 220 225 / 0.18);
+  background-image:
+    radial-gradient(60% 50% at 50% 60%, rgb(255 255 255 / 0.25), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.06) 0 2px, transparent 2px 6px);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.45),
+    inset 0 2px 0 rgb(255 255 255 / 0.3),
+    0 2px 4px rgb(0 0 0 / 0.4);
+}
+
+/* The device's colour screen: deep glass with a signal-orange read-out. */
+@utility device-screen {
+  border-radius: 4px;
+  color: var(--color-glow);
+  background-image: linear-gradient(180deg, #170c07, #0d0705);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.7),
+    inset 0 2px 6px rgb(0 0 0 / 0.8),
+    0 1px 0 rgb(255 255 255 / 0.5);
 }

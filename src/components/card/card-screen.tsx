@@ -116,7 +116,7 @@ export function CardScreen({ card }: { card: CardController }) {
           >
             {t('card.rescan')}
           </Button>
-          <OpenCardButton card={card} />
+          <OpenCardButton card={card} variant="secondary" />
           <Button variant="quiet" icon={<X size={16} aria-hidden />} onClick={card.actions.close}>
             {t('card.close')}
           </Button>

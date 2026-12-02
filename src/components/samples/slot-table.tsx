@@ -9,6 +9,7 @@ import type { SlotNumber } from '@/lib/card/types'
 import { formatRate, formatSeconds } from '@/components/format'
 import { issueMessage, kitKeyName } from '@/components/messages'
 import { Badge, Button } from '@/components/ui/controls'
+import { cn } from '@/lib/utils'
 import type { AuditionController } from './types'
 
 type SlotRow = SlotsState['rows'][number]
@@ -55,11 +56,14 @@ export function SlotTable({ card, rows, audition, onTrim, onPick, onClear }: Slo
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="overflow-x-auto border border-border">
+      <div className="overflow-x-auto rounded-sm border border-border">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">{t('slots.caption')}</caption>
-          <thead className="bg-background text-xs text-muted-foreground">
+          <thead className="bg-raised text-xs text-muted-foreground">
             <tr>
+              <th scope="col" className="w-10 px-2 py-1.5">
+                <span className="sr-only">{t('slots.col.play')}</span>
+              </th>
               <th scope="col" className="px-2 py-1.5">
                 {t('slots.col.slot')}
               </th>
@@ -102,8 +106,38 @@ export function SlotTable({ card, rows, audition, onTrim, onPick, onClear }: Slo
                     event.dataTransfer.setData('application/x-md7-slot', String(slot))
                     event.dataTransfer.effectAllowed = 'link'
                   }}
-                  className={record ? 'bg-surface' : 'bg-background text-muted-foreground'}
+                  className={
+                    playing
+                      ? 'bg-accent/15'
+                      : record
+                        ? 'bg-surface'
+                        : 'bg-background text-muted-foreground'
+                  }
                 >
+                  <td className="px-2 py-1">
+                    {record && (
+                      <button
+                        type="button"
+                        aria-label={playing ? t('audition.stop') : t('slots.audition', { slot })}
+                        aria-pressed={playing}
+                        onClick={() =>
+                          playing
+                            ? audition.actions.stop()
+                            : store && void audition.actions.playSlot(store, record)
+                        }
+                        className={cn(
+                          'flex size-7 items-center justify-center rounded-full',
+                          playing ? 'machined-accent text-on-accent' : 'machined text-glow',
+                        )}
+                      >
+                        {playing ? (
+                          <Square size={11} aria-hidden fill="currentColor" />
+                        ) : (
+                          <Play size={12} aria-hidden fill="currentColor" className="ml-0.5" />
+                        )}
+                      </button>
+                    )}
+                  </td>
                   <th scope="row" className="px-2 py-1.5 font-mono text-heading">
                     {slot}
                   </th>
@@ -121,13 +155,17 @@ export function SlotTable({ card, rows, audition, onTrim, onPick, onClear }: Slo
                       <td className="px-2 py-1.5 whitespace-nowrap">
                         {formatRate(t, record.sample_rate_hz, record.channels, i18n.language)}
                       </td>
-                      <td className="px-2 py-1.5 font-mono text-xs whitespace-nowrap">
-                        {record.start === 0 && record.end === 0
-                          ? t('slots.trimFull')
-                          : t('slots.trimRange', {
+                      <td className="px-2 py-1.5 text-xs whitespace-nowrap">
+                        {record.start === 0 && record.end === 0 ? (
+                          t('slots.trimFull')
+                        ) : (
+                          <span className="font-mono">
+                            {t('slots.trimRange', {
                               start: record.start,
                               end: record.end === 0 ? t('trim.endOfFile') : record.end,
                             })}
+                          </span>
+                        )}
                       </td>
                       <td className="px-2 py-1.5 font-mono text-xs whitespace-nowrap">
                         {row.semitones === 0 && row.cents === 0
@@ -152,32 +190,12 @@ export function SlotTable({ card, rows, audition, onTrim, onPick, onClear }: Slo
                   <td className="px-2 py-1.5">
                     <div className="flex justify-end gap-1">
                       {record && (
-                        <>
-                          <Button
-                            variant="quiet"
-                            aria-label={
-                              playing ? t('audition.stop') : t('slots.audition', { slot })
-                            }
-                            icon={
-                              playing ? (
-                                <Square size={14} aria-hidden />
-                              ) : (
-                                <Play size={14} aria-hidden />
-                              )
-                            }
-                            onClick={() =>
-                              playing
-                                ? audition.actions.stop()
-                                : store && void audition.actions.playSlot(store, record)
-                            }
-                          />
-                          <Button
-                            variant="quiet"
-                            aria-label={t('slots.trim', { slot })}
-                            icon={<Scissors size={14} aria-hidden />}
-                            onClick={() => onTrim(slot)}
-                          />
-                        </>
+                        <Button
+                          variant="quiet"
+                          aria-label={t('slots.trim', { slot })}
+                          icon={<Scissors size={14} aria-hidden />}
+                          onClick={() => onTrim(slot)}
+                        />
                       )}
                       <Button
                         variant="quiet"

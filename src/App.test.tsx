@@ -15,7 +15,7 @@ async function screenLoaded() {
 }
 
 async function renderApp(device: FakeDevice, route = 'card') {
-  window.location.hash = route
+  window.history.replaceState(null, '', `/${route}`)
   const rendered = render(
     <DeviceProvider device={device}>
       <App />
@@ -37,7 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
-  window.location.hash = ''
+  window.history.replaceState(null, '', '/')
 })
 
 describe('App shell', () => {
@@ -50,7 +50,7 @@ describe('App shell', () => {
   })
 
   it('loads each screen when it is first visited', async () => {
-    window.location.hash = 'patches'
+    window.history.replaceState(null, '', '/patches')
     render(
       <DeviceProvider device={fakeDevice()}>
         <App />
@@ -59,6 +59,22 @@ describe('App shell', () => {
     expect(screen.getByRole('status').textContent).toBe('Loading…')
     expect(await screen.findByRole('heading', { level: 2, name: 'Factory patches' })).toBeTruthy()
     expect(screen.queryByText('Loading…')).toBeNull()
+  })
+
+  it('moves old #patches links to /patches and switches screens from the nav', async () => {
+    window.history.replaceState(null, '', '/?emulator=1#patches')
+    render(
+      <DeviceProvider device={fakeDevice()}>
+        <App />
+      </DeviceProvider>,
+    )
+    expect(await screen.findByRole('heading', { level: 2, name: 'Factory patches' })).toBeTruthy()
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(
+      '/patches?emulator=1',
+    )
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Kit' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/kit'))
+    expect(window.location.search).toBe('?emulator=1')
   })
 
   it('explains when the browser has no directory picker', async () => {
@@ -157,7 +173,7 @@ describe('Kit screen', () => {
     await waitFor(() => expect(screen.getByText('MD-7 connected')).toBeTruthy())
     act(() => device.md7.press(62, 90))
     const pad = screen.getByRole('button', { name: /^D4:/ })
-    expect(pad.className).toContain('bg-accent')
+    expect(pad.className).toContain('key-cap-lit')
   })
 })
 
@@ -249,19 +265,54 @@ describe('Firmware-gated screens', () => {
   )
 })
 
-describe('Monitor screen', () => {
-  it('shows keys from the virtual MD-7 on the key bed and in the log', async () => {
-    const device = fakeDevice()
+describe('MD-7 link on the Kit screen', () => {
+  it('lights keys the virtual MD-7 plays, counts them and logs them', async () => {
+    const device = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
+    // Old /monitor links land on the Kit screen.
     await renderApp(device, 'monitor')
+    await waitFor(() => expect(window.location.pathname).toBe('/kit'))
+    const user = userEvent.setup()
+    await openCard(user)
     await waitFor(() => expect(screen.getByText(/Connected: listening/)).toBeTruthy())
     const key = screen.getByRole('button', { name: 'Virtual MD-7 key E4' })
-    const user = userEvent.setup()
     await user.pointer({ keys: '[MouseLeft>]', target: key })
-    expect(screen.getByRole('img', { name: 'E4, held' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^E4:/ }).className).toContain('key-cap-lit')
     await user.pointer({ keys: '[/MouseLeft]', target: key })
-    expect(screen.getByRole('img', { name: 'E4' })).toBeTruthy()
-    expect(screen.getByText('Note on E4, velocity 100')).toBeTruthy()
-    expect(screen.getByText('Note off E4')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^E4:/ }).className).not.toContain('key-cap-lit')
     expect(screen.getByTestId('monitor-count').textContent).toBe('1')
+
+    // The log opens from the footer.
+    await user.click(screen.getByRole('button', { name: /^MIDI log/ }))
+    const log = screen.getByRole('dialog', { name: 'MIDI message log' })
+    expect(within(log).getByText('Note on E4, velocity 100')).toBeTruthy()
+    expect(within(log).getByText('Note off E4')).toBeTruthy()
+  })
+
+  it('closes the virtual MD-7 window and reopens it from the header', async () => {
+    await renderApp(fakeDevice(), 'kit')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Close the virtual MD-7' }))
+    expect(screen.queryByRole('complementary', { name: 'Virtual MD-7' })).toBeNull()
+    const toggle = screen.getByRole('button', { name: 'Virtual MD-7' })
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    await user.click(toggle)
+    expect(screen.getByRole('complementary', { name: 'Virtual MD-7' })).toBeTruthy()
+  })
+})
+
+describe('Footer', () => {
+  it('links to the project', async () => {
+    await renderApp(fakeDevice(), 'card')
+    const footer = screen.getByRole('contentinfo')
+    expect(
+      within(footer)
+        .getByRole('link', { name: /GitHub/ })
+        .getAttribute('href'),
+    ).toBe('https://github.com/benny-sparra/md7-editor')
+    expect(
+      within(footer)
+        .getByRole('link', { name: /Report an issue/ })
+        .getAttribute('href'),
+    ).toBe('https://github.com/benny-sparra/md7-editor/issues/new')
   })
 })

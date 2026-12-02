@@ -2,7 +2,7 @@
  * The slot list (docs/v1-spec.md §5.1): one row per slot 258–359, and the edits that change them.
  * Edits go through `useCard`, so they share its manifest, dirty state and validation.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { baseName, parentPath } from '@/lib/card/card-store'
 import { assignSlot, clearSlot, setTrim, setTune } from '@/lib/card/model'
@@ -64,6 +64,9 @@ export function useSlots(card: CardController): { state: SlotsState; actions: Sl
   const { info, entries, wav, issues } = card.state
   const { edit, probe, writeFile } = card.actions
   const [error, setError] = useState<SlotsState['error']>(null)
+  // Paths written by `assignSample`. Several assigns in a row run before the card's entries update,
+  // so each must also avoid the names the ones before it took.
+  const written = useRef(new Set<string>())
 
   const rows = useMemo(() => {
     const paths = new Map<string, string>()
@@ -117,10 +120,11 @@ export function useSlots(card: CardController): { state: SlotsState; actions: Sl
         setError({ code: 'workspace.not-found', slot })
         return false
       }
-      const taken = card.state.entries
-        .filter((entry) => parentPath(entry.path) === folder)
-        .map((entry) => baseName(entry.path))
+      const taken = [...card.state.entries.map((entry) => entry.path), ...written.current]
+        .filter((path) => parentPath(path) === folder)
+        .map(baseName)
       const path = cardFileName(sample.name, folder, taken)
+      written.current.add(path)
       const header = await writeFile(path, bytes)
       // A failed write is reported in the card's error.
       if (header === undefined) return false
