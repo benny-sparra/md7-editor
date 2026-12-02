@@ -73,17 +73,21 @@ must match `expected/wav.json`, every `wav.*` trigger must fail at least one par
 outside `bad/` must pass both. For the example and typical cards, each slot's format fields must
 match what the slot probe measures from its file.
 
-Wiring the WAV checks to WP3's `readWavInfo` and `md7Playable` is a follow-up once WP3 has merged.
+The same WAVs also go through WP3's `readWavInfo` and `md7Playable`: `ok` must match "both parsers
+accept" and `probeAccepts` must match the slot probe.
 
 ### Known differences
 
 `KNOWN_DIFFERENCES` in `conformance.test.ts` lists the edge-case cards where the firmware and
-`parseLoadInfo` disagree today. Their tests use `it.fails`: they pass while the difference stands
-and fail once it's fixed, which is the signal to delete the entry.
+`parseLoadInfo` disagree. It is empty now: the four WP7 found (trailing text, duplicate keys,
+`file` cut mid-character, empty `file`) are fixed, and their cards are asserted like the rest. Add an
+entry when a new edge case shows a difference. Its tests use `it.fails`: they pass while the
+difference stands and fail once it's fixed, which is the signal to delete the entry.
 
 The edge cases avoid negative or out-of-range numbers on purpose. `load_info.c` casts JSON doubles
 straight to `uint32_t`, `uint8_t` and `int16_t`, which is undefined behaviour in C for those
-values, so the result would depend on the CPU running the harness rather than on the firmware.
+values, so the result would depend on the CPU running the harness rather than on the firmware. `validate`
+flags them as `slot.value-out-of-range` instead.
 
 ## Bump the pinned firmware
 

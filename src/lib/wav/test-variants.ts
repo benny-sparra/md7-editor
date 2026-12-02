@@ -133,7 +133,7 @@ export const WAV_VARIANTS: WavVariant[] = [
     options: { fmtAfterData: true },
     info: { fmtBeforeData: false, dataOffset: 20 },
     reasons: ['wav.fmt-after-data'],
-    probeAccepts: true,
+    probeAccepts: false,
   },
   {
     name: 'odd-sized chunk before data',
@@ -147,7 +147,7 @@ export const WAV_VARIANTS: WavVariant[] = [
     options: { oddChunk: true, fmtAfterData: true },
     info: { fmtBeforeData: false, dataOffset: 34 },
     reasons: ['wav.fmt-after-data'],
-    probeAccepts: true,
+    probeAccepts: false,
   },
   {
     name: 'empty data',

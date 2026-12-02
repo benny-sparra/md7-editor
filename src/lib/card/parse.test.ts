@@ -228,6 +228,65 @@ describe('parseLoadInfo', () => {
     expect(parseLoadInfo(manifest({ slots: [slotJson({ file: exact })] })).issues).toEqual([])
   })
 
+  it('cuts file mid-character like strncpy, leaving U+FFFD', () => {
+    const file = `${'a'.repeat(119)}é.wav`
+    const { info, issues } = parseLoadInfo(manifest({ slots: [slotJson({ file })] }))
+    expect(info.slots[0].file).toBe(`${'a'.repeat(119)}�`)
+    expect(codes(issues)).toEqual(['slot.file-truncated'])
+  })
+
+  it('reads a manifest with trailing text, as cJSON does', () => {
+    const { info, issues } = parseLoadInfo(`${manifest()}\n// saved by hand`)
+    expect(info.slots).toHaveLength(1)
+    expect(issues).toEqual([
+      { code: 'manifest.trailing-text', severity: 'warning', path: MANIFEST_PATH },
+    ])
+  })
+
+  it('flags JSON only cJSON accepts', () => {
+    const { info, issues } = parseLoadInfo(manifest().replace('"start":0', '"start":007'))
+    expect(info.slots[0].start).toBe(7)
+    expect(codes(issues)).toEqual(['manifest.non-standard-json'])
+  })
+
+  it('takes the first of duplicate keys', () => {
+    const kit = (first: number) => JSON.stringify([first, ...Array(12).fill(KIT_EMPTY)])
+    const { info, issues } = parseLoadInfo(
+      `{"kit":${kit(258)},"kit":${kit(259)},` +
+        `"slots":[{"slot":258,"slot":259,"file":"a.wav","file":"b.wav"}]}`,
+    )
+    expect(info.kit[0]).toBe(258)
+    expect(info.slots).toEqual([expect.objectContaining({ slot: 258, file: 'a.wav' })])
+    expect(issues.filter((issue) => issue.code === 'manifest.duplicate-key')).toEqual(
+      ['kit', 'slots[0].slot', 'slots[0].file'].map((key) =>
+        expect.objectContaining({ code: 'manifest.duplicate-key', data: { key } }),
+      ),
+    )
+  })
+
+  it('treats an empty file as clearing the slot', () => {
+    const { info, issues } = parseLoadInfo(
+      manifest({
+        slots: [
+          slotJson({ slot: 258, file: '' }),
+          slotJson({ slot: 259 }),
+          slotJson({ slot: 259, file: '' }),
+        ],
+      }),
+    )
+    expect(info.slots).toEqual([])
+    expect(issues).toEqual([
+      expect.objectContaining({ code: 'slot.file-empty', slot: 258, data: { index: 0 } }),
+      expect.objectContaining({ code: 'slot.file-empty', slot: 259, data: { index: 2 } }),
+      expect.objectContaining({ code: 'slot.duplicate', slot: 259, data: { index: 2 } }),
+    ])
+  })
+
+  it('ends file at a NUL, as a C string does', () => {
+    const { info } = parseLoadInfo(manifest({ slots: [slotJson({ file: 'a.wav\u0000junk' })] }))
+    expect(info.slots[0].file).toBe('a.wav')
+  })
+
   it('truncates numbers like cJSON valueint', () => {
     const { info } = parseLoadInfo(manifest({ slots: [slotJson({ start: 12.9 })] }))
     expect(info.slots[0].start).toBe(12)
