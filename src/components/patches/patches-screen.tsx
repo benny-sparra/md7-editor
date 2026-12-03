@@ -1,34 +1,39 @@
-/** F4: the 258 factory patches in bank tabs, with search, favourites and notes (§7). */
+/**
+ * F4: the 258 factory patches in bank tabs, with search, favourites and notes (§7), followed by
+ * the user patches 258–359 from the open card, which open the sample editor.
+ */
 import { ExternalLink, Star } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useAudition } from '@/hooks/use-audition'
+import type { CardController } from '@/hooks/use-card'
 import { usePatchPreview, type PatchPreview } from '@/hooks/use-patch-preview'
 import { usePatches } from '@/hooks/use-patches'
+import { useSlots } from '@/hooks/use-slots'
+import type { SlotNumber } from '@/lib/card/types'
 import { FACTORY_PATCHES, type PatchBank } from '@/lib/patches/factory'
-import { PATCH_BANK_LABEL_KEYS } from '@/lib/patches/search'
+import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, patchMatcher } from '@/lib/patches/search'
 import { cn } from '@/lib/utils'
+import { CardError, NeedsCard } from '@/components/card/card-gate'
 import { FIRMWARE_ISSUE_URL } from '@/components/gated/firmware-note'
 import { AuditionButton } from '@/components/samples/audition-button'
+import { TrimEditor } from '@/components/samples/trim-editor'
 import { errorMessage, tKey } from '@/components/messages'
 import { Button, Notice, inputClass } from '@/components/ui/controls'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
+import { UserPatchRow } from './user-patch-row'
 
 const BANKS = Object.keys(PATCH_BANK_LABEL_KEYS) as PatchBank[]
-const TABS = ['all', ...BANKS] as const
+const TABS = ['all', ...BANKS, 'user'] as const
 type Tab = (typeof TABS)[number]
 
 const BANK_SIZES = Object.fromEntries(
-  TABS.map((tab) => [
-    tab,
-    tab === 'all'
-      ? FACTORY_PATCHES.length
-      : FACTORY_PATCHES.filter((patch) => patch.bank === tab).length,
-  ]),
-) as Record<Tab, number>
+  BANKS.map((bank) => [bank, FACTORY_PATCHES.filter((patch) => patch.bank === bank).length]),
+) as Record<PatchBank, number>
 
 const headClass = 'px-2 py-1.5'
 
@@ -205,15 +210,47 @@ function SendTip() {
   )
 }
 
-export function PatchesScreen() {
+export function PatchesScreen({ card }: { card: CardController }) {
   const { t } = useTranslation()
   const { state, actions } = usePatches()
   const preview = usePatchPreview()
+  const slots = useSlots(card)
+  const audition = useAudition()
+  const [userTab, setUserTab] = useState(false)
+  const [editing, setEditing] = useState<SlotNumber | null>(null)
   const tabsId = useId()
   const previewWhyId = useId()
+  const foldId = useId()
   const error = state.error ?? preview.error
-  const tab: Tab = state.bank ?? 'all'
+  const tab: Tab = userTab ? 'user' : (state.bank ?? 'all')
   const showBank = tab === 'all'
+  const columns = showBank ? 6 : 5
+  const ready = card.state.status === 'ready'
+
+  // Filled slots only: an empty one is "- reserved -" on the MD-7 and plays nothing.
+  const filled = useMemo(
+    () =>
+      ready
+        ? slots.state.rows.flatMap((row) => (row.record ? [{ ...row, record: row.record }] : []))
+        : [],
+    [ready, slots.state.rows],
+  )
+  const userRows = useMemo(() => {
+    if (tab !== 'all' && tab !== 'user') return []
+    const matches = patchMatcher(state.query)
+    return filled.filter(
+      (row) =>
+        (!state.favouritesOnly || row.favourite) &&
+        matches(row.slot, row.displayName, row.record.file),
+    )
+  }, [tab, filled, state.query, state.favouritesOnly])
+  const factoryRows = tab === 'user' ? [] : state.results
+  const editRow = filled.find((row) => row.slot === editing)
+  const sizes: Record<Tab, number | null> = {
+    ...BANK_SIZES,
+    all: FACTORY_PATCHES.length + filled.length,
+    user: ready ? filled.length : null,
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -225,15 +262,24 @@ export function PatchesScreen() {
             label={t('patches.tabs')}
             idBase={tabsId}
             value={tab}
-            onChange={(next) => actions.setBank(next === 'all' ? null : next)}
+            onChange={(next) => {
+              setUserTab(next === 'user')
+              actions.setBank(next === 'all' || next === 'user' ? null : next)
+            }}
             items={TABS.map((name) => ({
               id: name,
               label: (
                 <>
-                  {name === 'all' ? t('patches.allBanks') : tKey(t, PATCH_BANK_LABEL_KEYS[name])}
-                  <span className="ml-1.5 font-mono font-normal tracking-normal opacity-70">
-                    {BANK_SIZES[name]}
-                  </span>
+                  {name === 'all'
+                    ? t('patches.allBanks')
+                    : name === 'user'
+                      ? t('patches.bank.user')
+                      : tKey(t, PATCH_BANK_LABEL_KEYS[name])}
+                  {sizes[name] !== null && (
+                    <span className="ml-1.5 font-mono font-normal tracking-normal opacity-70">
+                      {sizes[name]}
+                    </span>
+                  )}
                 </>
               ),
             }))}
@@ -247,7 +293,7 @@ export function PatchesScreen() {
         >
           <div className="flex flex-wrap items-center justify-end gap-4">
             <p role="status" className="mr-auto text-sm text-muted-foreground">
-              {t('patches.count', { count: state.results.length })}
+              {t('patches.count', { count: factoryRows.length + userRows.length })}
             </p>
             <SendTip />
             <Switch
@@ -274,61 +320,111 @@ export function PatchesScreen() {
               {errorMessage(t, error)}
             </Notice>
           )}
-          <div key={tab} className="overflow-x-auto motion-safe:animate-enter">
-            <table className="w-full table-fixed text-left text-sm">
-              <caption className="sr-only">{t('patches.list')}</caption>
-              <colgroup>
-                <col className="w-12" />
-                <col className="w-12" />
-                <col className="w-16" />
-                <col />
-                {showBank && <col className="w-28" />}
-                <col className="w-12" />
-              </colgroup>
-              <thead className="border-b border-border-strong font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-                <tr>
-                  <th scope="col" className={headClass}>
-                    <span className="sr-only">{t('patches.col.favourite')}</span>
-                  </th>
-                  <th scope="col" className={headClass}>
-                    <span className="sr-only">{t('patches.col.play')}</span>
-                  </th>
-                  <th scope="col" className={headClass}>
-                    {t('patches.col.number')}
-                  </th>
-                  <th scope="col" className={headClass}>
-                    {t('patches.col.name')}
-                  </th>
-                  {showBank && (
+          {slots.state.error && (
+            <Notice tone="error" role="alert">
+              {slots.state.error.slot !== null &&
+                `${t('slots.errorFor', { slot: slots.state.error.slot })} `}
+              {errorMessage(t, slots.state.error.code)}
+            </Notice>
+          )}
+          {ready && <CardError card={card} />}
+          {tab === 'user' && !ready ? (
+            <NeedsCard card={card} />
+          ) : (
+            <div key={tab} className="overflow-x-auto motion-safe:animate-enter">
+              <table className="w-full table-fixed text-left text-sm">
+                <caption className="sr-only">{t('patches.list')}</caption>
+                <colgroup>
+                  <col className="w-12" />
+                  <col className="w-12" />
+                  <col className="w-16" />
+                  <col />
+                  {showBank && <col className="w-28" />}
+                  <col className="w-12" />
+                </colgroup>
+                <thead className="border-b border-border-strong font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+                  <tr>
                     <th scope="col" className={headClass}>
-                      {t('patches.col.bank')}
+                      <span className="sr-only">{t('patches.col.favourite')}</span>
                     </th>
+                    <th scope="col" className={headClass}>
+                      <span className="sr-only">{t('patches.col.play')}</span>
+                    </th>
+                    <th scope="col" className={headClass}>
+                      {t('patches.col.number')}
+                    </th>
+                    <th scope="col" className={headClass}>
+                      {t('patches.col.name')}
+                    </th>
+                    {showBank && (
+                      <th scope="col" className={headClass}>
+                        {t('patches.col.bank')}
+                      </th>
+                    )}
+                    <th scope="col" className={headClass}>
+                      <span className="sr-only">{t('patches.col.actions')}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {factoryRows.map(({ patch, favourite, note, discClicks }) => (
+                    <PatchRow
+                      key={patch.index}
+                      index={patch.index}
+                      name={patch.name}
+                      bank={patch.bank}
+                      showBank={showBank}
+                      favourite={favourite}
+                      note={note}
+                      discClicks={discClicks}
+                      preview={preview}
+                      previewWhyId={previewWhyId}
+                      onFavourite={() => void actions.toggleFavourite(patch.index)}
+                      onSaveNote={actions.setNote}
+                    />
+                  ))}
+                  {userRows.map((row) => (
+                    <UserPatchRow
+                      key={row.slot}
+                      row={row}
+                      showBank={showBank}
+                      columns={columns}
+                      discClicks={discClicksFromZero(row.slot)}
+                      store={card.state.store}
+                      audition={audition}
+                      foldId={foldId}
+                      editor={
+                        editRow?.slot === row.slot ? (
+                          <TrimEditor
+                            key={editRow.slot}
+                            card={card}
+                            record={editRow.record}
+                            wav={editRow.wav}
+                            rows={slots.state.rows}
+                            actions={slots.actions}
+                            audition={audition}
+                            onClose={() => setEditing(null)}
+                          />
+                        ) : null
+                      }
+                      onEdit={() => setEditing(editing === row.slot ? null : row.slot)}
+                      onFavourite={() => void slots.actions.toggleFavourite(row.slot)}
+                    />
+                  ))}
+                  {tab === 'user' && userRows.length === 0 && (
+                    <tr>
+                      <td colSpan={columns} className="px-2 py-3 text-muted-foreground">
+                        {t(filled.length === 0 ? 'patches.noUserPatches' : 'patches.noMatch')}
+                      </td>
+                    </tr>
                   )}
-                  <th scope="col" className={headClass}>
-                    <span className="sr-only">{t('patches.col.actions')}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {state.results.map(({ patch, favourite, note, discClicks }) => (
-                  <PatchRow
-                    key={patch.index}
-                    index={patch.index}
-                    name={patch.name}
-                    bank={patch.bank}
-                    showBank={showBank}
-                    favourite={favourite}
-                    note={note}
-                    discClicks={discClicks}
-                    preview={preview}
-                    previewWhyId={previewWhyId}
-                    onFavourite={() => void actions.toggleFavourite(patch.index)}
-                    onSaveNote={actions.setNote}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
+          )}
+          {tab === 'all' && !ready && (
+            <p className="text-sm text-muted-foreground">{t('patches.userNeedsCard')}</p>
+          )}
         </div>
       </div>
     </div>

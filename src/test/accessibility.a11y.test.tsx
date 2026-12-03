@@ -93,6 +93,15 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the Patches User tab with a user patch’s editor open', async () => {
+    await renderApp(withCard(), 'patches')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: 'User9' }))
+    await user.click(screen.getByRole('button', { name: 'KICK.wav: edit user patch 258' }))
+    await screen.findByRole('tab', { name: 'Trim and tune' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations on the Edit audio tab with a selection and the Effects menu open', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
