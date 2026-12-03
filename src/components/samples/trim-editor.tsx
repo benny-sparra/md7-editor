@@ -18,7 +18,9 @@ import { cn } from '@/lib/utils'
 import { formatNumber, framesToMs } from '@/components/format'
 import { errorMessage } from '@/components/messages'
 import { Button, Notice, Panel, inputClass, labelClass } from '@/components/ui/controls'
+import { IconButton } from '@/components/ui/icon-button'
 import { Rocker } from '@/components/ui/rocker'
+import { Playhead } from './playhead'
 import { SampleEditor } from './sample-editor'
 
 /** Waveform columns at 1× zoom; the view stretches them to the panel width. */
@@ -196,23 +198,13 @@ export function TrimEditor({
       title={t('trim.title', { slot: record.slot })}
       labelledBy={headingId}
       actions={
-        <>
-          {tab === 'trim' && (
-            <Button
-              icon={playing ? <Square size={16} aria-hidden /> : <Play size={16} aria-hidden />}
-              onClick={() =>
-                playing
-                  ? audition.actions.stop()
-                  : card.state.store && void audition.actions.playSlot(card.state.store, record)
-              }
-            >
-              {playing ? t('audition.stop') : t('trim.auditionTrim')}
-            </Button>
-          )}
-          <Button variant="quiet" icon={<X size={16} aria-hidden />} onClick={close}>
-            {t('common.close')}
-          </Button>
-        </>
+        <IconButton
+          variant="quiet"
+          size="icon"
+          label={t('common.close')}
+          icon={<X size={16} aria-hidden />}
+          onClick={close}
+        />
       }
     >
       <p className="mb-2 font-mono text-sm break-all">{record.file}</p>
@@ -258,9 +250,22 @@ export function TrimEditor({
         aria-labelledby={`${tabsId}-trim`}
         hidden={tab !== 'trim'}
       >
-        <div className="mb-2 flex items-center gap-2 text-sm">
+        <div className="mb-2 flex items-center gap-1 text-sm">
+          <IconButton
+            variant="quiet"
+            size="icon"
+            label={playing ? t('audition.stop') : t('trim.auditionTrim')}
+            icon={playing ? <Square size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+            onClick={() =>
+              playing
+                ? audition.actions.stop()
+                : card.state.store && void audition.actions.playSlot(card.state.store, record)
+            }
+          />
           <Button
             variant="quiet"
+            size="icon"
+            className="ml-3"
             aria-label={t('trim.zoomOut')}
             disabled={zoom === ZOOMS[0]}
             onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])}
@@ -269,6 +274,7 @@ export function TrimEditor({
           <span aria-live="polite">{t('trim.zoom', { zoom })}</span>
           <Button
             variant="quiet"
+            size="icon"
             aria-label={t('trim.zoomIn')}
             disabled={zoom === ZOOMS.at(-1)}
             onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])}
@@ -303,6 +309,7 @@ export function TrimEditor({
             />
             {frames > 1 && marker('start', shownStart)}
             {frames > 1 && marker('end', shownEnd)}
+            <Playhead active={playing} position={audition.actions.position} frames={frames} />
           </div>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{t('trim.keyboardHint')}</p>

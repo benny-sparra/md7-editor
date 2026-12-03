@@ -107,6 +107,8 @@ export class FakeAudioSource implements AudioSourceLike {
 
 export class FakeAudioContext implements AudioContextLike {
   state = 'suspended'
+  /** Moved by tests to stand for time passing. */
+  currentTime = 0
   readonly destination = {}
   readonly sources: FakeAudioSource[] = []
   closed = false

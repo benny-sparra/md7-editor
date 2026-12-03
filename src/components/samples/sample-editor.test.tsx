@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -27,6 +27,11 @@ async function openEditAudio(slot = 258) {
 const tool = (name: string) =>
   within(screen.getByRole('toolbar', { name: 'Edit tools' })).getByRole('button', { name })
 
+async function effect(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(tool('Effects'))
+  await user.click(screen.getByRole('menuitem', { name }))
+}
+
 const description = (element: HTMLElement) =>
   (element.getAttribute('aria-describedby') ?? '')
     .split(' ')
@@ -47,13 +52,17 @@ afterEach(() => {
 describe('SampleEditor', () => {
   it('keeps range tools disabled, saying why, until there is a selection', async () => {
     await openEditAudio()
-    expect(screen.getByText('Nothing selected: edits apply to the whole file.')).toBeTruthy()
-    const crop = tool('Crop')
+    expect(screen.getByText('Nothing selected: effects apply to the whole file.')).toBeTruthy()
+    const crop = tool('Crop to selection')
     expect(crop.getAttribute('aria-disabled')).toBe('true')
     expect(description(crop)).toBe('Select part of the audio first.')
-    expect(description(tool('Mix to mono'))).toBe('The audio is already mono.')
     expect(description(tool('Undo'))).toBe('Nothing to undo.')
-    expect(tool('Reverse').getAttribute('aria-disabled')).toBeNull()
+    expect(description(tool('Zoom out'))).toBe('Zoomed all the way out.')
+    const mono = screen.getByRole('menuitem', { name: 'Mix to mono', hidden: true })
+    expect(description(mono)).toBe('The audio is already mono.')
+    expect(
+      screen.getByRole('menuitem', { name: 'Reverse', hidden: true }).getAttribute('aria-disabled'),
+    ).toBeNull()
   })
 
   it('moves through the toolbar with the arrow keys, Home and End, as one tab stop', async () => {
@@ -63,13 +72,13 @@ describe('SampleEditor', () => {
     expect(buttons.filter((button) => button.tabIndex === 0)).toHaveLength(1)
     buttons[0].focus()
     await user.keyboard('{ArrowRight}')
-    expect(document.activeElement).toBe(tool('Delete'))
+    expect(document.activeElement).toBe(tool('Undo'))
     await user.keyboard('{End}')
-    expect(document.activeElement).toBe(tool('Redo'))
+    expect(document.activeElement).toBe(tool('Snap to zero crossings'))
     await user.keyboard('{ArrowRight}')
-    expect(document.activeElement).toBe(tool('Crop'))
+    expect(document.activeElement).toBe(tool('Play edit'))
     await user.keyboard('{Home}{ArrowLeft}')
-    expect(document.activeElement).toBe(tool('Redo'))
+    expect(document.activeElement).toBe(tool('Snap to zero crossings'))
   })
 
   it('selects all, moves the edges from the keyboard, and crops', async () => {
@@ -86,49 +95,96 @@ describe('SampleEditor', () => {
     await user.keyboard('{PageDown}')
     expect(Number(end.getAttribute('aria-valuenow'))).toBeLessThan(frames)
 
-    await user.click(tool('Crop'))
+    expect(within(editor).getByText('Length')).toBeTruthy()
+
+    await user.click(tool('Crop to selection'))
     expect(within(editor).getByRole('status').textContent).toMatch(/^Cropped to /)
-    expect(within(editor).getByRole('listitem').textContent).toMatch(/^Cropped to /)
-    expect(screen.getByText('Nothing selected: edits apply to the whole file.')).toBeTruthy()
+    expect(within(editor).getByText('History (1)')).toBeTruthy()
+    expect(within(editor).getByRole('listitem', { hidden: true }).textContent).toMatch(
+      /^Cropped to /,
+    )
+    expect(screen.getByText('Nothing selected: effects apply to the whole file.')).toBeTruthy()
   })
 
   it('applies gain from its form, then undoes and redoes with the keyboard', async () => {
     const { user, editor } = await openEditAudio()
-    await user.click(tool('Gain…'))
+    await effect(user, 'Gain…')
     const form = screen.getByRole('dialog', { name: 'Gain' })
     const field = within(form).getByRole('spinbutton', { name: 'Gain (dB)' })
     await user.clear(field)
     await user.type(field, '-6')
     await user.click(within(form).getByRole('button', { name: 'Apply' }))
-    expect(within(editor).getByRole('listitem').textContent).toBe(
+    expect(within(editor).getByRole('listitem', { hidden: true }).textContent).toBe(
       'Changed the gain of the whole file by -6.0 dB',
     )
+    expect(screen.queryByRole('dialog', { name: 'Gain' })).toBeNull()
+    expect(document.activeElement).toBe(tool('Effects'))
 
-    tool('Reverse').focus()
     await user.keyboard('{Control>}z{/Control}')
-    expect(within(editor).queryByRole('listitem')).toBeNull()
+    expect(within(editor).queryByRole('listitem', { hidden: true })).toBeNull()
     expect(within(editor).getByText(/^Undone: Changed the gain/)).toBeTruthy()
     await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}')
-    expect(within(editor).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(editor).getAllByRole('listitem', { hidden: true })).toHaveLength(1)
   })
 
   it('keeps a normalise level above 0 dBFS out of the edits', async () => {
     const { user, editor } = await openEditAudio()
-    await user.click(tool('Normalise…'))
+    await effect(user, 'Normalise…')
     const form = screen.getByRole('dialog', { name: 'Normalise' })
     const field = within(form).getByRole('spinbutton', { name: /Peak level/ })
     await user.clear(field)
     await user.type(field, '3')
     await user.click(within(form).getByRole('button', { name: 'Apply' }))
     expect((field as HTMLInputElement).validity.rangeOverflow).toBe(true)
-    expect(within(editor).queryByRole('listitem')).toBeNull()
+    expect(within(editor).queryByRole('listitem', { hidden: true })).toBeNull()
+  })
+
+  it('fades out the whole file from the Effects menu, moving through it with the arrow keys', async () => {
+    const { user, editor } = await openEditAudio()
+    await user.click(tool('Effects'))
+    const menu = screen.getByRole('menu', { name: 'Effects' })
+    within(menu).getByRole('menuitem', { name: 'Fade in' }).focus()
+    await user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(within(menu).getByRole('menuitem', { name: 'Fade out' }))
+    await user.keyboard('{End}')
+    expect(document.activeElement).toBe(within(menu).getByRole('menuitem', { name: 'Mix to mono' }))
+    await user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(within(menu).getByRole('menuitem', { name: 'Fade in' }))
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(within(editor).getByRole('listitem', { hidden: true }).textContent).toMatch(
+      /^Faded out 0 to \d+ ms$/,
+    )
+  })
+
+  it('shows a playhead while the edit plays', async () => {
+    const { user, device } = await openEditAudio()
+    await user.click(tool('Play edit'))
+    await waitFor(() => expect(tool('Stop')).toBeTruthy())
+    const line = document.querySelector<HTMLElement>('[data-playhead]')!
+    await waitFor(() => expect(line.hidden).toBe(false))
+    expect(line.style.left).toBe('0%')
+    act(() => device.audio[0].sources[0].end())
+    expect(document.querySelector('[data-playhead]')).toBeNull()
+  })
+
+  it('plays the trim from the trim tab’s tool row, with a playhead', async () => {
+    const { user, device } = await openEditAudio()
+    await user.click(screen.getByRole('tab', { name: 'Trim and tune' }))
+    const panel = screen.getByRole('tabpanel', { name: 'Trim and tune' })
+    await user.click(within(panel).getByRole('button', { name: 'Play trimmed' }))
+    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Stop' })).toBeTruthy())
+    await waitFor(() =>
+      expect(panel.querySelector<HTMLElement>('[data-playhead]')?.hidden).toBe(false),
+    )
+    act(() => device.audio[0].sources[0].end())
+    expect(panel.querySelector('[data-playhead]')).toBeNull()
   })
 
   it('saves the edit as a new file and points the slot at it', async () => {
     const { user, device } = await openEditAudio()
     const save = screen.getByRole('button', { name: 'Save as new file' })
     expect(description(save)).toBe('Make an edit first.')
-    await user.click(tool('Reverse'))
+    await effect(user, 'Reverse')
     await user.click(save)
     await waitFor(() =>
       expect(screen.getByText(/^Saved as kits\/808\/KICK-edit\.wav\./)).toBeTruthy(),
@@ -139,14 +195,16 @@ describe('SampleEditor', () => {
     // The editor reopens on the new file with its edit saved.
     await waitFor(() =>
       expect(
-        within(screen.getByRole('group', { name: 'Edit audio' })).getByRole('listitem').textContent,
+        within(screen.getByRole('group', { name: 'Edit audio' })).getByRole('listitem', {
+          hidden: true,
+        }).textContent,
       ).toMatch(/\(saved\)$/),
     )
   })
 
   it('asks before closing with unsaved edits', async () => {
     const { user } = await openEditAudio()
-    await user.click(tool('Reverse'))
+    await effect(user, 'Reverse')
     await user.click(screen.getByRole('button', { name: 'Close' }))
     const dialog = screen.getByRole('dialog', { name: 'Discard unsaved edits?' })
     await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }))
@@ -162,9 +220,10 @@ describe('SampleEditor', () => {
 
   it('remembers the zero-crossing snap', async () => {
     const { user } = await openEditAudio()
-    const snap = screen.getByRole('checkbox', { name: 'Snap to zero crossings' })
-    expect((snap as HTMLInputElement).checked).toBe(false)
+    const snap = tool('Snap to zero crossings')
+    expect(snap.getAttribute('aria-pressed')).toBe('false')
     await user.click(snap)
+    expect(snap.getAttribute('aria-pressed')).toBe('true')
     expect(localStorage.getItem('md7.sampleEdit.snap')).toBe('true')
   })
 })
