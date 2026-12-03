@@ -1,14 +1,15 @@
 /**
- * Trim and tune one slot (docs/v1-spec.md §5.3): a waveform from `computePeaks` with draggable,
- * keyboard-operable start and end markers, zoom, audition, and transpose.
+ * Edit one slot. Trim and tune (docs/v1-spec.md §5.3): a waveform from `computePeaks` with
+ * draggable, keyboard-operable start and end markers, zoom, audition, and transpose. Edit audio
+ * (docs/plan/sample-editing.md §6) changes the file itself, in `SampleEditor`.
  */
 import { Play, Square, X, ZoomIn, ZoomOut } from 'lucide-react'
-import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { AuditionController } from '@/components/samples/types'
 import type { CardController } from '@/hooks/use-card'
-import type { SlotsActions } from '@/hooks/use-slots'
+import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { KIT_FIRST_NOTE, LIMITS, type SlotRecord } from '@/lib/card/types'
 import { usePeaks } from '@/hooks/use-peaks'
 import { peaksPath } from '@/lib/wav/peaks'
@@ -17,25 +18,66 @@ import { cn } from '@/lib/utils'
 import { formatNumber, framesToMs } from '@/components/format'
 import { errorMessage } from '@/components/messages'
 import { Button, Notice, Panel, inputClass, labelClass } from '@/components/ui/controls'
+import { Rocker } from '@/components/ui/rocker'
+import { SampleEditor } from './sample-editor'
 
 /** Waveform columns at 1× zoom; the view stretches them to the panel width. */
 const BASE_BUCKETS = 720
 const ZOOMS = [1, 2, 4, 8, 16, 32]
 
 type Marker = 'start' | 'end'
+type Tab = 'trim' | 'edit'
 
 interface TrimEditorProps {
   card: CardController
   record: SlotRecord
   wav: WavInfo | null | undefined
+  /** Every slot, to offer the others that use the same file when saving an edit. */
+  rows: SlotsState['rows']
   actions: SlotsActions
   audition: AuditionController
   onClose: () => void
 }
 
-export function TrimEditor({ card, record, wav, actions, audition, onClose }: TrimEditorProps) {
+export function TrimEditor({
+  card,
+  record,
+  wav,
+  rows,
+  actions,
+  audition,
+  onClose,
+}: TrimEditorProps) {
   const { t, i18n } = useTranslation()
   const headingId = useId()
+  const tabsId = useId()
+  const [tab, setTab] = useState<Tab>('trim')
+  // The edit tab loads the audio when first opened, then stays mounted so its draft survives.
+  const [editOpened, setEditOpened] = useState(false)
+  const [editDirty, setEditDirty] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const confirmRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = confirmRef.current
+    if (!confirming || !dialog || dialog.open) return
+    if (dialog.showModal) dialog.showModal()
+    else dialog.setAttribute('open', '')
+  }, [confirming])
+
+  const close = () => {
+    if (editDirty) setConfirming(true)
+    else onClose()
+  }
+
+  const closeConfirm = () => {
+    const dialog = confirmRef.current
+    if (dialog?.close) dialog.close()
+    else {
+      dialog?.removeAttribute('open')
+      setConfirming(false)
+    }
+  }
   const frames = record.frames
   const rate = record.sample_rate_hz
   const [zoom, setZoom] = useState(1)
@@ -155,17 +197,19 @@ export function TrimEditor({ card, record, wav, actions, audition, onClose }: Tr
       labelledBy={headingId}
       actions={
         <>
-          <Button
-            icon={playing ? <Square size={16} aria-hidden /> : <Play size={16} aria-hidden />}
-            onClick={() =>
-              playing
-                ? audition.actions.stop()
-                : card.state.store && void audition.actions.playSlot(card.state.store, record)
-            }
-          >
-            {playing ? t('audition.stop') : t('trim.auditionTrim')}
-          </Button>
-          <Button variant="quiet" icon={<X size={16} aria-hidden />} onClick={onClose}>
+          {tab === 'trim' && (
+            <Button
+              icon={playing ? <Square size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+              onClick={() =>
+                playing
+                  ? audition.actions.stop()
+                  : card.state.store && void audition.actions.playSlot(card.state.store, record)
+              }
+            >
+              {playing ? t('audition.stop') : t('trim.auditionTrim')}
+            </Button>
+          )}
+          <Button variant="quiet" icon={<X size={16} aria-hidden />} onClick={close}>
             {t('common.close')}
           </Button>
         </>
@@ -177,137 +221,201 @@ export function TrimEditor({ card, record, wav, actions, audition, onClose }: Tr
           {errorMessage(t, audition.state.error)}
         </Notice>
       )}
-      <div className="mb-2 flex items-center gap-2 text-sm">
-        <Button
-          variant="quiet"
-          aria-label={t('trim.zoomOut')}
-          disabled={zoom === ZOOMS[0]}
-          onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])}
-          icon={<ZoomOut size={16} aria-hidden />}
-        />
-        <span aria-live="polite">{t('trim.zoom', { zoom })}</span>
-        <Button
-          variant="quiet"
-          aria-label={t('trim.zoomIn')}
-          disabled={zoom === ZOOMS.at(-1)}
-          onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])}
-          icon={<ZoomIn size={16} aria-hidden />}
-        />
-      </div>
-      <div className="overflow-x-auto border border-border bg-background">
-        <div ref={track} className="relative h-32" style={{ width: `${zoom * 100}%` }}>
-          {peaks ? (
-            <svg
+      <Rocker
+        label={t('trim.tabs')}
+        idBase={tabsId}
+        value={tab}
+        onChange={(next) => {
+          setTab(next)
+          if (next === 'edit') setEditOpened(true)
+        }}
+        items={(['trim', 'edit'] as const).map((name) => ({
+          id: name,
+          label: t(`trim.tab.${name}`),
+        }))}
+        className="mb-3"
+      />
+      {editOpened && (
+        <div
+          role="tabpanel"
+          id={`${tabsId}-edit-panel`}
+          aria-labelledby={`${tabsId}-edit`}
+          hidden={tab !== 'edit'}
+        >
+          <SampleEditor
+            card={card}
+            record={record}
+            rows={rows}
+            actions={actions}
+            audition={audition}
+            onDirtyChange={setEditDirty}
+          />
+        </div>
+      )}
+      <div
+        role="tabpanel"
+        id={`${tabsId}-trim-panel`}
+        aria-labelledby={`${tabsId}-trim`}
+        hidden={tab !== 'trim'}
+      >
+        <div className="mb-2 flex items-center gap-2 text-sm">
+          <Button
+            variant="quiet"
+            aria-label={t('trim.zoomOut')}
+            disabled={zoom === ZOOMS[0]}
+            onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])}
+            icon={<ZoomOut size={16} aria-hidden />}
+          />
+          <span aria-live="polite">{t('trim.zoom', { zoom })}</span>
+          <Button
+            variant="quiet"
+            aria-label={t('trim.zoomIn')}
+            disabled={zoom === ZOOMS.at(-1)}
+            onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])}
+            icon={<ZoomIn size={16} aria-hidden />}
+          />
+        </div>
+        <div className="overflow-x-auto border border-border bg-background">
+          <div ref={track} className="relative h-32" style={{ width: `${zoom * 100}%` }}>
+            {peaks ? (
+              <svg
+                aria-hidden
+                viewBox={`0 0 ${peaks.min.length} 100`}
+                preserveAspectRatio="none"
+                className="absolute inset-0 size-full text-surface-foreground"
+              >
+                <path d={peaksPath(peaks)} stroke="currentColor" strokeWidth={1} fill="none" />
+              </svg>
+            ) : (
+              <p className="p-3 text-sm text-muted-foreground">
+                {failed ? t('trim.noWaveform') : t('trim.loading')}
+              </p>
+            )}
+            <div
               aria-hidden
-              viewBox={`0 0 ${peaks.min.length} 100`}
-              preserveAspectRatio="none"
-              className="absolute inset-0 size-full text-surface-foreground"
-            >
-              <path d={peaksPath(peaks)} stroke="currentColor" strokeWidth={1} fill="none" />
-            </svg>
-          ) : (
-            <p className="p-3 text-sm text-muted-foreground">
-              {failed ? t('trim.noWaveform') : t('trim.loading')}
+              className="absolute inset-y-0 left-0 bg-background/70"
+              style={{ width: `${(shownStart / Math.max(frames, 1)) * 100}%` }}
+            />
+            <div
+              aria-hidden
+              className="absolute inset-y-0 right-0 bg-background/70"
+              style={{ width: `${(1 - shownEnd / Math.max(frames, 1)) * 100}%` }}
+            />
+            {frames > 1 && marker('start', shownStart)}
+            {frames > 1 && marker('end', shownEnd)}
+          </div>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">{t('trim.keyboardHint')}</p>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm text-heading">{t('trim.trimLegend')}</legend>
+            <label className={labelClass}>
+              {t('trim.startFrames')}
+              <input
+                type="number"
+                className={inputClass}
+                min={0}
+                max={end - 1}
+                value={record.start}
+                onChange={(event) => {
+                  const value = event.target.valueAsNumber
+                  if (Number.isFinite(value)) commit('start', value)
+                }}
+              />
+            </label>
+            <label className={labelClass}>
+              {t('trim.endFrames')}
+              <input
+                type="number"
+                className={inputClass}
+                min={0}
+                max={frames}
+                value={record.end}
+                aria-describedby={`${headingId}-end`}
+                onChange={(event) => {
+                  const value = event.target.valueAsNumber
+                  if (!Number.isFinite(value)) return
+                  commit('end', value === 0 ? frames : value)
+                }}
+              />
+            </label>
+            <p id={`${headingId}-end`} className="text-xs text-muted-foreground">
+              {t('trim.endHint')}
             </p>
-          )}
-          <div
-            aria-hidden
-            className="absolute inset-y-0 left-0 bg-background/70"
-            style={{ width: `${(shownStart / Math.max(frames, 1)) * 100}%` }}
-          />
-          <div
-            aria-hidden
-            className="absolute inset-y-0 right-0 bg-background/70"
-            style={{ width: `${(1 - shownEnd / Math.max(frames, 1)) * 100}%` }}
-          />
-          {frames > 1 && marker('start', shownStart)}
-          {frames > 1 && marker('end', shownEnd)}
+            <p className="text-sm">
+              {t('trim.region', {
+                start: valueText('start', record.start),
+                end: valueText('end', end),
+                length: formatNumber(framesToMs(trimmedFrames, rate), i18n.language),
+              })}
+            </p>
+            {trimmedFrames > LIMITS.patchSamplerMaxFrames && (
+              <p className="text-sm text-info">{t('trim.tooLongForPatchSampler')}</p>
+            )}
+          </fieldset>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm text-heading">{t('trim.tuneLegend')}</legend>
+            <label className={labelClass}>
+              {t('trim.transpose')}
+              <input
+                type="number"
+                className={inputClass}
+                min={-LIMITS.tuneSemitones}
+                max={LIMITS.tuneSemitones}
+                value={semitones}
+                onChange={(event) => {
+                  const value = event.target.valueAsNumber
+                  if (!Number.isFinite(value)) return
+                  actions.tune(record.slot, clampSemitones(value), clampCents(cents))
+                }}
+              />
+            </label>
+            <label className={labelClass}>
+              {t('trim.cents')}
+              <input
+                type="number"
+                className={inputClass}
+                min={-LIMITS.tuneCents}
+                max={LIMITS.tuneCents}
+                value={cents}
+                onChange={(event) => {
+                  const value = event.target.valueAsNumber
+                  if (!Number.isFinite(value)) return
+                  actions.tune(record.slot, clampSemitones(semitones), clampCents(value))
+                }}
+              />
+            </label>
+            <p className="text-xs text-muted-foreground">{t('trim.transposeHint')}</p>
+          </fieldset>
         </div>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">{t('trim.keyboardHint')}</p>
-
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm text-heading">{t('trim.trimLegend')}</legend>
-          <label className={labelClass}>
-            {t('trim.startFrames')}
-            <input
-              type="number"
-              className={inputClass}
-              min={0}
-              max={end - 1}
-              value={record.start}
-              onChange={(event) => {
-                const value = event.target.valueAsNumber
-                if (Number.isFinite(value)) commit('start', value)
-              }}
-            />
-          </label>
-          <label className={labelClass}>
-            {t('trim.endFrames')}
-            <input
-              type="number"
-              className={inputClass}
-              min={0}
-              max={frames}
-              value={record.end}
-              aria-describedby={`${headingId}-end`}
-              onChange={(event) => {
-                const value = event.target.valueAsNumber
-                if (!Number.isFinite(value)) return
-                commit('end', value === 0 ? frames : value)
-              }}
-            />
-          </label>
-          <p id={`${headingId}-end`} className="text-xs text-muted-foreground">
-            {t('trim.endHint')}
-          </p>
-          <p className="text-sm">
-            {t('trim.region', {
-              start: valueText('start', record.start),
-              end: valueText('end', end),
-              length: formatNumber(framesToMs(trimmedFrames, rate), i18n.language),
-            })}
-          </p>
-          {trimmedFrames > LIMITS.patchSamplerMaxFrames && (
-            <p className="text-sm text-info">{t('trim.tooLongForPatchSampler')}</p>
-          )}
-        </fieldset>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm text-heading">{t('trim.tuneLegend')}</legend>
-          <label className={labelClass}>
-            {t('trim.transpose')}
-            <input
-              type="number"
-              className={inputClass}
-              min={-LIMITS.tuneSemitones}
-              max={LIMITS.tuneSemitones}
-              value={semitones}
-              onChange={(event) => {
-                const value = event.target.valueAsNumber
-                if (!Number.isFinite(value)) return
-                actions.tune(record.slot, clampSemitones(value), clampCents(cents))
-              }}
-            />
-          </label>
-          <label className={labelClass}>
-            {t('trim.cents')}
-            <input
-              type="number"
-              className={inputClass}
-              min={-LIMITS.tuneCents}
-              max={LIMITS.tuneCents}
-              value={cents}
-              onChange={(event) => {
-                const value = event.target.valueAsNumber
-                if (!Number.isFinite(value)) return
-                actions.tune(record.slot, clampSemitones(semitones), clampCents(value))
-              }}
-            />
-          </label>
-          <p className="text-xs text-muted-foreground">{t('trim.transposeHint')}</p>
-        </fieldset>
-      </div>
+      <dialog
+        ref={confirmRef}
+        aria-labelledby={`${headingId}-confirm`}
+        aria-describedby={`${headingId}-confirm-body`}
+        onClose={() => setConfirming(false)}
+        className="m-auto w-[min(28rem,calc(100vw-1rem))] rounded-sm border border-black/60 bg-surface p-4 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60"
+      >
+        <h2 id={`${headingId}-confirm`} className="text-base text-heading">
+          {t('sampleEdit.confirmTitle')}
+        </h2>
+        <p id={`${headingId}-confirm-body`} className="mt-2 text-sm">
+          {t('sampleEdit.confirmBody')}
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button onClick={closeConfirm}>{t('sampleEdit.confirmKeep')}</Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              closeConfirm()
+              onClose()
+            }}
+          >
+            {t('sampleEdit.confirmDiscard')}
+          </Button>
+        </div>
+      </dialog>
     </Panel>
   )
 }

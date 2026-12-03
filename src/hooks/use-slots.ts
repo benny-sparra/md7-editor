@@ -189,8 +189,8 @@ export function useSlots(card: CardController): { state: SlotsState; actions: Sl
       assign,
       replace: assign,
       assignSample,
-      swapAudio: (slot, path, wav, trim) =>
-        edit((current) => swapSlotAudio(current, slot, path, wav, trim)),
+      swapAudio: (slot, path, header, trim) =>
+        edit((current) => swapSlotAudio(current, slot, path, header, trim)),
       clear: (slot) => edit((current) => clearSlot(current, slot)),
       trim: (slot, start, end) => edit((current) => setTrim(current, slot, start, end)),
       tune: (slot, semitones, cents) => edit((current) => setTune(current, slot, semitones, cents)),

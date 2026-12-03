@@ -23,7 +23,7 @@ interface PlayOptions {
 }
 
 export interface AuditionState {
-  /** What is playing: `slot:<n>`, `sample:<id>` or `file:<path>`. */
+  /** What is playing: `slot:<n>`, `sample:<id>`, `file:<path>` or a `playBytes` key. */
   playing: string | null
   error: DeviceErrorCode | null
 }
@@ -33,6 +33,8 @@ export interface AuditionActions {
   playSlot: (store: CardStore, record: SlotRecord) => Promise<boolean>
   /** Plays a WAV on the card as it is, untrimmed and untransposed. */
   playFile: (store: CardStore, path: string) => Promise<boolean>
+  /** Plays WAV bytes not saved anywhere yet, such as an edit's result, as they are. */
+  playBytes: (key: string, bytes: Uint8Array) => Promise<boolean>
   /** Plays a library sample's MD-7 copy. */
   playSample: (id: string, options?: PlayOptions) => Promise<boolean>
   stop: () => void
@@ -135,6 +137,7 @@ export function useAudition(): { state: AuditionState; actions: AuditionActions 
           cents: record.pitch.fine_cents,
         }),
       playFile: (store, path) => play(`file:${path}`, () => store.read(path), {}),
+      playBytes: (key, bytes) => play(key, async () => bytes, {}),
       playSample: (id, options = {}) =>
         play(`sample:${id}`, () => device.library.readMd7(id), options),
       stop,

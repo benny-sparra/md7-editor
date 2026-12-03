@@ -149,6 +149,11 @@ describe('messages', () => {
     expect(errorMessage(t, 'midi.permission-denied')).toMatch(/permission/i)
   })
 
+  it('has a message for every edit issue code', () => {
+    const codes = ['edit.range-empty', 'edit.range-outside', 'edit.value-invalid', 'edit.empty']
+    expect(codes.filter((code) => !has(`errors.${code}`))).toEqual([])
+  })
+
   it('has a label for every parameter, option and unit', () => {
     const keys = new Set<string>()
     for (const def of [...SOUND_PARAMS, ...EFFECTS_PARAMS, ...SETTINGS_PARAMS]) {

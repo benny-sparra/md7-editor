@@ -93,6 +93,18 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the slot editor’s Edit audio tab with a selection', async () => {
+    await renderApp(withCard(), 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Trim and tune…' }))
+    await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
+    await screen.findByRole('toolbar', { name: 'Edit tools' })
+    await user.click(screen.getByRole('button', { name: 'Select all' }))
+    await user.click(screen.getByRole('button', { name: 'Fade…' }))
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations on the card screen with no card open', async () => {
     await renderApp(fakeDevice(), 'card')
     await expectNoAxeViolations()

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { computePeaks } from '@/lib/wav/peaks'
+import { channelPeaks, computePeaks } from '@/lib/wav/peaks'
 import { readWavInfo } from '@/lib/wav/read'
 import { WAV_VARIANTS } from '@/lib/wav/test-variants'
 import type { WavInfo } from '@/lib/wav/types'
@@ -70,5 +70,21 @@ describe('computePeaks', () => {
     expect(computePeaks(bytes, { ...read(bytes), bitsPerSample: 12 }, 2).max).toEqual(
       new Float32Array(2),
     )
+  })
+})
+
+describe('channelPeaks', () => {
+  it('takes the lowest and highest sample per bucket across channels', () => {
+    const left = Float32Array.from([0.1, -0.5, 0.2, 0.9])
+    const right = Float32Array.from([0.3, 0, -0.8, 0.1])
+    const peaks = channelPeaks([left, right], 2)
+    expect(Array.from(peaks.min)).toEqual([-0.5, -0.8].map(Math.fround))
+    expect(Array.from(peaks.max)).toEqual([0.3, 0.9].map(Math.fround))
+  })
+
+  it('leaves buckets with no frames at 0', () => {
+    const peaks = channelPeaks([Float32Array.from([0.5])], 3)
+    expect(Array.from(peaks.max)).toEqual([0, 0, 0.5])
+    expect(channelPeaks([], 2).min).toEqual(new Float32Array(2))
   })
 })
