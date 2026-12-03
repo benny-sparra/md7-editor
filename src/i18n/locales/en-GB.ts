@@ -242,17 +242,17 @@ const enGB = {
     keyboardHint:
       'Drag the markers, or focus one and use the arrow keys (Shift for bigger steps, Page Up and Page Down, Home and End).',
     trimLegend: 'Trim',
-    startFrames: 'Start (frame)',
-    endFrames: 'End (frame, 0 = end of file)',
-    endHint: 'The end frame isn’t played. 0 plays to the end of the file.',
+    startFrames: 'Start frame',
+    endFrames: 'End frame',
+    endHint: 'The end frame isn’t played. An end of 0 plays to the end of the file.',
     region: 'Plays from {{start}} to {{end}}: {{length}} ms.',
     tooLongForPatchSampler:
       'Longer than the 8-voice patch sampler can hold, so it only plays streamed.',
     tuneLegend: 'Tune',
-    transpose: 'Transpose (semitones, −24 to +24)',
-    cents: 'Fine tune (cents, −100 to +100)',
+    transpose: 'Semitones',
+    cents: 'Cents',
     transposeHint:
-      'The MD-7 plays the sample faster or slower by this amount: +12 is an octave up.',
+      'Semitones go from −24 to +24 and cents from −100 to +100. The MD-7 plays the sample faster or slower by this amount: +12 is an octave up.',
   },
   sampleEdit: {
     loading: 'Loading audio…',
