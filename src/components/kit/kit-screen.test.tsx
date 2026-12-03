@@ -48,12 +48,43 @@ describe('KitScreen', () => {
   it('puts a clicked tile on the selected key', async () => {
     const crate = await renderKit()
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'G4: Empty' }))
+    const empty = screen.getByRole('button', { name: 'G4: Empty' })
+    expect(empty.className).toContain('key-cap-empty')
+    await user.click(empty)
     await user.click(
       within(crate).getByRole('button', { name: 'Put slot 264, CONGA_LO.wav, on G4' }),
     )
-    expect(screen.getByRole('button', { name: 'G4: CONGA_LO.wav' })).toBeTruthy()
+    const filled = screen.getByRole('button', { name: 'G4: CONGA_LO.wav' })
+    expect(filled.className).toContain('key-cap')
+    expect(filled.className).not.toContain('key-cap-empty')
     expect(within(crate).getAllByText('On G4')).toHaveLength(1)
+  })
+
+  it('narrows the crate by name, path or slot number', async () => {
+    const crate = await renderKit()
+    const user = userEvent.setup()
+    expect(within(crate).getByRole('status').textContent).toBe('9 samples.')
+    const search = within(crate).getByRole('searchbox', { name: 'Search samples' })
+
+    await user.type(search, 'conga')
+    expect(within(crate).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(crate).getByRole('status').textContent).toBe('2 of 9 samples match.')
+
+    await user.clear(search)
+    await user.type(search, 'kits/808')
+    expect(within(crate).getAllByRole('listitem')).toHaveLength(5)
+
+    await user.clear(search)
+    await user.type(search, '266')
+    expect(within(crate).getByRole('status').textContent).toBe('1 of 9 samples matches.')
+    expect(
+      within(crate).getByRole('button', { name: 'Put slot 266, BREAK_96.wav, on C4' }),
+    ).toBeTruthy()
+
+    await user.clear(search)
+    await user.type(search, 'zzz')
+    expect(within(crate).queryByRole('list')).toBeNull()
+    expect(within(crate).getByText('No samples match.')).toBeTruthy()
   })
 
   it('moves between crates with the arrow keys', async () => {
