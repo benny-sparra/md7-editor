@@ -66,16 +66,16 @@ describe('DeviceProvider', () => {
 })
 
 describe('loadDevice', () => {
-  it('turns the emulator on with ?emulator=1, off with ?emulator=0, else in dev', () => {
-    expect(isEmulatorMode('?emulator=1', false)).toBe(true)
-    expect(isEmulatorMode('?emulator=0', true)).toBe(false)
-    expect(isEmulatorMode('', true)).toBe(true)
-    expect(isEmulatorMode('?other=1', false)).toBe(false)
+  it('turns the emulator on unless ?emulator=0', () => {
+    expect(isEmulatorMode('?emulator=1')).toBe(true)
+    expect(isEmulatorMode('?emulator=0')).toBe(false)
+    expect(isEmulatorMode('')).toBe(true)
+    expect(isEmulatorMode('?other=1')).toBe(true)
   })
 
   it('loads the emulator chunk or the real device', async () => {
-    expect((await loadDevice('?emulator=1', false)).kind).toBe('emulated')
-    expect((await loadDevice('', false)).kind).toBe('real')
+    expect((await loadDevice('')).kind).toBe('emulated')
+    expect((await loadDevice('?emulator=0')).kind).toBe('real')
   })
 })
 
