@@ -147,6 +147,24 @@ describe('SlotTable', () => {
     expect(onTrim).toHaveBeenLastCalledWith(261)
   })
 
+  it('folds the editor out in a row beneath its slot', () => {
+    render(
+      <SlotTable
+        card={card}
+        rows={rows}
+        audition={audition}
+        expanded={{ slot: 258, content: <p>Editor for 258</p> }}
+        onTrim={vi.fn()}
+        onPick={vi.fn()}
+        onClear={vi.fn()}
+        onFavourite={vi.fn()}
+      />,
+    )
+    const fold = screen.getByText('Editor for 258').closest('tr')!
+    expect(fold.previousElementSibling?.getAttribute('data-slot')).toBe('258')
+    expect(fold.querySelector('td')?.colSpan).toBe(9)
+  })
+
   it('stars a filled slot from its star button or its menu', async () => {
     const user = userEvent.setup()
     const onFavourite = vi.fn()

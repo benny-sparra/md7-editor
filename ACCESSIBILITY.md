@@ -23,7 +23,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   actions, and the card's rescan, open and close, sit in a menu behind a ⋮ button: the arrow
   keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
   The card's backups are in the editor settings. A filled slot's name is a button that opens its
-  editor, like Trim and tune… in its menu. In a slot's Edit audio tab, Select all and the
+  editor in a row beneath it, like Trim and tune… in its menu. In a slot's Edit audio tab, Select all and the
   two selection edges replace dragging across the waveform: the edges take the same keys as the
   trim markers, and the selection's start, end and length are shown as text. The edit tools are
   one toolbar tab stop moved with the arrow keys, `Home` and `End`; its Effects button opens a
