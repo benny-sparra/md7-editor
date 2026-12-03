@@ -250,6 +250,41 @@ describe('SampleEditor', () => {
     expect(device.audio[0].sources.length).toBe(before)
   })
 
+  it('loops playback from the Loop box, following tuning and edits while it plays', async () => {
+    const { user, device } = await openEditAudio()
+    await user.click(screen.getByRole('tab', { name: 'Trim and tune' }))
+    const panel = screen.getByRole('tabpanel', { name: 'Trim and tune' })
+    const box = within(panel).getByRole('checkbox', { name: 'Loop' })
+    await user.click(box)
+    expect(localStorage.getItem('md7.slotEditor.loop')).toBe('true')
+    await user.click(within(panel).getByRole('button', { name: 'Play trimmed' }))
+    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Stop' })).toBeTruthy())
+    const [source] = device.audio[0].sources
+    expect(source.loop).toBe(true)
+
+    // Turning the semitones knob retunes the playing loop without restarting it.
+    // jsdom doesn't move a range input from the keyboard, so set it as the browser would.
+    fireEvent.change(within(panel).getByRole('slider', { name: 'Semitones' }), {
+      target: { value: '1' },
+    })
+    expect(source.playbackRate.value).toBeGreaterThan(1)
+    expect(device.audio[0].sources).toHaveLength(1)
+
+    // On the Edit audio tab the same box is ticked, and an edit restarts the loop on the result.
+    await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
+    expect(
+      screen
+        .getAllByRole('checkbox', { name: 'Loop' })
+        .every((item) => (item as HTMLInputElement).checked),
+    ).toBe(true)
+    await user.click(tool('Play edit'))
+    await waitFor(() => expect(tool('Stop')).toBeTruthy())
+    const before = device.audio[0].sources.length
+    await effect(user, 'Reverse')
+    await waitFor(() => expect(device.audio[0].sources.length).toBe(before + 1))
+    expect(device.audio[0].sources.at(-1)!.loop).toBe(true)
+  })
+
   it('saves the edit as a new file and points the slot at it', async () => {
     const { user, device } = await openEditAudio()
     const save = screen.getByRole('button', { name: 'Save as new file' })

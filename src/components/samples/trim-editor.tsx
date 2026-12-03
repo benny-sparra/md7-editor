@@ -22,6 +22,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Knob } from '@/components/ui/knob'
 import { Rocker } from '@/components/ui/rocker'
+import { LoopToggle, readLoop, writeLoop } from './loop-toggle'
 import { Playhead } from './playhead'
 import { SampleEditor } from './sample-editor'
 
@@ -59,6 +60,7 @@ export function TrimEditor({
     rows.find((row) => row.slot === record.slot)?.displayName ??
     record.file.slice(record.file.lastIndexOf('/') + 1)
   const [tab, setTab] = useState<Tab>('trim')
+  const [loop, setLoop] = useState(readLoop)
   // The edit tab loads the audio when first opened, then stays mounted so its draft survives.
   const [editOpened, setEditOpened] = useState(false)
   const [editDirty, setEditDirty] = useState(false)
@@ -195,8 +197,21 @@ export function TrimEditor({
   const cents = record.pitch.fine_cents
   const playTrim = () => {
     if (playing) audition.actions.stop()
-    else if (card.state.store) void audition.actions.playSlot(card.state.store, record)
+    else if (card.state.store) void audition.actions.playSlot(card.state.store, record, { loop })
   }
+
+  const changeLoop = (next: boolean) => {
+    setLoop(next)
+    writeLoop(next)
+    // Either tab's play follows the box at once.
+    audition.actions.setLoop(next)
+  }
+
+  // A trim or tuning change reaches the slot while it plays, so a loop can be tuned by ear.
+  useEffect(() => {
+    if (!playing) return
+    audition.actions.retune({ start: record.start, end: record.end, semitones, cents })
+  }, [playing, record.start, record.end, semitones, cents, audition.actions])
 
   // Space plays or stops what the open tab plays, unless focus is on a control that uses Space.
   const onSpace = useRef<(event: globalThis.KeyboardEvent) => void>(() => {})
@@ -279,6 +294,8 @@ export function TrimEditor({
             rows={rows}
             actions={actions}
             audition={audition}
+            loop={loop}
+            onLoopChange={changeLoop}
             onDirtyChange={setEditDirty}
           />
         </div>
@@ -297,6 +314,7 @@ export function TrimEditor({
             icon={playing ? <Square size={16} aria-hidden /> : <Play size={16} aria-hidden />}
             onClick={playTrim}
           />
+          <LoopToggle loop={loop} onChange={changeLoop} />
           <Button
             variant="quiet"
             size="icon"

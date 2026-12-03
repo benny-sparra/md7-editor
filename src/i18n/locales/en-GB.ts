@@ -259,6 +259,7 @@ const enGB = {
     loading: 'Loading waveform…',
     noWaveform: 'The waveform can’t be shown for this file.',
     keyboardHelp: 'Trim help',
+    loop: 'Loop',
     keyboardHint:
       'Drag the markers, or focus one and use the arrow keys (Shift for bigger steps, Page Up and Page Down, Home and End). Space plays and stops the trimmed sample.',
     trimLegend: 'Trim',

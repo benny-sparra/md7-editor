@@ -30,6 +30,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { LoopToggle } from '@/components/samples/loop-toggle'
 import { Playhead } from '@/components/samples/playhead'
 import type { AuditionController } from '@/components/samples/types'
 import type { CardController } from '@/hooks/use-card'
@@ -99,6 +100,9 @@ interface SampleEditorProps {
   rows: SlotsState['rows']
   actions: SlotsActions
   audition: AuditionController
+  /** Whether Play loops; shared with the trim tab. */
+  loop: boolean
+  onLoopChange: (loop: boolean) => void
   onDirtyChange: (dirty: boolean) => void
 }
 
@@ -108,6 +112,8 @@ export function SampleEditor({
   rows,
   actions: slotActions,
   audition,
+  loop,
+  onLoopChange,
   onDirtyChange,
 }: SampleEditorProps) {
   const { t, i18n } = useTranslation()
@@ -366,8 +372,22 @@ export function SampleEditor({
     void audition.actions.playBytes(
       `edit:${record.slot}`,
       encodeMd7Wav(render, rate, { dither: false }),
+      { loop },
     )
   }
+
+  // A looping play can't swap its audio, so an edit, undo or redo restarts it on the new result.
+  const playedRender = useRef(render)
+  useEffect(() => {
+    if (playedRender.current === render) return
+    playedRender.current = render
+    if (!playing || !loop) return
+    void audition.actions.playBytes(
+      `edit:${record.slot}`,
+      encodeMd7Wav(render, rate, { dither: false }),
+      { loop: true },
+    )
+  }, [render, playing, loop, audition.actions, record.slot, rate])
 
   const effectsButton = () => document.getElementById(`${id}-effects`)
 
@@ -717,6 +737,7 @@ export function SampleEditor({
             )
           })}
         </div>
+        <LoopToggle loop={loop} onChange={onLoopChange} />
         <InfoTip label={t('sampleEdit.helpLabel')} className="mt-1.5 ml-auto">
           {t('sampleEdit.help')}
         </InfoTip>
