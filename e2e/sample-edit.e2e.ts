@@ -49,7 +49,7 @@ test('selects a range, fades it out, undoes, reverses and saves the edit', async
   await tools.getByRole('button', { name: 'Stop' }).click()
   await expect(editor.locator('[data-playhead]')).toHaveCount(0)
 
-  await editor.getByRole('button', { name: 'Save as new file' }).click()
+  await editor.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(editor.getByRole('status')).toContainText('Saved as kits/808/KICK-edit.wav.')
   await expect(page.getByTitle('kits/808/KICK-edit.wav')).toBeVisible()
 

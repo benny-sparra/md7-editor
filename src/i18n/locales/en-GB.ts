@@ -348,7 +348,7 @@ const enGB = {
     tooLong: 'Longer than the 8-voice patch sampler can hold, so it only plays streamed.',
     otherSlots: 'Also play the edit in',
     otherSlot: 'Slot {{slot}}',
-    save: 'Save as new file',
+    save: 'Save',
     saving: 'Saving…',
     discard: 'Discard edits',
     saveHint:

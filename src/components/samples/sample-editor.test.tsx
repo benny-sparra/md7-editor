@@ -290,7 +290,7 @@ describe('SampleEditor', () => {
 
   it('saves the edit as a new file and points the slot at it', async () => {
     const { user, device } = await openEditAudio()
-    const save = screen.getByRole('button', { name: 'Save as new file' })
+    const save = screen.getByRole('button', { name: 'Save' })
     expect(description(save)).toBe('Make an edit first.')
     await effect(user, 'Reverse')
     await user.click(save)

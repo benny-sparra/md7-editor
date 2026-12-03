@@ -180,7 +180,7 @@ Edit audio:
   check the state without the waveform.
 - **Audition** plays the current render. The render is encoded to WAV bytes and passed to the
   existing audition path, so no new audio code is needed.
-- **Save as new file** and **Discard**. Leaving with an unsaved draft opens a native `<dialog>` to
+- **Save** (always to a new file next to the original) and **Discard**. Leaving with an unsaved draft opens a native `<dialog>` to
   confirm.
 - **Status.** Each operation announces its result through `role="status"` (for example "Faded out
   the last 120 ms"). Clipping and the patch-sampler limit are shown as notices. Errors use
