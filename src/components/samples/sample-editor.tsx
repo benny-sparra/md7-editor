@@ -753,10 +753,10 @@ export function SampleEditor({
             )
           })}
         </div>
-        <LoopToggle loop={loop} onChange={onLoopChange} />
-        <InfoTip label={t('sampleEdit.helpLabel')} className="mt-1.5 ml-auto">
-          {t('sampleEdit.help')}
-        </InfoTip>
+        <div className="ml-auto flex items-center gap-2">
+          <LoopToggle loop={loop} onChange={onLoopChange} />
+          <InfoTip label={t('sampleEdit.helpLabel')}>{t('sampleEdit.help')}</InfoTip>
+        </div>
       </div>
       <div
         ref={menu}
