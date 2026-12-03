@@ -1,14 +1,17 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { unzipSync } from 'fflate'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { FsaCardStore } from '@/lib/card/adapters/fsa-card-store'
 import { FakeFileSystem } from '@/lib/card/adapters/test/fake-fs-handle'
 import { CardStoreError, type CardStore } from '@/lib/card/card-store'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
-import { clearKitKey, setTrim } from '@/lib/card/model'
+import { assignSlot, clearKitKey } from '@/lib/card/model'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
-import { KIT_EMPTY, MANIFEST_PATH, MANIFEST_TMP_PATH } from '@/lib/card/types'
+import { MANIFEST_PATH, MANIFEST_TMP_PATH, type LoadInfo } from '@/lib/card/types'
+import type { SetRecord } from '@/lib/sets/types'
+import { readWavInfo } from '@/lib/wav/read'
+import { sha256Hex } from '@/lib/workspace/samples-shared'
 import {
   brokenCard,
   emptyCard,
@@ -16,9 +19,10 @@ import {
   typicalCard,
   type CardFixture,
 } from '@/test/fixtures/cards'
+import { cardInfo, emptySet, libraryFromCard, typicalSet } from '@/test/fixtures/sets'
 import { md7Wav } from '@/test/fixtures/wav'
-import { fakeDevice, withDevice } from './test/fake-device'
-import { useCard } from './use-card'
+import { fakeDevice, withDevice, type FakeDevice } from './test/fake-device'
+import { useCard, type CardController, type SetPlan } from './use-card'
 
 const memoryCard = (fixture: CardFixture, label = 'MD7') =>
   new MemoryCardStore(fixture.files, { label })
@@ -33,6 +37,57 @@ function withJunkChunk(wav: Uint8Array, size: number): Uint8Array {
   out.set(wav.subarray(12), 20 + size)
   view.setUint32(4, out.length - 8, true)
   return out
+}
+
+/**
+ * A Set holding `fixture`'s manifest, changed by `change`, with its WAVs in the device's Library,
+ * saved to the device's Set store.
+ */
+async function storedSet(
+  device: FakeDevice,
+  fixture: CardFixture,
+  change: (info: LoadInfo) => LoadInfo = (info) => clearKitKey(info, 0),
+): Promise<SetRecord> {
+  const all = await libraryFromCard(fixture, device.library)
+  const info = change(cardInfo(fixture))
+  const files: Record<string, string> = {}
+  for (const { file } of info.slots) {
+    if (all[file.toLowerCase()]) files[file.toLowerCase()] = all[file.toLowerCase()]
+  }
+  const set: SetRecord = { ...emptySet({ id: `set-${fixture.name}` }), info, files }
+  await device.sets.put(set)
+  return set
+}
+
+async function planAndApply(
+  result: { current: CardController },
+  set: SetRecord,
+  options = { removeUnused: false },
+) {
+  let plan: SetPlan | null = null
+  await act(async () => {
+    plan = await result.current.actions.plan(set)
+  })
+  let applied = false
+  if (plan) {
+    await act(async () => {
+      applied = await result.current.actions.apply(plan!, options)
+    })
+  }
+  return { plan: plan as SetPlan | null, applied }
+}
+
+async function addSample(device: FakeDevice, name: string, bytes: Uint8Array) {
+  const read = readWavInfo(bytes)
+  if (read.status !== 'ok') throw new Error('bad fixture')
+  return device.library.add({
+    name,
+    fileName: `${name}.wav`,
+    original: bytes,
+    originalInfo: read.info,
+    md7: bytes,
+    md7Info: read.info,
+  })
 }
 
 function renderCard(card: CardStore | null = null) {
@@ -58,7 +113,8 @@ describe('useCard', () => {
       status: 'closed',
       store: null,
       label: null,
-      dirty: false,
+      busy: null,
+      matchedSetId: null,
       issues: [],
     })
     expect(result.current.state.info.kit).toHaveLength(13)
@@ -73,7 +129,6 @@ describe('useCard', () => {
     expect(state.writable).toBe(true)
     expect(state.info.slots).toHaveLength(9)
     expect(state.manifestText).toContain('"version"')
-    expect(state.dirty).toBe(false)
     // Every slot file is probed; the unassigned COWBELL is left until asked for.
     expect(state.wav.size).toBe(9)
     expect(state.wav.get('loops/BREAK_96.wav')).toMatchObject({ channels: 2, sampleRate: 44_100 })
@@ -85,7 +140,6 @@ describe('useCard', () => {
     const { result } = await openCard(memoryCard(emptyCard()))
     expect(result.current.state).toMatchObject({ status: 'ready', manifestText: null })
     expect(result.current.state.info.slots).toEqual([])
-    expect(result.current.state.dirty).toBe(false)
   })
 
   it('reports parse and validation issues as codes', async () => {
@@ -136,69 +190,129 @@ describe('useCard', () => {
     expect(result.current.state.wav.get('NOISE.wav')).toBeNull()
   })
 
-  it('tracks edits as dirty and validates the edited manifest', async () => {
-    const { result } = await openCard(memoryCard(typicalCard()))
-    act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
-    expect(result.current.state.dirty).toBe(true)
-    expect(result.current.state.info.kit[0]).toBe(KIT_EMPTY)
-    // Undoing the edit by hand makes it clean again.
-    act(() =>
-      result.current.actions.edit((info) => ({ ...info, kit: [258, ...info.kit.slice(1)] })),
-    )
-    expect(result.current.state.dirty).toBe(false)
-  })
+  describe('applying a Set', () => {
+    it('writes the manifest through the temp file, keeping the old one first', async () => {
+      const store = memoryCard(typicalCard(), 'SDCARD')
+      const { result, device } = await openCard(store)
+      const original = result.current.state.manifestText
+      const set = await storedSet(device, typicalCard())
+      const { plan, applied } = await planAndApply(result, set)
+      expect(plan).toMatchObject({ setId: set.id, cardLabel: 'SDCARD', manifest: 'changed' })
+      expect(plan?.writes).toEqual([])
+      expect(applied).toBe(true)
+      const written = new TextDecoder().decode(await store.read(MANIFEST_PATH))
+      expect(written).toBe(serialiseLoadInfo(set.info))
+      expect(await store.exists(MANIFEST_TMP_PATH)).toBe(false)
+      // The card view reloads: the manifest on it is the Set's now.
+      expect(result.current.state).toMatchObject({
+        manifestText: written,
+        busy: null,
+        progress: null,
+        error: null,
+        matchedSetId: set.id,
+      })
+      expect(device.snapshots.items).toEqual([
+        { cardLabel: 'SDCARD', takenAt: expect.any(Number), manifestText: original },
+      ])
+      expect(result.current.state.backup?.manifestText).toBe(original)
+      expect((await device.sets.get(set.id))?.applied).toEqual({
+        cardLabel: 'SDCARD',
+        at: expect.any(Number),
+        manifestHash: plan?.manifestHash,
+      })
 
-  it('throws bad edit arguments straight to the caller', async () => {
-    const { result } = await openCard(memoryCard(typicalCard()))
-    expect(() => result.current.actions.edit((info) => setTrim(info, 258, 10, 5))).toThrow(
-      RangeError,
-    )
-    expect(result.current.state.dirty).toBe(false)
-  })
-
-  it('saves through the temp file, backing up the old manifest first', async () => {
-    const store = memoryCard(typicalCard(), 'SDCARD')
-    const { result, device } = await openCard(store)
-    const original = result.current.state.manifestText
-    act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
-    let saved = false
-    await act(async () => {
-      saved = await result.current.actions.save()
+      // Only the first apply keeps the old manifest.
+      const again = await storedSet(device, typicalCard(), (info) => clearKitKey(info, 1))
+      await planAndApply(result, again)
+      expect(device.snapshots.items).toHaveLength(1)
     })
-    expect(saved).toBe(true)
-    const written = new TextDecoder().decode(await store.read(MANIFEST_PATH))
-    expect(written).toBe(serialiseLoadInfo(result.current.state.info))
-    expect(await store.exists(MANIFEST_TMP_PATH)).toBe(false)
-    expect(result.current.state).toMatchObject({ dirty: false, saving: false, error: null })
-    expect(device.snapshots.items).toEqual([
-      { cardLabel: 'SDCARD', takenAt: expect.any(Number), manifestText: original },
-    ])
-    expect(result.current.state.backup?.manifestText).toBe(original)
 
-    // Only the first save backs up.
-    act(() => result.current.actions.edit((info) => clearKitKey(info, 1)))
-    await act(() => result.current.actions.save())
-    expect(device.snapshots.items).toHaveLength(1)
-  })
+    it('writes the WAVs a Set adds and reports progress', async () => {
+      const store = memoryCard(typicalCard())
+      const { result, device } = await openCard(store)
+      const bytes = md7Wav(480)
+      const sample = await addSample(device, 'NEW', bytes)
+      const set = await storedSet(device, typicalCard(), (info) =>
+        assignSlot(info, 300, 'samples/NEW.wav', sample.md7.info),
+      )
+      await device.sets.put({ ...set, files: { ...set.files, 'samples/new.wav': sample.id } })
+      const { plan } = await planAndApply(result, (await device.sets.get(set.id))!)
+      expect(plan?.writes).toEqual([
+        { path: 'samples/NEW.wav', sampleId: sample.id, bytes: bytes.length, reason: 'missing' },
+      ])
+      expect(await store.read('samples/NEW.wav')).toEqual(bytes)
+      expect(result.current.state.entries.map((entry) => entry.path)).toContain('samples/NEW.wav')
+    })
 
-  it('needs no backup for a card that had no manifest', async () => {
-    const store = memoryCard(emptyCard())
-    const { result, device } = await openCard(store)
-    await act(() => result.current.actions.save())
-    expect(await store.exists(MANIFEST_PATH)).toBe(true)
-    expect(device.snapshots.items).toEqual([])
-    expect(result.current.state.entries.map((entry) => entry.path)).toEqual([MANIFEST_PATH])
+    it('keeps the hashes the plan worked out for samples stored without one', async () => {
+      const { result, device } = await openCard(memoryCard(typicalCard()))
+      const set = await storedSet(device, typicalCard())
+      const get = device.library.get.bind(device.library)
+      // Samples from before `md7.sha256` existed, which the plan hashes itself.
+      vi.spyOn(device.library, 'get').mockImplementation(async (id) => {
+        const sample = await get(id)
+        if (sample) delete sample.md7.sha256
+        return sample
+      })
+      const fill = vi.spyOn(device.library, 'fillMd7Hash')
+      const { plan } = await planAndApply(result, set)
+      expect(Object.keys(plan?.filledHashes ?? {})).toHaveLength(9)
+      expect(fill).toHaveBeenCalledTimes(9)
+      for (const [id, hash] of Object.entries(plan!.filledHashes)) {
+        expect(fill).toHaveBeenCalledWith(id, hash)
+      }
+    })
+
+    it('plans nothing more once applied', async () => {
+      const store = memoryCard(typicalCard())
+      const { result, device } = await openCard(store)
+      const set = await storedSet(device, typicalCard())
+      await planAndApply(result, set)
+      let plan: SetPlan | null = null
+      await act(async () => {
+        plan = await result.current.actions.plan((await device.sets.get(set.id))!)
+      })
+      expect(plan).toMatchObject({ writes: [], manifest: 'same', totalBytes: 0, drift: 'none' })
+    })
+
+    it('saves no snapshot for a card that had no manifest', async () => {
+      const store = memoryCard(emptyCard())
+      const { result, device } = await openCard(store)
+      const set = emptySet()
+      await device.sets.put(set)
+      await planAndApply(result, set)
+      expect(await store.exists(MANIFEST_PATH)).toBe(true)
+      expect(device.snapshots.items).toEqual([])
+      expect(result.current.state.entries.map((entry) => entry.path)).toEqual([MANIFEST_PATH])
+    })
+
+    it('refuses a plan made for another card', async () => {
+      const { result, device } = await openCard(memoryCard(typicalCard(), 'A'))
+      const set = await storedSet(device, typicalCard())
+      let plan: SetPlan | null = null
+      await act(async () => {
+        plan = await result.current.actions.plan(set)
+      })
+      let applied = true
+      await act(async () => {
+        applied = await result.current.actions.apply(
+          { ...plan!, cardLabel: 'B' },
+          { removeUnused: false },
+        )
+      })
+      expect(applied).toBe(false)
+      expect(device.snapshots.items).toEqual([])
+    })
   })
 
   describe('backup zip', () => {
     const unzip = (bytes: Uint8Array) => unzipSync(bytes)
 
-    it('downloads the card as it was before the first save, once per session', async () => {
+    it('downloads the card as it was before the first apply, once per session', async () => {
       const store = memoryCard(firmwareExampleCard(), 'SDCARD')
       const { result, device } = await openCard(store)
       const original = result.current.state.manifestText
-      act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
-      await act(() => result.current.actions.save())
+      await planAndApply(result, await storedSet(device, firmwareExampleCard()))
 
       expect(device.downloads).toHaveLength(1)
       const [download] = device.downloads
@@ -214,24 +328,9 @@ describe('useCard', () => {
         takenAt: expect.any(Number),
       })
 
-      act(() => result.current.actions.edit((info) => clearKitKey(info, 1)))
-      await act(() => result.current.actions.save())
-      await act(() => result.current.actions.writeFile('NEW.wav', md7Wav(10)))
+      const again = await storedSet(device, firmwareExampleCard(), (info) => clearKitKey(info, 1))
+      await planAndApply(result, again)
       expect(device.downloads).toHaveLength(1)
-    })
-
-    it('downloads before a sample is first copied to the card', async () => {
-      const store = memoryCard(typicalCard())
-      const { result, device } = await openCard(store)
-      await act(async () => {
-        await Promise.all([
-          result.current.actions.writeFile('samples/A.wav', md7Wav(10)),
-          result.current.actions.writeFile('samples/B.wav', md7Wav(10)),
-        ])
-      })
-      expect(device.downloads).toHaveLength(1)
-      expect(Object.keys(unzip(device.downloads[0].bytes))).not.toContain('samples/A.wav')
-      expect(await store.exists('samples/B.wav')).toBe(true)
     })
 
     it('downloads before a stale temp manifest is removed', async () => {
@@ -247,9 +346,9 @@ describe('useCard', () => {
 
     it('downloads nothing for a card with no manifest', async () => {
       const { result, device } = await openCard(memoryCard(emptyCard()))
-      await act(() => result.current.actions.save())
-      act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
-      await act(() => result.current.actions.save())
+      const set = emptySet()
+      await device.sets.put(set)
+      await planAndApply(result, set)
       expect(device.downloads).toEqual([])
       expect(result.current.state.backupZip).toBeNull()
     })
@@ -257,12 +356,11 @@ describe('useCard', () => {
     it('takes a new zip when the card is opened again', async () => {
       const store = memoryCard(typicalCard())
       const { result, device } = await openCard(store)
-      act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
-      await act(() => result.current.actions.save())
+      await planAndApply(result, await storedSet(device, typicalCard()))
       await act(() => result.current.actions.open())
       expect(result.current.state.backupZip).toBeNull()
-      act(() => result.current.actions.edit((info) => clearKitKey(info, 1)))
-      await act(() => result.current.actions.save())
+      const again = await storedSet(device, typicalCard(), (info) => clearKitKey(info, 1))
+      await planAndApply(result, again)
       expect(device.downloads).toHaveLength(2)
     })
 
@@ -270,69 +368,110 @@ describe('useCard', () => {
       const fs = new FakeFileSystem(typicalCard().files)
       const { result, device } = await openCard(await FsaCardStore.open(fs.root))
       const before = fs.peek(MANIFEST_PATH)
-      act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
-      fs.fail('getFile', 'NotFoundError')
-      let saved = true
+      const set = await storedSet(device, typicalCard())
+      let plan: SetPlan | null = null
       await act(async () => {
-        saved = await result.current.actions.save()
+        plan = await result.current.actions.plan(set)
       })
-      expect(saved).toBe(false)
+      fs.fail('getFile', 'NotFoundError')
+      let applied = true
+      await act(async () => {
+        applied = await result.current.actions.apply(plan!, { removeUnused: false })
+      })
+      expect(applied).toBe(false)
       expect(result.current.state.error).toEqual({ action: 'backup', code: 'card.not-found' })
-      expect(result.current.state).toMatchObject({ dirty: true, saving: false, backup: null })
+      expect(result.current.state).toMatchObject({ busy: null, backup: null })
       expect(fs.peek(MANIFEST_PATH)).toBe(before)
       expect(device.snapshots.items).toEqual([])
       expect(device.downloads).toEqual([])
-
-      let header: unknown = null
-      await act(async () => {
-        header = await result.current.actions.writeFile('samples/X.wav', md7Wav(10))
-      })
-      expect(header).toBeUndefined()
-      expect(fs.peek('samples/X.wav')).toBeUndefined()
+      expect((await device.sets.get(set.id))?.applied).toBeUndefined()
 
       fs.clearFailures()
-      await act(() => result.current.actions.save())
-      expect(result.current.state).toMatchObject({ dirty: false, error: null })
+      await act(async () => {
+        applied = await result.current.actions.apply(plan!, { removeUnused: false })
+      })
+      expect(applied).toBe(true)
       expect(device.downloads).toHaveLength(1)
     })
   })
 
-  it('restores a snapshot as an edit', async () => {
-    const { result } = await openCard(memoryCard(typicalCard()))
-    const before = result.current.state.manifestText ?? ''
-    act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
-    act(() => result.current.actions.restore(before))
-    expect(result.current.state.dirty).toBe(false)
+  describe('Sets and the card', () => {
+    it('makes the Set whose last apply matches the card active on open', async () => {
+      const card = typicalCard()
+      const store = memoryCard(card, 'SDCARD')
+      const device = fakeDevice({ card: store })
+      const manifestHash = await sha256Hex(
+        new TextDecoder().decode(await store.read(MANIFEST_PATH)),
+      )
+      const { set } = await typicalSet(device.library)
+      await device.sets.put({ ...set, applied: { cardLabel: 'OTHER', at: 1, manifestHash } })
+      await device.sets.put({
+        ...set,
+        id: 'set-match',
+        applied: { cardLabel: 'SDCARD', at: 0, manifestHash },
+      })
+      await device.sets.put({
+        ...emptySet(),
+        applied: { cardLabel: 'SDCARD', at: 2, manifestHash: 'x' },
+      })
+      const link = { select: vi.fn(), add: vi.fn(async () => true) }
+      const { result } = renderHook(() => useCard(link), { wrapper: withDevice(device) })
+      await act(() => result.current.actions.open())
+      expect(result.current.state.matchedSetId).toBe('set-match')
+      expect(link.select).toHaveBeenCalledWith('set-match')
+    })
+
+    it('leaves the active Set alone when nothing matches', async () => {
+      const device = fakeDevice({ card: memoryCard(typicalCard()) })
+      await device.sets.put(emptySet())
+      const link = { select: vi.fn(), add: vi.fn(async () => true) }
+      const { result } = renderHook(() => useCard(link), { wrapper: withDevice(device) })
+      await act(() => result.current.actions.open())
+      expect(result.current.state.matchedSetId).toBeNull()
+      expect(link.select).not.toHaveBeenCalled()
+    })
+
+    it('imports the card as a Set that matches it', async () => {
+      const store = memoryCard(typicalCard(), 'SDCARD')
+      const device = fakeDevice({ card: store })
+      const link = {
+        select: vi.fn(),
+        add: vi.fn((set: SetRecord) => device.sets.put(set).then(() => true)),
+      }
+      const { result } = renderHook(() => useCard(link), { wrapper: withDevice(device) })
+      await act(() => result.current.actions.open())
+      let imported: Awaited<ReturnType<typeof result.current.actions.importAsSet>> = null
+      await act(async () => {
+        imported = await result.current.actions.importAsSet('Live')
+      })
+      expect(imported).toEqual({ setId: expect.any(String), issues: [] })
+      const set = await device.sets.get(imported!.setId)
+      expect(set).toMatchObject({
+        name: 'Live',
+        origin: { kind: 'card', cardLabel: 'SDCARD' },
+        applied: { cardLabel: 'SDCARD' },
+      })
+      expect(Object.keys(set!.files)).toHaveLength(9)
+      expect(link.add).toHaveBeenCalledWith(set)
+      expect(result.current.state.matchedSetId).toBe(set!.id)
+
+      // Opening the card again finds it.
+      link.select.mockClear()
+      await act(() => result.current.actions.open())
+      expect(link.select).toHaveBeenCalledWith(set!.id)
+    })
   })
 
-  it('rescans the card, keeping edits', async () => {
+  it('rescans the card', async () => {
     const store = memoryCard(typicalCard())
     const { result } = await openCard(store)
-    act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
     await store.write('NEW.wav', md7Wav(10))
     await store.remove('kits/808/KICK.wav')
     await act(() => result.current.actions.rescan())
     const paths = result.current.state.entries.map((entry) => entry.path)
     expect(paths).toContain('NEW.wav')
     expect(result.current.state.wav.has('kits/808/KICK.wav')).toBe(false)
-    expect(result.current.state.dirty).toBe(true)
     expect(result.current.state.issues.map((issue) => issue.code)).toContain('slot.file-missing')
-  })
-
-  it('writes a file and reads its header', async () => {
-    const store = memoryCard(typicalCard())
-    const { result } = await openCard(store)
-    let header
-    await act(async () => {
-      header = await result.current.actions.writeFile('samples/NEW.wav', md7Wav(480))
-    })
-    expect(header).toMatchObject({ frames: 480 })
-    expect(result.current.state.entries).toEqual(
-      expect.arrayContaining([
-        { path: 'samples', kind: 'dir' },
-        { path: 'samples/NEW.wav', kind: 'file', size: expect.any(Number) },
-      ]),
-    )
   })
 
   it('removes a stale temp manifest', async () => {
@@ -369,50 +508,60 @@ describe('useCard', () => {
       expect(result.current.state.error).toBeNull()
     })
 
-    it('opens a card without write permission read-only, and refuses to save', async () => {
+    it('opens a card without write permission read-only, and refuses to apply', async () => {
       const fs = new FakeFileSystem(typicalCard().files, { permission: 'denied' })
-      const { result } = await openCard(await FsaCardStore.open(fs.root))
+      const { result, device } = await openCard(await FsaCardStore.open(fs.root))
       expect(result.current.state.writable).toBe(false)
-      act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
-      let saved = true
-      await act(async () => {
-        saved = await result.current.actions.save()
-      })
-      expect(saved).toBe(false)
-      expect(result.current.state.error).toEqual({ action: 'save', code: 'card.read-only' })
-      expect(result.current.state.dirty).toBe(true)
+      const set = await storedSet(device, typicalCard())
+      const { applied } = await planAndApply(result, set)
+      expect(applied).toBe(false)
+      expect(result.current.state.error).toMatchObject({ action: 'apply', code: 'card.read-only' })
+      expect((await device.sets.get(set.id))?.applied).toBeUndefined()
     })
 
-    it('reports a card removed mid-save and keeps the edits', async () => {
+    it('reports a card removed mid-apply, leaving the old manifest and the Set as they were', async () => {
       const fs = new FakeFileSystem(typicalCard().files)
-      const { result } = await openCard(await FsaCardStore.open(fs.root))
+      const { result, device } = await openCard(await FsaCardStore.open(fs.root))
       const before = fs.peek(MANIFEST_PATH)
-      act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
+      const set = await storedSet(device, typicalCard())
+      let plan: SetPlan | null = null
+      await act(async () => {
+        plan = await result.current.actions.plan(set)
+      })
       // The temp file is written, then the card disappears before the rename.
       fs.fail('move', 'NotFoundError')
-      await act(() => result.current.actions.save())
-      expect(result.current.state.error).toEqual({ action: 'save', code: 'card.not-found' })
-      expect(result.current.state).toMatchObject({ dirty: true, saving: false })
+      await act(() => result.current.actions.apply(plan!, { removeUnused: false }))
+      expect(result.current.state.error).toEqual({
+        action: 'apply',
+        code: 'card.not-found',
+        path: MANIFEST_PATH,
+        step: 'manifest',
+      })
+      expect(result.current.state).toMatchObject({ busy: null, matchedSetId: null })
       expect(fs.peek(MANIFEST_PATH)).toBe(before)
+      expect((await device.sets.get(set.id))?.applied).toBeUndefined()
     })
 
-    it('reports a full card on save', async () => {
+    it('reports a full card on apply', async () => {
       const fs = new FakeFileSystem(typicalCard().files)
-      const { result } = await openCard(await FsaCardStore.open(fs.root))
-      act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
+      const { result, device } = await openCard(await FsaCardStore.open(fs.root))
+      const set = await storedSet(device, typicalCard())
+      let plan: SetPlan | null = null
+      await act(async () => {
+        plan = await result.current.actions.plan(set)
+      })
       fs.fail('write', 'QuotaExceededError')
-      await act(() => result.current.actions.save())
-      expect(result.current.state.error).toEqual({ action: 'save', code: 'card.quota' })
+      await act(() => result.current.actions.apply(plan!, { removeUnused: false }))
+      expect(result.current.state.error).toMatchObject({ action: 'apply', code: 'card.quota' })
     })
 
-    it('does not save when the backup cannot be stored', async () => {
+    it('does not apply when the old manifest cannot be kept', async () => {
       const store = memoryCard(typicalCard())
       const { result, device } = await openCard(store)
       const before = await store.read(MANIFEST_PATH)
       device.snapshots.failWith = 'quota'
-      act(() => result.current.actions.edit((info) => clearKitKey(info, 0)))
-      await act(() => result.current.actions.save())
-      expect(result.current.state.error).toEqual({ action: 'save', code: 'workspace.quota' })
+      await planAndApply(result, await storedSet(device, typicalCard()))
+      expect(result.current.state.error).toEqual({ action: 'apply', code: 'workspace.quota' })
       expect(await store.read(MANIFEST_PATH)).toEqual(before)
     })
 
@@ -425,22 +574,6 @@ describe('useCard', () => {
       expect(result.current.state).toMatchObject({
         status: 'closed',
         error: { action: 'load', code: 'card.not-found' },
-      })
-    })
-
-    it('reports a failed write', async () => {
-      const fs = new FakeFileSystem(typicalCard().files)
-      const { result } = await openCard(await FsaCardStore.open(fs.root))
-      fs.fail('write', 'QuotaExceededError')
-      let header: unknown = null
-      await act(async () => {
-        header = await result.current.actions.writeFile('samples/X.wav', md7Wav(10))
-      })
-      expect(header).toBeUndefined()
-      expect(result.current.state.error).toEqual({
-        action: 'write',
-        code: 'card.quota',
-        path: 'samples/X.wav',
       })
     })
 

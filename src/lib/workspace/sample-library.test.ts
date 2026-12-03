@@ -51,6 +51,17 @@ describe('OpfsIdbSampleLibrary', () => {
     )
   })
 
+  it('fills in the MD-7 hash of a sample stored before it existed', async () => {
+    const sample = await library.add(sampleInput(1))
+    const record = (await (await db).get('samples', sample.id))!
+    delete record.md7.sha256
+    await (await db).put('samples', record)
+    expect((await library.get(sample.id))?.md7.sha256).toBeUndefined()
+
+    await library.fillMd7Hash(sample.id, 'abc')
+    expect((await library.get(sample.id))?.md7.sha256).toBe('abc')
+  })
+
   it('remove() clears the record and the folder', async () => {
     const sample = await library.add(sampleInput(1))
     await library.remove(sample.id)

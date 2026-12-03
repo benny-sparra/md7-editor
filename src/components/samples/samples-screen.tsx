@@ -3,6 +3,7 @@ import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
 import { useAudition } from '@/hooks/use-audition'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useImport } from '@/hooks/use-import'
@@ -22,9 +23,9 @@ import { TrimEditor } from './trim-editor'
 const TABS = ['slots', 'import', 'library'] as const
 type Tab = (typeof TABS)[number]
 
-export function SamplesScreen({ card }: { card: CardController }) {
+export function SamplesScreen({ card, set }: { card: CardController; set: SetController }) {
   const { t } = useTranslation()
-  const slots = useSlots(card)
+  const slots = useSlots(set)
   const imports = useImport()
   const audition = useAudition()
   const workspace = useWorkspace()
@@ -34,7 +35,9 @@ export function SamplesScreen({ card }: { card: CardController }) {
   const [tab, setTab] = useState<Tab>('slots')
   const tabsId = useId()
   const askedPersist = useRef(false)
-  const ready = card.state.status === 'ready'
+  // SET4 gates on the active Set alone. Until then the card must be open and its Set loaded.
+  const ready = card.state.status === 'ready' && set.state.status === 'ready'
+  const setLoading = card.state.status === 'ready' && !ready
 
   const trimRow = slots.state.rows.find((row) => row.slot === trimming && row.record)
   const pickRow = slots.state.rows.find((row) => row.slot === picking)
@@ -95,7 +98,7 @@ export function SamplesScreen({ card }: { card: CardController }) {
                   {pickRow && (
                     <SlotPicker
                       key={pickRow.slot}
-                      card={card}
+                      set={set}
                       slot={pickRow.slot}
                       replacing={Boolean(pickRow.record)}
                       samples={imports.state.samples}
@@ -105,7 +108,7 @@ export function SamplesScreen({ card }: { card: CardController }) {
                     />
                   )}
                   <SlotTable
-                    card={card}
+                    set={set}
                     rows={slots.state.rows}
                     audition={audition}
                     expanded={
@@ -115,7 +118,7 @@ export function SamplesScreen({ card }: { card: CardController }) {
                             content: (
                               <TrimEditor
                                 key={trimRow.slot}
-                                card={card}
+                                set={set}
                                 record={trimRow.record}
                                 wav={trimRow.wav}
                                 rows={slots.state.rows}
@@ -157,6 +160,10 @@ export function SamplesScreen({ card }: { card: CardController }) {
                     })}
                   </ConfirmDialog>
                 </>
+              ) : setLoading ? (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {t('app.loadingScreen')}
+                </p>
               ) : (
                 <NeedsCard card={card} />
               )}

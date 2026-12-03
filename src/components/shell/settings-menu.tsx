@@ -16,6 +16,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { changeLocale } from '@/i18n'
 import { supportedLocales, type SupportedLocale } from '@/i18n/locale'
@@ -227,11 +228,13 @@ export function SettingsMenu({
   onOpenChange,
   monitor,
   card,
+  set,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   monitor: { state: MonitorState; actions: MonitorActions }
   card: CardController
+  set: SetController
 }) {
   const { t } = useTranslation()
   const triggerRef = useRef<HTMLSpanElement>(null)
@@ -334,7 +337,7 @@ export function SettingsMenu({
             </div>
             {card.state.status === 'ready' && (
               <Section icon={Archive} title={t('card.backup.title')}>
-                <CardBackup card={card} />
+                <CardBackup card={card} set={set} />
               </Section>
             )}
             <BrowserSection />

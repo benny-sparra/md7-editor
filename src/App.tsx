@@ -9,6 +9,8 @@ import { useRoute } from '@/components/shell/route'
 import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
 import { VirtualMd7Panel } from '@/components/shell/virtual-md7-panel'
 import { useCard } from '@/hooks/use-card'
+import { useSet } from '@/hooks/use-set'
+import { useSets } from '@/hooks/use-sets'
 import { useMonitor } from '@/hooks/use-monitor'
 import { useTurningFavicon } from '@/hooks/use-turning-favicon'
 import { useDevice } from '@/lib/device/device-provider'
@@ -42,7 +44,9 @@ function ScreenLoading() {
 export default function App() {
   const { t } = useTranslation()
   const device = useDevice()
-  const card = useCard()
+  const sets = useSets()
+  const set = useSet(sets)
+  const card = useCard(sets.actions)
   // The real device asks for MIDI from the Kit screen, so the browser doesn't prompt on load.
   const monitor = useMonitor({ autoConnect: device.kind === 'emulated' })
   useTurningFavicon(monitor.state.connection === 'connected')
@@ -59,6 +63,19 @@ export default function App() {
     autoOpened.current = true
     void openCard()
   }, [device.kind, openCard])
+
+  // SET4 replaces this with the Card screen's "Import as new Set" offer. Until then a card opened
+  // while no Set is active is imported, so the Samples and Kit screens have a Set to edit.
+  const { importAsSet } = card.actions
+  const cardReady = card.state.status === 'ready' && card.state.busy === null
+  const noSet = sets.state.status === 'ready' && sets.state.activeId === null
+  const imported = useRef<string | null>(null)
+  useEffect(() => {
+    const label = card.state.label
+    if (!cardReady || !noSet || label === null || imported.current === label) return
+    imported.current = label
+    void importAsSet()
+  }, [cardReady, noSet, card.state.label, importAsSet])
 
   // The monitor screen is gone (its link is in the editor settings); old `/monitor` links go to Kit.
   useEffect(() => {
@@ -93,6 +110,7 @@ export default function App() {
         settingsOpen={settingsOpen}
         onSettingsOpenChange={setSettingsOpen}
         card={card}
+        set={set}
       />
       <AppNav route={route} />
       <UnsupportedNotice />
@@ -107,16 +125,17 @@ export default function App() {
           className="flex min-w-0 flex-1 flex-col pb-(--device-pad,0px) motion-safe:animate-enter"
         >
           <Suspense fallback={<ScreenLoading />}>
-            {route === 'card' && <CardScreen card={card} />}
-            {route === 'samples' && <SamplesScreen card={card} />}
+            {route === 'card' && <CardScreen card={card} set={set} />}
+            {route === 'samples' && <SamplesScreen card={card} set={set} />}
             {route === 'kit' && (
               <KitScreen
                 card={card}
+                set={set}
                 monitor={monitor.state}
                 onOpenSettings={() => setSettingsOpen(true)}
               />
             )}
-            {route === 'patches' && <PatchesScreen card={card} />}
+            {route === 'patches' && <PatchesScreen card={card} set={set} />}
             {(route === 'sound' || route === 'effects' || route === 'settings') && (
               <GatedScreen group={route} />
             )}

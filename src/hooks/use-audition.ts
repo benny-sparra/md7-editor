@@ -5,13 +5,13 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import type { CardStore } from '@/lib/card/card-store'
 import { KIT_FIRST_NOTE, type SlotRecord } from '@/lib/card/types'
 import { playbackRate, trimSeconds, wavToAudioBuffer } from '@/lib/device/audio'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import type { AudioContextLike, AudioSourceLike } from '@/lib/device/types'
 import { readWavInfo } from '@/lib/wav/read'
+import type { AudioSource } from './use-set'
 
 interface PlayOptions {
   /** Trim in frames; `end` 0 means end of file. */
@@ -40,9 +40,13 @@ export interface AuditionState {
 
 export interface AuditionActions {
   /** Plays a slot's file from the card with the slot's trim and tuning. */
-  playSlot: (store: CardStore, record: SlotRecord, options?: { loop?: boolean }) => Promise<boolean>
+  playSlot: (
+    store: AudioSource,
+    record: SlotRecord,
+    options?: { loop?: boolean },
+  ) => Promise<boolean>
   /** Plays a WAV on the card as it is, untrimmed and untransposed. */
-  playFile: (store: CardStore, path: string) => Promise<boolean>
+  playFile: (store: AudioSource, path: string) => Promise<boolean>
   /** Plays WAV bytes not saved anywhere yet, such as an edit's result, as they are. */
   playBytes: (key: string, bytes: Uint8Array, options?: { loop?: boolean }) => Promise<boolean>
   /** Plays a library sample's MD-7 copy. */

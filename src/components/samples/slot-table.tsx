@@ -4,7 +4,7 @@ import { Fragment, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 
-import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
 import type { SlotsState } from '@/hooks/use-slots'
 import type { SlotNumber } from '@/lib/card/types'
 import { formatRate, formatSeconds } from '@/components/format'
@@ -36,7 +36,7 @@ function describeTranspose(t: TFunction, semitones: number): string {
 }
 
 interface SlotTableProps {
-  card: CardController
+  set: SetController
   rows: SlotRow[]
   audition: AuditionController
   onTrim: (slot: SlotNumber) => void
@@ -71,7 +71,7 @@ function IssueTip({ row }: { row: SlotRow }) {
 }
 
 export function SlotTable({
-  card,
+  set,
   rows,
   audition,
   onTrim,
@@ -105,7 +105,7 @@ export function SlotTable({
           text?.toLowerCase().includes(needle),
         )),
   )
-  const { store } = card.state
+  const store = set.state.source
 
   return (
     <div className="flex flex-col gap-2">
