@@ -31,7 +31,7 @@ const record = (id: string, tags: string[]): SampleRecord => ({
 })
 
 describe('openWorkspaceDb', () => {
-  it(`creates ${DB_NAME} with the samples, cardSnapshots, patchMeta and sampleFavourites stores`, async () => {
+  it(`creates ${DB_NAME} with the workspace and Sets stores`, async () => {
     const db = await openWorkspaceDb()
     expect(db.name).toBe('md7-editor')
     expect(db.version).toBe(MIGRATIONS.length)
@@ -40,10 +40,16 @@ describe('openWorkspaceDb', () => {
       'patchMeta',
       'sampleFavourites',
       'samples',
+      'setVersions',
+      'sets',
     ])
     const tx = db.transaction('samples')
     expect([...tx.store.indexNames].sort()).toEqual(['name', 'tag'])
     expect(db.transaction('cardSnapshots').store.keyPath).toEqual(['cardLabel', 'manifestHash'])
+    expect([...db.transaction('sets').store.indexNames].sort()).toEqual(['bySample', 'byUpdated'])
+    expect(db.transaction('sets').store.index('bySample').multiEntry).toBe(true)
+    expect(db.transaction('setVersions').store.keyPath).toEqual(['setId', 'savedAt'])
+    expect([...db.transaction('setVersions').store.indexNames]).toEqual(['bySet'])
     db.close()
   })
 
@@ -68,6 +74,35 @@ describe('openWorkspaceDb', () => {
     expect(current.objectStoreNames.contains('sampleFavourites')).toBe(true)
     expect(await current.get('patchMeta', 3)).toEqual({ index: 3, favourite: true, note: '' })
     current.close()
+  })
+
+  it('adds the Sets stores to a v2 database, keeping its samples, snapshots and favourites', async () => {
+    const v2 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 2) })
+    expect(v2.version).toBe(2)
+    const sample = record('a', ['drums'])
+    const snapshot = {
+      cardLabel: 'MD7',
+      manifestHash: 'abc',
+      takenAt: 7,
+      manifestText: '{"version":3}',
+    }
+    await v2.put('samples', sample)
+    await v2.put('cardSnapshots', snapshot)
+    await v2.put('sampleFavourites', { file: 'kits/808/kick.wav' })
+    await v2.put('patchMeta', { index: 3, favourite: true, note: 'Bass' })
+    v2.close()
+
+    const v3 = await openWorkspaceDb()
+    expect(v3.version).toBe(3)
+    expect(v3.objectStoreNames.contains('sets')).toBe(true)
+    expect(v3.objectStoreNames.contains('setVersions')).toBe(true)
+    // An upgrade can't read OPFS, so older samples keep no `md7.sha256` until sync fills it in.
+    expect(await v3.get('samples', 'a')).toEqual(sample)
+    expect(await v3.getAll('cardSnapshots')).toEqual([snapshot])
+    expect(await v3.getAll('sampleFavourites')).toEqual([{ file: 'kits/808/kick.wav' }])
+    expect(await v3.get('patchMeta', 3)).toEqual({ index: 3, favourite: true, note: 'Bass' })
+    expect(await v3.count('sets')).toBe(0)
+    v3.close()
   })
 
   it('upgrades a v1 database, running only the newer migrations and keeping its data', async () => {
