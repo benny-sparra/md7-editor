@@ -109,6 +109,24 @@ describe('App shell', () => {
     expect(window.location.search).toBe('?emulator=1')
   })
 
+  it('goes back to Home from the name in the header', async () => {
+    window.history.replaceState(null, '', '/kit?emulator=1')
+    render(
+      <DeviceProvider device={fakeDevice()}>
+        <App />
+      </DeviceProvider>,
+    )
+    const home = screen.getByRole('link', { name: 'MD-7 Editor' })
+    expect(home.getAttribute('href')).toBe('/')
+    home.focus()
+    await userEvent.setup().keyboard('{Enter}')
+    await waitFor(() => expect(window.location.pathname).toBe('/'))
+    expect(window.location.search).toBe('?emulator=1')
+    // Home's knob in the screen index turns, as it does when its own link is clicked.
+    const knob = screen.getByRole('link', { name: 'Home' }).querySelector('svg')
+    expect(knob?.getAttribute('class')).toContain('motion-safe:animate-knob-spin')
+  })
+
   it('explains when the browser has no directory picker', async () => {
     const device = { ...fakeDevice(), cardSupport: { picker: false, opfs: true, move: false } }
     await renderApp(device as FakeDevice)
