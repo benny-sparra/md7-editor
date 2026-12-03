@@ -8,6 +8,7 @@ import {
   setKitKey,
   setTrim,
   setTune,
+  swapSlotAudio,
 } from '@/lib/card/model'
 import { emptyLoadInfo, parseLoadInfo } from '@/lib/card/parse'
 import { KIT_EMPTY, MANIFEST_PATH, SLOT_COUNT, SLOT_MIN, type LoadInfo } from '@/lib/card/types'
@@ -84,6 +85,37 @@ describe('assignSlot', () => {
 
   it('writes a zero duration when the rate is zero', () => {
     expect(assignSlot(emptyLoadInfo(), 258, 'a.wav', wav(10, 0)).slots[0].duration_ms).toBe(0)
+  })
+})
+
+describe('swapSlotAudio', () => {
+  it('points the slot at the new file with its pitch kept and the given trim', () => {
+    const before = load(typicalCard())
+    const tuned = before.slots.find((slot) => slot.slot === 263)!
+    const info = swapSlotAudio(before, 263, 'kits/perc/CONGA_HI-edit.wav', wav(500), {
+      start: 10,
+      end: 400,
+    })
+    expect(info.slots.find((slot) => slot.slot === 263)).toEqual({
+      ...tuned,
+      file: 'kits/perc/CONGA_HI-edit.wav',
+      start: 10,
+      end: 400,
+      frames: 500,
+      sample_rate_hz: 48_000,
+      channels: 1,
+      duration_ms: 10,
+    })
+  })
+
+  it('rejects a trim outside the new file and a slot with no file', () => {
+    const info = load(typicalCard())
+    expect(() => swapSlotAudio(info, 263, 'a.wav', wav(100), { start: 0, end: 101 })).toThrow(
+      RangeError,
+    )
+    expect(() => swapSlotAudio(info, 300, 'a.wav', wav(100), { start: 0, end: 0 })).toThrow(
+      RangeError,
+    )
   })
 })
 
