@@ -3,7 +3,7 @@
  * the root (`/`), and any path that isn't a screen opens it. The host must serve the editor at each
  * other screen's path: Vite's servers do, and on Cloudflare `public/_redirects` lists them.
  */
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore, type MouseEvent } from 'react'
 
 const ROUTES = [
   'home',
@@ -55,6 +55,14 @@ export function navigate(route: Route, { replace = false } = {}) {
   if (replace) window.history.replaceState(null, '', url)
   else window.history.pushState(null, '', url)
   window.dispatchEvent(new Event(CHANGE))
+}
+
+/** A link's click handler: plain clicks switch screens in place; modified clicks open a new tab. */
+export function followLink(event: MouseEvent<HTMLAnchorElement>, route: Route) {
+  const { button, metaKey, ctrlKey, shiftKey, altKey } = event
+  if (button !== 0 || metaKey || ctrlKey || shiftKey || altKey) return
+  event.preventDefault()
+  navigate(route)
 }
 
 export function useRoute(): [Route, typeof navigate] {

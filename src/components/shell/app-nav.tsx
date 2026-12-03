@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 import { DetentKnob } from '@/components/ui/disc'
-import { navigate, routeHref, type Route } from './route'
+import { followLink, routeHref, type Route } from './route'
 
 /*
  * The screen index: the MD-7's screens as big words across the top, each led by the left disc as a
@@ -23,20 +23,21 @@ const TONE: Partial<Record<Route, { bar: string; text: string }>> = {
   patches: { bar: 'bg-tone-patches', text: 'text-tone-patches' },
 }
 
-function follow(event: MouseEvent<HTMLAnchorElement>, route: Route) {
-  // Let modified clicks open a new tab; plain clicks switch screens in place.
-  const { button, metaKey, ctrlKey, shiftKey, altKey } = event
-  if (button !== 0 || metaKey || ctrlKey || shiftKey || altKey) return
-  event.preventDefault()
-  navigate(route)
-}
-
 export function AppNav({ route }: { route: Route }) {
   const { t } = useTranslation()
   const listRef = useRef<HTMLDivElement>(null)
   const [bar, setBar] = useState<{ left: number; width: number } | null>(null)
-  // The last clicked screen and a click count: the count keys its knob so each click spins it again.
+  // The screen whose knob last spun and a count: the count keys its knob so each spin starts afresh.
   const [spin, setSpin] = useState<{ name: Route; count: number } | null>(null)
+  const turn = (name: Route) => setSpin((last) => ({ name, count: (last?.count ?? 0) + 1 }))
+
+  // Spin the new screen's knob however the screen changed: this index, the name in the header, or
+  // the browser's back and forward. Not on first load.
+  const [shown, setShown] = useState(route)
+  if (route !== shown) {
+    setShown(route)
+    if (LIVE.includes(route)) turn(route)
+  }
 
   // Measure the current link so the bar can slide to it; re-measure when fonts or the width change.
   useLayoutEffect(() => {
@@ -62,8 +63,9 @@ export function AppNav({ route }: { route: Route }) {
       key={name}
       href={routeHref(name)}
       onClick={(event) => {
-        if (index !== undefined) setSpin((last) => ({ name, count: (last?.count ?? 0) + 1 }))
-        follow(event, name)
+        // A click on the current screen changes no route, so spin its knob here.
+        if (index !== undefined && name === route) turn(name)
+        followLink(event, name)
       }}
       aria-current={name === route ? 'page' : undefined}
       className={cn(
