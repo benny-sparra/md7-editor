@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FACTORY_PATCHES } from './factory'
-import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, searchPatches } from './search'
+import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, patchMatcher, searchPatches } from './search'
 
 describe('FACTORY_PATCHES', () => {
   it('has 258 patches with contiguous indices', () => {
@@ -60,16 +60,29 @@ describe('searchPatches', () => {
   })
 })
 
+describe('patchMatcher', () => {
+  it('matches every word against any of the texts, or the patch number', () => {
+    const matches = patchMatcher('kick 808')
+    expect(matches(258, 'KICK_808.WAV')).toBe(true)
+    expect(matches(258, 'KICK.WAV', 'drums/808/kick.wav')).toBe(true)
+    expect(matches(258, 'KICK.WAV')).toBe(false)
+    expect(patchMatcher('260')(260, 'SNARE.WAV')).toBe(true)
+    expect(patchMatcher('26')(260, null)).toBe(false)
+    expect(patchMatcher(' ')(300)).toBe(true)
+  })
+})
+
 describe('discClicksFromZero', () => {
   it('is one click per patch from patch 0 (ref 05 §2.1)', () => {
     expect(discClicksFromZero(0)).toBe(0)
     expect(discClicksFromZero(42)).toBe(42)
     expect(discClicksFromZero(257)).toBe(257)
+    expect(discClicksFromZero(359)).toBe(359)
   })
 
-  it('rejects indices outside the factory range', () => {
+  it('rejects indices outside patches 0–359', () => {
     expect(() => discClicksFromZero(-1)).toThrow(RangeError)
-    expect(() => discClicksFromZero(258)).toThrow(RangeError)
+    expect(() => discClicksFromZero(360)).toThrow(RangeError)
     expect(() => discClicksFromZero(1.5)).toThrow(RangeError)
   })
 })
