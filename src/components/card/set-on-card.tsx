@@ -1,8 +1,8 @@
 /**
- * The open card and the active set (docs/plan/sets-build.md §2), as menu items for the SD card:
- * "Apply to card", which compares the card with the set in a dialog before anything is written,
- * and, for a card none of the user's sets matches, "Import as new set". What they did shows as a
- * status line beside the card, and the apply dialog when it's open.
+ * The active set and the SD card (docs/plan/sets-build.md §2). "Apply to card" opens the card if
+ * none is open, then compares it with the set in a dialog before anything is written. "Import
+ * card" asks for a card and keeps it as a new set. What they did shows as a status line, and the
+ * apply dialog while it's open.
  */
 import { CircleCheck } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -10,15 +10,24 @@ import { useTranslation } from 'react-i18next'
 
 import type { CardController, SetPlan } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
-import type { RowMenuItem } from '@/components/ui/row-menu'
 import { ApplyDialog } from './apply-dialog'
+import { useTimeFormat } from './card-backup'
+import { CardError } from './card-gate'
 
 export function useSetOnCard(
   card: CardController,
   set: SetController,
-): { items: RowMenuItem[]; status: ReactNode; dialog: ReactNode } {
+): {
+  /** Opens the card if needed, then the apply dialog; null while the card is busy or no set is. */
+  apply: (() => void) | null
+  /** Asks for a card and imports it as a new set; null while the card is busy. */
+  importCard: (() => void) | null
+  status: ReactNode
+  dialog: ReactNode
+} {
   const { t } = useTranslation()
-  const { label, writable, busy, progress, matchedSetId } = card.state
+  const { status: cardStatus, label, writable, busy, progress, backupZip } = card.state
+  const time = useTimeFormat()
   const record = set.state.status === 'ready' ? set.state.record : null
   const [applying, setApplying] = useState<SetPlan | null>(null)
   const [done, setDone] = useState<'applied' | 'imported' | null>(null)
@@ -27,6 +36,7 @@ export function useSetOnCard(
   const openApply = async () => {
     setDone(null)
     if (!record || !(await set.actions.flush())) return
+    if (cardStatus !== 'ready' && !(await card.actions.open())) return
     const fresh = await card.actions.plan(record)
     if (fresh) setApplying(fresh)
   }
@@ -38,9 +48,11 @@ export function useSetOnCard(
     if (ok) setDone('applied')
   }
 
-  const importSet = async () => {
+  const importCard = async () => {
     setDone(null)
     await set.actions.flush()
+    // A card is always asked for: importing is how a card you choose comes in.
+    if (!(await card.actions.open())) return
     const imported = await card.actions.importAsSet()
     if (imported) {
       setDone('imported')
@@ -48,18 +60,16 @@ export function useSetOnCard(
     }
   }
 
-  const free = busy === null
-  const items: RowMenuItem[] = [
-    ...(record && writable && free
-      ? [{ label: t('card.apply.button'), onSelect: () => void openApply() }]
-      : []),
-    ...(matchedSetId === null && free
-      ? [{ label: t('card.importSet.button'), onSelect: () => void importSet() }]
-      : []),
-  ]
+  const free = busy === null && cardStatus !== 'opening' && cardStatus !== 'loading'
 
   const status = (
     <>
+      <CardError card={card} />
+      {(cardStatus === 'opening' || cardStatus === 'loading') && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('card.opening')}
+        </p>
+      )}
       {busy === 'importing' && (
         <p role="status" className="text-sm text-muted-foreground">
           {t('card.importSet.importing')}
@@ -76,7 +86,12 @@ export function useSetOnCard(
             ` ${t('card.importSet.skipped', { count: skipped })}`}
         </p>
       )}
-      {!writable && record && (
+      {backupZip && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {t('card.backup.zipTaken', { file: backupZip.fileName, time: time(backupZip.takenAt) })}
+        </p>
+      )}
+      {cardStatus === 'ready' && !writable && (
         <p className="text-sm text-muted-foreground">{t('card.apply.readOnly')}</p>
       )}
     </>
@@ -95,5 +110,10 @@ export function useSetOnCard(
     />
   )
 
-  return { items, status, dialog }
+  return {
+    apply: record && free ? () => void openApply() : null,
+    importCard: free ? () => void importCard() : null,
+    status,
+    dialog,
+  }
 }

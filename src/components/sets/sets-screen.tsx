@@ -1,25 +1,30 @@
 /**
- * The Sets screen, the editor's home (docs/plan/sets-build.md §2): every Set with its size and
- * history, the actions that make, rename, copy, delete and export them, the active Set's checks and
- * saved versions, and beside them the SD card, which a Set is applied to or imported from.
+ * Home (docs/plan/sets-build.md §2): a welcome, then every set as one item with its size, how full
+ * it is and a menu to apply it to a card, rename, copy, export or delete it; Import card brings a
+ * card in as a new set. Below, the active set's problems and versions and the open card's, when
+ * there are any.
  */
-import { HardDriveUpload, Import, Plus, SlidersHorizontal, Undo2 } from 'lucide-react'
+import { FolderInput, HardDriveUpload, Import, Plus, SlidersHorizontal, Undo2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import type { SetsController } from '@/hooks/use-sets'
+import { KIT_EMPTY, KIT_KEYS, SLOT_COUNT } from '@/lib/card/types'
 import type { SetRecord, SetVersion } from '@/lib/sets/types'
+import { useDevice } from '@/lib/device/device-provider'
 import { cn } from '@/lib/utils'
 import { useTimeFormat } from '@/components/card/card-backup'
-import { CardExtras, CardItem } from '@/components/card/card-section'
+import { CardExtras } from '@/components/card/card-section'
+import { SdCardArt } from '@/components/card/sd-card-art'
+import { useSetOnCard } from '@/components/card/set-on-card'
 import { IssueList, setFixes } from '@/components/card/issue-list'
 import { errorMessage } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, Notice, Panel } from '@/components/ui/controls'
-import { DiscIcon } from '@/components/ui/disc'
-import { RowMenu } from '@/components/ui/row-menu'
+import { DiscIcon, SweepGauge } from '@/components/ui/disc'
+import { RowMenu, type RowMenuItem } from '@/components/ui/row-menu'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
 import { NameDialog } from './name-dialog'
 import { useRelativeTime } from './relative-time'
@@ -81,110 +86,110 @@ function SetsHero() {
   )
 }
 
-/** The Sets as a table, with a radio per row to make one active. Arrow keys move between them. */
-function SetTable({
+/** One count out of a fixed number, as a knob's sweep with the count in its middle. */
+function Gauge({ label, value, max }: { label: string; value: number; max: number }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <dt className="order-last text-xs text-muted-foreground">{label}</dt>
+      <dd className="relative grid size-14 place-items-center text-center">
+        <SweepGauge
+          value={value / max}
+          size={56}
+          className="absolute inset-0 text-accent motion-safe:animate-enter"
+        />
+        <span className="flex flex-col leading-none">
+          <span className="font-display text-lg font-bold text-heading">{value}</span>
+          <span className="text-[10px] text-muted-foreground">{t('card.summary.of', { max })}</span>
+        </span>
+      </dd>
+    </div>
+  )
+}
+
+/**
+ * Every set as one item: its SD card outline, name, size and last update, how full its slots and
+ * kit are, and a menu. The radios are one tab stop that makes a set active with the arrow keys.
+ */
+function SetList({
   sets,
   set,
-  exporting,
-  onRename,
-  onDuplicate,
-  onExport,
-  onRemove,
+  menuFor,
 }: {
   sets: SetsController
   set: SetController
-  exporting: boolean
-  onRename: (item: SetRecord) => void
-  onDuplicate: (item: SetRecord) => void
-  onExport: (item: SetRecord) => void
-  onRemove: (item: SetRecord) => void
+  menuFor: (item: SetRecord, active: boolean) => RowMenuItem[]
 }) {
   const { t } = useTranslation()
   const time = useTimeFormat()
   const ago = useRelativeTime()
   const group = useId()
   const { activeId } = sets.state
-  // The active Set's row shows its edits before they're saved.
-  const rows = sets.state.sets.map((item) =>
+  // The active set shows its edits before they're saved.
+  const items = sets.state.sets.map((item) =>
     item.id === set.state.id && set.state.record ? set.state.record : item,
   )
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[30rem] border-collapse text-sm">
-        <caption className="sr-only">{t('sets.list')}</caption>
-        <thead>
-          <tr className="border-b border-border text-left text-xs text-muted-foreground">
-            <th scope="col" className="px-2 py-1.5 font-medium">
-              {t('sets.column.name')}
-            </th>
-            <th scope="col" className="px-2 py-1.5 font-medium">
-              {t('sets.column.samples')}
-            </th>
-            <th scope="col" className="px-2 py-1.5 font-medium">
-              {t('sets.column.updated')}
-            </th>
-            <th scope="col" className="w-0 px-2 py-1.5 font-medium">
-              <span className="sr-only">{t('sets.column.actions')}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((item) => {
-            const active = item.id === activeId
-            return (
-              <tr
-                key={item.id}
-                className={cn('border-b border-border', active ? 'bg-raised' : 'bg-transparent')}
-              >
-                <th scope="row" className="px-2 py-1.5 text-left font-normal">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-xs has-focus-visible:outline-2 has-focus-visible:outline-glow">
-                    <input
-                      type="radio"
-                      name={group}
-                      aria-labelledby={`${group}-${item.id}`}
-                      checked={active}
-                      onChange={() => sets.actions.select(item.id)}
-                      className="size-4 shrink-0 accent-accent"
-                    />
-                    <span
-                      id={`${group}-${item.id}`}
-                      className={cn('truncate', active ? 'text-heading' : 'text-foreground')}
-                    >
-                      {item.name}
-                    </span>
-                  </label>
-                </th>
-                <td className="px-2 py-1.5 whitespace-nowrap">
-                  {t('sets.samples', { count: Object.keys(item.files).length })}
-                </td>
-                <td className="px-2 py-1.5 whitespace-nowrap">
+    <ul aria-label={t('sets.list')} className="grid gap-3 lg:grid-cols-2">
+      {items.map((item) => {
+        const active = item.id === activeId
+        const keys = item.info.kit.filter((value) => value !== KIT_EMPTY).length
+        return (
+          <li
+            key={item.id}
+            className={cn(
+              'flex flex-wrap items-center gap-x-5 gap-y-3 rounded-sm border px-4 py-3',
+              active ? 'border-border-strong bg-raised' : 'border-border bg-transparent',
+            )}
+          >
+            <SdCardArt
+              className={cn('h-14 w-11', active ? 'text-accent' : 'text-muted-foreground')}
+            />
+            <div className="flex min-w-40 flex-1 flex-col gap-1">
+              <label className="flex cursor-pointer items-center gap-2 self-start rounded-xs has-focus-visible:outline-2 has-focus-visible:outline-glow">
+                <input
+                  type="radio"
+                  name={group}
+                  aria-labelledby={`${group}-${item.id}`}
+                  checked={active}
+                  onChange={() => sets.actions.select(item.id)}
+                  className="size-4 shrink-0 accent-accent"
+                />
+                <span
+                  id={`${group}-${item.id}`}
+                  className={cn('truncate text-base', active ? 'text-heading' : 'text-foreground')}
+                >
+                  {item.name}
+                </span>
+              </label>
+              <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
+                <span>{t('sets.samples', { count: Object.keys(item.files).length })}</span>
+                <span aria-hidden>·</span>
+                <span>
+                  <span className="sr-only">{t('sets.column.updated')}: </span>
                   <time
                     dateTime={new Date(item.updatedAt).toISOString()}
                     title={time(item.updatedAt)}
                   >
                     {ago(item.updatedAt)}
                   </time>
-                </td>
-                <td className="px-1 py-1 text-right">
-                  <RowMenu
-                    label={t('sets.actions', { name: item.name })}
-                    items={[
-                      { label: t('sets.rename'), onSelect: () => onRename(item) },
-                      { label: t('sets.duplicate'), onSelect: () => onDuplicate(item) },
-                      ...(exporting
-                        ? []
-                        : [{ label: t('sets.export'), onSelect: () => onExport(item) }]),
-                      { label: t('sets.remove'), onSelect: () => onRemove(item), danger: true },
-                    ]}
-                  />
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+                </span>
+              </p>
+            </div>
+            <dl className="flex gap-4">
+              <Gauge
+                label={t('card.summary.slots')}
+                value={item.info.slots.length}
+                max={SLOT_COUNT}
+              />
+              <Gauge label={t('card.summary.keys')} value={keys} max={KIT_KEYS} />
+            </dl>
+            <RowMenu label={t('sets.actions', { name: item.name })} items={menuFor(item, active)} />
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -265,6 +270,8 @@ export function SetsScreen({
   const [exporting, setExporting] = useState(false)
   const { status, error } = sets.state
   const active = set.state.record
+  const onCard = useSetOnCard(card, set)
+  const device = useDevice()
 
   const saveName = async (name: string) => {
     const current = naming
@@ -306,19 +313,27 @@ export function SetsScreen({
   return (
     <div className="flex flex-col gap-4">
       <SetsHero />
-      {/* The Sets with the active one's problems and earlier versions on the left, the card the
-          Set goes to or comes from on the right. */}
       <Panel
         title={t('sets.list')}
         labelledBy="sets-heading"
         actions={
-          <Button
-            variant="primary"
-            icon={<Plus size={16} aria-hidden />}
-            onClick={() => setNaming({ kind: 'create' })}
-          >
-            {t('sets.create')}
-          </Button>
+          <>
+            <Button
+              icon={<FolderInput size={16} aria-hidden />}
+              disabled={!onCard.importCard || !device.cardSupport.picker}
+              aria-describedby={device.cardSupport.picker ? undefined : 'card-unsupported'}
+              onClick={() => onCard.importCard?.()}
+            >
+              {t('sets.importCard')}
+            </Button>
+            <Button
+              variant="primary"
+              icon={<Plus size={16} aria-hidden />}
+              onClick={() => setNaming({ kind: 'create' })}
+            >
+              {t('sets.create')}
+            </Button>
+          </>
         }
       >
         {error && (
@@ -342,39 +357,39 @@ export function SetsScreen({
             </Button>
           </Notice>
         )}
-        {/* The Sets on the left, the SD card they go to or come from on the right. */}
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="min-w-0">
-            {status === 'loading' ? (
-              <p role="status" className="text-sm text-muted-foreground">
-                {t('sets.loading')}
-              </p>
-            ) : sets.state.sets.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('sets.empty')}</p>
-            ) : (
-              <>
-                <SetTable
-                  sets={sets}
-                  set={set}
-                  exporting={exporting}
-                  onRename={(item) => setNaming({ kind: 'rename', set: item })}
-                  onDuplicate={(item) => setNaming({ kind: 'duplicate', set: item })}
-                  onExport={(item) => void exportZip(item.id)}
-                  onRemove={setRemoving}
-                />
-                {exporting && (
-                  <p role="status" className="mt-4 flex items-center gap-2 text-sm text-heading">
-                    <DiscIcon turning />
-                    {t('sets.exporting')}
-                  </p>
-                )}
-              </>
-            )}
-          </div>
-          <div className="min-w-0 border-t border-border pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
-            <CardItem card={card} set={set} />
-          </div>
-        </div>
+        <div className="mb-4 flex flex-col gap-2 empty:hidden">{onCard.status}</div>
+        {status === 'loading' ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t('sets.loading')}
+          </p>
+        ) : sets.state.sets.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('sets.empty')}</p>
+        ) : (
+          <SetList
+            sets={sets}
+            set={set}
+            menuFor={(item, isActive) => [
+              ...(isActive && onCard.apply
+                ? [{ label: t('card.apply.button'), onSelect: onCard.apply }]
+                : []),
+              { label: t('sets.rename'), onSelect: () => setNaming({ kind: 'rename', set: item }) },
+              {
+                label: t('sets.duplicate'),
+                onSelect: () => setNaming({ kind: 'duplicate', set: item }),
+              },
+              ...(exporting
+                ? []
+                : [{ label: t('sets.export'), onSelect: () => void exportZip(item.id) }]),
+              { label: t('sets.remove'), onSelect: () => setRemoving(item), danger: true },
+            ]}
+          />
+        )}
+        {exporting && (
+          <p role="status" className="mt-4 flex items-center gap-2 text-sm text-heading">
+            <DiscIcon turning />
+            {t('sets.exporting')}
+          </p>
+        )}
       </Panel>
 
       {/* What only some Sets and cards need, side by side when both have something. */}
@@ -398,6 +413,7 @@ export function SetsScreen({
         )}
       </div>
 
+      {onCard.dialog}
       {naming && (
         <NameDialog
           title={namingTitle}

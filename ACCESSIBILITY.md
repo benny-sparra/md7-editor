@@ -29,23 +29,22 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
   closes it and returns focus to the button. When the active set isn't on a card yet, or has
   changed since it was last applied, the button says so in its accessible description as well as
-  in text. The Home screen welcomes you, says what a set is, and lists every set in a table with its sample count and last update; its radio buttons are one tab stop that picks the active set with the arrow keys. Each row has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
+  in text. The Home screen welcomes you, says what a set is, and lists every set as an item with its sample count, last update, and how many slots and kit keys it fills (the gauges are a definition list, so each count is read with its name); its radio buttons are one tab stop that picks the active set with the arrow keys. Each item has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete, and for the active set Apply to card first. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
   Rename and Duplicate ask for a name in a dialog whose field takes focus, and `Enter` saves.
   Delete asks first, says the set's audio stays in the Library, and focuses the dialog's Close
   button so `Enter` never deletes by accident. Each save keeps a version, listed as text with a
   Restore button named by its time. The Library says how many sets use each sample, and Remove
   unused samples names every sample it would delete before it does.
-- **Applying to a card.** The SD card shares the Your sets panel on the Home screen, with its
-  own heading and one Card actions menu, moved with the arrow keys, holding Apply to card, Import
-  as new set (for a card none of your sets matches), Rescan, Open another card and Close. Apply
-  to card compares the card with the active set first, in a dialog that lists every file to
-  write with its size and reason, the manifest change, the total, a warning if the card changed
-  since the last apply, any file the set can't supply, and the checks on the card as it will be.
-  The dialog starts on its Close button, so `Enter` never writes by accident, and its footer holds
-  only Apply. Remove files no longer used is an unticked checkbox listing those files. While it
-  writes, progress is announced as a status and the dialog can't be closed; a failure is an alert
-  that says what the card still holds. What was applied or imported is announced as a status. Each
-  unused mic take's Add to Library is a plain button.
+- **Applying to a card.** Apply to card, in the active set's menu, asks for the card if none is
+  open, then compares it with the set in a dialog that lists every file to write with its size and
+  reason, the manifest change, the total, a warning if the card changed since the last apply, any
+  file the set can't supply, and the checks on the card as it will be. The dialog starts on its
+  Close button, so `Enter` never writes by accident, and its footer holds only Apply. Remove files
+  no longer used is an unticked checkbox listing those files. While it writes, progress is
+  announced as a status and the dialog can't be closed; a failure is an alert that says what the
+  card still holds. Import card, beside New set, asks for a card and keeps it as a new set; what
+  was applied or imported is announced as a status. Each unused mic take's Add to Library is a
+  plain button.
 - **Editing.** A filled slot's name is a button that opens its
   editor in a row beneath it, like Edit… in its menu. On the Patches screen, a user patch's
   name (and Edit sample… in its menu) opens the same editor beneath it. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While

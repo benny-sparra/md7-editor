@@ -38,12 +38,19 @@ async function cardOpened() {
   })
 }
 
-/** Goes to the Sets screen, applies the active Set through the plan dialog and waits for it. */
+/** Opens the active set's menu on Home. */
+async function activeSetMenu(user: ReturnType<typeof userEvent.setup>) {
+  const radio = await screen.findByRole('radio', { checked: true })
+  const item = radio.closest('li')!
+  await user.click(within(item).getByRole('button', { name: /^Actions for / }))
+}
+
+/** Goes to Home, applies the active set through the plan dialog and waits for it. */
 async function applyToCard(user: ReturnType<typeof userEvent.setup>) {
   if (window.location.pathname !== '/') {
     await user.click(screen.getByRole('link', { name: 'Home' }))
   }
-  await user.click(await screen.findByRole('button', { name: 'Card actions' }))
+  await activeSetMenu(user)
   await user.click(await screen.findByRole('menuitem', { name: 'Apply to card' }))
   const dialog = await screen.findByRole('dialog', { name: /^Apply .+ to / }, { timeout: 5_000 })
   await user.click(within(dialog).getByRole('button', { name: 'Apply' }))
@@ -106,7 +113,7 @@ describe('App shell', () => {
     const device = { ...fakeDevice(), cardSupport: { picker: false, opfs: true, move: false } }
     await renderApp(device as FakeDevice)
     expect(screen.getByRole('alert').textContent).toMatch(/Use Chrome or Edge/)
-    const open = screen.getByRole('button', { name: 'Open demo card' })
+    const open = screen.getByRole('button', { name: 'Import card' })
     expect(open).toHaveProperty('disabled', true)
     expect(open.getAttribute('aria-describedby')).toBe('card-unsupported')
   })
@@ -167,39 +174,21 @@ describe('Card screen', () => {
     await waitFor(() => expect(device.downloads).toHaveLength(2))
   })
 
-  it('keeps the rarer card actions in a menu', async () => {
-    const user = userEvent.setup()
-    await renderApp(fakeDevice({ card: new MemoryCardStore(typicalCard().files) }))
-    await cardOpened()
-    expect(screen.queryByRole('heading', { name: 'Card checks' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Card actions' }))
-    const menu = screen.getByRole('menu', { name: 'Card actions' })
-    expect(
-      within(menu)
-        .getAllByRole('menuitem')
-        .map((item) => item.textContent),
-    ).toEqual(['Rescan', 'Open demo card', 'Close card'])
-    await user.click(within(menu).getByRole('menuitem', { name: 'Close card' }))
-    expect(await screen.findByText(/Open the root folder of the MD-7’s SD card/)).toBeTruthy()
-  })
-
-  it('offers to import a card none of the sets matches, then drops the offer', async () => {
+  it('puts Apply to card in the active set’s menu, and imports a card from the header', async () => {
     const device = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
     await device.sets.put(emptySet())
     const user = userEvent.setup()
     await renderApp(device)
-    await user.click(await screen.findByRole('button', { name: 'Card actions' }))
-    const menu = screen.getByRole('menu', { name: 'Card actions' })
+    await activeSetMenu(user)
+    const menu = screen.getByRole('menu', { name: 'Actions for Empty' })
     expect(
       within(menu)
         .getAllByRole('menuitem')
-        .map((item) => item.textContent)
-        .slice(0, 2),
-    ).toEqual(['Apply to card', 'Import as new set'])
-    await user.click(within(menu).getByRole('menuitem', { name: 'Import as new set' }))
+        .map((item) => item.textContent),
+    ).toEqual(['Apply to card', 'Rename', 'Duplicate', 'Export (.zip)', 'Delete'])
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Import card' }))
     expect(await screen.findByText(/^Imported the card as a new set\./)).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Card actions' }))
-    expect(screen.queryByRole('menuitem', { name: 'Import as new set' })).toBeNull()
     expect(screen.getByRole('button', { name: /^Set: / }).getAttribute('aria-label')).not.toBe(
       'Set: Empty',
     )
@@ -320,7 +309,7 @@ describe('Samples screen', () => {
     expect(Number(start.getAttribute('aria-valuenow'))).toBeGreaterThan(0)
     // Applying would rewrite the manifest with the new trim.
     await user.click(screen.getByRole('link', { name: 'Home' }))
-    await user.click(await screen.findByRole('button', { name: 'Card actions' }))
+    await activeSetMenu(user)
     await user.click(screen.getByRole('menuitem', { name: 'Apply to card' }))
     const dialog = await screen.findByRole('dialog', { name: /^Apply .+ to / })
     expect(within(dialog).getByText('The manifest on the card is rewritten.')).toBeTruthy()

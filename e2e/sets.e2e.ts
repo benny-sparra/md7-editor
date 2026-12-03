@@ -27,7 +27,7 @@ async function addSample(page: Page, name: string, frames: number) {
   await page.getByRole('button', { name: 'Add to slot' }).click()
 }
 
-test('creates a set, adds a sample, applies it to a card and finds it up to date on reopening', async ({
+test('creates a set, adds a sample, applies it to a card and finds it up to date', async ({
   page,
 }) => {
   await seedCard(page, typicalCard())
@@ -45,12 +45,7 @@ test('creates a set, adds a sample, applies it to a card and finds it up to date
   await page.getByRole('tab', { name: 'Slots' }).click()
   await expect(page.getByRole('button', { name: 'Slot 258 actions' })).toBeVisible()
 
-  // The card holds another set's samples, so importing it is offered too; this applies instead.
-  await page.getByRole('link', { name: 'Home' }).click()
-  await page.getByRole('button', { name: 'Open card' }).click()
-  await page.getByRole('button', { name: 'Card actions' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Import as new set' })).toBeVisible()
-  await page.keyboard.press('Escape')
+  // No card is open yet, so applying asks for it first.
   await applyToCard(page, { removeUnused: true })
 
   const manifest = JSON.parse((await readCardFile(page, 'typical', 'load_info.json')) ?? '{}') as {
@@ -61,14 +56,8 @@ test('creates a set, adds a sample, applies it to a card and finds it up to date
   // Files the old manifest used went with "Remove files no longer used".
   expect(await readCardFile(page, 'typical', 'kits/808/KICK.wav')).toBeNull()
 
-  // Reopening the card finds the Set it holds.
-  await page.getByRole('button', { name: 'Card actions' }).click()
-  await page.getByRole('menuitem', { name: 'Close card' }).click()
-  await page.getByRole('button', { name: 'Open card' }).click()
+  // Comparing again reads the card afresh, and finds it holds the set.
   await expectUpToDate(page)
-  await page.getByRole('button', { name: 'Card actions' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Import as new set' })).toBeHidden()
-  await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Set: Snares' })).toBeVisible()
 })
 
@@ -81,15 +70,16 @@ test('imports a card as a set, listed on the sets screen and kept after a reload
   await expect(page.getByRole('button', { name: 'Set: typical' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Home' }).click()
-  const table = page.getByRole('table', { name: 'Your sets' })
-  await expect(table.getByRole('radio', { name: 'typical' })).toBeChecked()
-  await expect(table.getByRole('row', { name: /^typical/ })).toContainText('9 samples')
-  await expect(table.getByRole('row', { name: /^typical/ })).toContainText('Just now')
+  const list = page.getByRole('list', { name: 'Your sets' })
+  const item = list.getByRole('listitem').filter({ hasText: 'typical' })
+  await expect(item.getByRole('radio', { name: 'typical' })).toBeChecked()
+  await expect(item).toContainText('9 samples')
+  await expect(item).toContainText('Just now')
 
   // The Set lives in IndexedDB, so it outlasts the page.
   await page.reload()
   await expect(
-    page.getByRole('table', { name: 'Your sets' }).getByRole('radio', { name: 'typical' }),
+    page.getByRole('list', { name: 'Your sets' }).getByRole('radio', { name: 'typical' }),
   ).toBeChecked()
 })
 
