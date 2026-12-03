@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { makeWav, md7Wav } from '@/test/fixtures/wav'
 import type { WavInfo } from '@/lib/wav/types'
 import { WorkspaceError } from './errors'
+import { sha256Hex } from './samples-shared'
 import type { SampleLibrary } from './types'
 
 export type MakeSampleLibrary = (options: { now: () => number }) => Promise<SampleLibrary>
@@ -63,13 +64,27 @@ export function describeSampleLibrary(name: string, make: MakeSampleLibrary) {
         id: Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join(''),
         name: 'Sample 1',
         source: { fileName: 'sample-1.wav', info: input.originalInfo, mimeType: 'audio/wav' },
-        md7: { info: input.md7Info, bytes: input.md7.byteLength },
+        md7: {
+          info: input.md7Info,
+          bytes: input.md7.byteLength,
+          sha256: await sha256Hex(input.md7),
+        },
         tags: ['kick', 'drums'],
         addedAt: expect.any(Number),
       })
       expect(await library.get(sample.id)).toEqual(sample)
       expect(await library.readMd7(sample.id)).toEqual(input.md7)
       expect(await library.readOriginal(sample.id)).toEqual(input.original)
+    })
+
+    it('records the SHA-256 of the MD-7 copy, which card files are matched by', async () => {
+      const library = await open()
+      const input = sampleInput(3)
+      const sample = await library.add(input)
+      expect(sample.md7.sha256).toBe(await sha256Hex(md7Wav(13)))
+      expect(sample.md7.sha256).not.toBe(sample.id)
+      expect((await library.get(sample.id))?.md7.sha256).toBe(sample.md7.sha256)
+      expect((await library.list())[0].md7.sha256).toBe(sample.md7.sha256)
     })
 
     it('keeps a decoded original with no WAV info', async () => {

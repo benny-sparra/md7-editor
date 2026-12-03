@@ -65,7 +65,11 @@ export function cloneSample(sample: LibrarySample): LibrarySample {
       info: sample.source.info && { ...sample.source.info },
       ...(sample.source.mimeType === undefined ? {} : { mimeType: sample.source.mimeType }),
     },
-    md7: { info: { ...sample.md7.info }, bytes: sample.md7.bytes },
+    md7: {
+      info: { ...sample.md7.info },
+      bytes: sample.md7.bytes,
+      ...(sample.md7.sha256 === undefined ? {} : { sha256: sample.md7.sha256 }),
+    },
     tags: [...sample.tags],
     addedAt: sample.addedAt,
     ...(sample.derivedFrom && {

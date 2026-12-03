@@ -9,6 +9,7 @@ import {
   matchesQuery,
   normaliseTags,
   sampleId,
+  sha256Hex,
 } from './samples-shared'
 import type { LibrarySample, SampleLibrary, SampleQuery, StorageUsage } from './types'
 
@@ -47,7 +48,7 @@ export class MemorySampleLibrary implements SampleLibrary {
         info: input.originalInfo,
         ...(input.mimeType === undefined ? {} : { mimeType: input.mimeType }),
       },
-      md7: { info: input.md7Info, bytes: input.md7.byteLength },
+      md7: { info: input.md7Info, bytes: input.md7.byteLength, sha256: await sha256Hex(input.md7) },
       tags: normaliseTags(input.tags),
       addedAt: this.#now(),
       ...(input.derivedFrom && { derivedFrom: input.derivedFrom }),
