@@ -103,7 +103,8 @@ describe('SetsScreen', () => {
     const user = userEvent.setup()
     await waitFor(() => expect(radio('typical').checked).toBe(true))
 
-    await user.click(screen.getByRole('button', { name: 'Rename' }))
+    await user.click(screen.getByRole('button', { name: 'Actions for typical' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Rename' }))
     const rename = screen.getByRole('dialog', { name: 'Rename typical' })
     const field = within(rename).getByRole('textbox', { name: 'Name' })
     await user.clear(field)
@@ -111,7 +112,8 @@ describe('SetsScreen', () => {
     await user.click(within(rename).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(radio('Live kit').checked).toBe(true))
 
-    await user.click(screen.getByRole('button', { name: 'Duplicate' }))
+    await user.click(screen.getByRole('button', { name: 'Actions for Live kit' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Duplicate' }))
     const copy = screen.getByRole('dialog', { name: 'Duplicate Live kit' })
     expect(within(copy).getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe(
       'Live kit copy',
@@ -119,7 +121,8 @@ describe('SetsScreen', () => {
     await user.click(within(copy).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(radio('Live kit copy').checked).toBe(true))
 
-    await user.click(screen.getByRole('button', { name: 'Export (.zip)' }))
+    await user.click(screen.getByRole('button', { name: 'Actions for Live kit copy' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Export (.zip)' }))
     await waitFor(() =>
       expect(device.downloads.map((download) => download.fileName)).toEqual(['Live kit copy.zip']),
     )
@@ -130,7 +133,8 @@ describe('SetsScreen', () => {
     await renderSets(device)
     const user = userEvent.setup()
     await waitFor(() => expect(radio('typical').checked).toBe(true))
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Actions for typical' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
     const dialog = screen.getByRole('dialog', { name: 'Delete typical?' })
     expect(dialog.textContent).toMatch(/Its audio stays in the Library/)
     // The close button takes the first focus, so Enter never deletes by accident.
