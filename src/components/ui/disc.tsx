@@ -90,39 +90,19 @@ export function DiscProgress({ value, ...props }: IconProps & { value: number })
 }
 
 /**
- * The left disc as a selector knob, sitting on detent `position` of `detents` set round its rim
- * (the first at 12 o'clock, then clockwise). The knob and the lit rim tick take `currentColor`;
- * the other rim ticks are faint. Decoration: whatever it marks must also be said in text.
+ * The left disc as a selector knob: a ring whose tick, kept inside the rim like the MD-7's
+ * platter, points at detent `position` of `detents` (the first at 12 o'clock, then clockwise).
+ * All in `currentColor`. Decoration: whatever it marks must also be said in text.
  */
 export function DetentKnob({
   position,
   detents = 4,
   ...props
 }: IconProps & { position: number; detents?: number }) {
-  const step = 360 / detents
   return (
     <Svg {...props}>
-      {Array.from({ length: detents }, (_, index) => (
-        <line
-          key={index}
-          x1="12"
-          y1="1.5"
-          x2="12"
-          y2="3.5"
-          transform={`rotate(${index * step} 12 12)`}
-          strokeWidth={index === position ? 2.5 : 1.5}
-          className={index === position ? undefined : 'opacity-40'}
-        />
-      ))}
-      <circle cx="12" cy="12" r="6.5" />
-      <line
-        x1="12"
-        y1="9.5"
-        x2="12"
-        y2="6.5"
-        strokeWidth={2.5}
-        transform={`rotate(${position * step} 12 12)`}
-      />
+      <circle cx="12" cy="12" r="9" />
+      <line {...TICK} transform={`rotate(${position * (360 / detents)} 12 12)`} />
     </Svg>
   )
 }
