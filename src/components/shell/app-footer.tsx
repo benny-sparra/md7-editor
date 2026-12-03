@@ -1,5 +1,5 @@
 /**
- * The aluminium footer, after the page content, or at the bottom of the window when the page is
+ * The footer, over the MD-7's two discs, after the page content, or at the bottom of the window when the page is
  * short: where the data lives, the MIDI log and project links.
  */
 import { CodeXml, MessageCircleWarning } from 'lucide-react'
@@ -16,8 +16,16 @@ export function AppFooter({ onOpenLog }: { onOpenLog: () => void }) {
     [`${REPO_URL}/issues/new`, t('footer.issue'), MessageCircleWarning],
   ]
   return (
-    <footer className="border-t border-accent chrome-lines text-xs">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+    <footer className="relative border-t border-accent chrome text-xs">
+      {/* The MD-7's two discs under the footer, M0 on the left and M1 on the right: the same
+          platter grooves as the header, held still. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="relative mx-auto h-full max-w-6xl">
+          <span className="absolute top-1/2 left-[7rem] size-[12rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves" />
+          <span className="absolute top-1/2 right-[7rem] size-[12rem] translate-x-1/2 -translate-y-1/2 chrome-grooves" />
+        </div>
+      </div>
+      <div className="relative mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-5">
         <p>{t('footer.local')}</p>
         <span aria-hidden className="hidden h-3 w-px bg-border-strong sm:block" />
         <button type="button" className={footerButton} onClick={onOpenLog}>
