@@ -115,6 +115,7 @@ const enGB = {
     justNow: 'Just now',
     actions: 'Actions for {{name}}',
     create: 'New set',
+    importCard: 'Import card',
     rename: 'Rename',
     duplicate: 'Duplicate',
     export: 'Export (.zip)',

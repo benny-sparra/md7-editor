@@ -16,7 +16,7 @@ async function renderSets(device: FakeDevice) {
       <App />
     </DeviceProvider>,
   )
-  return screen.findByRole('table', { name: 'Your sets' })
+  return screen.findByRole('list', { name: 'Your sets' })
 }
 
 /** A device with the typical card's Set and an empty one, the typical Set the newer. */
@@ -54,21 +54,31 @@ describe('SetsScreen', () => {
     ).toEqual(['Build', 'Apply', 'Import'])
   })
 
-  it('lists each set with its samples, last update and last apply', async () => {
-    const table = await renderSets(await twoSets())
+  it('lists each set as an item with its samples, last update, slots and kit keys', async () => {
+    const list = await renderSets(await twoSets())
+    const items = within(list).getAllByRole('listitem')
     expect(
-      within(table)
-        .getAllByRole('columnheader')
-        .map((cell) => cell.textContent),
-    ).toEqual(['Name', 'Samples', 'Last updated', 'Actions'])
-    const rows = within(table).getAllByRole('row').slice(1)
-    expect(rows.map((row) => within(row).getByRole('rowheader').textContent)).toEqual([
+      items.map((item) => within(item).getByRole('radio').getAttribute('aria-labelledby')),
+    ).toHaveLength(2)
+    expect(items.map((item) => item.querySelector('label')?.textContent)).toEqual([
       'typical',
       'Empty',
     ])
-    expect(within(rows[0]!).getByText(/^\d+ samples$/)).toBeTruthy()
-    expect(within(rows[1]!).getByText('0 samples')).toBeTruthy()
-    expect(within(rows[1]!).getByRole('button', { name: 'Actions for Empty' })).toBeTruthy()
+    expect(within(items[0]!).getByText(/^\d+ samples$/)).toBeTruthy()
+    const empty = items[1]!
+    expect(within(empty).getByText('0 samples')).toBeTruthy()
+    expect(within(empty).getByText('Last updated:')).toBeTruthy()
+    expect(
+      within(empty)
+        .getAllByRole('definition')
+        .map((gauge) => gauge.textContent),
+    ).toEqual(['0of 102', '0of 13'])
+    expect(
+      within(empty)
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual(['Slots used', 'Kit keys'])
+    expect(within(empty).getByRole('button', { name: 'Actions for Empty' })).toBeTruthy()
   })
 
   it('makes a set active from the radio group, moved with the arrow keys', async () => {

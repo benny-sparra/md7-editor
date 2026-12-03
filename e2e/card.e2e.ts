@@ -9,7 +9,7 @@ import { brokenCard, typicalCard } from '../src/test/fixtures/cards.ts'
 import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { readCardFile } from './support/opfs.ts'
-import { applyToCard, cardMenu, expectUpToDate, openCardAsSet } from './support/sets.ts'
+import { applyToCard, expectUpToDate, openCardAsSet } from './support/sets.ts'
 
 interface SavedSlot {
   slot: number
@@ -82,7 +82,8 @@ test('opens a broken card, shows its issues, fixes some in its set and applies',
   await seedCard(page, brokenCard())
   await page.goto('/?emulator=0')
 
-  await page.getByRole('button', { name: 'Open card' }).click()
+  // Importing the card opens it; its problems show beneath the sets.
+  await openCardAsSet(page)
   const cardChecks = page.getByRole('region', { name: 'Card checks' })
   const errors = cardChecks.getByRole('group', { name: /Errors: won’t work on the MD-7/ })
   await expect(errors).toBeVisible()
@@ -130,9 +131,7 @@ test('opens a broken card, shows its issues, fixes some in its set and applies',
   await expect(page.getByText(/the card was backed up to broken-backup-/)).toBeVisible()
   expect(await readCardFile(page, 'broken', 'load_info.json.tmp')).toBeNull()
 
-  // The card becomes a Set, whose checks fix the Set; the card's catch up once it's applied.
-  await cardMenu(page, 'Import as new set')
-  await expect(page.getByText(/^Imported the card as a new set\./)).toBeVisible()
+  // The card's set has checks of its own that fix the set; the card's catch up once it's applied.
   await page.getByRole('link', { name: 'Home' }).click()
   const checks = page.getByRole('region', { name: 'Set checks' })
   await checks.getByRole('button', { name: 'Clear slot 259' }).click()

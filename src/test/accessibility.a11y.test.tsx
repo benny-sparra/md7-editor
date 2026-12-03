@@ -187,12 +187,15 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on the card screen offering to import a card as a set', async () => {
+  it('has no axe violations with a set’s menu open', async () => {
     const device = withCard(brokenCard().files)
     await device.sets.put(emptySet())
     await renderApp(device, 'home')
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Card actions' }))
-    await screen.findByRole('menuitem', { name: 'Import as new set' })
+    const radio = await screen.findByRole('radio', { checked: true })
+    await userEvent
+      .setup()
+      .click(within(radio.closest('li')!).getByRole('button', { name: /^Actions for / }))
+    await screen.findByRole('menuitem', { name: 'Apply to card' })
     await expectNoAxeViolations()
   })
 
@@ -201,7 +204,7 @@ describe('accessibility', () => {
     await device.sets.put(emptySet())
     await renderApp(device, 'home')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Card actions' }))
+    await user.click(await screen.findByRole('button', { name: 'Actions for Empty' }))
     await user.click(screen.getByRole('menuitem', { name: 'Apply to card' }))
     const dialog = await screen.findByRole('dialog', { name: /^Apply Empty to / })
     // Applying an empty Set leaves every file the card's manifest used unused.
