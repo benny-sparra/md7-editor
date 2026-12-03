@@ -13,7 +13,6 @@ import { useDevice } from '@/lib/device/device-provider'
 import { Panel } from '@/components/ui/controls'
 import { SweepGauge } from '@/components/ui/disc'
 import { RowMenu } from '@/components/ui/row-menu'
-import { Md7Wireframe } from '@/components/shell/md7-wireframe'
 import { useTimeFormat } from './card-backup'
 import { CardError, OpenCardButton } from './card-gate'
 import { CompareWithSet } from './compare-with-set'
@@ -41,16 +40,6 @@ function Gauge({ label, value, max }: { label: string; value: number; max: numbe
   )
 }
 
-/** The MD-7 drawing on a platter's grooves, while no card is open. Decoration only. */
-function Showpiece() {
-  return (
-    <div aria-hidden className="relative h-40 min-w-0 overflow-hidden">
-      <span className="absolute top-1/2 left-1/2 size-[26rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
-      <Md7Wireframe weight={1.6} className="absolute inset-0 size-full" />
-    </div>
-  )
-}
-
 export function CardSection({ card, set }: { card: CardController; set: SetController }) {
   const { t } = useTranslation()
   const device = useDevice()
@@ -60,7 +49,6 @@ export function CardSection({ card, set }: { card: CardController; set: SetContr
   if (status !== 'ready') {
     return (
       <Panel title={t('card.title')} labelledBy="card-heading">
-        <Showpiece />
         <CardError card={card} />
         <p className="mb-4 text-sm text-heading">{t('card.intro')}</p>
         <OpenCardButton card={card} />
