@@ -3,7 +3,20 @@
  * selection on the waveform, a toolbar, undo and redo, the list of edits, audition, and saving the
  * result as a new file.
  */
-import { Play, Redo2, Save, Square, Undo2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import {
+  ChevronDown,
+  Crop,
+  Magnet,
+  Play,
+  Redo2,
+  Save,
+  Scissors,
+  Square,
+  Undo2,
+  VolumeX,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -17,6 +30,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Playhead } from '@/components/samples/playhead'
 import type { AuditionController } from '@/components/samples/types'
 import type { CardController } from '@/hooks/use-card'
 import { useSampleEdit } from '@/hooks/use-sample-edit'
@@ -30,6 +44,8 @@ import { cn } from '@/lib/utils'
 import { formatNumber, framesToMs } from '@/components/format'
 import { errorMessage } from '@/components/messages'
 import { Button, Notice, inputClass, labelClass } from '@/components/ui/controls'
+import { IconButton } from '@/components/ui/icon-button'
+import { InfoTip } from '@/components/ui/info-tip'
 
 const BASE_BUCKETS = 720
 const ZOOMS = [1, 2, 4, 8, 16, 32]
@@ -39,22 +55,27 @@ const SNAP_KEY = 'md7.sampleEdit.snap'
 const POPOVER = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype
 
 type Edge = 'start' | 'end'
-type Tool =
-  | 'crop'
-  | 'delete'
-  | 'silence'
-  | 'fade'
-  | 'gain'
-  | 'normalise'
-  | 'reverse'
-  | 'dc'
-  | 'mono'
-  | 'undo'
-  | 'redo'
-type FormTool = 'fade' | 'gain' | 'normalise'
+/** The edit toolbar, in order: one tab stop moved with the arrow keys. */
+const TOOLS = [
+  'play',
+  'undo',
+  'redo',
+  'crop',
+  'delete',
+  'silence',
+  'effects',
+  'zoomOut',
+  'zoomIn',
+  'snap',
+] as const
+type Tool = (typeof TOOLS)[number]
+/** The Effects menu, as in Audacity: with nothing selected, an effect applies to the whole file. */
+const EFFECTS = ['fadeIn', 'fadeOut', 'fade', 'gain', 'normalise', 'reverse', 'dc', 'mono'] as const
+type Effect = (typeof EFFECTS)[number]
+type FormEffect = 'fade' | 'gain' | 'normalise'
 
-const RANGE_TOOLS = new Set<Tool>(['crop', 'delete', 'silence', 'fade'])
-const FORM_TOOLS = new Set<Tool>(['fade', 'gain', 'normalise'])
+const isForm = (effect: Effect): effect is FormEffect =>
+  effect === 'fade' || effect === 'gain' || effect === 'normalise'
 
 function readSnap(): boolean {
   try {
@@ -102,9 +123,12 @@ export function SampleEditor({
   const [issue, setIssue] = useState<EditIssueCode | null>(null)
   const [others, setOthers] = useState<SlotNumber[]>([])
   const [toolFocus, setToolFocus] = useState(0)
-  const [openForm, setOpenForm] = useState<FormTool | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [form, setForm] = useState<FormEffect | null>(null)
   const track = useRef<HTMLDivElement>(null)
   const toolbar = useRef<HTMLDivElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
   const preselected = useRef<string | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const onUndoKey = useRef<(event: globalThis.KeyboardEvent) => void>(() => {})
@@ -317,29 +341,93 @@ export function SampleEditor({
   }
 
   const range = selected ?? undefined
-  const why = (tool: Tool): string | null => {
-    if (state.saving) return null
-    if (RANGE_TOOLS.has(tool) && !selected) return `${id}-needs-selection`
-    if (tool === 'mono' && render.length < 2) return `${id}-mono`
-    if (tool === 'undo' && !state.canUndo) return `${id}-no-undo`
-    if (tool === 'redo' && !state.canRedo) return `${id}-no-redo`
+  const whole = { start: 0, end: frames }
+  const zoomAt = ZOOMS.indexOf(zoom)
+
+  /** The id of the text saying why a control does nothing now, or null when it is available. */
+  const why = (control: Tool | Effect): string | null => {
+    if ((control === 'crop' || control === 'delete' || control === 'silence') && !selected) {
+      return `${id}-needs-selection`
+    }
+    if (control === 'mono' && render.length < 2) return `${id}-mono`
+    if (control === 'undo' && !state.canUndo) return `${id}-no-undo`
+    if (control === 'redo' && !state.canRedo) return `${id}-no-redo`
+    if (control === 'zoomOut' && zoomAt === 0) return `${id}-zoom-min`
+    if (control === 'zoomIn' && zoomAt === ZOOMS.length - 1) return `${id}-zoom-max`
     return null
+  }
+
+  const playing = audition.state.playing === `edit:${record.slot}`
+  const play = () => {
+    if (playing) {
+      audition.actions.stop()
+      return
+    }
+    void audition.actions.playBytes(
+      `edit:${record.slot}`,
+      encodeMd7Wav(render, rate, { dither: false }),
+    )
+  }
+
+  const effectsButton = () => document.getElementById(`${id}-effects`)
+
+  const closeMenu = () => {
+    if (POPOVER) menu.current?.hidePopover()
+    else setMenuOpen(false)
+  }
+
+  const closeDialog = () => {
+    const element = dialog.current
+    if (element?.close) element.close()
+    else {
+      element?.removeAttribute('open')
+      setForm(null)
+      effectsButton()?.focus()
+    }
+  }
+
+  useEffect(() => {
+    const element = dialog.current
+    if (!form || !element || element.open) return
+    if (element.showModal) element.showModal()
+    else element.setAttribute('open', '')
+    element.querySelector<HTMLElement>('input, select')?.focus()
+  }, [form])
+
+  const onEffect = (effect: Effect) => {
+    if (why(effect)) return
+    closeMenu()
+    if (isForm(effect)) {
+      setForm(effect)
+      return
+    }
+    const target = range ?? whole
+    switch (effect) {
+      case 'fadeIn':
+      case 'fadeOut':
+        run({
+          kind: 'fade',
+          range: target,
+          direction: effect === 'fadeIn' ? 'in' : 'out',
+          curve: 'linear',
+        })
+        break
+      case 'reverse':
+        run(range ? { kind: 'reverse', range } : { kind: 'reverse' })
+        break
+      case 'dc':
+      case 'mono':
+        run({ kind: effect })
+        break
+    }
+    effectsButton()?.focus()
   }
 
   const onTool = (tool: Tool) => {
     if (why(tool)) return
     switch (tool) {
-      case 'crop':
-      case 'delete':
-      case 'silence':
-        if (range) run({ kind: tool, range })
-        return
-      case 'reverse':
-        run(range ? { kind: 'reverse', range } : { kind: 'reverse' })
-        return
-      case 'dc':
-      case 'mono':
-        run({ kind: tool })
+      case 'play':
+        play()
         return
       case 'undo':
         undo()
@@ -347,31 +435,53 @@ export function SampleEditor({
       case 'redo':
         redo()
         return
-      default:
-        // The form tools open their popover.
-        if (!POPOVER) setOpenForm(openForm === tool ? null : tool)
+      case 'crop':
+      case 'delete':
+      case 'silence':
+        if (range) run({ kind: tool, range })
+        return
+      case 'zoomOut':
+        setZoom(ZOOMS[zoomAt - 1])
+        return
+      case 'zoomIn':
+        setZoom(ZOOMS[zoomAt + 1])
+        return
+      case 'snap':
+        setSnap(!snap)
+        writeSnap(!snap)
+        return
+      case 'effects':
+        if (!POPOVER) setMenuOpen(!menuOpen)
     }
   }
 
-  const TOOLS: Tool[] = [
-    'crop',
-    'delete',
-    'silence',
-    'fade',
-    'gain',
-    'normalise',
-    'reverse',
-    'dc',
-    'mono',
-    'undo',
-    'redo',
-  ]
-  const toolLabel = (tool: Tool) =>
-    tool === 'undo'
-      ? t('sampleEdit.undo')
-      : tool === 'redo'
-        ? t('sampleEdit.redo')
-        : t(`sampleEdit.tool.${tool}`)
+  const TOOL_ICONS: Record<Exclude<Tool, 'effects'>, ReactNode> = {
+    play: playing ? <Square size={16} aria-hidden /> : <Play size={16} aria-hidden />,
+    undo: <Undo2 size={16} aria-hidden />,
+    redo: <Redo2 size={16} aria-hidden />,
+    crop: <Crop size={16} aria-hidden />,
+    delete: <Scissors size={16} aria-hidden />,
+    silence: <VolumeX size={16} aria-hidden />,
+    zoomOut: <ZoomOut size={16} aria-hidden />,
+    zoomIn: <ZoomIn size={16} aria-hidden />,
+    snap: <Magnet size={16} aria-hidden />,
+  }
+  const toolLabel = (tool: Exclude<Tool, 'effects'>) => {
+    switch (tool) {
+      case 'play':
+        return playing ? t('audition.stop') : t('sampleEdit.play')
+      case 'undo':
+      case 'redo':
+        return t(`sampleEdit.${tool}`)
+      case 'zoomOut':
+      case 'zoomIn':
+        return t(`trim.${tool}`)
+      case 'snap':
+        return t('sampleEdit.snap')
+      default:
+        return t(`sampleEdit.tool.${tool}`)
+    }
+  }
 
   const onToolbarKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
@@ -389,44 +499,99 @@ export function SampleEditor({
     toolbar.current?.querySelectorAll<HTMLButtonElement>('[data-tool]')[next]?.focus()
   }
 
-  const formId = (tool: FormTool) => `${id}-${tool}-form`
-  const closeForm = (tool: FormTool) => {
-    if (POPOVER) document.getElementById(formId(tool))?.hidePopover()
-    else setOpenForm(null)
+  const menuItems = () =>
+    Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])
+  const onMenuKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const items = menuItems()
+    const at = items.indexOf(document.activeElement as HTMLButtonElement)
+    const move: Record<string, number> = {
+      ArrowDown: (at + 1) % items.length,
+      ArrowUp: (at - 1 + items.length) % items.length,
+      Home: 0,
+      End: items.length - 1,
+    }
+    if (event.key in move) {
+      event.preventDefault()
+      items[move[event.key]!]?.focus()
+    } else if (event.key === 'Escape' && !POPOVER) {
+      setMenuOpen(false)
+      effectsButton()?.focus()
+    }
   }
 
-  const formPanel = (
-    tool: FormTool,
-    title: string,
-    fields: ReactNode,
-    toOp: (data: FormData) => EditOp,
-  ) => (
-    <div
-      id={formId(tool)}
-      popover={POPOVER ? 'auto' : undefined}
-      hidden={!POPOVER && openForm !== tool}
-      role="dialog"
-      aria-label={title}
-      className="info-tip w-64 rounded-sm border border-border-strong bg-raised p-3 text-foreground"
-    >
-      <form
-        className="flex flex-col gap-3"
-        onSubmit={(event: FormEvent<HTMLFormElement>) => {
-          event.preventDefault()
-          if (run(toOp(new FormData(event.currentTarget)))) closeForm(tool)
-        }}
-      >
-        <p className="text-sm text-heading">{title}</p>
-        {fields}
-        <div className="flex gap-2">
-          <Button variant="primary" onClick={(event) => event.currentTarget.form?.requestSubmit()}>
-            {t('sampleEdit.apply')}
-          </Button>
-          <Button onClick={() => closeForm(tool)}>{t('sampleEdit.cancel')}</Button>
-        </div>
-      </form>
-    </div>
-  )
+  const effectLabel = (effect: Effect) => t(`sampleEdit.tool.${effect}`)
+
+  const fields: Record<
+    FormEffect,
+    { title: string; body: ReactNode; toOp: (data: FormData) => EditOp }
+  > = {
+    fade: {
+      title: t('sampleEdit.fadeTitle'),
+      body: (
+        <>
+          <label className={labelClass}>
+            {t('sampleEdit.fadeDirection')}
+            <select name="direction" className={inputClass} defaultValue="out">
+              <option value="in">{t('sampleEdit.tool.fadeIn')}</option>
+              <option value="out">{t('sampleEdit.tool.fadeOut')}</option>
+            </select>
+          </label>
+          <label className={labelClass}>
+            {t('sampleEdit.fadeCurve')}
+            <select name="curve" className={inputClass} defaultValue="equal-power">
+              <option value="linear">{t('sampleEdit.curve.linear')}</option>
+              <option value="equal-power">{t('sampleEdit.curve.equal-power')}</option>
+            </select>
+          </label>
+        </>
+      ),
+      toOp: (data) => ({
+        kind: 'fade',
+        range: range ?? whole,
+        direction: data.get('direction') === 'in' ? 'in' : 'out',
+        curve: data.get('curve') === 'linear' ? 'linear' : 'equal-power',
+      }),
+    },
+    gain: {
+      title: t('sampleEdit.gainTitle'),
+      body: (
+        <label className={labelClass}>
+          {t('sampleEdit.gainDb')}
+          <input
+            name="db"
+            type="number"
+            step={0.5}
+            defaultValue={3}
+            required
+            className={inputClass}
+          />
+        </label>
+      ),
+      toOp: (data) => ({ kind: 'gain', ...(range && { range }), db: Number(data.get('db')) }),
+    },
+    normalise: {
+      title: t('sampleEdit.normaliseTitle'),
+      body: (
+        <label className={labelClass}>
+          {t('sampleEdit.normaliseDb')}
+          <input
+            name="peakDb"
+            type="number"
+            step={0.5}
+            max={0}
+            defaultValue={-0.3}
+            required
+            className={inputClass}
+          />
+        </label>
+      ),
+      toOp: (data) => ({
+        kind: 'normalise',
+        ...(range && { range }),
+        peakDb: Number(data.get('peakDb')),
+      }),
+    },
+  }
 
   // Ctrl or Command + Z anywhere in the editor, except in a field, which has its own undo.
   onUndoKey.current = (event: globalThis.KeyboardEvent) => {
@@ -435,18 +600,6 @@ export function SampleEditor({
     event.preventDefault()
     if (event.shiftKey) redo()
     else undo()
-  }
-
-  const playing = audition.state.playing === `edit:${record.slot}`
-  const play = () => {
-    if (playing) {
-      audition.actions.stop()
-      return
-    }
-    void audition.actions.playBytes(
-      `edit:${record.slot}`,
-      encodeMd7Wav(render, rate, { dither: false }),
-    )
   }
 
   const sharing = rows.filter(
@@ -497,65 +650,119 @@ export function SampleEditor({
   const trimStart = record.frames === frames ? record.start : null
   const trimEnd = record.frames === frames ? (record.end === 0 ? frames : record.end) : null
   const error = issue ?? state.error
+  const current = form && fields[form]
 
   return (
-    <div ref={root} role="group" aria-label={t('trim.tab.edit')} className="flex flex-col gap-3">
+    <div ref={root} role="group" aria-label={t('trim.tab.edit')} className="flex flex-col gap-2">
       {error && (
         <Notice tone="error" role="alert">
           {errorMessage(t, error)}
         </Notice>
       )}
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Button
-          variant="quiet"
-          aria-label={t('trim.zoomOut')}
-          disabled={zoom === ZOOMS[0]}
-          onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])}
-          icon={<ZoomOut size={16} aria-hidden />}
-        />
-        <span aria-live="polite">{t('trim.zoom', { zoom })}</span>
-        <Button
-          variant="quiet"
-          aria-label={t('trim.zoomIn')}
-          disabled={zoom === ZOOMS.at(-1)}
-          onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])}
-          icon={<ZoomIn size={16} aria-hidden />}
-        />
-        <span className="mx-1 h-5 w-px bg-border" aria-hidden />
-        <Button onClick={() => setSelection({ start: 0, end: frames })}>
-          {t('sampleEdit.selectAll')}
-        </Button>
-        <Button
-          variant="quiet"
-          icon={<X size={14} aria-hidden />}
-          aria-disabled={!selected}
-          aria-describedby={selected ? undefined : `${id}-selection`}
-          onClick={() => selected && setSelection(null)}
+      <div className="flex items-start gap-2">
+        <div
+          ref={toolbar}
+          role="toolbar"
+          tabIndex={-1}
+          aria-label={t('sampleEdit.toolbar')}
+          onKeyDown={onToolbarKey}
+          onFocus={(event) => {
+            const index = TOOLS.indexOf((event.target as HTMLElement).dataset.tool as Tool)
+            if (index >= 0) setToolFocus(index)
+          }}
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-1"
         >
-          {t('sampleEdit.clearSelection')}
-        </Button>
-        <label className="ml-auto flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={snap}
-            aria-describedby={`${id}-snap`}
-            onChange={(event) => {
-              setSnap(event.target.checked)
-              writeSnap(event.target.checked)
-            }}
-            className="size-4 accent-accent"
-          />
-          {t('sampleEdit.snap')}
-        </label>
+          {TOOLS.map((tool, index) => {
+            const reason = why(tool)
+            const common = {
+              'data-tool': tool,
+              tabIndex: index === toolFocus ? 0 : -1,
+              'aria-disabled': reason ? true : undefined,
+              'aria-describedby': reason ?? undefined,
+              onClick: () => onTool(tool),
+            }
+            if (tool === 'effects') {
+              return (
+                <Button
+                  key={tool}
+                  id={`${id}-effects`}
+                  {...common}
+                  variant="quiet"
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  aria-controls={`${id}-menu`}
+                  popoverTarget={POPOVER ? `${id}-menu` : undefined}
+                  className="mx-2"
+                >
+                  {t('sampleEdit.effects')}
+                  <ChevronDown size={14} aria-hidden />
+                </Button>
+              )
+            }
+            return (
+              <IconButton
+                key={tool}
+                {...common}
+                variant="quiet"
+                size="icon"
+                label={toolLabel(tool)}
+                icon={TOOL_ICONS[tool]}
+                aria-pressed={tool === 'snap' ? snap : undefined}
+                className={cn(
+                  (tool === 'undo' || tool === 'crop' || tool === 'zoomOut') && 'ml-3',
+                  tool === 'snap' && snap && 'text-glow',
+                  reason && 'opacity-50',
+                )}
+              />
+            )
+          })}
+        </div>
+        <InfoTip label={t('sampleEdit.helpLabel')} className="mt-1.5 ml-auto">
+          {t('sampleEdit.help')}
+        </InfoTip>
       </div>
-      <p id={`${id}-snap`} className="-mt-2 text-xs text-muted-foreground">
-        {t('sampleEdit.snapHint')}
-      </p>
+      <div
+        ref={menu}
+        id={`${id}-menu`}
+        popover={POPOVER ? 'auto' : undefined}
+        hidden={!POPOVER && !menuOpen}
+        role="menu"
+        tabIndex={-1}
+        aria-label={t('sampleEdit.effects')}
+        onToggle={(event) => {
+          const opened = event.newState === 'open'
+          setMenuOpen(opened)
+          if (opened) menuItems()[0]?.focus()
+        }}
+        onKeyDown={onMenuKey}
+        className="info-tip min-w-44 rounded-sm border border-border-strong bg-raised py-1"
+      >
+        {EFFECTS.map((effect) => {
+          const reason = why(effect)
+          return (
+            <button
+              key={effect}
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              aria-disabled={reason ? true : undefined}
+              aria-describedby={reason ?? undefined}
+              onClick={() => onEffect(effect)}
+              className={cn(
+                'block w-full px-3 py-1.5 text-left text-sm hover:bg-raised-hover focus-visible:bg-raised-hover',
+                reason && 'text-muted-foreground',
+              )}
+            >
+              {effectLabel(effect)}
+            </button>
+          )
+        })}
+      </div>
 
       <div className="overflow-x-auto border border-border bg-background">
         <div
           ref={track}
-          className="relative h-32 cursor-crosshair touch-none"
+          className="relative h-40 cursor-crosshair touch-none"
           style={{ width: `${zoom * 100}%` }}
           {...onTrackPointer}
         >
@@ -589,138 +796,40 @@ export function SampleEditor({
           )}
           {shown && edgeSlider('start', shown.start)}
           {shown && edgeSlider('end', shown.end)}
+          <Playhead active={playing} position={audition.actions.position} frames={frames} />
         </div>
       </div>
-      <p id={`${id}-selection`} className="text-sm">
-        {selected
-          ? t('sampleEdit.selection', {
-              start: valueText(selected.start),
-              end: valueText(selected.end),
-              length: ms(selected.end - selected.start),
-            })
-          : t('sampleEdit.noSelection')}
-      </p>
-      <p className="-mt-2 text-xs text-muted-foreground">{t('sampleEdit.keyboardHint')}</p>
 
-      <div
-        ref={toolbar}
-        role="toolbar"
-        tabIndex={-1}
-        aria-label={t('sampleEdit.toolbar')}
-        aria-describedby={`${id}-undo-hint`}
-        onKeyDown={onToolbarKey}
-        className="flex flex-wrap gap-1.5"
-      >
-        {TOOLS.map((tool, index) => {
-          const reason = why(tool)
-          const form = FORM_TOOLS.has(tool) ? (tool as FormTool) : null
-          return (
-            <Button
-              key={tool}
-              data-tool={tool}
-
-              tabIndex={index === toolFocus ? 0 : -1}
-              onFocus={() => setToolFocus(index)}
-              aria-disabled={reason ? true : undefined}
-              aria-describedby={reason ?? undefined}
-              aria-haspopup={form ? 'dialog' : undefined}
-              aria-expanded={form && !POPOVER ? openForm === form : undefined}
-              aria-controls={form ? formId(form) : undefined}
-              popoverTarget={form && POPOVER && !reason ? formId(form) : undefined}
-              icon={
-                tool === 'undo' ? (
-                  <Undo2 size={14} aria-hidden />
-                ) : tool === 'redo' ? (
-                  <Redo2 size={14} aria-hidden />
-                ) : undefined
-              }
-              className={cn(tool === 'undo' && 'ml-auto', reason && 'opacity-60')}
-              onClick={() => onTool(tool)}
-            >
-              {toolLabel(tool)}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+        {selected ? (
+          <dl className="flex gap-4">
+            {(
+              [
+                ['start', selected.start],
+                ['end', selected.end],
+                ['length', selected.end - selected.start],
+              ] as const
+            ).map(([name, frame]) => (
+              <div key={name} className="flex gap-1.5">
+                <dt className="text-muted-foreground">{t(`sampleEdit.${name}`)}</dt>
+                <dd className="font-mono">{t('sampleEdit.ms', { ms: ms(frame) })}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="text-muted-foreground">{t('sampleEdit.noSelection')}</p>
+        )}
+        <div className="flex gap-1">
+          <Button variant="quiet" className="text-xs" onClick={() => setSelection(whole)}>
+            {t('sampleEdit.selectAll')}
+          </Button>
+          {selected && (
+            <Button variant="quiet" className="text-xs" onClick={() => setSelection(null)}>
+              {t('sampleEdit.clearSelection')}
             </Button>
-          )
-        })}
+          )}
+        </div>
       </div>
-      <p id={`${id}-undo-hint`} className="-mt-2 text-xs text-muted-foreground">
-        {t('sampleEdit.undoHint')}
-      </p>
-      <span id={`${id}-needs-selection`} hidden>
-        {t('sampleEdit.needsSelection')}
-      </span>
-      <span id={`${id}-mono`} hidden>
-        {t('sampleEdit.alreadyMono')}
-      </span>
-      <span id={`${id}-no-undo`} hidden>
-        {t('sampleEdit.nothingToUndo')}
-      </span>
-      <span id={`${id}-no-redo`} hidden>
-        {t('sampleEdit.nothingToRedo')}
-      </span>
-
-      {formPanel(
-        'fade',
-        t('sampleEdit.fadeTitle'),
-        <>
-          <label className={labelClass}>
-            {t('sampleEdit.fadeDirection')}
-            <select name="direction" className={inputClass} defaultValue="out">
-              <option value="in">{t('sampleEdit.fadeIn')}</option>
-              <option value="out">{t('sampleEdit.fadeOut')}</option>
-            </select>
-          </label>
-          <label className={labelClass}>
-            {t('sampleEdit.fadeCurve')}
-            <select name="curve" className={inputClass} defaultValue="linear">
-              <option value="linear">{t('sampleEdit.curve.linear')}</option>
-              <option value="equal-power">{t('sampleEdit.curve.equal-power')}</option>
-            </select>
-          </label>
-        </>,
-        (data) => ({
-          kind: 'fade',
-          range: range ?? { start: 0, end: 0 },
-          direction: data.get('direction') === 'in' ? 'in' : 'out',
-          curve: data.get('curve') === 'equal-power' ? 'equal-power' : 'linear',
-        }),
-      )}
-      {formPanel(
-        'gain',
-        t('sampleEdit.gainTitle'),
-        <label className={labelClass}>
-          {t('sampleEdit.gainDb')}
-          <input
-            name="db"
-            type="number"
-            step={0.5}
-            defaultValue={3}
-            required
-            className={inputClass}
-          />
-        </label>,
-        (data) => ({ kind: 'gain', ...(range && { range }), db: Number(data.get('db')) }),
-      )}
-      {formPanel(
-        'normalise',
-        t('sampleEdit.normaliseTitle'),
-        <label className={labelClass}>
-          {t('sampleEdit.normaliseDb')}
-          <input
-            name="peakDb"
-            type="number"
-            step={0.5}
-            max={0}
-            defaultValue={-0.3}
-            required
-            className={inputClass}
-          />
-        </label>,
-        (data) => ({
-          kind: 'normalise',
-          ...(range && { range }),
-          peakDb: Number(data.get('peakDb')),
-        }),
-      )}
 
       {state.clips && (
         <Notice tone="warning" role="note">
@@ -728,29 +837,14 @@ export function SampleEditor({
         </Notice>
       )}
       {frames > LIMITS.patchSamplerMaxFrames && (
-        <p className="text-sm text-info">{t('sampleEdit.tooLong')}</p>
+        <p className="text-xs text-info">{t('sampleEdit.tooLong')}</p>
       )}
 
-      <div>
-        <h3 className="mb-1 text-sm text-heading">{t('sampleEdit.editsTitle')}</h3>
-        {state.edits.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('sampleEdit.noEdits')}</p>
-        ) : (
-          <ol className="list-decimal pl-5 text-sm">
-            {state.edits.map((op, index) => (
-              <li key={index}>
-                {index < state.savedCount
-                  ? t('sampleEdit.savedEdit', { edit: describe(op) })
-                  : describe(op)}
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
-
       {sharing.length > 0 && (
-        <fieldset className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <legend className="mb-1 text-sm text-heading">{t('sampleEdit.otherSlots')}</legend>
+        <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <legend className="float-left mr-2 text-muted-foreground">
+            {t('sampleEdit.otherSlots')}
+          </legend>
           {sharing.map((row) => (
             <label key={row.slot} className="flex items-center gap-2">
               <input
@@ -758,10 +852,10 @@ export function SampleEditor({
                 className="size-4 accent-accent"
                 checked={others.includes(row.slot)}
                 onChange={(event) =>
-                  setOthers((current) =>
+                  setOthers((list) =>
                     event.target.checked
-                      ? [...current, row.slot]
-                      : current.filter((slot) => slot !== row.slot),
+                      ? [...list, row.slot]
+                      : list.filter((slot) => slot !== row.slot),
                   )
                 }
               />
@@ -771,13 +865,7 @@ export function SampleEditor({
         </fieldset>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          icon={playing ? <Square size={16} aria-hidden /> : <Play size={16} aria-hidden />}
-          onClick={play}
-        >
-          {playing ? t('audition.stop') : t('sampleEdit.play')}
-        </Button>
+      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
         <Button
           variant="primary"
           icon={<Save size={16} aria-hidden />}
@@ -795,16 +883,78 @@ export function SampleEditor({
         >
           {t('sampleEdit.discard')}
         </Button>
+        <p role="status" className="min-w-0 flex-1 text-xs text-muted-foreground">
+          {message}
+        </p>
       </div>
-      <p id={`${id}-save-hint`} className="text-xs text-muted-foreground">
-        {t('sampleEdit.saveHint')}
-      </p>
-      <span id={`${id}-nothing`} hidden>
-        {t('sampleEdit.nothingToSave')}
-      </span>
-      <p role="status" className="min-h-5 text-sm">
-        {message}
-      </p>
+
+      <details className="text-sm">
+        <summary className="cursor-pointer text-muted-foreground">
+          {t('sampleEdit.history', { count: state.edits.length })}
+        </summary>
+        {state.edits.length > 0 && (
+          <ol className="mt-1 list-decimal pl-5">
+            {state.edits.map((op, index) => (
+              <li key={index}>
+                {index < state.savedCount
+                  ? t('sampleEdit.savedEdit', { edit: describe(op) })
+                  : describe(op)}
+              </li>
+            ))}
+          </ol>
+        )}
+      </details>
+
+      {(
+        [
+          ['needs-selection', t('sampleEdit.needsSelection')],
+          ['mono', t('sampleEdit.alreadyMono')],
+          ['no-undo', t('sampleEdit.nothingToUndo')],
+          ['no-redo', t('sampleEdit.nothingToRedo')],
+          ['zoom-min', t('sampleEdit.zoomedOut')],
+          ['zoom-max', t('sampleEdit.zoomedIn')],
+          ['save-hint', t('sampleEdit.saveHint')],
+          ['nothing', t('sampleEdit.nothingToSave')],
+        ] as const
+      ).map(([key, text]) => (
+        <span key={key} id={`${id}-${key}`} hidden>
+          {text}
+        </span>
+      ))}
+
+      <dialog
+        ref={dialog}
+        aria-label={current?.title}
+        onClose={() => {
+          setForm(null)
+          effectsButton()?.focus()
+        }}
+        {...{ closedby: 'any' }}
+        className="m-auto w-[min(20rem,calc(100vw-1rem))] rounded-sm border border-black/60 bg-surface p-4 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60"
+      >
+        {current && (
+          <form
+            key={form}
+            className="flex flex-col gap-3"
+            onSubmit={(event: FormEvent<HTMLFormElement>) => {
+              event.preventDefault()
+              if (run(current.toOp(new FormData(event.currentTarget)))) closeDialog()
+            }}
+          >
+            <h3 className="text-base text-heading">{current.title}</h3>
+            {current.body}
+            <div className="flex justify-end gap-2">
+              <Button onClick={closeDialog}>{t('sampleEdit.cancel')}</Button>
+              <Button
+                variant="primary"
+                onClick={(event) => event.currentTarget.form?.requestSubmit()}
+              >
+                {t('sampleEdit.apply')}
+              </Button>
+            </div>
+          </form>
+        )}
+      </dialog>
     </div>
   )
 }

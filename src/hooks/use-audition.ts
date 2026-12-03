@@ -38,6 +38,11 @@ export interface AuditionActions {
   /** Plays a library sample's MD-7 copy. */
   playSample: (id: string, options?: PlayOptions) => Promise<boolean>
   stop: () => void
+  /**
+   * The frame of the file now playing, read from the audio clock, or null when nothing plays.
+   * Cheap enough to call every animation frame.
+   */
+  position: () => number | null
 }
 
 export function useAudition(): { state: AuditionState; actions: AuditionActions } {
@@ -46,6 +51,8 @@ export function useAudition(): { state: AuditionState; actions: AuditionActions 
   const [error, setError] = useState<DeviceErrorCode | null>(null)
   const context = useRef<AudioContextLike | null>(null)
   const source = useRef<AudioSourceLike | null>(null)
+  // Where the current play started: context time, first frame and frames per second of playback.
+  const started = useRef<{ at: number; frame: number; end: number; speed: number } | null>(null)
   // Bumped by every play and stop, so a play still loading knows it was superseded.
   const latest = useRef(0)
 
@@ -53,8 +60,17 @@ export function useAudition(): { state: AuditionState; actions: AuditionActions 
     latest.current++
     const current = source.current
     source.current = null
+    started.current = null
     current?.stop()
     setPlaying(null)
+  }, [])
+
+  const position = useCallback(() => {
+    const play = started.current
+    const audio = context.current
+    if (!play || !audio) return null
+    const frame = play.frame + Math.max(0, audio.currentTime - play.at) * play.speed
+    return Math.min(frame, play.end)
   }, [])
 
   useEffect(
@@ -115,12 +131,19 @@ export function useAudition(): { state: AuditionState; actions: AuditionActions 
       node.addEventListener('ended', () => {
         if (source.current !== node) return
         source.current = null
+        started.current = null
         setPlaying(null)
       })
       // A newer play or a stop came while this one was loading.
       if (token !== latest.current) return false
       source.current = node
       node.start(0, offset, duration)
+      started.current = {
+        at: audio.currentTime,
+        frame: offset * info.sampleRate,
+        end: (offset + duration) * info.sampleRate,
+        speed: info.sampleRate * node.playbackRate.value,
+      }
       setPlaying(key)
       return true
     },
@@ -141,8 +164,9 @@ export function useAudition(): { state: AuditionState; actions: AuditionActions 
       playSample: (id, options = {}) =>
         play(`sample:${id}`, () => device.library.readMd7(id), options),
       stop,
+      position,
     }),
-    [device, play, stop],
+    [device, play, stop, position],
   )
   return { state: { playing, error }, actions }
 }

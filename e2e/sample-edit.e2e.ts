@@ -20,14 +20,19 @@ test('selects a range, fades it out, undoes, reverses and saves the edit', async
   const editor = page.getByRole('group', { name: 'Edit audio' })
   const tools = editor.getByRole('toolbar', { name: 'Edit tools' })
   const edits = editor.getByRole('listitem')
+  const effect = async (name: string) => {
+    await tools.getByRole('button', { name: 'Effects' }).click()
+    await page.getByRole('menuitem', { name }).click()
+  }
+  await editor.getByText(/^History/).click()
 
   await editor.getByRole('button', { name: 'Select all' }).click()
   await editor.getByRole('slider', { name: 'Selection start' }).focus()
   await page.keyboard.press('PageUp')
-  await expect(editor.getByText(/^Selected /)).toBeVisible()
+  await expect(editor.getByText('Length')).toBeVisible()
 
-  await tools.getByRole('button', { name: 'Fade…' }).click()
-  const fade = page.getByRole('dialog', { name: 'Fade' })
+  await effect('Adjustable fade…')
+  const fade = page.getByRole('dialog', { name: 'Adjustable fade' })
   await fade.getByRole('combobox', { name: 'Direction' }).selectOption('out')
   await fade.getByRole('button', { name: 'Apply' }).click()
   await expect(edits).toHaveText([/^Faded out /])
@@ -35,8 +40,14 @@ test('selects a range, fades it out, undoes, reverses and saves the edit', async
   await tools.getByRole('button', { name: 'Undo' }).click()
   await expect(edits).toHaveCount(0)
   // The selection outlives the undo, so the reverse applies to it.
-  await tools.getByRole('button', { name: 'Reverse' }).click()
+  await effect('Reverse')
   await expect(edits).toHaveText([/^Reversed \d+ to \d+ ms$/])
+
+  // A playhead runs over the waveform while the edit plays.
+  await tools.getByRole('button', { name: 'Play edit' }).click()
+  await expect(editor.locator('[data-playhead]')).toBeVisible()
+  await tools.getByRole('button', { name: 'Stop' }).click()
+  await expect(editor.locator('[data-playhead]')).toHaveCount(0)
 
   await editor.getByRole('button', { name: 'Save as new file' }).click()
   await expect(editor.getByRole('status')).toContainText('Saved as kits/808/KICK-edit.wav.')

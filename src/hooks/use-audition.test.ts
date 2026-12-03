@@ -77,6 +77,22 @@ describe('useAudition', () => {
     expect(source.playbackRate.value).toBe(1)
   })
 
+  it('reports the frame now playing from the audio clock, until it ends', async () => {
+    const { result, device } = renderAudition()
+    const store = new MemoryCardStore([['KICK.wav', md7Wav(24_000)]])
+    expect(result.current.actions.position()).toBeNull()
+    // Trimmed from 4800 and an octave up, so a tenth of a second plays 9600 frames.
+    await act(() => result.current.actions.playSlot(store, record()))
+    const [context] = device.audio
+    expect(result.current.actions.position()).toBe(4800)
+    context.currentTime += 0.1
+    expect(result.current.actions.position()).toBeCloseTo(14_400)
+    context.currentTime += 1
+    expect(result.current.actions.position()).toBeCloseTo(14_400)
+    act(() => context.sources[0].end())
+    expect(result.current.actions.position()).toBeNull()
+  })
+
   it('stops what is playing when something else starts, and on stop()', async () => {
     const { result, device } = renderAudition()
     const store = new MemoryCardStore([['KICK.wav', md7Wav(24_000)]])

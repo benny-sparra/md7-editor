@@ -25,6 +25,8 @@ export interface AudioSourceLike {
 /** The parts of `AudioContext` that audition uses, so jsdom tests can pass a fake. */
 export interface AudioContextLike {
   readonly state: string
+  /** Seconds on the context's clock, which `start(when)` is measured against. */
+  readonly currentTime: number
   readonly destination: unknown
   createBuffer(channels: number, frames: number, sampleRate: number): AudioBuffer
   createBufferSource(): AudioSourceLike
