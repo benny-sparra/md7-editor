@@ -25,7 +25,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   The card's backups are in the editor settings. A filled slot's name is a button that opens its
   editor in a row beneath it, like Edit… in its menu. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
   the editor is open, `Space` plays and stops its audio unless focus is on a control that uses
-  `Space` itself. In a slot's Edit audio tab, Select all and the
+  `Space` itself. In a slot's Edit audio tab, Select all (or `Ctrl` or `Command` + `A`; `Escape` clears) and the
   two selection edges replace dragging across the waveform: the edges take the same keys as the
   trim markers, and the selection's start, end and length are shown as text. The edit tools are
   one toolbar tab stop moved with the arrow keys, `Home` and `End`; its Effects button opens a
