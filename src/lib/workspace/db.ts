@@ -10,6 +10,7 @@ import {
   type IDBPTransaction,
   type StoreNames,
 } from 'idb'
+import type { SetRecord, SetVersion } from '@/lib/sets/types'
 import type { LibrarySample, PatchMeta } from './types'
 
 export const DB_NAME = 'md7-editor'
@@ -25,6 +26,11 @@ interface SnapshotRecord {
   manifestHash: string
   takenAt: number
   manifestText: string
+}
+
+/** A `SetRecord` as stored, with the distinct Library sample ids it uses for `bySample`. */
+export interface SetRow extends SetRecord {
+  sampleIds: string[]
 }
 
 interface WorkspaceSchema extends DBSchema {
@@ -46,6 +52,17 @@ interface WorkspaceSchema extends DBSchema {
     /** The card path, lower-cased. */
     key: string
     value: { file: string }
+  }
+  sets: {
+    key: string
+    value: SetRow
+    indexes: { bySample: string; byUpdated: number }
+  }
+  setVersions: {
+    /** `[setId, savedAt]`, so one Set's versions sort oldest first. */
+    key: [string, number]
+    value: SetVersion
+    indexes: { bySet: string }
   }
 }
 
@@ -75,6 +92,15 @@ export const MIGRATIONS: readonly Migration[] = [
   // v2: favourite card files on the Samples screen.
   (db) => {
     db.createObjectStore('sampleFavourites', { keyPath: 'file' })
+  },
+  // v3: Sets (docs/plan/sets-build.md) and their saved versions. Samples keep no `md7.sha256`
+  // here: an upgrade can't read OPFS, so sync fills it in later.
+  (db) => {
+    const sets = db.createObjectStore('sets', { keyPath: 'id' })
+    sets.createIndex('bySample', 'sampleIds', { multiEntry: true })
+    sets.createIndex('byUpdated', 'updatedAt')
+    const versions = db.createObjectStore('setVersions', { keyPath: ['setId', 'savedAt'] })
+    versions.createIndex('bySet', 'setId')
   },
 ]
 
