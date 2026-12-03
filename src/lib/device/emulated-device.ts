@@ -10,6 +10,7 @@ import type { FsaDirectoryHandle } from '@/lib/card/adapters/fsa-card-store'
 import { OpfsCardStore } from '@/lib/card/adapters/opfs-card-store'
 import type { CardStore } from '@/lib/card/card-store'
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
+import { MemorySetStore } from '@/lib/sets/memory-set-store'
 import { IdbCardSnapshotStore } from '@/lib/workspace/card-snapshots'
 import { IdbPatchMetaStore } from '@/lib/workspace/patch-meta'
 import { IdbSampleFavouriteStore } from '@/lib/workspace/sample-favourites'
@@ -29,7 +30,13 @@ export interface EmulatedDeviceOptions {
   overrides?: Partial<
     Pick<
       Device,
-      'library' | 'patchMeta' | 'sampleFavourites' | 'snapshots' | 'download' | 'createAudioContext'
+      | 'library'
+      | 'patchMeta'
+      | 'sampleFavourites'
+      | 'snapshots'
+      | 'sets'
+      | 'download'
+      | 'createAudioContext'
     >
   >
 }
@@ -57,6 +64,7 @@ export function createEmulatedDevice(options: EmulatedDeviceOptions = {}): Devic
     patchMeta: overrides.patchMeta ?? new IdbPatchMetaStore(),
     sampleFavourites: overrides.sampleFavourites ?? new IdbSampleFavouriteStore(),
     snapshots: overrides.snapshots ?? new IdbCardSnapshotStore(),
+    sets: overrides.sets ?? new MemorySetStore(),
     download: overrides.download ?? downloadFile,
     createAudioContext: overrides.createAudioContext ?? browserAudioContext,
     emulator: { md7 },

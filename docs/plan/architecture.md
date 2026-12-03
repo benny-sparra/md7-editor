@@ -173,6 +173,9 @@ creates, and only when its prompt says so.
 | `conformance/`, `.github/workflows/conformance.yml`                                                                                                                                                                                       | WP7   |
 | `src/hooks/`, `src/lib/device/` (provider)                                                                                                                                                                                                | WP8   |
 | `src/components/`, `src/App.tsx`, `src/i18n/locales/`, `e2e/` journeys                                                                                                                                                                    | WP9   |
+| `src/lib/sets/types.ts`, `src/lib/sets/memory-set-store.ts` (Sets' shared types, [sets-build.md](sets-build.md) §3)                                                                                                                       | SET0  |
+| `src/lib/workspace/set-store.ts`, the `db.ts` migration to v2                                                                                                                                                                             | SET1  |
+| `src/lib/sets/` (sync and import)                                                                                                                                                                                                         | SET2  |
 
 `package.json` and the lockfile are **only edited in WP0**, which adds every dependency phase 1
 needs (`idb`, a zip library, a fake IndexedDB for tests), so parallel sessions never conflict on

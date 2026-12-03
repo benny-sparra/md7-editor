@@ -8,6 +8,7 @@ import type { CardStore } from '@/lib/card/card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import type { AudioContextLike, AudioSourceLike, Device } from '@/lib/device/types'
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
+import { MemorySetStore } from '@/lib/sets/memory-set-store'
 import { MemorySampleLibrary } from '@/lib/workspace/memory-sample-library'
 import { WorkspaceError, type WorkspaceErrorCode } from '@/lib/workspace/errors'
 import type {
@@ -150,6 +151,7 @@ export interface FakeDevice extends Device {
   readonly patchMeta: MemoryPatchMetaStore
   readonly sampleFavourites: MemorySampleFavouriteStore
   readonly snapshots: MemorySnapshotStore
+  readonly sets: MemorySetStore
   readonly md7: ReturnType<typeof createVirtualMd7>
   readonly midi: VirtualMidiAccess
   /** Files offered as downloads so far. */
@@ -181,6 +183,7 @@ export function fakeDevice(options: { card?: CardStore | null; quota?: number } 
     patchMeta: new MemoryPatchMetaStore(),
     sampleFavourites: new MemorySampleFavouriteStore(),
     snapshots: new MemorySnapshotStore(),
+    sets: new MemorySetStore({ now: () => 1_700_000_000_000 }),
     async openCard() {
       if (device.card instanceof Error) throw device.card
       return device.card
