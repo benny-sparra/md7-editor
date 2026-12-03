@@ -1,7 +1,6 @@
 import { cardSupport } from '@/lib/card/adapters/capabilities'
 import { openCardWithPicker } from '@/lib/card/adapters/fsa-card-store'
 import type { MidiAccess } from '@/lib/midi/midi-access'
-import { WebMidiAccess } from '@/lib/midi/webmidi-access'
 import { MemorySetStore } from '@/lib/sets/memory-set-store'
 import { IdbCardSnapshotStore } from '@/lib/workspace/card-snapshots'
 import { IdbPatchMetaStore } from '@/lib/workspace/patch-meta'
@@ -33,7 +32,10 @@ export function createRealDevice(): Device {
     kind: 'real',
     cardSupport: cardSupport(),
     openCard: openCardWithPicker,
-    requestMidi: memoiseMidi(() => WebMidiAccess.open()),
+    // `webmidi` is large and only needed once MIDI is asked for, so it loads as its own chunk then.
+    requestMidi: memoiseMidi(() =>
+      import('@/lib/midi/webmidi-access').then(({ WebMidiAccess }) => WebMidiAccess.open()),
+    ),
     library: new OpfsIdbSampleLibrary(),
     patchMeta: new IdbPatchMetaStore(),
     sampleFavourites: new IdbSampleFavouriteStore(),

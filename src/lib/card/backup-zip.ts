@@ -3,7 +3,7 @@
  * references, as the card spells their paths. `useCard` takes one before the first write of a
  * session; the Card screen offers one on demand.
  */
-import { zipSync, type Zippable } from 'fflate'
+import type { Zippable } from 'fflate'
 
 import type { CardEntry, CardStore } from './card-store'
 import { MANIFEST_PATH, type LoadInfo } from './types'
@@ -28,6 +28,8 @@ export async function buildBackupZip(
     // WAVs barely compress; storing them keeps the zip quick to build.
     files[path] = [await store.read(path), { level: path === MANIFEST_PATH ? 6 : 0 }]
   }
+  // Loaded on first backup, so the zip code stays out of the main chunk.
+  const { zipSync } = await import('fflate')
   return zipSync(files)
 }
 
