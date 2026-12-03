@@ -6,7 +6,8 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
-type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'quietOnChrome'
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'quietOnChrome' | 'onKey'
+export type ButtonSize = 'md' | 'icon'
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary:
@@ -14,15 +15,28 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   secondary: 'button-secondary',
   quiet: 'border border-transparent bg-transparent text-foreground hover:bg-raised',
   quietOnChrome: 'border border-transparent bg-transparent text-chrome-ink hover:bg-white/6',
+  /** On a kit key cap: takes the cap's own ink, so it reads on white, smoked and lit keys. */
+  onKey: 'border border-transparent bg-transparent text-current hover:bg-current/15',
 }
 
-interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {
+const BUTTON_SIZES: Record<ButtonSize, string> = {
+  md: 'gap-2 px-3 py-1.5 text-sm',
+  /** A small square for an icon alone. */
+  icon: 'size-6 justify-center p-0 text-xs',
+}
+
+export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {
   variant?: ButtonVariant
+  size?: ButtonSize
+  /** `display` sets the label in the heading face, for a dialog's main action. */
+  face?: 'body' | 'display'
   icon?: ReactNode
 }
 
 export function Button({
   variant = 'secondary',
+  size = 'md',
+  face = 'body',
   icon,
   className,
   children,
@@ -32,7 +46,9 @@ export function Button({
     <button
       type="button"
       className={cn(
-        'inline-flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex items-center rounded-sm whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+        BUTTON_SIZES[size],
+        face === 'display' ? 'font-display font-bold tracking-[0.06em] uppercase' : 'font-medium',
         BUTTON_VARIANTS[variant],
         className,
       )}
@@ -148,6 +164,6 @@ export function Notice({
 }
 
 export const inputClass =
-  'well rounded-xs px-2 py-1 text-sm text-heading placeholder:text-muted-foreground disabled:opacity-50'
+  'field rounded-xs px-2 py-1 text-sm text-heading placeholder:text-muted-foreground disabled:opacity-50'
 
 export const labelClass = 'flex flex-col gap-1 text-sm text-muted-foreground'

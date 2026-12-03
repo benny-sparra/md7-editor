@@ -11,6 +11,7 @@ facts come from `docs/reference/`.
 | [work-packages.md](work-packages.md) | The work split into packages, with dependencies and order                          |
 | [handoff/](handoff/)                 | One ready-to-paste prompt per work package for a separate session                  |
 | [sets.md](sets.md)                   | Proposal: many editable Sets, a shared sample Library, and syncing to the device   |
+| [sets-build.md](sets-build.md)       | Build plan for Sets on card folders: decisions, shared types, SET0–SET4            |
 
 ## 1. Approach: headless first, look later
 

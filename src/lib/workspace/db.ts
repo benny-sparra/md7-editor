@@ -42,6 +42,11 @@ interface WorkspaceSchema extends DBSchema {
     key: number
     value: PatchMeta
   }
+  sampleFavourites: {
+    /** The card path, lower-cased. */
+    key: string
+    value: { file: string }
+  }
 }
 
 export type WorkspaceDb = IDBPDatabase<WorkspaceSchema>
@@ -66,6 +71,10 @@ export const MIGRATIONS: readonly Migration[] = [
     })
     snapshots.createIndex('byCard', ['cardLabel', 'takenAt'])
     db.createObjectStore('patchMeta', { keyPath: 'index' })
+  },
+  // v2: favourite card files on the Samples screen.
+  (db) => {
+    db.createObjectStore('sampleFavourites', { keyPath: 'file' })
   },
 ]
 

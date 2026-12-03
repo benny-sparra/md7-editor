@@ -2,8 +2,8 @@
  * MIDI interfaces. Owned by WP0; WP4 implements them (`WebMidiAccess`, `VirtualMidiAccess`,
  * `VirtualMd7`).
  *
- * Current MD-7 firmware only sends MIDI (docs/reference/02-external-interfaces.md §4), so v1 needs
- * inputs only.
+ * Current MD-7 firmware only sends MIDI (docs/reference/02-external-interfaces.md §4). Outputs are
+ * here for features that wait on firmware which accepts MIDI, such as the patch preview.
  */
 
 /** Port names the MD-7 uses (ref 02 §1–2). Hosts may decorate them. */
@@ -19,6 +19,9 @@ export interface MidiInputInfo {
   state: 'connected' | 'disconnected'
 }
 
+/** An output port; the same details as an input. */
+export type MidiOutputInfo = MidiInputInfo
+
 export type MidiMessageListener = (bytes: Uint8Array, timestamp: number) => void
 
 export interface MidiAccess {
@@ -27,6 +30,9 @@ export interface MidiAccess {
   onInputsChanged(listener: () => void): () => void
   /** Receives every complete message from one input. Returns an unsubscribe function. */
   listen(inputId: string, listener: MidiMessageListener): () => void
+  outputs(): MidiOutputInfo[]
+  /** Sends one complete message to an output now. Does nothing if the port has gone. */
+  send(outputId: string, bytes: Uint8Array): void
 }
 
 export type MidiAccessErrorCode = 'unsupported' | 'permission-denied' | 'insecure-context'

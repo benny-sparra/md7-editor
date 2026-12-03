@@ -23,7 +23,7 @@ interface PlayOptions {
 }
 
 export interface AuditionState {
-  /** What is playing: `slot:<n>` or `sample:<id>`. */
+  /** What is playing: `slot:<n>`, `sample:<id>` or `file:<path>`. */
   playing: string | null
   error: DeviceErrorCode | null
 }
@@ -31,6 +31,8 @@ export interface AuditionState {
 export interface AuditionActions {
   /** Plays a slot's file from the card with the slot's trim and tuning. */
   playSlot: (store: CardStore, record: SlotRecord) => Promise<boolean>
+  /** Plays a WAV on the card as it is, untrimmed and untransposed. */
+  playFile: (store: CardStore, path: string) => Promise<boolean>
   /** Plays a library sample's MD-7 copy. */
   playSample: (id: string, options?: PlayOptions) => Promise<boolean>
   stop: () => void
@@ -132,6 +134,7 @@ export function useAudition(): { state: AuditionState; actions: AuditionActions 
           semitones: record.pitch.base_note - KIT_FIRST_NOTE,
           cents: record.pitch.fine_cents,
         }),
+      playFile: (store, path) => play(`file:${path}`, () => store.read(path), {}),
       playSample: (id, options = {}) =>
         play(`sample:${id}`, () => device.library.readMd7(id), options),
       stop,

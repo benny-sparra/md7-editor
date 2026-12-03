@@ -10,6 +10,7 @@ import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
 import { VirtualMd7Panel } from '@/components/shell/virtual-md7-panel'
 import { useCard } from '@/hooks/use-card'
 import { useMonitor } from '@/hooks/use-monitor'
+import { useTurningFavicon } from '@/hooks/use-turning-favicon'
 import { useDevice } from '@/lib/device/device-provider'
 
 // Each screen is its own chunk, loaded when first visited, so the main chunk stays small.
@@ -44,8 +45,10 @@ export default function App() {
   const card = useCard()
   // The real device asks for MIDI from the Kit screen, so the browser doesn't prompt on load.
   const monitor = useMonitor({ autoConnect: device.kind === 'emulated' })
+  useTurningFavicon(monitor.state.connection === 'connected')
   const [route, navigate] = useRoute()
   const [logOpen, setLogOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   // The emulator opens its demo card straight away, so there is something to edit on arrival.
   // The ref stops Strict Mode's second effect run opening it twice.
@@ -57,14 +60,12 @@ export default function App() {
     void openCard()
   }, [device.kind, openCard])
 
-  // The monitor is part of the Kit screen now; old `/monitor` links go there.
+  // The monitor screen is gone (its link is in the editor settings); old `/monitor` links go to Kit.
   useEffect(() => {
     if (route === 'monitor') navigate('kit', { replace: true })
   }, [route, navigate])
-  // The virtual MD-7 floats over the screen, so it starts closed on phone-sized windows.
-  const [deviceOpen, setDeviceOpen] = useState(
-    () => window.matchMedia?.('(min-width: 768px)').matches ?? true,
-  )
+  // The virtual MD-7 floats over the screen, so it starts closed; the header button opens it.
+  const [deviceOpen, setDeviceOpen] = useState(false)
 
   // A new screen starts at the top, as a new page would. Newer Chromium returns a promise from
   // `scrollTo`, which an effect must not return.
@@ -86,19 +87,35 @@ export default function App() {
         {t('app.skip')}
       </a>
       <AppHeader
-        card={card}
-        monitor={monitor.state}
+        monitor={monitor}
         deviceOpen={deviceOpen}
         onToggleDevice={() => setDeviceOpen(!deviceOpen)}
+        settingsOpen={settingsOpen}
+        onSettingsOpenChange={setSettingsOpen}
+        card={card}
       />
+      <AppNav route={route} />
       <UnsupportedNotice />
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pt-6 pb-10 md:flex-row">
-        <AppNav route={route} />
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 pb-(--device-pad,0px)">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-10">
+        <main
+          id="main"
+          tabIndex={-1}
+          // Keyed on the screen so each arrival plays the enter animation.
+          key={route}
+          // Tints the screen's accent to match its bar in the nav (see `data-tone` in index.css).
+          data-tone={route}
+          className="flex min-w-0 flex-1 flex-col pb-(--device-pad,0px) motion-safe:animate-enter"
+        >
           <Suspense fallback={<ScreenLoading />}>
             {route === 'card' && <CardScreen card={card} />}
             {route === 'samples' && <SamplesScreen card={card} />}
-            {route === 'kit' && <KitScreen card={card} monitor={monitor} />}
+            {route === 'kit' && (
+              <KitScreen
+                card={card}
+                monitor={monitor.state}
+                onOpenSettings={() => setSettingsOpen(true)}
+              />
+            )}
             {route === 'patches' && <PatchesScreen />}
             {(route === 'sound' || route === 'effects' || route === 'settings') && (
               <GatedScreen group={route} />

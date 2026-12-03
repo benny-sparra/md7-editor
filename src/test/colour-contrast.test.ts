@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest'
+
+// Vitest empties CSS, even `?raw` imports, so the stylesheet is read from disk (Vitest runs from
+// the repository root). The app's tsconfig has no Node types, hence the declaration.
+declare const process: {
+  getBuiltinModule(id: 'node:fs'): { readFileSync(path: string, encoding: 'utf8'): string }
+}
+const stylesheet = process.getBuiltinModule('node:fs').readFileSync('src/index.css', 'utf8')
+
+/*
+ * WCAG 2.2 AA contrast for the theme, checked against the tokens in `src/index.css` rather than
+ * rendered pixels: jsdom has no layout, so axe cannot judge colour here.
+ *
+ * Each pairing below is one the UI renders. When a component puts a token on a new surface, add
+ * the pairing here.
+ */
+
+const TEXT = 4.5 // 1.4.3, normal-size text
+const NON_TEXT = 3 // 1.4.11, icons, control boundaries, focus rings and state indicators
+
+const tokens = new Map(
+  [...stylesheet.matchAll(/--color-([\w-]+):\s*(#[0-9a-f]{6});/gi)].map(([, name, value]) => [
+    name,
+    value,
+  ]),
+)
+
+function colour(name: string): string {
+  const value = tokens.get(name)
+  if (!value) throw new Error(`--color-${name} is not a hex colour in src/index.css`)
+  return value
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrast(a: string, b: string): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (light + 0.05) / (dark + 0.05)
+}
+
+/** Where the app's ink and controls sit. */
+const surfaces = ['background', 'surface', 'raised', 'raised-hover', 'well', 'chrome']
+
+type Pairing = { foreground: string; background: string; minimum: number }
+
+const pairings: Pairing[] = [
+  // Body text, headings, hints, links and the severities, on every surface.
+  ...[
+    'foreground',
+    'heading',
+    'surface-foreground',
+    'muted-foreground',
+    'glow',
+    'accent',
+    'error',
+    'warning',
+    'info',
+    // The nav's screen tones (track number and current-screen bar).
+    'tone-card',
+    'tone-samples',
+    'tone-kit',
+    'tone-patches',
+  ].flatMap((foreground) =>
+    surfaces.map((background) => ({ foreground, background, minimum: TEXT })),
+  ),
+  // The header, footer, nav and title bars.
+  ...['chrome-ink', 'chrome-ink-muted'].flatMap((foreground) =>
+    ['chrome', 'chrome-line'].map((background) => ({ foreground, background, minimum: TEXT })),
+  ),
+  // The primary action's label in each of its states, in signal orange and each screen tone.
+  ...[
+    'accent',
+    'accent-hover',
+    'accent-active',
+    ...['samples', 'kit', 'patches'].flatMap((tone) =>
+      ['', '-hover', '-active'].map((state) => `tone-${tone}${state}`),
+    ),
+  ].map((background) => ({
+    foreground: 'on-accent',
+    background,
+    minimum: TEXT,
+  })),
+  // Key cap legends on the virtual MD-7.
+  { foreground: 'key-ink', background: 'key', minimum: TEXT },
+  { foreground: 'key-ink-muted', background: 'key', minimum: TEXT },
+  // The focus ring, and the edge that marks a text field or select, wherever one sits.
+  ...surfaces.map((background) => ({ foreground: 'glow', background, minimum: NON_TEXT })),
+  ...['background', 'surface', 'raised', 'well', 'chrome'].map((background) => ({
+    foreground: 'field-edge',
+    background,
+    minimum: NON_TEXT,
+  })),
+  // A pressed or selected control is marked by an accent edge.
+  ...surfaces.map((background) => ({ foreground: 'accent', background, minimum: NON_TEXT })),
+]
+
+describe('colour contrast', () => {
+  it.each(pairings)(
+    '$foreground on $background reaches $minimum:1',
+    ({ foreground, background, minimum }) => {
+      expect(contrast(colour(foreground), colour(background))).toBeGreaterThanOrEqual(minimum)
+    },
+  )
+
+  it('draws text fields and selects with the visible field edge', () => {
+    expect(stylesheet).toMatch(/@utility field \{[^}]*border: 1px solid var\(--color-field-edge\)/)
+  })
+})

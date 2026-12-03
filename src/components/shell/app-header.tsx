@@ -1,91 +1,91 @@
-import { FlaskConical, HardDrive, Keyboard, Save } from 'lucide-react'
+import { Keyboard } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
-import type { MonitorState } from '@/hooks/use-monitor'
+import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/controls'
+import { DiscIcon } from '@/components/ui/disc'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
+import { SettingsMenu } from '@/components/shell/settings-menu'
 
 /**
- * The aluminium top plate: the name, then a read-out in the style of the device's screen with the
- * MIDI link, the open card and whether it has unsaved changes, then Save.
+ * The top bar: the name, a read-out in the style of the device's screen with the MIDI link, and
+ * beneath it the virtual MD-7 button and the editor settings drop-down.
  */
 export function AppHeader({
-  card,
   monitor,
   deviceOpen,
   onToggleDevice,
+  settingsOpen,
+  onSettingsOpenChange,
+  card,
 }: {
-  card: CardController
-  monitor: MonitorState
+  monitor: { state: MonitorState; actions: MonitorActions }
   deviceOpen: boolean
   onToggleDevice: () => void
+  settingsOpen: boolean
+  onSettingsOpenChange: (open: boolean) => void
+  card: CardController
 }) {
   const { t } = useTranslation()
   const device = useDevice()
-  const { status, label, dirty, saving, writable } = card.state
-  const connected = monitor.connection === 'connected'
+  const { connection } = monitor.state
+  const connected = connection === 'connected'
 
   return (
-    <header className="relative z-20 border-b border-border chrome">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
+    <header className="relative z-20 border-b border-accent bg-chrome text-chrome-ink">
+      {/* The two platters under the header: grooves behind the name and behind the link, each
+          breathing slowly, half a beat apart. Still under reduced motion. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="relative mx-auto h-full max-w-6xl">
+          <span className="absolute top-1/2 left-[6.5rem] size-[26rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
+          <span className="absolute top-1/2 right-[8rem] size-[26rem] translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse motion-safe:[animation-delay:-2.7s]" />
+        </div>
+      </div>
+      <div className="relative mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
         <div className="flex items-center gap-3">
           <Md7Wireframe className="h-20 w-44 shrink-0" />
-          <h1 className="text-2xl text-chrome-ink">{t('app.heading')}</h1>
-          {device.emulator && (
-            <span className="inline-flex items-center gap-1 rounded-xs bg-chrome-ink px-1.5 py-0.5 text-xs font-medium text-chrome">
-              <FlaskConical size={12} aria-hidden />
-              {t('app.emulatorBadge')}
-            </span>
-          )}
-          {device.emulator && (
-            <Button
-              className="px-2 py-1 text-xs"
-              aria-pressed={deviceOpen}
-              icon={<Keyboard size={14} aria-hidden />}
-              onClick={onToggleDevice}
-            >
-              {t('app.deviceToggle')}
-            </Button>
-          )}
+          <h1 className="flex flex-col text-chrome-ink">
+            <span className="text-[2.2rem] leading-none text-accent">{t('app.headingDevice')}</span>{' '}
+            <span className="text-2xl leading-none">{t('app.headingProduct')}</span>
+          </h1>
         </div>
-        <div className="order-3 flex w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-sm well px-3 py-1.5 text-sm sm:order-2 sm:ml-auto sm:w-auto">
-          <p className="flex items-center gap-2" aria-live="polite">
-            <span
-              aria-hidden
-              className={cn('size-2 rounded-full', connected ? 'bg-glow' : 'bg-chrome-ink-muted')}
+        <div className="flex w-full gap-2 sm:ml-auto sm:w-auto sm:flex-col">
+          <div
+            className="order-last flex min-w-0 flex-1 items-center gap-2 rounded-sm border border-accent bg-well px-3.5 py-2 text-sm sm:order-none sm:flex-none"
+            aria-live="polite"
+          >
+            <DiscIcon
+              size={14}
+              turning={connected}
+              slow
+              muted={!connected}
+              className={connected ? 'text-glow' : 'text-chrome-ink-muted'}
             />
             <span className={connected ? 'text-glow' : 'text-chrome-ink-muted'}>
-              {t(`app.midi.${monitor.connection}`)}
+              {t(`app.midi.${connection}`)}
             </span>
-          </p>
-          {status === 'ready' ? (
-            <span className="flex min-w-0 items-center gap-2 text-foreground">
-              <HardDrive size={15} aria-hidden />
-              <span className="truncate font-mono text-heading">{label}</span>
-              {dirty && (
-                <span className="rounded-xs border border-warning/60 px-1.5 text-xs text-warning">
-                  {t('app.unsaved')}
-                </span>
-              )}
-            </span>
-          ) : (
-            <span className="text-chrome-ink-muted">{t('app.noCard')}</span>
-          )}
+          </div>
+          <div className="grid flex-1 auto-cols-fr grid-flow-col gap-2 sm:flex-none">
+            {device.emulator && (
+              <Button
+                className="flex-1 justify-center"
+                aria-pressed={deviceOpen}
+                aria-label={t('app.deviceToggle')}
+                title={t('app.deviceToggle')}
+                icon={<Keyboard size={16} aria-hidden />}
+                onClick={onToggleDevice}
+              />
+            )}
+            <SettingsMenu
+              open={settingsOpen}
+              onOpenChange={onSettingsOpenChange}
+              monitor={monitor}
+              card={card}
+            />
+          </div>
         </div>
-        {status === 'ready' && (
-          <Button
-            className="order-2 ml-auto sm:order-3 sm:ml-0"
-            variant="primary"
-            icon={<Save size={16} aria-hidden />}
-            disabled={!dirty || saving || !writable}
-            onClick={() => void card.actions.save()}
-          >
-            {saving ? t('card.saving') : t('card.save')}
-          </Button>
-        )}
       </div>
     </header>
   )

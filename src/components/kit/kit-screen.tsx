@@ -1,22 +1,38 @@
-/** F3: assign the 13 keys (C4–C5) to slots (docs/v1-spec.md §6). */
-import { Eraser, Info, Play, Square } from 'lucide-react'
+/**
+ * F3: assign the 13 keys (C4–C5) to slots (docs/v1-spec.md §6). A crate of slot tiles sits under
+ * the key bed: pick a key, then click a tile to put it there, or drag a tile onto any key. The rail
+ * filters the crate, as the bank rail does on the Patches screen.
+ */
+import { Star, Usb } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
 import type { CardController } from '@/hooks/use-card'
 import { useKit } from '@/hooks/use-kit'
-import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
-import { KIT_FIRST_NOTE, LIMITS, SLOT_MAX, SLOT_MIN } from '@/lib/card/types'
-import { baseName } from '@/lib/card/card-store'
+import type { MonitorState } from '@/hooks/use-monitor'
+import { usePeaks } from '@/hooks/use-peaks'
+import { useSlots, type SlotsState } from '@/hooks/use-slots'
+import { KIT_FIRST_NOTE, type SlotNumber } from '@/lib/card/types'
+import { peaksPath } from '@/lib/wav/peaks'
 import { cn } from '@/lib/utils'
 import { NeedsCard } from '@/components/card/card-gate'
 import { errorMessage, kitKeyName } from '@/components/messages'
-import { Button, Notice, Panel, inputClass, labelClass } from '@/components/ui/controls'
+import { AuditionButton } from '@/components/samples/audition-button'
+import { Button, Notice } from '@/components/ui/controls'
+import { InfoTip } from '@/components/ui/info-tip'
+import { Rocker } from '@/components/ui/rocker'
+import { RowMenu } from '@/components/ui/row-menu'
+import { Switch } from '@/components/ui/switch'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
-import { DeviceLink } from './device-link'
 
 const SLOT_MIME = 'application/x-md7-slot'
+const CRATES = ['all', 'favourites', 'unused'] as const
+type Crate = (typeof CRATES)[number]
+/** Waveform columns on a tile. */
+const TILE_BUCKETS = 64
+
+type SlotRow = SlotsState['rows'][number]
 
 /** A sample name for a key cap: no `.wav`, and free to wrap after each underscore. */
 function keyLabel(name: string | null | undefined) {
@@ -27,43 +43,79 @@ function keyLabel(name: string | null | undefined) {
     .flatMap((part, index) => (index === 0 ? [part] : [<wbr key={index} />, `_${part}`]))
 }
 
-type Monitor = { state: MonitorState; actions: MonitorActions }
+interface KitScreenProps {
+  card: CardController
+  monitor: MonitorState
+  /** Opens the editor settings, where the MD-7 link lives. */
+  onOpenSettings: () => void
+}
 
-export function KitScreen({ card, monitor }: { card: CardController; monitor: Monitor }) {
+export function KitScreen(props: KitScreenProps) {
   const { t } = useTranslation()
-  if (card.state.status !== 'ready') {
+  if (props.card.state.status !== 'ready') {
     return (
       <div className="flex flex-col gap-4">
-        <h2 className="text-xl">{t('kit.title')}</h2>
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <NeedsCard card={card} />
-          <DeviceLink monitor={monitor} />
-        </div>
+        <h2 className="sr-only">{t('kit.title')}</h2>
+        <NeedsCard card={props.card} />
       </div>
     )
   }
-  return <KitEditor card={card} monitor={monitor} />
+  return <KitEditor {...props} />
 }
 
-function KitEditor({ card, monitor: link }: { card: CardController; monitor: Monitor }) {
-  const monitor = link.state
+/** A tile's waveform, drawn once the slot's file has been read. */
+function TileWave({ card, row }: { card: CardController; row: SlotRow & { record: object } }) {
+  const { peaks, failed } = usePeaks(card, row.record, row.wav, TILE_BUCKETS)
+  return (
+    <svg
+      aria-hidden
+      viewBox={`0 0 ${TILE_BUCKETS} 100`}
+      preserveAspectRatio="none"
+      className="h-8 w-full text-glow"
+    >
+      {peaks && !failed ? (
+        <path d={peaksPath(peaks)} stroke="currentColor" strokeWidth={0.6} fill="none" />
+      ) : (
+        <path d={`M0 50H${TILE_BUCKETS}`} stroke="currentColor" strokeWidth={1} opacity={0.4} />
+      )}
+    </svg>
+  )
+}
+
+function KitEditor({ card, monitor, onOpenSettings }: KitScreenProps) {
   const { t } = useTranslation()
   const kit = useKit(card)
+  const slots = useSlots(card)
   const audition = useAudition()
   const [selected, setSelected] = useState(0)
   const [dropTarget, setDropTarget] = useState<number | null>(null)
+  const [dragging, setDragging] = useState(false)
+  // Each assignment bumps the count, which replays the landing flash on that key.
+  const [landed, setLanded] = useState<{ key: number; count: number } | null>(null)
   const [playFromDevice, setPlayFromDevice] = useState(true)
-  const panelId = useId()
+  const [crate, setCrate] = useState<Crate>('all')
+  const cratesId = useId()
   const { pads } = kit.state
   const pad = pads[selected]
-  const records = card.state.info.slots.filter(
-    (record) => record.slot >= SLOT_MIN && record.slot <= SLOT_MAX,
-  )
   const { store } = card.state
+
+  const used = slots.state.rows.filter((row): row is SlotRow & { record: object } =>
+    Boolean(row.record),
+  )
+  const crates: Record<Crate, typeof used> = {
+    all: used,
+    favourites: used.filter((row) => row.favourite),
+    unused: used.filter((row) => row.kitKeys.length === 0),
+  }
+  const shown = crates[crate]
 
   const play = (key: number) => {
     const record = pads[key]?.record
     if (record && store) void audition.actions.playSlot(store, record)
+  }
+  const assign = (key: number, slot: SlotNumber) => {
+    kit.actions.assign(key, slot)
+    setLanded((current) => ({ key, count: (current?.count ?? 0) + 1 }))
   }
   const selectedName =
     pad.displayName ?? (pad.slot === null ? t('kit.empty') : t('kit.missing', { slot: pad.slot }))
@@ -84,48 +136,114 @@ function KitEditor({ card, monitor: link }: { card: CardController; monitor: Mon
   const onDrop = (key: number, event: DragEvent) => {
     event.preventDefault()
     setDropTarget(null)
+    setDragging(false)
     const slot = Number(event.dataTransfer.getData(SLOT_MIME))
-    if (records.some((record) => record.slot === slot)) {
-      kit.actions.assign(key, slot)
+    if (used.some((row) => row.slot === slot)) {
+      assign(key, slot)
       setSelected(key)
     }
   }
 
+  const emptyCrate =
+    used.length === 0
+      ? t('kit.noSlots')
+      : crate === 'favourites'
+        ? t('kit.noFavourites')
+        : t('kit.noUnused')
+
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl">{t('kit.title')}</h2>
-      <Notice tone="info" icon={<Info size={16} aria-hidden />}>
-        {t('kit.bootNote')}
-      </Notice>
+    <div className="flex flex-1 flex-col gap-4">
+      <h2 className="sr-only">{t('kit.title')}</h2>
       {audition.state.error && (
         <Notice tone="error" role="alert">
           {errorMessage(t, audition.state.error)}
         </Notice>
       )}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Panel>
-            <Md7Device
-              navigable
-              controls={false}
-              label={t('kit.pads')}
-              screen={
+      {slots.state.error && (
+        <Notice tone="error" role="alert">
+          {errorMessage(t, slots.state.error.code)}
+        </Notice>
+      )}
+      <div className="grid gap-4 md:-mb-4 md:flex-1 md:grid-cols-[9rem_minmax(0,1fr)] md:gap-6">
+        <div>
+          <Rocker
+            vertical
+            label={t('kit.crates')}
+            idBase={cratesId}
+            value={crate}
+            onChange={setCrate}
+            items={CRATES.map((name) => ({
+              id: name,
+              label: (
                 <>
-                  <span>{kitKeyName(selected)}</span>
-                  <span className="truncate text-glow/70">{selectedName}</span>
+                  {t(`kit.crate.${name}`)}
+                  <span className="ml-1.5 font-mono font-normal tracking-normal opacity-70">
+                    {crates[name].length}
+                  </span>
                 </>
-              }
-              renderKey={(key, black) => {
-                const item = pads[key]
-                const held = monitor.monitor.heldNotes.includes(item.note)
-                return (
+              ),
+            }))}
+          />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-end gap-4">
+            <ol
+              aria-label={t('kit.steps')}
+              className="mr-auto flex flex-wrap gap-x-5 gap-y-1 text-sm"
+            >
+              {[t('kit.step.key'), t('kit.step.sample')].map((step, index) => (
+                <li key={step} className="flex items-center gap-2 text-heading">
+                  <span
+                    aria-hidden
+                    className="flex size-5 items-center justify-center rounded-full machined-accent font-mono text-[11px] text-on-accent"
+                  >
+                    {index + 1}
+                  </span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+            {monitor.connection !== 'connected' && (
+              <Button
+                variant="quiet"
+                className="px-2 py-0.5 text-xs"
+                icon={<Usb size={14} aria-hidden />}
+                onClick={onOpenSettings}
+              >
+                {t('monitor.setUp')}
+              </Button>
+            )}
+            <Switch
+              label={t('kit.playFromDevice')}
+              checked={playFromDevice}
+              onChange={setPlayFromDevice}
+            />
+            <InfoTip className="-my-1 shrink-0">{t('kit.bootNote')}</InfoTip>
+          </div>
+
+          <Md7Device
+            navigable
+            controls={false}
+            label={t('kit.pads')}
+            screen={
+              <>
+                <span>{kitKeyName(selected)}</span>
+                <span className="truncate text-glow/70">{selectedName}</span>
+              </>
+            }
+            renderKey={(key, black) => {
+              const item = pads[key]
+              const held = monitor.monitor.heldNotes.includes(item.note)
+              const target = selected === key || dropTarget === key
+              const note = kitKeyName(key)
+              return (
+                <div className="relative flex w-full min-w-0">
                   <button
                     type="button"
                     data-key={key}
                     aria-pressed={selected === key}
-                    aria-controls={panelId}
                     aria-label={t('kit.pad', {
-                      note: kitKeyName(key),
+                      note,
                       name:
                         item.displayName ??
                         (item.slot === null
@@ -150,14 +268,21 @@ function KitEditor({ card, monitor: link }: { card: CardController; monitor: Mon
                     onDragLeave={() => setDropTarget(null)}
                     onDrop={(event) => onDrop(key, event)}
                     className={cn(
-                      'flex w-full min-w-0 flex-col items-start justify-between p-1.5 text-left text-[11px] leading-tight outline-offset-2',
+                      'relative flex w-full min-w-0 flex-col items-start justify-between p-1.5 text-left text-[11px] leading-tight outline-offset-2',
                       black ? 'h-20' : 'h-28',
                       keyCapClass(black, held),
-                      (selected === key || dropTarget === key) &&
-                        'outline-2 outline-glow outline-solid',
+                      target && 'outline-2 outline-glow outline-solid',
+                      !target && dragging && 'outline-1 outline-glow/60 outline-dashed',
                     )}
                   >
-                    <span className="font-mono opacity-70">{kitKeyName(key)}</span>
+                    {landed?.key === key && (
+                      <span
+                        key={landed.count}
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 rounded-[inherit] bg-glow/40 opacity-0 motion-safe:animate-land"
+                      />
+                    )}
+                    <span className="font-mono opacity-70">{note}</span>
                     <span
                       className={cn(
                         'line-clamp-3 w-full font-medium break-words',
@@ -175,125 +300,114 @@ function KitEditor({ card, monitor: link }: { card: CardController; monitor: Mon
                       <span className="font-mono opacity-70">{item.slot}</span>
                     )}
                   </button>
-                )
-              }}
-            />
-            <p className="mt-2 text-xs text-muted-foreground">{t('kit.keyboardHint')}</p>
-          </Panel>
-          <Panel
-            title={t('kit.keyTitle', { note: kitKeyName(selected) })}
-            labelledBy={`${panelId}-h`}
-          >
-            <div id={panelId} className="flex flex-wrap items-end gap-3">
-              <label className={labelClass}>
-                {t('kit.slotFor', { note: kitKeyName(selected) })}
-                <select
-                  className={inputClass}
-                  value={pad.slot ?? ''}
-                  onChange={(event) => {
-                    const value = event.target.value
-                    if (value === '') kit.actions.clear(selected)
-                    else kit.actions.assign(selected, Number(value))
-                  }}
-                >
-                  <option value="">{t('kit.empty')}</option>
-                  {pad.slot !== null && !pad.record && (
-                    <option value={pad.slot}>{t('kit.missing', { slot: pad.slot })}</option>
+                  {item.slot !== null && (
+                    <div className="absolute top-0.5 right-0.5 z-10">
+                      <RowMenu
+                        label={t('kit.keyMenu', { note })}
+                        variant="onKey"
+                        size="icon"
+                        className=""
+                        // Only the chosen key's menu is a tab stop; the others open by pointer.
+                        tabIndex={selected === key ? 0 : -1}
+                        items={[
+                          ...(item.record
+                            ? [{ label: t('kit.audition'), onSelect: () => play(key) }]
+                            : []),
+                          { label: t('kit.clear'), onSelect: () => kit.actions.clear(key) },
+                        ]}
+                      />
+                    </div>
                   )}
-                  {records.map((record) => (
-                    <option key={record.slot} value={record.slot}>
-                      {record.slot} · {baseName(record.file).slice(0, LIMITS.nameDisplayChars)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Button
-                icon={<Play size={16} aria-hidden />}
-                disabled={!pad.record}
-                onClick={() => play(selected)}
-              >
-                {t('kit.audition')}
-              </Button>
-              <Button
-                icon={<Eraser size={16} aria-hidden />}
-                disabled={pad.slot === null}
-                onClick={() => kit.actions.clear(selected)}
-              >
-                {t('kit.clear')}
-              </Button>
-            </div>
-            <label className="mt-3 flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="accent-accent"
-                checked={playFromDevice}
-                onChange={(event) => setPlayFromDevice(event.target.checked)}
-              />
-              {t('kit.playFromDevice')}
-            </label>
-          </Panel>
-          <DeviceLink monitor={link} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <Panel title={t('kit.slotsTitle')} labelledBy={`${panelId}-slots`}>
-            <p className="mb-2 text-xs text-muted-foreground">{t('kit.dragHint')}</p>
-            {records.length === 0 ? (
-              <p className="text-sm">{t('kit.noSlots')}</p>
+                </div>
+              )
+            }}
+          />
+
+          <section
+            role="tabpanel"
+            id={`${cratesId}-${crate}-panel`}
+            aria-labelledby={`${cratesId}-${crate}`}
+            className="flex min-w-0 flex-col gap-2"
+          >
+            <p className="text-xs text-muted-foreground">{t('kit.dragHint')}</p>
+            {shown.length === 0 ? (
+              <p className="py-6 text-sm text-muted-foreground">{emptyCrate}</p>
             ) : (
-              <ul className="flex max-h-96 flex-col overflow-y-auto text-sm">
-                {records.map((record) => {
-                  const playing = audition.state.playing === `slot:${record.slot}`
-                  const name = baseName(record.file).slice(0, LIMITS.nameDisplayChars)
+              <ul
+                key={crate}
+                className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2 motion-safe:animate-enter"
+              >
+                {shown.map((row) => {
+                  const playing = audition.state.playing === `slot:${row.slot}`
+                  const onSelectedKey = row.kitKeys.includes(selected)
+                  const name = row.displayName ?? ''
                   return (
-                    <li key={record.slot} className="flex items-center gap-1.5 py-0.5">
-                      <button
-                        type="button"
-                        aria-label={
-                          playing
-                            ? t('audition.stop')
-                            : t('kit.preview', { slot: record.slot, name })
-                        }
-                        aria-pressed={playing}
-                        onClick={() =>
-                          playing
-                            ? audition.actions.stop()
-                            : store && void audition.actions.playSlot(store, record)
-                        }
-                        className={cn(
-                          'flex size-6 shrink-0 items-center justify-center rounded-full',
-                          playing ? 'machined-accent text-on-accent' : 'machined text-glow',
+                    <li
+                      key={row.slot}
+                      className={cn(
+                        'relative flex flex-col gap-1.5 rounded-sm border p-2 transition-colors has-[[data-tile]:focus-visible]:outline-2 has-[[data-tile]:focus-visible]:outline-offset-2 has-[[data-tile]:focus-visible]:outline-glow has-[[data-tile]:focus-visible]:outline-solid',
+                        onSelectedKey
+                          ? 'border-accent bg-accent/10'
+                          : playing
+                            ? 'border-border-strong bg-raised'
+                            : 'border-border bg-surface hover:border-border-strong hover:bg-raised',
+                      )}
+                    >
+                      <div className="flex items-center gap-2">
+                        <AuditionButton
+                          className="z-10"
+                          playing={playing}
+                          label={t('kit.preview', { slot: row.slot, name })}
+                          onPlay={() => store && void audition.actions.playSlot(store, row.record)}
+                          onStop={audition.actions.stop}
+                        />
+                        <button
+                          type="button"
+                          data-tile
+                          draggable
+                          onDragStart={(event) => {
+                            event.dataTransfer.setData(SLOT_MIME, String(row.slot))
+                            event.dataTransfer.effectAllowed = 'link'
+                            setDragging(true)
+                          }}
+                          onDragEnd={() => {
+                            setDragging(false)
+                            setDropTarget(null)
+                          }}
+                          onClick={() => assign(selected, row.slot)}
+                          aria-label={t('kit.assignTo', {
+                            slot: row.slot,
+                            name,
+                            note: kitKeyName(selected),
+                          })}
+                          className="flex min-w-0 flex-1 cursor-grab flex-col text-left outline-none after:absolute after:inset-0 after:content-[''] active:cursor-grabbing"
+                        >
+                          <span className="font-mono text-xs text-muted-foreground">
+                            {row.slot}
+                          </span>
+                          <span className="truncate text-sm font-medium text-heading">
+                            {name.replace(/\.wav$/i, '')}
+                          </span>
+                        </button>
+                        {row.favourite && (
+                          <span className="shrink-0 self-start">
+                            <Star size={14} aria-hidden className="fill-glow text-glow" />
+                            <span className="sr-only">{t('kit.favourite')}</span>
+                          </span>
                         )}
-                      >
-                        {playing ? (
-                          <Square size={10} aria-hidden fill="currentColor" />
-                        ) : (
-                          <Play size={11} aria-hidden fill="currentColor" className="ml-px" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        draggable
-                        onDragStart={(event) => {
-                          event.dataTransfer.setData(SLOT_MIME, String(record.slot))
-                          event.dataTransfer.effectAllowed = 'link'
-                        }}
-                        onClick={() => kit.actions.assign(selected, record.slot)}
-                        aria-label={t('kit.assignTo', {
-                          slot: record.slot,
-                          name,
-                          note: kitKeyName(selected),
-                        })}
-                        className="flex min-w-0 flex-1 cursor-grab gap-2 rounded-xs px-1.5 py-1 text-left hover:bg-raised"
-                      >
-                        <span className="font-mono text-muted-foreground">{record.slot}</span>
-                        <span className="truncate text-heading">{name}</span>
-                      </button>
+                      </div>
+                      <TileWave card={card} row={row} />
+                      <p className="truncate font-mono text-[11px] text-muted-foreground">
+                        {row.kitKeys.length > 0
+                          ? t('kit.onKeys', { keys: row.kitKeys.map(kitKeyName).join(' ') })
+                          : t('kit.offKeys')}
+                      </p>
                     </li>
                   )
                 })}
               </ul>
             )}
-          </Panel>
+          </section>
         </div>
       </div>
     </div>

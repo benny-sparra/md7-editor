@@ -31,11 +31,16 @@ const record = (id: string, tags: string[]): SampleRecord => ({
 })
 
 describe('openWorkspaceDb', () => {
-  it(`creates ${DB_NAME} with the samples, cardSnapshots and patchMeta stores`, async () => {
+  it(`creates ${DB_NAME} with the samples, cardSnapshots, patchMeta and sampleFavourites stores`, async () => {
     const db = await openWorkspaceDb()
     expect(db.name).toBe('md7-editor')
     expect(db.version).toBe(MIGRATIONS.length)
-    expect([...db.objectStoreNames].sort()).toEqual(['cardSnapshots', 'patchMeta', 'samples'])
+    expect([...db.objectStoreNames].sort()).toEqual([
+      'cardSnapshots',
+      'patchMeta',
+      'sampleFavourites',
+      'samples',
+    ])
     const tx = db.transaction('samples')
     expect([...tx.store.indexNames].sort()).toEqual(['name', 'tag'])
     expect(db.transaction('cardSnapshots').store.keyPath).toEqual(['cardLabel', 'manifestHash'])
@@ -52,6 +57,17 @@ describe('openWorkspaceDb', () => {
     ])
     expect((await db.getAllFromIndex('samples', 'tag', 'kick')).map((r) => r.id)).toEqual(['a'])
     db.close()
+  })
+
+  it('adds the sampleFavourites store to a v1 database', async () => {
+    const v1 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 1) })
+    await v1.put('patchMeta', { index: 3, favourite: true, note: '' })
+    v1.close()
+
+    const current = await openWorkspaceDb()
+    expect(current.objectStoreNames.contains('sampleFavourites')).toBe(true)
+    expect(await current.get('patchMeta', 3)).toEqual({ index: 3, favourite: true, note: '' })
+    current.close()
   })
 
   it('upgrades a v1 database, running only the newer migrations and keeping its data', async () => {

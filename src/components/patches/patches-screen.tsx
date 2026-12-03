@@ -1,17 +1,36 @@
-/** F4: the 258 factory patches with search, bank filter, favourites and notes (§7). */
-import { NotebookPen, Send, Star } from 'lucide-react'
+/** F4: the 258 factory patches in bank tabs, with search, favourites and notes (§7). */
+import { ExternalLink, Star } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { usePatchPreview, type PatchPreview } from '@/hooks/use-patch-preview'
 import { usePatches } from '@/hooks/use-patches'
-import type { PatchBank } from '@/lib/patches/factory'
+import { FACTORY_PATCHES, type PatchBank } from '@/lib/patches/factory'
 import { PATCH_BANK_LABEL_KEYS } from '@/lib/patches/search'
 import { cn } from '@/lib/utils'
-import { FirmwareNote } from '@/components/gated/firmware-note'
+import { FIRMWARE_ISSUE_URL } from '@/components/gated/firmware-note'
+import { AuditionButton } from '@/components/samples/audition-button'
 import { errorMessage, tKey } from '@/components/messages'
-import { Button, Notice, Panel, inputClass, labelClass } from '@/components/ui/controls'
+import { Button, Notice, inputClass } from '@/components/ui/controls'
+import { InfoTip } from '@/components/ui/info-tip'
+import { Rocker } from '@/components/ui/rocker'
+import { RowMenu } from '@/components/ui/row-menu'
+import { Switch } from '@/components/ui/switch'
 
 const BANKS = Object.keys(PATCH_BANK_LABEL_KEYS) as PatchBank[]
+const TABS = ['all', ...BANKS] as const
+type Tab = (typeof TABS)[number]
+
+const BANK_SIZES = Object.fromEntries(
+  TABS.map((tab) => [
+    tab,
+    tab === 'all'
+      ? FACTORY_PATCHES.length
+      : FACTORY_PATCHES.filter((patch) => patch.bank === tab).length,
+  ]),
+) as Record<Tab, number>
+
+const headClass = 'px-2 py-1.5'
 
 /** A patch note, saved when the field loses focus. */
 function NoteField({
@@ -32,12 +51,12 @@ function NoteField({
   return (
     <input
       type="text"
-      // Opened by its own button, so it takes focus at once.
+      // Opened from the row's menu, so it takes focus at once.
       // oxlint-disable-next-line jsx-a11y/no-autofocus
       autoFocus
       aria-label={t('patches.noteFor', { name })}
       placeholder={t('patches.notePlaceholder')}
-      className={cn(inputClass, 'w-full')}
+      className={cn(inputClass, 'mt-1 w-full')}
       value={draft ?? note}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => {
@@ -45,6 +64,9 @@ function NoteField({
         void onSave(index, draft).then((saved) => saved && onDone())
       }}
       onKeyDown={(event) => {
+        // Enter and Escape confirm or cancel an IME conversion, not the note. Safari reports
+        // isComposing too late, so keyCode 229 catches its confirming keystroke.
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return
         if (event.key === 'Enter') event.currentTarget.blur()
         if (event.key === 'Escape') {
           setDraft(null)
@@ -55,37 +77,68 @@ function NoteField({
   )
 }
 
-/** One patch: number, name, disc position, a note shown as text, and its actions. */
+/** One patch: favourite star, number, name with its note, bank (on the All tab) and its menu. */
 function PatchRow({
   index,
   name,
+  bank,
+  showBank,
   favourite,
   note,
   discClicks,
-  sendNoteId,
+  preview,
+  previewWhyId,
   onFavourite,
   onSaveNote,
 }: {
   index: number
   name: string
+  bank: PatchBank
+  showBank: boolean
   favourite: boolean
   note: string
   discClicks: number
-  sendNoteId: string
+  preview: PatchPreview
+  previewWhyId: string
   onFavourite: () => void
   onSaveNote: (index: number, note: string) => Promise<boolean>
 }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
+  const playing = preview.playing === index
   return (
-    <li className="grid grid-cols-[3rem_minmax(0,1fr)_7.5rem] items-center gap-x-3 px-3 py-1.5 text-sm">
-      <span
-        className="font-mono text-muted-foreground"
-        aria-label={t('patches.discPosition', { count: discClicks })}
-      >
-        {index}
-      </span>
-      <span className="min-w-0">
+    <tr className={cn('transition-colors', playing ? 'bg-accent/10' : 'hover:bg-surface')}>
+      <td className="px-2 py-1">
+        <Button
+          variant="quiet"
+          className="px-1.5"
+          aria-pressed={favourite}
+          aria-label={t('patches.favourite', { name })}
+          icon={
+            <Star
+              size={16}
+              aria-hidden
+              className={favourite ? 'fill-glow text-glow' : 'text-muted-foreground'}
+            />
+          }
+          onClick={onFavourite}
+        />
+      </td>
+      <td className="px-2 py-1">
+        <AuditionButton
+          playing={playing}
+          label={t('patches.preview', { name })}
+          disabled={!preview.supported}
+          describedBy={preview.supported ? undefined : previewWhyId}
+          onPlay={() => void preview.play(index)}
+          onStop={preview.stop}
+        />
+      </td>
+      <th scope="row" className="px-2 py-1.5 font-mono text-base font-normal text-glow">
+        <span title={t('patches.discPosition', { count: discClicks })}>{index}</span>
+        <span className="sr-only">{t('patches.discPosition', { count: discClicks })}</span>
+      </th>
+      <td className="max-w-0 px-2 py-1.5">
         <span className="block truncate text-heading">{name}</span>
         {editing ? (
           <NoteField
@@ -98,133 +151,186 @@ function PatchRow({
         ) : (
           note && <span className="block truncate text-xs text-muted-foreground">{note}</span>
         )}
-      </span>
-      <span className="flex justify-end gap-1">
-        <Button
-          variant="quiet"
-          aria-label={note ? t('patches.editNote', { name }) : t('patches.addNote', { name })}
-          aria-expanded={editing}
-          icon={<NotebookPen size={16} aria-hidden />}
-          onClick={() => setEditing(true)}
+      </td>
+      {showBank && (
+        <td className="px-2 py-1.5 text-xs whitespace-nowrap text-muted-foreground">
+          {tKey(t, PATCH_BANK_LABEL_KEYS[bank])}
+        </td>
+      )}
+      <td className="px-2 py-1 text-right">
+        <RowMenu
+          label={t('patches.menu', { name })}
+          items={[
+            {
+              label: note ? t('patches.action.editNote') : t('patches.action.addNote'),
+              onSelect: () => setEditing(true),
+            },
+            ...(note
+              ? [
+                  {
+                    label: t('patches.action.clearNote'),
+                    onSelect: () => void onSaveNote(index, ''),
+                  },
+                ]
+              : []),
+            {
+              label: favourite ? t('patches.action.unfavourite') : t('patches.action.favourite'),
+              onSelect: onFavourite,
+            },
+          ]}
         />
-        <Button
-          variant="quiet"
-          aria-pressed={favourite}
-          aria-label={t('patches.favourite', { name })}
-          icon={
-            <Star size={16} aria-hidden className={favourite ? 'fill-glow text-glow' : undefined} />
-          }
-          onClick={onFavourite}
-        />
-        <Button
-          variant="quiet"
-          disabled
-          aria-label={t('patches.send', { name })}
-          aria-describedby={sendNoteId}
-          icon={<Send size={16} aria-hidden />}
-        />
-      </span>
-    </li>
+      </td>
+    </tr>
+  )
+}
+
+/** Why patches can't be sent yet, and how to reach one on the MD-7 meanwhile. */
+function SendTip() {
+  const { t } = useTranslation()
+  return (
+    <InfoTip label={t('firmware.needed')} className="-my-1 shrink-0">
+      <p className="font-medium text-heading">{t('firmware.needed')}</p>
+      <p className="mt-1">{t('patches.sendNote')}</p>
+      <a
+        href={FIRMWARE_ISSUE_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-1 inline-flex items-center gap-1 text-surface-foreground underline"
+      >
+        {t('firmware.link')}
+        <ExternalLink size={12} aria-hidden />
+        <span className="sr-only">{t('common.newTab')}</span>
+      </a>
+    </InfoTip>
   )
 }
 
 export function PatchesScreen() {
   const { t } = useTranslation()
   const { state, actions } = usePatches()
-  const noteId = useId()
-  const searchId = useId()
+  const preview = usePatchPreview()
+  const tabsId = useId()
+  const previewWhyId = useId()
+  const error = state.error ?? preview.error
+  const tab: Tab = state.bank ?? 'all'
+  const showBank = tab === 'all'
 
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl">{t('patches.title')}</h2>
-      <FirmwareNote id={noteId}>{t('patches.sendNote')}</FirmwareNote>
-      <Panel>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className={labelClass} htmlFor={searchId}>
-            {t('patches.search')}
+    <div className="flex flex-1 flex-col gap-4">
+      <h2 className="sr-only">{t('patches.title')}</h2>
+      <div className="grid gap-4 md:-mb-4 md:flex-1 md:grid-cols-[9rem_minmax(0,1fr)] md:gap-6">
+        <div>
+          <Rocker
+            vertical
+            label={t('patches.tabs')}
+            idBase={tabsId}
+            value={tab}
+            onChange={(next) => actions.setBank(next === 'all' ? null : next)}
+            items={TABS.map((name) => ({
+              id: name,
+              label: (
+                <>
+                  {name === 'all' ? t('patches.allBanks') : tKey(t, PATCH_BANK_LABEL_KEYS[name])}
+                  <span className="ml-1.5 font-mono font-normal tracking-normal opacity-70">
+                    {BANK_SIZES[name]}
+                  </span>
+                </>
+              ),
+            }))}
+          />
+        </div>
+        <div
+          role="tabpanel"
+          id={`${tabsId}-${tab}-panel`}
+          aria-labelledby={`${tabsId}-${tab}`}
+          className="flex min-w-0 flex-col gap-2"
+        >
+          <div className="flex flex-wrap items-center justify-end gap-4">
+            <p role="status" className="mr-auto text-sm text-muted-foreground">
+              {t('patches.count', { count: state.results.length })}
+            </p>
+            <SendTip />
+            <Switch
+              label={t('patches.favouritesOnly')}
+              checked={state.favouritesOnly}
+              onChange={actions.setFavouritesOnly}
+            />
             <input
-              id={searchId}
               type="search"
-              className={inputClass}
+              aria-label={t('patches.search')}
+              placeholder={t('patches.search')}
+              className={cn(inputClass, 'w-56')}
               value={state.query}
               onChange={(event) => actions.setQuery(event.target.value)}
             />
-          </label>
-          <label className={labelClass}>
-            {t('patches.bankLabel')}
-            <select
-              className={inputClass}
-              value={state.bank ?? ''}
-              onChange={(event) =>
-                actions.setBank((event.target.value || null) as PatchBank | null)
-              }
-            >
-              <option value="">{t('patches.allBanks')}</option>
-              {BANKS.map((bank) => (
-                <option key={bank} value={bank}>
-                  {tKey(t, PATCH_BANK_LABEL_KEYS[bank])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="accent-accent"
-              checked={state.favouritesOnly}
-              onChange={(event) => actions.setFavouritesOnly(event.target.checked)}
-            />
-            {t('patches.favouritesOnly')}
-          </label>
-        </div>
-        <p role="status" className="mt-3 text-sm text-muted-foreground">
-          {t('patches.count', { count: state.results.length })}
-        </p>
-        {state.error && (
-          <Notice tone="error" role="alert" className="mt-2">
-            {errorMessage(t, state.error)}
-          </Notice>
-        )}
-      </Panel>
-      <ul aria-label={t('patches.list')} className="flex flex-col gap-4">
-        {BANKS.map((bank) => {
-          const rows = state.results.filter(({ patch }) => patch.bank === bank)
-          if (rows.length === 0) return null
-          return (
-            <li key={bank} className="overflow-clip rounded-sm border border-border bg-surface">
-              <h3 className="sticky top-0 z-10 flex items-baseline gap-2 border-b border-border chrome px-3 py-1.5 text-base text-chrome-ink">
-                {tKey(t, PATCH_BANK_LABEL_KEYS[bank])}
-                <span className="font-mono text-xs font-medium text-chrome-ink-muted">
-                  {rows.length}
-                </span>
-              </h3>
-              <div
-                aria-hidden
-                className="grid grid-cols-[3rem_minmax(0,1fr)_7.5rem] gap-x-3 border-b border-border px-3 py-1 text-xs text-muted-foreground"
-              >
-                <span>{t('patches.col.number')}</span>
-                <span>{t('patches.col.name')}</span>
-                <span />
-              </div>
-              <ul className="divide-y divide-border">
-                {rows.map(({ patch, favourite, note, discClicks }) => (
+          </div>
+          {!preview.supported && (
+            <p id={previewWhyId} hidden>
+              {t('patches.previewNote')}
+            </p>
+          )}
+          {error && (
+            <Notice tone="error" role="alert">
+              {errorMessage(t, error)}
+            </Notice>
+          )}
+          <div key={tab} className="overflow-x-auto motion-safe:animate-enter">
+            <table className="w-full table-fixed text-left text-sm">
+              <caption className="sr-only">{t('patches.list')}</caption>
+              <colgroup>
+                <col className="w-12" />
+                <col className="w-12" />
+                <col className="w-16" />
+                <col />
+                {showBank && <col className="w-28" />}
+                <col className="w-12" />
+              </colgroup>
+              <thead className="border-b border-border-strong font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+                <tr>
+                  <th scope="col" className={headClass}>
+                    <span className="sr-only">{t('patches.col.favourite')}</span>
+                  </th>
+                  <th scope="col" className={headClass}>
+                    <span className="sr-only">{t('patches.col.play')}</span>
+                  </th>
+                  <th scope="col" className={headClass}>
+                    {t('patches.col.number')}
+                  </th>
+                  <th scope="col" className={headClass}>
+                    {t('patches.col.name')}
+                  </th>
+                  {showBank && (
+                    <th scope="col" className={headClass}>
+                      {t('patches.col.bank')}
+                    </th>
+                  )}
+                  <th scope="col" className={headClass}>
+                    <span className="sr-only">{t('patches.col.actions')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {state.results.map(({ patch, favourite, note, discClicks }) => (
                   <PatchRow
                     key={patch.index}
                     index={patch.index}
                     name={patch.name}
+                    bank={patch.bank}
+                    showBank={showBank}
                     favourite={favourite}
                     note={note}
                     discClicks={discClicks}
-                    sendNoteId={noteId}
+                    preview={preview}
+                    previewWhyId={previewWhyId}
                     onFavourite={() => void actions.toggleFavourite(patch.index)}
                     onSaveNote={actions.setNote}
                   />
                 ))}
-              </ul>
-            </li>
-          )
-        })}
-      </ul>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

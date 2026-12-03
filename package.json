@@ -25,6 +25,7 @@
     "lint:fix": "oxlint --fix && stylelint \"src/**/*.css\" --fix",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:a11y": "vitest run src/test/accessibility.a11y.test.tsx",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "npm run build && playwright test",
     "typecheck": "tsc -b"
@@ -50,6 +51,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "@vitest/coverage-v8": "^5.0.5",
+    "axe-core": "^4.14.1",
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^31.0.1",
     "knip": "6.48.0",
