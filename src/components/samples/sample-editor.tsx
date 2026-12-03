@@ -5,6 +5,7 @@
  */
 import {
   ChevronDown,
+  History,
   Crop,
   Magnet,
   Play,
@@ -12,8 +13,10 @@ import {
   Save,
   Scissors,
   Square,
+  SquareDashed,
   Undo2,
   VolumeX,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
@@ -130,6 +133,7 @@ export function SampleEditor({
   const [others, setOthers] = useState<SlotNumber[]>([])
   const [toolFocus, setToolFocus] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [form, setForm] = useState<FormEffect | null>(null)
   const track = useRef<HTMLDivElement>(null)
   const toolbar = useRef<HTMLDivElement>(null)
@@ -821,37 +825,6 @@ export function SampleEditor({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        {selected ? (
-          <dl className="flex gap-4">
-            {(
-              [
-                ['start', selected.start],
-                ['end', selected.end],
-                ['length', selected.end - selected.start],
-              ] as const
-            ).map(([name, frame]) => (
-              <div key={name} className="flex gap-1.5">
-                <dt className="text-muted-foreground">{t(`sampleEdit.${name}`)}</dt>
-                <dd className="font-mono">{t('sampleEdit.ms', { ms: ms(frame) })}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-muted-foreground">{t('sampleEdit.noSelection')}</p>
-        )}
-        <div className="flex gap-1">
-          <Button variant="quiet" className="text-xs" onClick={() => setSelection(whole)}>
-            {t('sampleEdit.selectAll')}
-          </Button>
-          {selected && (
-            <Button variant="quiet" className="text-xs" onClick={() => setSelection(null)}>
-              {t('sampleEdit.clearSelection')}
-            </Button>
-          )}
-        </div>
-      </div>
-
       {state.clips && (
         <Notice tone="warning" role="note">
           {t('sampleEdit.clips')}
@@ -860,7 +833,6 @@ export function SampleEditor({
       {frames > LIMITS.patchSamplerMaxFrames && (
         <p className="text-xs text-info">{t('sampleEdit.tooLong')}</p>
       )}
-
       {sharing.length > 0 && (
         <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <legend className="float-left mr-2 text-muted-foreground">
@@ -886,35 +858,73 @@ export function SampleEditor({
         </fieldset>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-        <Button
-          variant="primary"
-          icon={<Save size={16} aria-hidden />}
-          aria-disabled={!state.dirty || state.saving ? true : undefined}
-          aria-describedby={state.dirty ? `${id}-save-hint` : `${id}-nothing`}
-          onClick={() => void save()}
-        >
-          {state.saving ? t('sampleEdit.saving') : t('sampleEdit.save')}
-        </Button>
-        <Button
-          variant="quiet"
-          aria-disabled={!state.dirty ? true : undefined}
-          aria-describedby={state.dirty ? undefined : `${id}-nothing`}
-          onClick={discard}
-        >
-          {t('sampleEdit.discard')}
-        </Button>
-        <p role="status" className="min-w-0 flex-1 text-xs text-muted-foreground">
+      {/* One bar: the selection on the left, what happened in the middle, the edit's fate on the right. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex items-center gap-1">
+          <p className="mr-1 font-mono text-xs whitespace-nowrap">
+            {selected ? (
+              t('sampleEdit.selectionRange', {
+                start: ms(selected.start),
+                end: ms(selected.end),
+                length: ms(selected.end - selected.start),
+              })
+            ) : (
+              <span className="font-sans text-muted-foreground">{t('sampleEdit.noSelection')}</span>
+            )}
+          </p>
+          <IconButton
+            variant="quiet"
+            size="icon"
+            label={t('sampleEdit.selectAll')}
+            icon={<SquareDashed size={16} aria-hidden />}
+            onClick={() => setSelection(whole)}
+          />
+          {selected && (
+            <IconButton
+              variant="quiet"
+              size="icon"
+              label={t('sampleEdit.clearSelection')}
+              icon={<X size={16} aria-hidden />}
+              onClick={() => setSelection(null)}
+            />
+          )}
+        </div>
+        <p role="status" className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
           {message}
         </p>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="quiet"
+            aria-expanded={historyOpen}
+            aria-controls={`${id}-history`}
+            icon={<History size={16} aria-hidden />}
+            onClick={() => setHistoryOpen(!historyOpen)}
+          >
+            {t('sampleEdit.history', { count: state.edits.length })}
+          </Button>
+          <Button
+            variant="quiet"
+            aria-disabled={!state.dirty ? true : undefined}
+            aria-describedby={state.dirty ? undefined : `${id}-nothing`}
+            onClick={discard}
+          >
+            {t('sampleEdit.discard')}
+          </Button>
+          <Button
+            variant="primary"
+            icon={<Save size={16} aria-hidden />}
+            aria-disabled={!state.dirty || state.saving ? true : undefined}
+            aria-describedby={state.dirty ? `${id}-save-hint` : `${id}-nothing`}
+            onClick={() => void save()}
+          >
+            {state.saving ? t('sampleEdit.saving') : t('sampleEdit.save')}
+          </Button>
+        </div>
       </div>
 
-      <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground">
-          {t('sampleEdit.history', { count: state.edits.length })}
-        </summary>
-        {state.edits.length > 0 && (
-          <ol className="mt-1 list-decimal pl-5">
+      <div id={`${id}-history`} hidden={!historyOpen} className="text-sm">
+        {state.edits.length > 0 ? (
+          <ol className="list-decimal pl-5">
             {state.edits.map((op, index) => (
               <li key={index}>
                 {index < state.savedCount
@@ -923,8 +933,10 @@ export function SampleEditor({
               </li>
             ))}
           </ol>
+        ) : (
+          <p className="text-muted-foreground">{t('sampleEdit.noEdits')}</p>
         )}
-      </details>
+      </div>
 
       {(
         [

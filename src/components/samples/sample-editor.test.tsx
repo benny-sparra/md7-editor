@@ -95,11 +95,14 @@ describe('SampleEditor', () => {
     await user.keyboard('{PageDown}')
     expect(Number(end.getAttribute('aria-valuenow'))).toBeLessThan(frames)
 
-    expect(within(editor).getByText('Length')).toBeTruthy()
+    expect(within(editor).getByText(/^\d+–\d+ ms · \d+ ms$/)).toBeTruthy()
 
     await user.click(tool('Crop to selection'))
     expect(within(editor).getByRole('status').textContent).toMatch(/^Cropped to /)
-    expect(within(editor).getByText('History (1)')).toBeTruthy()
+    const history = within(editor).getByRole('button', { name: 'History (1)' })
+    expect(history.getAttribute('aria-expanded')).toBe('false')
+    await user.click(history)
+    expect(history.getAttribute('aria-expanded')).toBe('true')
     expect(within(editor).getByRole('listitem', { hidden: true }).textContent).toMatch(
       /^Cropped to /,
     )

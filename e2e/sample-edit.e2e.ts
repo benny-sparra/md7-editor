@@ -24,12 +24,12 @@ test('selects a range, fades it out, undoes, reverses and saves the edit', async
     await tools.getByRole('button', { name: 'Effects' }).click()
     await page.getByRole('menuitem', { name }).click()
   }
-  await editor.getByText(/^History/).click()
+  await editor.getByRole('button', { name: /^History/ }).click()
 
   await editor.getByRole('button', { name: 'Select all' }).click()
   await editor.getByRole('slider', { name: 'Selection start' }).focus()
   await page.keyboard.press('PageUp')
-  await expect(editor.getByText('Length')).toBeVisible()
+  await expect(editor.getByText(/^\d+–\d+ ms · \d+ ms$/)).toBeVisible()
 
   await effect('Adjustable fade…')
   const fade = page.getByRole('dialog', { name: 'Adjustable fade' })
