@@ -198,7 +198,6 @@ describe('Card screen', () => {
     expect([...actions].map((button) => button.textContent)).toEqual([
       'Import as new Set',
       'Apply to card',
-      'Compare again',
     ])
     await user.click(screen.getByRole('button', { name: 'Import as new Set' }))
     expect(await screen.findByText(/^Imported the card as a new Set\./)).toBeTruthy()
@@ -246,10 +245,11 @@ describe('Card screen', () => {
     expect((await device.library.list()).map((sample) => sample.name)).not.toContain('MIC_TAKE_07')
   })
 
-  it('says there are no problems on a good card', async () => {
+  it('shows no card checks or problem count on a good card', async () => {
     await renderApp(fakeDevice({ card: new MemoryCardStore(typicalCard().files) }))
     await cardOpened()
-    expect(screen.getByText(/No problems found/)).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Card checks' })).toBeNull()
+    expect(screen.queryByText(/problems? to look at/)).toBeNull()
   })
 })
 

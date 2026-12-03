@@ -36,7 +36,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   Restore button named by its time. The Library says how many Sets use each sample, and Remove
   unused samples names every sample it would delete before it does.
 - **Applying to a card.** The SD card is a panel on the Home screen, beside the Sets,
-  with its actions in one Card actions menu. It compares the open card with the active Set and says,
+  with its actions, including Compare with the active Set, in one Card actions menu. It compares the open card with the active Set and says,
   in text, whether it is up to date or what applying would write. Apply to card opens a dialog
   that lists every file to write with its size and reason, the manifest change, the total, a
   warning if the card changed since the last apply, any file the Set can't supply, and the checks
