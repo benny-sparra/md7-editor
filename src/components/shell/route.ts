@@ -6,6 +6,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
 export const ROUTES = [
+  'sets',
   'card',
   'samples',
   'kit',

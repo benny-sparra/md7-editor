@@ -1,6 +1,6 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '@/App'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
@@ -9,6 +9,7 @@ import { DeviceProvider } from '@/lib/device/device-provider'
 import { expectNoAxeViolations } from '@/test/accessibility'
 import { readWavInfo } from '@/lib/wav/read'
 import { brokenCard, typicalCard } from '@/test/fixtures/cards'
+import { emptySet } from '@/test/fixtures/sets'
 import { md7Wav } from '@/test/fixtures/wav'
 
 /*
@@ -24,7 +25,10 @@ async function renderApp(device: FakeDevice, route: string) {
     </DeviceProvider>,
   )
   await waitFor(() => {
-    for (const busy of [/^Loading…$/, /^Opening…$/, /Reading \d+ WAV/]) {
+    // With a card, the emulator imports it as the first Set; until then Set screens ask for one.
+    const waits = [/^Loading…$/, /^Opening…$/, /Reading \d+ WAV/, /^Comparing the card/]
+    if (device.card) waits.push(/^Choose or make a Set to use this screen/)
+    for (const busy of waits) {
       if (screen.queryByText(busy)) throw new Error('still loading')
     }
   })
@@ -47,7 +51,7 @@ afterEach(() => {
 vi.setConfig({ testTimeout: 15_000 })
 
 describe('accessibility', () => {
-  it.each(['card', 'samples', 'kit', 'patches', 'sound', 'effects', 'settings'])(
+  it.each(['sets', 'card', 'samples', 'kit', 'patches', 'sound', 'effects', 'settings'])(
     'has no axe violations on the %s screen with a card open',
     async (route) => {
       await renderApp(withCard(), route)
@@ -159,6 +163,48 @@ describe('accessibility', () => {
     await user.click(await screen.findByRole('button', { name: 'Slot 258 actions' }))
     await user.click(screen.getByRole('menuitem', { name: 'Clear slot' }))
     await screen.findByRole('dialog', { name: 'Clear slot 258?' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations with the Set switcher open', async () => {
+    await renderApp(withCard(), 'kit')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /^Set: / }))
+    await screen.findByRole('listbox', { name: 'Sets' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations on the Sets screen with a version list and the name dialog', async () => {
+    await renderApp(withCard(brokenCard().files), 'sets')
+    const user = userEvent.setup()
+    // A fix saves a second version, so the list has one to restore.
+    await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
+    await screen.findByRole('list', { name: 'Saved versions, newest first' }, { timeout: 5_000 })
+    await expectNoAxeViolations()
+    await user.click(screen.getByRole('button', { name: 'Rename' }))
+    await screen.findByRole('dialog', { name: /^Rename / })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations on the card screen offering to import a card as a Set', async () => {
+    const device = withCard(brokenCard().files)
+    await device.sets.put(emptySet())
+    await renderApp(device, 'card')
+    await screen.findByRole('button', { name: 'Import as new Set' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations with the apply dialog open', async () => {
+    const device = withCard()
+    await device.sets.put(emptySet())
+    await renderApp(device, 'card')
+    const user = userEvent.setup()
+    const apply = await screen.findByRole('button', { name: 'Apply to card' })
+    await waitFor(() => expect(apply.hasAttribute('disabled')).toBe(false))
+    await user.click(apply)
+    const dialog = await screen.findByRole('dialog', { name: /^Apply Empty to / })
+    // Applying an empty Set leaves every file the card's manifest used unused.
+    within(dialog).getByRole('checkbox', { name: 'Remove files no longer used' })
     await expectNoAxeViolations()
   })
 
