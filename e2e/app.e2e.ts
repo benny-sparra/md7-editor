@@ -25,3 +25,21 @@ test('browses the factory patches', async ({ page }) => {
   await page.getByRole('tab', { name: /^Piano/ }).click()
   await expect(page.getByText(/^\d+ patch/)).toBeVisible()
 })
+
+test('loads its typefaces from its own origin', { tag: '@smoke' }, async ({ page, baseURL }) => {
+  const remote: string[] = []
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.protocol.startsWith('http') && url.origin !== new URL(baseURL!).origin) {
+      remote.push(request.url())
+    }
+  })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'MD-7 Editor' })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+
+  for (const face of ['400 1em Sora', '700 1em "Chakra Petch"', '400 1em "JetBrains Mono"']) {
+    expect(await page.evaluate((font) => document.fonts.load(font), face), face).not.toHaveLength(0)
+  }
+  expect(remote).toEqual([])
+})

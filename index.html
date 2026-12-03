@@ -9,11 +9,13 @@
       name="description"
       content="An unofficial editor for the Mach Devices MD-7: prepare its SD card and watch its MIDI."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- The body face, so text settles before first paint. Its @font-face is in src/assets/fonts. -->
     <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Sora:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap"
+      rel="preload"
+      href="/src/assets/fonts/sora-400-700-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <title>MD-7 Editor</title>
   </head>
