@@ -45,7 +45,15 @@ function contrast(a: string, b: string): number {
 }
 
 /** Where the app's ink and controls sit. */
-const surfaces = ['background', 'surface', 'raised', 'raised-hover', 'well', 'chrome']
+const surfaces = [
+  'background',
+  'surface',
+  'raised',
+  'raised-hover',
+  'well',
+  'chrome',
+  'tone-samples-wash',
+]
 
 type Pairing = { foreground: string; background: string; minimum: number }
 

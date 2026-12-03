@@ -13,7 +13,7 @@ import {
   normaliseTags,
   originalExtension,
   requestStoragePersistence,
-  sha256Hex,
+  sampleId,
   storageUsage,
   type StorageManagerLike,
 } from './samples-shared'
@@ -64,7 +64,7 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
   }
 
   async add(input: Parameters<SampleLibrary['add']>[0]): Promise<LibrarySample> {
-    const id = await sha256Hex(input.original)
+    const id = await sampleId(input)
     const db = await this.#open()
     const existing = await db.get('samples', id)
     if (existing) return toSample(existing)
@@ -81,6 +81,7 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
       md7: { info: { ...input.md7Info }, bytes: input.md7.byteLength },
       tags: normaliseTags(input.tags),
       addedAt: this.#now(),
+      ...(input.derivedFrom && { derivedFrom: input.derivedFrom }),
       files: { original: originalFile, md7: MD7_FILE },
     }
 

@@ -1,0 +1,66 @@
+/**
+ * Sample editing (docs/plan/sample-editing.md): edit a slot's audio, save it as a new file next
+ * to the old one, and save the card so the slot plays the edit.
+ */
+import { expect, test } from '@playwright/test'
+import { typicalCard } from '../src/test/fixtures/cards.ts'
+import { seedCard } from './support/card.ts'
+import { readCardFile } from './support/opfs.ts'
+
+test('selects a range, fades it out, undoes, reverses and saves the edit', async ({ page }) => {
+  await seedCard(page, typicalCard())
+  await page.goto('/card?emulator=0')
+  await page.getByRole('button', { name: 'Open card' }).click()
+  await expect(page.getByText(/No problems found/)).toBeVisible()
+
+  await page.getByRole('link', { name: 'Samples' }).click()
+  await page.getByRole('button', { name: 'Slot 258 actions' }).click()
+  await page.getByRole('menuitem', { name: 'Edit…' }).click()
+  await page.getByRole('tab', { name: 'Edit audio' }).click()
+  const editor = page.getByRole('group', { name: 'Edit audio' })
+  const tools = editor.getByRole('toolbar', { name: 'Edit tools' })
+  const edits = editor.getByRole('listitem')
+  const effect = async (name: string) => {
+    await tools.getByRole('button', { name: 'Effects' }).click()
+    await page.getByRole('menuitem', { name }).click()
+  }
+  await editor.getByRole('button', { name: /^History/ }).click()
+
+  await editor.getByRole('button', { name: 'Select all' }).click()
+  await editor.getByRole('slider', { name: 'Selection start' }).focus()
+  await page.keyboard.press('PageUp')
+  await expect(editor.getByText(/^\d+–\d+ ms · \d+ ms$/)).toBeVisible()
+
+  await effect('Adjustable fade…')
+  const fade = page.getByRole('dialog', { name: 'Adjustable fade' })
+  await fade.getByRole('combobox', { name: 'Direction' }).selectOption('out')
+  await fade.getByRole('button', { name: 'Apply' }).click()
+  await expect(edits).toHaveText([/^Faded out /])
+
+  await tools.getByRole('button', { name: 'Undo' }).click()
+  await expect(edits).toHaveCount(0)
+  // The selection outlives the undo, so the reverse applies to it.
+  await effect('Reverse')
+  await expect(edits).toHaveText([/^Reversed \d+ to \d+ ms$/])
+
+  // A playhead runs over the waveform while the edit plays.
+  await tools.getByRole('button', { name: 'Play edit' }).click()
+  await expect(editor.locator('[data-playhead]')).toBeVisible()
+  await tools.getByRole('button', { name: 'Stop' }).click()
+  await expect(editor.locator('[data-playhead]')).toHaveCount(0)
+
+  await editor.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(editor.getByRole('status')).toContainText('Saved as kits/808/KICK-edit.wav.')
+  await expect(page.getByTitle('kits/808/KICK-edit.wav')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Card' }).click()
+  await page.getByRole('button', { name: 'Save to card' }).click()
+  await expect(page.getByRole('button', { name: 'Save to card' })).toBeDisabled()
+
+  const manifest = JSON.parse((await readCardFile(page, 'typical', 'load_info.json')) ?? '{}') as {
+    slots: { slot: number; file: string }[]
+  }
+  expect(manifest.slots.find((slot) => slot.slot === 258)?.file).toBe('kits/808/KICK-edit.wav')
+  expect(await readCardFile(page, 'typical', 'kits/808/KICK-edit.wav')).not.toBeNull()
+  expect(await readCardFile(page, 'typical', 'kits/808/KICK.wav')).not.toBeNull()
+})

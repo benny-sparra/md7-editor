@@ -41,3 +41,14 @@ export function cardFileName(name: string, folder: string, taken: Iterable<strin
   }
   return folder === '' ? candidate : `${folder}/${candidate}`
 }
+
+const EDIT_SUFFIX = '-edit'
+
+/**
+ * The name for an edit of `name`: its stem with `-edit`, shortened so the suffix stays inside the
+ * characters the device shows.
+ */
+export const editedName = (name: string) =>
+  `${sanitiseStem(name)
+    .slice(0, STEM_MAX - EDIT_SUFFIX.length)
+    .trim()}${EDIT_SUFFIX}`

@@ -1,5 +1,5 @@
 /** Rules both sample libraries share, so the OPFS one and the in-memory fake behave the same. */
-import type { LibrarySample, SampleQuery, StorageUsage } from './types'
+import type { LibrarySample, SampleLibrary, SampleQuery, StorageUsage } from './types'
 
 /** SHA-256 of `bytes`, as lower-case hex. */
 export async function sha256Hex(bytes: Uint8Array | string): Promise<string> {
@@ -7,6 +7,13 @@ export async function sha256Hex(bytes: Uint8Array | string): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data))
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
+
+/**
+ * The id a new sample gets: the hash of its original, or of its MD-7 copy when it was made by
+ * editing, as several edits of one original must not collide.
+ */
+export const sampleId = (input: Parameters<SampleLibrary['add']>[0]) =>
+  sha256Hex(input.derivedFrom ? input.md7 : input.original)
 
 /** Trims tags and drops empty and repeated ones, keeping the first spelling. */
 export function normaliseTags(tags: readonly string[] = []): string[] {
@@ -61,6 +68,12 @@ export function cloneSample(sample: LibrarySample): LibrarySample {
     md7: { info: { ...sample.md7.info }, bytes: sample.md7.bytes },
     tags: [...sample.tags],
     addedAt: sample.addedAt,
+    ...(sample.derivedFrom && {
+      derivedFrom: {
+        name: sample.derivedFrom.name,
+        edits: structuredClone(sample.derivedFrom.edits),
+      },
+    }),
   }
 }
 

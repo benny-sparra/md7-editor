@@ -8,7 +8,7 @@ import {
   compareSamples,
   matchesQuery,
   normaliseTags,
-  sha256Hex,
+  sampleId,
 } from './samples-shared'
 import type { LibrarySample, SampleLibrary, SampleQuery, StorageUsage } from './types'
 
@@ -36,7 +36,7 @@ export class MemorySampleLibrary implements SampleLibrary {
   }
 
   async add(input: Parameters<SampleLibrary['add']>[0]): Promise<LibrarySample> {
-    const id = await sha256Hex(input.original)
+    const id = await sampleId(input)
     const existing = this.#entries.get(id)
     if (existing) return cloneSample(existing.sample)
     const sample: LibrarySample = {
@@ -50,6 +50,7 @@ export class MemorySampleLibrary implements SampleLibrary {
       md7: { info: input.md7Info, bytes: input.md7.byteLength },
       tags: normaliseTags(input.tags),
       addedAt: this.#now(),
+      ...(input.derivedFrom && { derivedFrom: input.derivedFrom }),
     }
     const used = (await this.usage()).used
     if (used + input.original.byteLength + input.md7.byteLength > this.#quota) {

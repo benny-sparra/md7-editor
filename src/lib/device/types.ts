@@ -16,15 +16,22 @@ import type {
 export interface AudioSourceLike {
   buffer: AudioBuffer | null
   readonly playbackRate: { value: number }
+  /** Looping between `loopStart` and `loopEnd`, in seconds of the buffer; all three can change while it plays. */
+  loop: boolean
+  loopStart: number
+  loopEnd: number
   addEventListener(type: 'ended', listener: () => void): void
   connect(destination: unknown): unknown
   start(when?: number, offset?: number, duration?: number): void
-  stop(): void
+  /** Stops now, or at `when` on the context's clock. */
+  stop(when?: number): void
 }
 
 /** The parts of `AudioContext` that audition uses, so jsdom tests can pass a fake. */
 export interface AudioContextLike {
   readonly state: string
+  /** Seconds on the context's clock, which `start(when)` is measured against. */
+  readonly currentTime: number
   readonly destination: unknown
   createBuffer(channels: number, frames: number, sampleRate: number): AudioBuffer
   createBufferSource(): AudioSourceLike

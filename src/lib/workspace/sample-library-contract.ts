@@ -94,6 +94,27 @@ export function describeSampleLibrary(name: string, make: MakeSampleLibrary) {
       expect(await library.readMd7(first.id)).toEqual(md7Wav(11))
     })
 
+    it('keys an edited sample by its MD-7 copy, so edits of one original stay apart', async () => {
+      const library = await open()
+      const original = md7Wav(50)
+      const edit = (seed: number) =>
+        sampleInput(seed, {
+          original,
+          md7: md7Wav(seed),
+          derivedFrom: { name: 'Kick', edits: [{ kind: 'reverse' }] },
+        })
+      const first = await library.add(edit(20))
+      const second = await library.add(edit(21))
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', md7Wav(20).slice()))
+      expect(first.id).toBe(
+        Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join(''),
+      )
+      expect(second.id).not.toBe(first.id)
+      expect(first.derivedFrom).toEqual({ name: 'Kick', edits: [{ kind: 'reverse' }] })
+      expect(await library.get(first.id)).toEqual(first)
+      expect(await library.readOriginal(second.id)).toEqual(original)
+    })
+
     it('lists by name in natural order, filtered by text and tag', async () => {
       const library = await open()
       const ten = await library.add(sampleInput(10, { name: 'Kick 10', tags: ['drums'] }))

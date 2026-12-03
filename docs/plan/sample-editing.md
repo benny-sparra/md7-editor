@@ -1,7 +1,7 @@
 # Sample editing: destructive audio edits in the browser
 
-Status: proposal, 2026-12-02. Not scheduled yet. It adds one field to a WP0 type (§7), so that
-change lands first.
+Status: built 2026-12-03 (WP0 change, E1–E3); open questions decided the same day (§10). It
+adds one field to a WP0 type (§7), so that change lands first.
 
 ## 1. Problem
 
@@ -36,17 +36,17 @@ From ref 06 §5–6:
 Every operation works on a **range** (start inclusive, end exclusive, in frames of the card copy),
 or on the whole file when nothing is selected.
 
-| Operation     | Range    | Length | Notes                                                                 |
-| ------------- | -------- | ------ | --------------------------------------------------------------------- |
-| Crop          | required | −      | Keep only the range. "Crop to trim" is a shortcut that bakes the trim |
-| Delete        | required | −      | Remove the range and join the two sides                               |
-| Silence       | required | =      | Zero the range                                                        |
-| Gain          | optional | =      | ±dB, clipped to full scale. The UI shows when it would clip           |
-| Normalise     | optional | =      | Peak to a target dBFS. `normalisePeak` already exists                 |
-| Fade in / out | required | =      | Linear or equal-power curve                                           |
-| Reverse       | optional | =      |                                                                       |
-| Remove DC     | none     | =      | Subtract the mean per channel                                         |
-| Convert mono  | none     | =      | `mixToMono` already exists                                            |
+| Operation     | Range    | Length | Notes                                                              |
+| ------------- | -------- | ------ | ------------------------------------------------------------------ |
+| Crop          | required | −      | Keep only the range. The tab opens with the trim pre-selected (§6) |
+| Delete        | required | −      | Remove the range and join the two sides                            |
+| Silence       | required | =      | Zero the range                                                     |
+| Gain          | optional | =      | ±dB, clipped to full scale. The UI shows when it would clip        |
+| Normalise     | optional | =      | Peak to a target dBFS. `normalisePeak` already exists              |
+| Fade in / out | required | =      | Linear or equal-power curve                                        |
+| Reverse       | optional | =      |                                                                    |
+| Remove DC     | none     | =      | Subtract the mean per channel                                      |
+| Convert mono  | none     | =      | `mixToMono` already exists                                         |
 
 Out of scope for v1: loops (§2), time-stretch and pitch-shift (tuning already covers pitch
 non-destructively), EQ and effects, recording, and pasting audio from another sample.
@@ -93,6 +93,7 @@ applyEdit(channels: Float32Array[], op: EditOp): Float32Array[]
 renderEdits(source: Float32Array[], ops: readonly EditOp[]): Float32Array[]
 checkEdit(frames: number, op: EditOp): EditIssueCode | null // e.g. 'edit.range-empty'
 mapTrim(op: EditOp, frames: number, trim: FrameRange): FrameRange
+snapToZeroCrossing(channels: Float32Array[], frame: number): number
 ```
 
 `EditOp` and `FrameRange` are shared types, so they go in `src/lib/wav/types.ts` (WP0, §7). The
@@ -110,7 +111,7 @@ Pitch is copied unchanged. Trim is carried through each operation by `mapTrim`:
 | Reverse (range)        | Unchanged                                                         |
 | Delete                 | Boundaries after the range move left by its length; inside, clamp |
 | Crop                   | Intersected with the range and shifted to start at 0              |
-| Crop to trim           | 0/0 (the whole new file)                                          |
+| Crop to the trim range | 0/0 (the whole new file), which the intersect rule already gives  |
 
 The stored `end` of 0 means end of file, so `mapTrim` works on the expanded value and folds it
 back to 0 when it equals the new length. If the trim ends up empty, it resets to 0/0 and the save
@@ -124,7 +125,8 @@ the hardware) may use the old file, and the editor can't always know that (sets.
 **Today (card folder):**
 
 1. Render, dither and encode.
-2. Add the result to the Library as a new entry (new bytes, new hash), with `derivedFrom` (§7).
+2. Add the result to the Library as a new entry, with `derivedFrom` (§7). Its original is the
+   unedited source audio, so the edit can be reopened with its history.
 3. Write it next to the old file, named by `cardFileName` from the old name plus `-edit`. The
    suffix must fit inside the first 20 characters, so the base name is shortened, not the suffix.
 4. Point the slot at it with the pitch kept and the trim from `mapTrim`. This needs a new slot
@@ -137,15 +139,20 @@ with its own trim mapped. The default is this slot only.
 **With Sets:** the same, except step 3 waits for the next sync. This is the copy-on-write rule in
 sets.md §3: Sets that used the old audio keep it.
 
-**Re-editing** an entry that has `derivedFrom` opens its parent's audio with the stored recipe, so
-the user can undo past the earlier save. If the parent has been removed from the Library, the
-edit opens as a fresh source with an empty recipe.
+**Re-editing.** Opening the editor hashes the slot's file. A Library entry with that id and a
+`derivedFrom` is an earlier edit: the editor opens its original with the stored edits already in
+the list, so the user can undo past the earlier save. This works whether or not the source ever
+came through the Library (a mic take, a file copied onto the card). If the entry is gone, or its
+edits no longer give audio of the file's length, the editor opens the file as it is. If the user
+undoes past the saved edits and saves, the slot's trim can't be carried over and resets to 0/0.
 
 New hook surface (`src/hooks/`):
 
-- `useSampleEdit(card, record)`: source loading, the draft recipe, undo/redo, the cached render,
-  peaks for the render, and `save(options)`.
-- `SlotsActions.swapAudio(slot, path, trim)`: assigns a new file and keeps pitch.
+- `useSampleEdit(card, record, slotActions)`: source loading, the draft recipe, undo/redo, the
+  cached render, and `save(slots)`.
+- `SlotsActions.swapAudio(slot, path, wav, trim)`: assigns a written file and keeps pitch.
+- Saving skips dither when every edit only cuts, moves or silences audio (`needsDither`), so the
+  untouched audio keeps its exact values.
 
 ## 6. Interface
 
@@ -158,6 +165,12 @@ Edit audio:
   same keys (arrows fine, Page Up/Down coarse, Home/End, Shift ×10), with names and value text from
   the locale. Pointer drag on the waveform selects a range. Trim markers show as a thin outline so
   the user can see where the trim will land.
+- **Trim pre-selected.** Opening the tab with a trim set (not 0/0) selects the trim range, so
+  cropping to the trim is one action: Crop. There is no separate "Crop to trim" control (§10).
+- **Snap to zero crossings.** A toggle beside the toolbar, off by default and remembered per
+  editor. When on, each selection handle moves to the nearest frame where the mono mix changes
+  sign, as it is placed. The handle's value text shows where it landed, so nothing moves later
+  without the user seeing it. `snapToZeroCrossing(channels, frame)` goes in `edit.ts`.
 - **Toolbar.** `role="toolbar"`, one tab stop, arrow keys between buttons (AGENTS.md). An
   operation that needs a range is disabled until there is one, and its accessible description says
   so. Gain, normalise and fade open a small `popover` with their one or two fields.
@@ -167,7 +180,7 @@ Edit audio:
   check the state without the waveform.
 - **Audition** plays the current render. The render is encoded to WAV bytes and passed to the
   existing audition path, so no new audio code is needed.
-- **Save as new file** and **Discard**. Leaving with an unsaved draft opens a native `<dialog>` to
+- **Save** (always to a new file next to the original) and **Discard**. Leaving with an unsaved draft opens a native `<dialog>` to
   confirm.
 - **Status.** Each operation announces its result through `role="status"` (for example "Faded out
   the last 120 ms"). Clipping and the patch-sampler limit are shown as notices. Errors use
@@ -182,13 +195,16 @@ the waveform surface, and their pairing is added to `src/test/colour-contrast.te
 - `src/lib/workspace/types.ts`: add to `LibrarySample`
 
   ```ts
-  /** Set when this sample was made by editing another. */
-  derivedFrom?: { id: string; edits: EditOp[] }
+  /** Set when this sample was made by editing other audio. */
+  derivedFrom?: { name: string; edits: EditOp[] }
   ```
 
-  and accept it in `SampleLibrary.add`. An edited sample has no separate original, so `add` stores
-  the card copy as the original too. This doubles its storage, which is the cost sets.md §8
-  already raises. Making `original` optional would fix both and is worth doing in the same change.
+  and accept it in `SampleLibrary.add`. Decided 2026-12-03: an edited sample's original is the
+  unedited source audio, and its MD-7 copy is the result, so `readOriginal` plus `edits` rebuilds
+  it with no loss. This doubles its storage, the cost sets.md §8 already raises. Since several
+  edits of one source share an original, an edited sample's id is the hash of its MD-7 copy, which
+  is also how the editor finds it from the card file. `name` is the source's name, for "Made
+  from".
 
 ## 8. Size and performance
 
@@ -222,13 +238,40 @@ Tests:
   using `seedCard`: select a range, fade out, undo, reverse, save, then check the new file and the
   manifest record.
 
-## 10. Open questions
+## 10. Decisions (2026-12-03)
 
-- Should delete and crop snap to zero crossings, or add a short automatic crossfade, to avoid
-  clicks at the join? Snapping is simpler but moves the user's selection.
-- Should normalise default to the whole file or to the trimmed region? The trimmed region is what
-  plays, but normalising only part of the file surprises people.
-- Is "Crop to trim" enough of a reason to show both trim and selection on one waveform, or should
-  it live in the Trim and tune tab?
-- How should derived samples appear in the Library: grouped under their parent, or as ordinary
-  entries with a "Made from _kick_" line?
+These were open questions. Each follows what other sample editors do (sources below).
+
+1. **Clicks at a join: snap to zero crossings, as an optional toggle. No automatic crossfade.**
+   Sample editors snap the selection: Simpler's Snap, Renoise's "0 Crossing" snap mode, Logic's
+   "Snap Edits to Zero Crossings" and Audacity's Select > At Zero Crossings (Z). Automatic short
+   fades belong to DAW clip editing, not sample editors. Snapping when a handle is placed (§6)
+   answers the worry that it moves the selection: the user sees where it lands. Stereo files snap
+   on the mono mix. Simpler's Sampler uses the left channel and says a small crossfade may still
+   be needed, so a stereo join can still click. The fade operation covers that.
+2. **Normalise (and gain, reverse): the selection if there is one, otherwise the whole file. Never
+   the trim range implicitly.** Octatrack's NORMALIZE SELECTION, Logic's Sample Editor and Edison
+   all act on the selection. Edison processes the whole sample when nothing is selected. The trim
+   range only becomes the selection when the tab opens (decision 3), so the user can see it is
+   selected.
+3. **"Crop to trim" lives in Edit audio, as plain Crop with the trim pre-selected.** This is the
+   Octatrack's approach, the closest match to the MD-7, with non-destructive trim and a separate
+   destructive editor. Going from TRIM to EDIT pre-selects the trim section, and CROP TO SELECTION
+   resets the trim. Simpler's Crop is likewise a command on the waveform and writes a new file.
+   The Trim and tune tab stays settings-only.
+4. **Edited samples are ordinary Library entries.** Simpler's Crop writes a new file into
+   `Samples/Processed/Crop`, and hardware samplers save an edit as a new sample. None group it
+   under the original. The entry is named from the parent with `-edit` (§5). Its detail view shows
+   a "Made from _kick_" line from `derivedFrom.name`. It doesn't link to the parent: the source
+   may never have been in the Library, and the edit keeps its own copy of it.
+
+Sources:
+[Audacity: At Zero Crossings](https://manual.audacityteam.org/man/select_menu_at_zero_crossings.html),
+[Logic: Snap edits to zero crossings](https://help.apple.com/logicpro/mac/10.1/en.lproj/lgcp76a73399.html),
+[Logic Sample Editor: editing applies to the selection](https://help.apple.com/logicpro/mac/9.1.6/en/logicpro/usermanual/chapter_17_section_5.html),
+[Renoise forum: snap to zero](https://forum.renoise.com/t/can-someone-explain-to-me-what-snap-to-zero-does/18026),
+[Loopmasters: Simpler Snap and Crop](https://loopmasters.com/articles/4565-Working-with-Samples-in-Ableton-Live-s-Simpler),
+[Ableton: committing audio, Processed folder](https://help.ableton.com/hc/en-us/articles/22998838817820),
+[Octatrack manual: audio editor EDIT page](https://www.manualsdir.com/manuals/657165/elektron-octatrack.html?page=112),
+[Edison 4 manual](https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/plugins/Edison_4.htm),
+[Edison Clean Up: whole sample with no selection](https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/plugins/editortool_clean.htm).
