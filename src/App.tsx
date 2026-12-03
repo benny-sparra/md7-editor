@@ -82,7 +82,7 @@ export default function App() {
   // The card lives on the Sets screen now, so old `/card` links go there.
   useEffect(() => {
     if (route === 'monitor') navigate('kit', { replace: true })
-    if (route === 'card') navigate('sets', { replace: true })
+    if (route === 'card') navigate('home', { replace: true })
   }, [route, navigate])
   // The virtual MD-7 floats over the screen, so it starts closed; the header button opens it.
   const [deviceOpen, setDeviceOpen] = useState(false)
@@ -129,7 +129,7 @@ export default function App() {
           className="flex min-w-0 flex-1 flex-col pb-(--device-pad,0px) motion-safe:animate-enter"
         >
           <Suspense fallback={<ScreenLoading />}>
-            {route === 'sets' && <SetsScreen sets={sets} set={set} card={card} />}
+            {route === 'home' && <SetsScreen sets={sets} set={set} card={card} />}
             {route === 'samples' && <SamplesScreen card={card} sets={sets} set={set} />}
             {route === 'kit' && (
               <KitScreen

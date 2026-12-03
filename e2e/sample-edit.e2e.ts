@@ -10,7 +10,7 @@ import { applyToCard, openCardAsSet } from './support/sets.ts'
 
 test('selects a range, fades it out, undoes, reverses and saves the edit', async ({ page }) => {
   await seedCard(page, typicalCard())
-  await page.goto('/sets?emulator=0')
+  await page.goto('/?emulator=0')
   await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Samples' }).click()

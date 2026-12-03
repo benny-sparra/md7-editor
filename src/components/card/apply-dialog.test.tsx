@@ -73,11 +73,10 @@ describe('ApplyDialog', () => {
     const box = within(dialog).getByRole('checkbox', { name: 'Remove files no longer used' })
     expect(box.getAttribute('aria-describedby')).toBeTruthy()
     expect(within(dialog).getByText('samples/OLD.wav')).toBeTruthy()
-    // Tab from the close button reaches the box, then Cancel and Apply.
+    // Tab from the close button reaches the box, then Apply.
     await user.tab()
     expect(document.activeElement).toBe(box)
     await user.keyboard(' ')
-    await user.tab()
     await user.tab()
     expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Apply' }))
     await user.keyboard('{Enter}')
@@ -108,7 +107,7 @@ describe('ApplyDialog', () => {
     expect(within(dialog).getByRole('status').textContent).toMatch(
       /^Written 94 KB of 142 KB: samples\/KICK\.wav$/,
     )
-    for (const name of ['Close', 'Cancel', 'Apply']) {
+    for (const name of ['Close', 'Apply']) {
       expect(within(dialog).getByRole('button', { name }).hasAttribute('disabled')).toBe(true)
     }
   })

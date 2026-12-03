@@ -1,6 +1,6 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, vi } from 'vitest'
 
 import App from '@/App'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
@@ -18,7 +18,7 @@ import { md7Wav } from '@/test/fixtures/wav'
  */
 
 async function renderApp(device: FakeDevice, route: string) {
-  window.history.replaceState(null, '', `/${route}`)
+  window.history.replaceState(null, '', route === 'home' ? '/' : `/${route}`)
   render(
     <DeviceProvider device={device}>
       <App />
@@ -26,7 +26,7 @@ async function renderApp(device: FakeDevice, route: string) {
   )
   await waitFor(() => {
     // With a card, the emulator imports it as the first Set; until then Set screens ask for one.
-    const waits = [/^Loading…$/, /^Opening…$/, /Reading \d+ WAV/, /^Comparing the card/]
+    const waits = [/^Loading…$/, /^Opening…$/, /Reading \d+ WAV/]
     if (device.card) waits.push(/^Choose or make a set to use this screen/)
     for (const busy of waits) {
       if (screen.queryByText(busy)) throw new Error('still loading')
@@ -51,7 +51,7 @@ afterEach(() => {
 vi.setConfig({ testTimeout: 15_000 })
 
 describe('accessibility', () => {
-  it.each(['sets', 'samples', 'kit', 'patches', 'sound', 'effects', 'settings'])(
+  it.each(['home', 'samples', 'kit', 'patches', 'sound', 'effects', 'settings'])(
     'has no axe violations on the %s screen with a card open',
     async (route) => {
       await renderApp(withCard(), route)
@@ -60,7 +60,7 @@ describe('accessibility', () => {
   )
 
   it('has no axe violations on the card screen listing a broken card’s issues', async () => {
-    await renderApp(withCard(brokenCard().files), 'sets')
+    await renderApp(withCard(brokenCard().files), 'home')
     await screen.findAllByRole('group', { name: /Errors: won’t work/ })
     await expectNoAxeViolations()
   })
@@ -175,7 +175,7 @@ describe('accessibility', () => {
   })
 
   it('has no axe violations on the sets screen with a version list and the name dialog', async () => {
-    await renderApp(withCard(brokenCard().files), 'sets')
+    await renderApp(withCard(brokenCard().files), 'home')
     const user = userEvent.setup()
     // A fix saves a second version, so the list has one to restore.
     await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
@@ -190,19 +190,19 @@ describe('accessibility', () => {
   it('has no axe violations on the card screen offering to import a card as a set', async () => {
     const device = withCard(brokenCard().files)
     await device.sets.put(emptySet())
-    await renderApp(device, 'sets')
-    await screen.findByRole('button', { name: 'Import as new set' })
+    await renderApp(device, 'home')
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Card actions' }))
+    await screen.findByRole('menuitem', { name: 'Import as new set' })
     await expectNoAxeViolations()
   })
 
   it('has no axe violations with the apply dialog open', async () => {
     const device = withCard()
     await device.sets.put(emptySet())
-    await renderApp(device, 'sets')
+    await renderApp(device, 'home')
     const user = userEvent.setup()
-    const apply = await screen.findByRole('button', { name: 'Apply to card' })
-    await waitFor(() => expect(apply.hasAttribute('disabled')).toBe(false))
-    await user.click(apply)
+    await user.click(await screen.findByRole('button', { name: 'Card actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Apply to card' }))
     const dialog = await screen.findByRole('dialog', { name: /^Apply Empty to / })
     // Applying an empty Set leaves every file the card's manifest used unused.
     within(dialog).getByRole('checkbox', { name: 'Remove files no longer used' })
@@ -210,7 +210,7 @@ describe('accessibility', () => {
   })
 
   it('has no axe violations on the card screen with no card open', async () => {
-    await renderApp(fakeDevice(), 'sets')
+    await renderApp(fakeDevice(), 'home')
     await expectNoAxeViolations()
   })
 

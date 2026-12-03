@@ -6,7 +6,7 @@ import { openCardAsSet } from './support/sets.ts'
 
 test('lists user patches after the factory ones and edits one in place', async ({ page }) => {
   await seedCard(page, typicalCard())
-  await page.goto('/sets?emulator=0')
+  await page.goto('/?emulator=0')
   await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Patches' }).click()

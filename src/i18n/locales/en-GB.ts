@@ -21,7 +21,6 @@ const enGB = {
     },
   },
   common: {
-    cancel: 'Cancel',
     close: 'Close',
     dismiss: 'Dismiss',
     moreInfo: 'More information',
@@ -30,7 +29,7 @@ const enGB = {
   nav: {
     label: 'Screens',
     gated: 'Coming soon',
-    sets: 'Home',
+    home: 'Home',
     card: 'Card',
     samples: 'Samples',
     kit: 'Kit',
@@ -200,21 +199,6 @@ const enGB = {
       manifest: 'The card still has its old manifest, so it plays as it did before.',
       remove: 'The set is on the card, but a file it no longer uses couldn’t be removed.',
       export: 'The card still has its old manifest, so it plays as it did before.',
-    },
-    compare: {
-      title: 'Compared with the active set',
-      set: 'Active set',
-      noSet: 'No set is active. Import this card as a new set to start editing it.',
-      checking: 'Comparing the card with the set…',
-      upToDate: 'Up to date: the card holds this set.',
-      notMatched: 'This card doesn’t hold any of your sets.',
-      writes_one: '{{count}} file to write, {{size}}',
-      writes_other: '{{count}} files to write, {{size}}',
-      noWrites: 'No audio to write',
-      manifestChanged: 'The manifest changes',
-      removable_one: '{{count}} file on the card is no longer used',
-      removable_other: '{{count}} files on the card are no longer used',
-      again: 'Compare with the active set',
     },
     apply: {
       button: 'Apply to card',

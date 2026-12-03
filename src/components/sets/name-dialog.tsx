@@ -76,7 +76,6 @@ export function NameDialog({
           />
         </label>
         <div className="flex justify-end gap-2">
-          <Button onClick={onCancel}>{t('common.cancel')}</Button>
           {/* Enter in the field submits the form; the button saves the same way. */}
           <Button variant="primary" disabled={!trimmed} onClick={() => onSave(trimmed)}>
             {t('sets.save')}

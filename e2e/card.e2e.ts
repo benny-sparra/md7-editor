@@ -9,7 +9,7 @@ import { brokenCard, typicalCard } from '../src/test/fixtures/cards.ts'
 import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { readCardFile } from './support/opfs.ts'
-import { applyToCard, openCardAsSet } from './support/sets.ts'
+import { applyToCard, cardMenu, expectUpToDate, openCardAsSet } from './support/sets.ts'
 
 interface SavedSlot {
   slot: number
@@ -24,9 +24,9 @@ test('opens a card as a set, imports a WAV, assigns it to a slot and a key, and 
   page,
 }) => {
   await seedCard(page, typicalCard())
-  await page.goto('/sets?emulator=0')
+  await page.goto('/?emulator=0')
   await openCardAsSet(page)
-  await expect(page.getByText('Up to date: the card holds this set.')).toBeVisible()
+  await expectUpToDate(page)
   await expect(page.getByRole('region', { name: 'Card checks' })).toBeHidden()
 
   await page.getByRole('link', { name: 'Samples' }).click()
@@ -131,7 +131,7 @@ test('opens a broken card, shows its issues, fixes some in its set and applies',
   expect(await readCardFile(page, 'broken', 'load_info.json.tmp')).toBeNull()
 
   // The card becomes a Set, whose checks fix the Set; the card's catch up once it's applied.
-  await page.getByRole('button', { name: 'Import as new set' }).click()
+  await cardMenu(page, 'Import as new set')
   await expect(page.getByText(/^Imported the card as a new set\./)).toBeVisible()
   await page.getByRole('link', { name: 'Home' }).click()
   const checks = page.getByRole('region', { name: 'Set checks' })
@@ -156,7 +156,7 @@ test('opens a broken card, shows its issues, fixes some in its set and applies',
 
 test('imports WAVs and puts them in free slots from the tray', async ({ page }) => {
   await seedCard(page, typicalCard())
-  await page.goto('/sets?emulator=0')
+  await page.goto('/?emulator=0')
   await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Samples' }).click()
@@ -186,7 +186,7 @@ test('choosing a row menu item hands focus back to its trigger without a page er
   const errors: Error[] = []
   page.on('pageerror', (error) => errors.push(error))
   await seedCard(page, typicalCard())
-  await page.goto('/sets?emulator=0')
+  await page.goto('/?emulator=0')
   await openCardAsSet(page)
   await page.getByRole('link', { name: 'Samples' }).click()
 

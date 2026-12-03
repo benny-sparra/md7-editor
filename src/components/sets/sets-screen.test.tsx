@@ -10,7 +10,7 @@ import { typicalCard } from '@/test/fixtures/cards'
 import { emptySet, SET_FIXTURE_TIME } from '@/test/fixtures/sets'
 
 async function renderSets(device: FakeDevice) {
-  window.history.replaceState(null, '', '/sets')
+  window.history.replaceState(null, '', '/')
   render(
     <DeviceProvider device={device}>
       <App />
@@ -90,6 +90,9 @@ describe('SetsScreen', () => {
     const field = within(dialog).getByRole<HTMLInputElement>('textbox', { name: 'Name' })
     expect(document.activeElement).toBe(field)
     expect(field.value).toBe('New set')
+    // Only the action sits in the footer; the header's Close and Escape dismiss it.
+    expect(within(dialog).queryByRole('button', { name: 'Cancel' })).toBeNull()
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeTruthy()
     await user.clear(field)
     expect(within(dialog).getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
     await user.type(field, 'Drums{Enter}')
@@ -171,7 +174,7 @@ describe('SetsScreen', () => {
   })
 
   it('says what to do when there are no sets', async () => {
-    window.history.replaceState(null, '', '/sets')
+    window.history.replaceState(null, '', '/')
     render(
       <DeviceProvider device={fakeDevice()}>
         <App />
