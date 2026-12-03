@@ -81,7 +81,7 @@ test('imports a card as a Set, listed on the Sets screen and kept after a reload
   const table = page.getByRole('table', { name: 'Your Sets' })
   await expect(table.getByRole('radio', { name: 'typical' })).toBeChecked()
   await expect(table.getByRole('row', { name: /^typical/ })).toContainText('9 samples')
-  await expect(table.getByRole('row', { name: /^typical/ })).toContainText('typical, ')
+  await expect(table.getByRole('row', { name: /^typical/ })).toContainText('Just now')
 
   // The Set lives in IndexedDB, so it outlasts the page.
   await page.reload()
@@ -97,7 +97,8 @@ test('switches Sets from the header and sees the transfer size change', async ({
 
   // A copy of the card's Set with one more sample.
   await page.getByRole('link', { name: 'Home' }).click()
-  await page.getByRole('button', { name: 'Duplicate' }).click()
+  await page.getByRole('button', { name: 'Actions for typical' }).click()
+  await page.getByRole('menuitem', { name: 'Duplicate' }).click()
   await page
     .getByRole('dialog', { name: 'Duplicate typical' })
     .getByRole('button', { name: 'Save' })

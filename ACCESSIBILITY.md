@@ -31,7 +31,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   changed since it was last applied, the button says so in its accessible description as well as
   in text. The Home screen welcomes you, says what a Set is, and lists every Set in a table with its sample count, last update and last
   apply; its radio buttons are one tab stop that picks the active Set with the arrow keys. Rename,
-  Duplicate, Export and Delete act on the active Set, and say why while none is chosen. New Set,
+  Duplicate, Export and Delete sit in a menu named for the active Set, moved with the arrow
+  keys; while no Set is chosen the screen says so instead. Dates in the list read as "Just now"
+  or "2 hours ago", with the full time and card in each one's tooltip. New Set,
   Rename and Duplicate ask for a name in a dialog whose field takes focus, and `Enter` saves.
   Delete asks first, says the Set's audio stays in the Library, and focuses the dialog's Close
   button so `Enter` never deletes by accident. Each save keeps a version, listed as text with a

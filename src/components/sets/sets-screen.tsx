@@ -3,17 +3,7 @@
  * history, the actions that make, rename, copy, delete and export them, the active Set's checks and
  * saved versions, and beside them the SD card, which a Set is applied to or imported from.
  */
-import {
-  Copy,
-  Download,
-  HardDriveUpload,
-  Import,
-  Pencil,
-  Plus,
-  SlidersHorizontal,
-  Trash2,
-  Undo2,
-} from 'lucide-react'
+import { HardDriveUpload, Import, Plus, SlidersHorizontal, Undo2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -29,8 +19,10 @@ import { errorMessage } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, Notice, Panel } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
+import { RowMenu } from '@/components/ui/row-menu'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
 import { NameDialog } from './name-dialog'
+import { useRelativeTime } from './relative-time'
 
 type Naming =
   { kind: 'create' } | { kind: 'rename'; set: SetRecord } | { kind: 'duplicate'; set: SetRecord }
@@ -86,6 +78,7 @@ function SetsHero() {
 function SetTable({ sets, set }: { sets: SetsController; set: SetController }) {
   const { t } = useTranslation()
   const time = useTimeFormat()
+  const ago = useRelativeTime()
   const group = useId()
   const { activeId } = sets.state
   // The active Set's row shows its edits before they're saved.
@@ -142,14 +135,28 @@ function SetTable({ sets, set }: { sets: SetsController; set: SetController }) {
                 <td className="px-2 py-1.5 whitespace-nowrap">
                   {t('sets.samples', { count: Object.keys(item.files).length })}
                 </td>
-                <td className="px-2 py-1.5 whitespace-nowrap">{time(item.updatedAt)}</td>
-                <td className="px-2 py-1.5">
-                  {item.applied
-                    ? t('sets.appliedTo', {
+                <td className="px-2 py-1.5 whitespace-nowrap">
+                  <time
+                    dateTime={new Date(item.updatedAt).toISOString()}
+                    title={time(item.updatedAt)}
+                  >
+                    {ago(item.updatedAt)}
+                  </time>
+                </td>
+                <td className="px-2 py-1.5 whitespace-nowrap">
+                  {item.applied ? (
+                    <time
+                      dateTime={new Date(item.applied.at).toISOString()}
+                      title={t('sets.appliedTo', {
                         card: item.applied.cardLabel,
                         time: time(item.applied.at),
-                      })
-                    : t('sets.neverApplied')}
+                      })}
+                    >
+                      {ago(item.applied.at)}
+                    </time>
+                  ) : (
+                    t('sets.neverApplied')
+                  )}
                 </td>
               </tr>
             )
@@ -235,7 +242,6 @@ export function SetsScreen({
   const [naming, setNaming] = useState<Naming | null>(null)
   const [removing, setRemoving] = useState<SetRecord | null>(null)
   const [exporting, setExporting] = useState(false)
-  const actionsId = useId()
   const { status, error } = sets.state
   const active = set.state.record
 
@@ -289,13 +295,40 @@ export function SetsScreen({
             labelledBy="sets-heading"
             className="lg:flex-1"
             actions={
-              <Button
-                variant="primary"
-                icon={<Plus size={16} aria-hidden />}
-                onClick={() => setNaming({ kind: 'create' })}
-              >
-                {t('sets.create')}
-              </Button>
+              <>
+                <Button
+                  variant="primary"
+                  icon={<Plus size={16} aria-hidden />}
+                  onClick={() => setNaming({ kind: 'create' })}
+                >
+                  {t('sets.create')}
+                </Button>
+                {active && (
+                  <RowMenu
+                    label={t('sets.actions', { name: active.name })}
+                    variant="quietOnChrome"
+                    className="px-2"
+                    items={[
+                      {
+                        label: t('sets.rename'),
+                        onSelect: () => setNaming({ kind: 'rename', set: active }),
+                      },
+                      {
+                        label: t('sets.duplicate'),
+                        onSelect: () => setNaming({ kind: 'duplicate', set: active }),
+                      },
+                      ...(exporting
+                        ? []
+                        : [{ label: t('sets.export'), onSelect: () => void exportZip(active.id) }]),
+                      {
+                        label: t('sets.remove'),
+                        onSelect: () => setRemoving(active),
+                        danger: true,
+                      },
+                    ]}
+                  />
+                )}
+              </>
             }
           >
             {error && (
@@ -328,53 +361,15 @@ export function SetsScreen({
             ) : (
               <>
                 <SetTable sets={sets} set={set} />
-                <div
-                  role="group"
-                  id={actionsId}
-                  aria-label={t('sets.actions')}
-                  className="mt-4 flex flex-wrap gap-2"
-                >
-                  <Button
-                    icon={<Pencil size={14} aria-hidden />}
-                    disabled={!active}
-                    aria-describedby={active ? undefined : `${actionsId}-why`}
-                    onClick={() => active && setNaming({ kind: 'rename', set: active })}
-                  >
-                    {t('sets.rename')}
-                  </Button>
-                  <Button
-                    icon={<Copy size={14} aria-hidden />}
-                    disabled={!active}
-                    aria-describedby={active ? undefined : `${actionsId}-why`}
-                    onClick={() => active && setNaming({ kind: 'duplicate', set: active })}
-                  >
-                    {t('sets.duplicate')}
-                  </Button>
-                  <Button
-                    icon={exporting ? <DiscIcon turning /> : <Download size={14} aria-hidden />}
-                    disabled={!active || exporting}
-                    aria-describedby={active ? undefined : `${actionsId}-why`}
-                    onClick={() => active && void exportZip(active.id)}
-                  >
-                    {exporting ? t('sets.exporting') : t('sets.export')}
-                  </Button>
-                  <Button
-                    icon={<Trash2 size={14} aria-hidden />}
-                    disabled={!active}
-                    aria-describedby={active ? undefined : `${actionsId}-why`}
-                    onClick={() => active && setRemoving(active)}
-                  >
-                    {t('sets.remove')}
-                  </Button>
-                  {!active && (
-                    <p
-                      id={`${actionsId}-why`}
-                      className="self-center text-sm text-muted-foreground"
-                    >
-                      {t('sets.noneActive')}
-                    </p>
-                  )}
-                </div>
+                {!active && (
+                  <p className="mt-4 text-sm text-muted-foreground">{t('sets.noneActive')}</p>
+                )}
+                {exporting && (
+                  <p role="status" className="mt-4 flex items-center gap-2 text-sm text-heading">
+                    <DiscIcon turning />
+                    {t('sets.exporting')}
+                  </p>
+                )}
               </>
             )}
           </Panel>
