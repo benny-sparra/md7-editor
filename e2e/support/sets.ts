@@ -15,7 +15,7 @@ export async function openCardAsSet(page: Page): Promise<void> {
 
 /** Applies the active Set to the open card through the plan dialog, from any screen. */
 export async function applyToCard(page: Page, options: { removeUnused?: boolean } = {}) {
-  await page.getByRole('link', { name: 'Card', exact: true }).click()
+  await page.getByRole('link', { name: 'Sets' }).click()
   await page.getByRole('button', { name: 'Apply to card' }).click()
   const dialog = page.getByRole('dialog', { name: /^Apply .+ to / })
   if (options.removeUnused) {

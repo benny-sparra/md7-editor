@@ -51,7 +51,7 @@ afterEach(() => {
 vi.setConfig({ testTimeout: 15_000 })
 
 describe('accessibility', () => {
-  it.each(['sets', 'card', 'samples', 'kit', 'patches', 'sound', 'effects', 'settings'])(
+  it.each(['sets', 'samples', 'kit', 'patches', 'sound', 'effects', 'settings'])(
     'has no axe violations on the %s screen with a card open',
     async (route) => {
       await renderApp(withCard(), route)
@@ -60,8 +60,8 @@ describe('accessibility', () => {
   )
 
   it('has no axe violations on the card screen listing a broken card’s issues', async () => {
-    await renderApp(withCard(brokenCard().files), 'card')
-    await screen.findByRole('region', { name: /Errors: won’t work/ })
+    await renderApp(withCard(brokenCard().files), 'sets')
+    await screen.findAllByRole('group', { name: /Errors: won’t work/ })
     await expectNoAxeViolations()
   })
 
@@ -189,7 +189,7 @@ describe('accessibility', () => {
   it('has no axe violations on the card screen offering to import a card as a Set', async () => {
     const device = withCard(brokenCard().files)
     await device.sets.put(emptySet())
-    await renderApp(device, 'card')
+    await renderApp(device, 'sets')
     await screen.findByRole('button', { name: 'Import as new Set' })
     await expectNoAxeViolations()
   })
@@ -197,7 +197,7 @@ describe('accessibility', () => {
   it('has no axe violations with the apply dialog open', async () => {
     const device = withCard()
     await device.sets.put(emptySet())
-    await renderApp(device, 'card')
+    await renderApp(device, 'sets')
     const user = userEvent.setup()
     const apply = await screen.findByRole('button', { name: 'Apply to card' })
     await waitFor(() => expect(apply.hasAttribute('disabled')).toBe(false))
@@ -209,7 +209,7 @@ describe('accessibility', () => {
   })
 
   it('has no axe violations on the card screen with no card open', async () => {
-    await renderApp(fakeDevice(), 'card')
+    await renderApp(fakeDevice(), 'sets')
     await expectNoAxeViolations()
   })
 

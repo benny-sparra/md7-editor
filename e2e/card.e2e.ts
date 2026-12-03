@@ -24,7 +24,7 @@ test('opens a card as a Set, imports a WAV, assigns it to a slot and a key, and 
   page,
 }) => {
   await seedCard(page, typicalCard())
-  await page.goto('/card?emulator=0')
+  await page.goto('/sets?emulator=0')
   await openCardAsSet(page)
   await expect(page.getByText(/No problems found/)).toBeVisible()
 
@@ -82,10 +82,11 @@ test('opens a broken card, shows its issues, fixes some in its Set and applies',
   await page.goto('/?emulator=0')
 
   await page.getByRole('button', { name: 'Open card' }).click()
-  const errors = page.getByRole('region', { name: /Errors: won’t work on the MD-7/ })
+  const cardChecks = page.getByRole('region', { name: 'Card checks' })
+  const errors = cardChecks.getByRole('group', { name: /Errors: won’t work on the MD-7/ })
   await expect(errors).toBeVisible()
-  await expect(page.getByRole('region', { name: /Warnings/ })).toBeVisible()
-  await expect(page.getByRole('region', { name: /^Notes/ })).toBeVisible()
+  await expect(cardChecks.getByRole('group', { name: /Warnings/ })).toBeVisible()
+  await expect(cardChecks.getByRole('group', { name: /^Notes/ })).toBeVisible()
   await expect(errors.getByText('The file missing/GONE.wav isn’t on the card.')).toBeVisible()
   await expect(
     errors.getByText(/extensible header\. The MD-7 shows it as valid, but it plays silent/),
@@ -132,7 +133,7 @@ test('opens a broken card, shows its issues, fixes some in its Set and applies',
   await page.getByRole('button', { name: 'Import as new Set' }).click()
   await expect(page.getByText(/^Imported the card as a new Set\./)).toBeVisible()
   await page.getByRole('link', { name: 'Sets' }).click()
-  const checks = page.getByRole('region', { name: 'Checks' })
+  const checks = page.getByRole('region', { name: 'Set checks' })
   await checks.getByRole('button', { name: 'Clear slot 259' }).click()
   await expect(checks.getByRole('button', { name: 'Clear slot 259' })).toBeHidden()
   await checks.getByRole('button', { name: 'Reset trim' }).first().click()
@@ -154,7 +155,7 @@ test('opens a broken card, shows its issues, fixes some in its Set and applies',
 
 test('imports WAVs and puts them in free slots from the tray', async ({ page }) => {
   await seedCard(page, typicalCard())
-  await page.goto('/card?emulator=0')
+  await page.goto('/sets?emulator=0')
   await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Samples' }).click()
@@ -184,7 +185,7 @@ test('choosing a row menu item hands focus back to its trigger without a page er
   const errors: Error[] = []
   page.on('pageerror', (error) => errors.push(error))
   await seedCard(page, typicalCard())
-  await page.goto('/card?emulator=0')
+  await page.goto('/sets?emulator=0')
   await openCardAsSet(page)
   await page.getByRole('link', { name: 'Samples' }).click()
 

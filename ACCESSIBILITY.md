@@ -37,7 +37,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   button so `Enter` never deletes by accident. Each save keeps a version, listed as text with a
   Restore button named by its time. The Library says how many Sets use each sample, and Remove
   unused samples names every sample it would delete before it does.
-- **Applying to a card.** The Card screen compares the open card with the active Set and says,
+- **Applying to a card.** The Sets screen is the editor's home; the SD card is a panel on it,
+  with its actions in one Card actions menu. It compares the open card with the active Set and says,
   in text, whether it is up to date or what applying would write. Apply to card opens a dialog
   that lists every file to write with its size and reason, the manifest change, the total, a
   warning if the card changed since the last apply, any file the Set can't supply, and the checks
@@ -90,7 +91,7 @@ Every change runs `npm run check`, which includes:
 - Oxlint's JSX accessibility rules for roles, names, labels, and keyboard patterns.
 - [axe-core](https://github.com/dequelabs/axe-core) against representative rendered states:
   every screen with a card open, a broken card's issues, no card, the Sets screen with its
-  version list and name dialog, the open Set switcher, the Card screen's import offer, the apply
+  version list and name dialog, the open Set switcher, the card panel's import offer, the apply
   dialog, the slot editor's Edit audio
   tab with its Effects menu and an effect dialog, the clear-slot question, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text

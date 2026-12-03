@@ -46,7 +46,7 @@ test('creates a Set, adds a sample, applies it to a card and finds it up to date
   await expect(page.getByRole('button', { name: 'Slot 258 actions' })).toBeVisible()
 
   // The card holds another Set's samples, so importing it is offered first; this applies instead.
-  await page.getByRole('link', { name: 'Card', exact: true }).click()
+  await page.getByRole('link', { name: 'Sets' }).click()
   await page.getByRole('button', { name: 'Open card' }).click()
   await expect(page.getByText('This card doesn’t hold any of your Sets.')).toBeVisible()
   await expect(page.getByText(/^1 file to write, /)).toBeVisible()
@@ -73,7 +73,7 @@ test('imports a card as a Set, listed on the Sets screen and kept after a reload
   page,
 }) => {
   await seedCard(page, typicalCard())
-  await page.goto('/card?emulator=0')
+  await page.goto('/sets?emulator=0')
   await openCardAsSet(page)
   await expect(page.getByRole('button', { name: 'Set: typical' })).toBeVisible()
 
@@ -92,7 +92,7 @@ test('imports a card as a Set, listed on the Sets screen and kept after a reload
 
 test('switches Sets from the header and sees the transfer size change', async ({ page }) => {
   await seedCard(page, typicalCard())
-  await page.goto('/card?emulator=0')
+  await page.goto('/sets?emulator=0')
   await openCardAsSet(page)
 
   // A copy of the card's Set with one more sample.
@@ -105,7 +105,7 @@ test('switches Sets from the header and sees the transfer size change', async ({
   await expect(page.getByRole('button', { name: 'Set: typical copy' })).toBeVisible()
   await addSample(page, 'Clap', 48_000)
 
-  await page.getByRole('link', { name: 'Card', exact: true }).click()
+  await page.getByRole('link', { name: 'Sets' }).click()
   await expect(page.getByText(/^1 file to write, 94 KB$/)).toBeVisible()
 
   // The header's switcher, from the keyboard.

@@ -1,17 +1,19 @@
 /**
- * The Sets screen (docs/plan/sets-build.md §2): every Set with its size and history, the actions
- * that make, rename, copy, delete and export them, the active Set's checks, and its saved versions
- * for undo.
+ * The Sets screen, the editor's home (docs/plan/sets-build.md §2): every Set with its size and
+ * history, the actions that make, rename, copy, delete and export them, the active Set's checks and
+ * saved versions, and beside them the SD card, which a Set is applied to or imported from.
  */
 import { Copy, Download, Pencil, Plus, Trash2, Undo2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import type { SetsController } from '@/hooks/use-sets'
 import type { SetRecord, SetVersion } from '@/lib/sets/types'
 import { cn } from '@/lib/utils'
 import { useTimeFormat } from '@/components/card/card-backup'
+import { CardSection } from '@/components/card/card-section'
 import { IssueList, setFixes } from '@/components/card/issue-list'
 import { errorMessage } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -162,7 +164,15 @@ function Versions({ set }: { set: SetController }) {
   )
 }
 
-export function SetsScreen({ sets, set }: { sets: SetsController; set: SetController }) {
+export function SetsScreen({
+  sets,
+  set,
+  card,
+}: {
+  sets: SetsController
+  set: SetController
+  card: CardController
+}) {
   const { t } = useTranslation()
   const [naming, setNaming] = useState<Naming | null>(null)
   const [removing, setRemoving] = useState<SetRecord | null>(null)
@@ -303,21 +313,29 @@ export function SetsScreen({ sets, set }: { sets: SetsController; set: SetContro
         )}
       </Panel>
 
-      {active && set.state.status === 'ready' && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <Panel title={t('sets.checks.title')} labelledBy="set-checks-heading">
-            <IssueList
-              idBase="set-issues"
-              issues={set.state.issues}
-              fixFor={setFixes(set)}
-              none={t('sets.checks.none')}
-            />
-          </Panel>
-          <Panel title={t('sets.versions.title')} labelledBy="set-versions-heading">
-            <Versions key={active.id} set={set} />
-          </Panel>
+      {/* The active Set on the left, the card it goes to or comes from on the right. */}
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
+          {active && set.state.status === 'ready' && (
+            <>
+              <Panel title={t('sets.checks.title')} labelledBy="set-checks-heading">
+                <IssueList
+                  idBase="set-issues"
+                  issues={set.state.issues}
+                  fixFor={setFixes(set)}
+                  none={t('sets.checks.none')}
+                />
+              </Panel>
+              <Panel title={t('sets.versions.title')} labelledBy="set-versions-heading">
+                <Versions key={active.id} set={set} />
+              </Panel>
+            </>
+          )}
         </div>
-      )}
+        <div className="min-w-0">
+          <CardSection card={card} set={set} />
+        </div>
+      </div>
 
       {naming && (
         <NameDialog

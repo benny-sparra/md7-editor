@@ -88,7 +88,7 @@ const enGB = {
   sets: {
     title: 'Sets',
     intro:
-      'A Set is everything one card holds: its slots, its kit and the Library sample behind each file. The Samples, Kit and Patches screens edit the active Set, which is kept in this browser as you go. Nothing reaches a card until you apply the Set to it on the Card screen.',
+      'A Set is everything one card holds: its slots, its kit and the Library sample behind each file. The Samples, Kit and Patches screens edit the active Set, which is kept in this browser as you go. Nothing reaches a card until you apply the Set to it below; a card can also come in as a new Set.',
     list: 'Your Sets',
     choose: 'Active Set',
     empty: 'No Sets yet. Make a new one, or open a card and import it as a Set.',
@@ -123,7 +123,7 @@ const enGB = {
       'This deletes the Set {{name}} and its saved versions from this browser. Its audio stays in the Library, and cards it was applied to keep their files.',
     removeConfirm: 'Delete Set',
     checks: {
-      title: 'Checks',
+      title: 'Set checks',
       none: 'No problems found. The MD-7 should load this Set once it’s applied to a card.',
     },
     versions: {
@@ -260,7 +260,7 @@ const enGB = {
       of: 'of {{max}}',
     },
     issues: {
-      title: 'Checks',
+      title: 'Card checks',
       none: 'No problems found. The MD-7 should load this card as it is.',
       found_one: '{{count}} problem to look at',
       found_other: '{{count}} problems to look at',
