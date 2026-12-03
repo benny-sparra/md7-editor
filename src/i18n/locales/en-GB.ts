@@ -87,8 +87,17 @@ const enGB = {
   },
   sets: {
     title: 'Sets',
-    intro:
-      'A Set is everything one card holds: its slots, its kit and the Library sample behind each file. The Samples, Kit and Patches screens edit the active Set, which is kept in this browser as you go. Nothing reaches a card until you apply the Set to it below; a card can also come in as a new Set.',
+    hero: {
+      tagline: 'Build a card here, then put it on the MD-7.',
+      body: 'A Set is everything one SD card holds: the samples in its slots, its kit and the Library audio behind each file. It’s saved in this browser as you go, so you can keep several and switch between them from the header.',
+      steps: 'How Sets work',
+      build: 'Build',
+      buildBody: 'The Samples, Kit and Patches screens edit the active Set.',
+      apply: 'Apply',
+      applyBody: 'Write the Set to an SD card. Nothing reaches a card until you do.',
+      import: 'Import',
+      importBody: 'Bring a card you already have in as a new Set to keep working on it.',
+    },
     list: 'Your Sets',
     choose: 'Active Set',
     empty: 'No Sets yet. Make a new one, or open a card and import it as a Set.',

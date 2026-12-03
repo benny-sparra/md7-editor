@@ -3,7 +3,17 @@
  * history, the actions that make, rename, copy, delete and export them, the active Set's checks and
  * saved versions, and beside them the SD card, which a Set is applied to or imported from.
  */
-import { Copy, Download, Pencil, Plus, Trash2, Undo2 } from 'lucide-react'
+import {
+  Copy,
+  Download,
+  HardDriveUpload,
+  Import,
+  Pencil,
+  Plus,
+  SlidersHorizontal,
+  Trash2,
+  Undo2,
+} from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -19,10 +29,63 @@ import { errorMessage } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, Notice, Panel } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
+import { Md7Wireframe } from '@/components/shell/md7-wireframe'
 import { NameDialog } from './name-dialog'
 
 type Naming =
   { kind: 'create' } | { kind: 'rename'; set: SetRecord } | { kind: 'duplicate'; set: SetRecord }
+
+/**
+ * The screen's first panel: the MD-7 drawing on a platter's grooves beside what a Set is and the
+ * three things you do with one. The drawing is decoration only.
+ */
+function SetsHero() {
+  const { t } = useTranslation()
+  const steps = [
+    { key: 'build', icon: SlidersHorizontal },
+    { key: 'apply', icon: HardDriveUpload },
+    { key: 'import', icon: Import },
+  ] as const
+  return (
+    <section
+      aria-labelledby="sets-title"
+      className="grid items-center overflow-hidden rounded-sm border border-border bg-surface md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
+    >
+      <div aria-hidden className="relative h-56 min-w-0 overflow-hidden sm:h-72">
+        <span className="absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
+        <Md7Wireframe weight={1.6} className="absolute inset-0 size-full" />
+      </div>
+      <div className="flex min-w-0 flex-col gap-5 p-6">
+        <div>
+          <h2
+            id="sets-title"
+            className="font-display text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase"
+          >
+            {t('sets.title')}
+          </h2>
+          <p className="mt-1 font-display text-2xl font-bold text-heading sm:text-3xl">
+            {t('sets.hero.tagline')}
+          </p>
+          <p className="mt-3 max-w-prose text-sm">{t('sets.hero.body')}</p>
+        </div>
+        <ol aria-label={t('sets.hero.steps')} className="grid gap-4 sm:grid-cols-3">
+          {steps.map(({ key, icon: Icon }, index) => (
+            <li key={key} className="flex flex-col gap-1 border-t border-border-strong pt-3">
+              <span className="flex items-center gap-2 font-display text-sm font-bold tracking-[0.06em] text-heading uppercase">
+                <span aria-hidden className="text-accent tabular-nums">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <Icon size={16} aria-hidden className="text-glow" />
+                {t(`sets.hero.${key}`)}
+              </span>
+              <span className="text-sm text-muted-foreground">{t(`sets.hero.${key}Body`)}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
 
 /** The Sets as a table, with a radio per row to make one active. Arrow keys move between them. */
 function SetTable({ sets, set }: { sets: SetsController; set: SetController }) {
@@ -220,7 +283,7 @@ export function SetsScreen({
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="sr-only">{t('sets.title')}</h2>
+      <SetsHero />
       <Panel
         title={t('sets.list')}
         labelledBy="sets-heading"
@@ -234,7 +297,6 @@ export function SetsScreen({
           </Button>
         }
       >
-        <p className="mb-4 max-w-prose text-sm">{t('sets.intro')}</p>
         {error && (
           <Notice tone="error" role="alert" className="mb-4">
             <p>

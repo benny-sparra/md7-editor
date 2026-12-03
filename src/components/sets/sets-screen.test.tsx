@@ -41,6 +41,17 @@ afterEach(() => {
 })
 
 describe('SetsScreen', () => {
+  it('explains Sets under its heading, with the three steps as a list', async () => {
+    await renderSets(await twoSets())
+    expect(screen.getByRole('heading', { level: 2, name: 'Sets' })).toBeTruthy()
+    const steps = screen.getByRole('list', { name: 'How Sets work' })
+    expect(
+      within(steps)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent?.match(/[A-Z][a-z]+/)?.[0]),
+    ).toEqual(['Build', 'Apply', 'Import'])
+  })
+
   it('lists each Set with its samples, last update and last apply', async () => {
     const table = await renderSets(await twoSets())
     expect(
