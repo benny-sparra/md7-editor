@@ -41,13 +41,21 @@ function SetsHero() {
   return (
     <section
       aria-labelledby="sets-title"
-      className="grid items-center overflow-hidden rounded-sm border border-border bg-surface md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
+      className="grid overflow-hidden rounded-sm border border-border bg-surface md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
     >
-      <div aria-hidden className="relative h-56 min-w-0 overflow-hidden sm:h-72">
+      {/* The drawing runs to the panel's edges; only the text keeps padding. */}
+      <div
+        aria-hidden
+        className="relative h-56 min-w-0 overflow-hidden sm:h-72 md:h-auto md:min-h-72"
+      >
         <span className="absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
-        <Md7Wireframe weight={1.6} className="absolute inset-0 size-full" />
+        {/* Larger than its column, so the model fills it; the far ends of its sway are clipped. */}
+        <Md7Wireframe
+          weight={1.6}
+          className="absolute -top-12 -left-10 h-[calc(100%+6rem)] w-[calc(100%+5rem)]"
+        />
       </div>
-      <div className="flex min-w-0 flex-col gap-5 p-6">
+      <div className="flex min-w-0 flex-col justify-center gap-5 p-6">
         <div>
           <h2 id="sets-title" className="font-display text-2xl font-bold text-heading sm:text-3xl">
             {t('sets.hero.welcome')}

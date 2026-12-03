@@ -214,7 +214,7 @@ const enGB = {
       manifestChanged: 'The manifest changes',
       removable_one: '{{count}} file on the card is no longer used',
       removable_other: '{{count}} files on the card are no longer used',
-      again: 'Compare again',
+      again: 'Compare with the active Set',
     },
     apply: {
       button: 'Apply to card',

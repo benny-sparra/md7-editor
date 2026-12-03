@@ -3,27 +3,34 @@
  * "Apply to card" and, for a card none of the user's Sets matches, "Import as new Set"
  * (docs/plan/sets-build.md §2). Import is the default when the card holds something else.
  */
-import { CircleCheck, FolderInput, RefreshCw, Upload } from 'lucide-react'
+import { CircleCheck, FolderInput, Upload } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController, SetPlan } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import { formatBytes } from '@/components/format'
-import { Button, Panel } from '@/components/ui/controls'
+import { Button } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
 import { ApplyDialog } from './apply-dialog'
 
 const upToDate = (plan: SetPlan) =>
   plan.writes.length === 0 && plan.manifest === 'same' && plan.unresolved.length === 0
 
-export function CompareWithSet({ card, set }: { card: CardController; set: SetController }) {
+export function CompareWithSet({
+  card,
+  set,
+  round,
+}: {
+  card: CardController
+  set: SetController
+  /** Bumped by the card menu's "Compare with the active Set", to compare even with no change. */
+  round: number
+}) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const { label, writable, busy, progress, matchedSetId, manifestText, entries } = card.state
   const record = set.state.status === 'ready' ? set.state.record : null
-  // Bumped by "Compare again", to compare even when nothing seems to have changed.
-  const [round, setRound] = useState(0)
   // What the comparison was made from: the Set as it stands and the card as last read.
   const key = record
     ? JSON.stringify([label, record.id, record.info, record.files, manifestText, entries, round])
@@ -101,7 +108,14 @@ export function CompareWithSet({ card, set }: { card: CardController; set: SetCo
   )
 
   return (
-    <Panel title={t('card.compare.title')} labelledBy="compare-heading">
+    // Part of the SD card's panel, under a rule: how the card stands against the active Set.
+    <section aria-labelledby="compare-heading" className="-mx-4 border-t border-border px-4 pt-4">
+      <h3
+        id="compare-heading"
+        className="mb-3 font-display text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase"
+      >
+        {t('card.compare.title')}
+      </h3>
       <div className="flex flex-col gap-3 text-sm">
         {done && (
           <p role="status" className="flex items-center gap-2 text-heading">
@@ -162,19 +176,6 @@ export function CompareWithSet({ card, set }: { card: CardController; set: SetCo
               {importButton}
             </>
           )}
-          {record && (
-            <Button
-              variant="quiet"
-              icon={<RefreshCw size={14} aria-hidden />}
-              disabled={busy !== null}
-              onClick={() => {
-                setRound(round + 1)
-                void card.actions.rescan()
-              }}
-            >
-              {t('card.compare.again')}
-            </Button>
-          )}
         </div>
         {!writable && record && (
           <p id={`${id}-read-only`} className="text-muted-foreground">
@@ -194,6 +195,6 @@ export function CompareWithSet({ card, set }: { card: CardController; set: SetCo
           onCancel={() => setApplying(null)}
         />
       )}
-    </Panel>
+    </section>
   )
 }

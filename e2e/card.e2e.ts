@@ -26,7 +26,8 @@ test('opens a card as a Set, imports a WAV, assigns it to a slot and a key, and 
   await seedCard(page, typicalCard())
   await page.goto('/sets?emulator=0')
   await openCardAsSet(page)
-  await expect(page.getByText(/^No problems found\. The MD-7 should load this card/)).toBeVisible()
+  await expect(page.getByText('Up to date: the card holds this Set.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Card checks' })).toBeHidden()
 
   await page.getByRole('link', { name: 'Samples' }).click()
   await page.getByRole('tab', { name: 'Import' }).click()

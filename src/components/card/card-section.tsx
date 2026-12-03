@@ -3,7 +3,8 @@
  * as a new Set (docs/plan/sets-build.md §2). Open a card, see what's wrong with it, compare it with
  * the active Set and apply the Set to it, or import it.
  */
-import { CircleCheck, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
@@ -44,7 +45,9 @@ export function CardSection({ card, set }: { card: CardController; set: SetContr
   const { t } = useTranslation()
   const device = useDevice()
   const time = useTimeFormat()
-  const { status, label, writable, entries, info, issues, probing, backupZip } = card.state
+  const { status, label, writable, entries, info, issues, probing, backupZip, busy } = card.state
+  // Bumped by "Compare with the active Set", so the card is compared again even with no change.
+  const [round, setRound] = useState(0)
 
   if (status !== 'ready') {
     return (
@@ -71,6 +74,17 @@ export function CardSection({ card, set }: { card: CardController; set: SetContr
             variant="quietOnChrome"
             className="px-2"
             items={[
+              ...(set.state.record && busy === null
+                ? [
+                    {
+                      label: t('card.compare.again'),
+                      onSelect: () => {
+                        setRound(round + 1)
+                        void card.actions.rescan()
+                      },
+                    },
+                  ]
+                : []),
               { label: t('card.rescan'), onSelect: () => void card.actions.rescan() },
               ...(device.cardSupport.picker
                 ? [
@@ -102,12 +116,7 @@ export function CardSection({ card, set }: { card: CardController; set: SetContr
               <dd className="text-heading">{wavs.length}</dd>
             </dl>
           </div>
-          {issues.length === 0 ? (
-            <p className="flex items-center gap-2 text-sm text-heading">
-              <CircleCheck size={16} aria-hidden className="shrink-0 text-glow" />
-              {t('card.issues.none')}
-            </p>
-          ) : (
+          {issues.length > 0 && (
             <a
               href="#issues-heading"
               className="flex items-center gap-2 text-sm text-heading underline-offset-2 hover:underline"
@@ -129,9 +138,9 @@ export function CardSection({ card, set }: { card: CardController; set: SetContr
               {t('card.probing', { count: probing })}
             </p>
           )}
+          <CompareWithSet card={card} set={set} round={round} />
         </div>
       </Panel>
-      <CompareWithSet card={card} set={set} />
       {issues.length > 0 && (
         <Panel title={t('card.issues.title')} labelledBy="issues-heading">
           <IssueList issues={issues} fixFor={cardFixes(card)} none={t('card.issues.none')} />
