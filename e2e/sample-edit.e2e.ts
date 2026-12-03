@@ -1,17 +1,17 @@
 /**
  * Sample editing (docs/plan/sample-editing.md): edit a slot's audio, save it as a new file next
- * to the old one, and save the card so the slot plays the edit.
+ * to the old one, and apply the Set to the card so the slot plays the edit.
  */
 import { expect, test } from '@playwright/test'
 import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { seedCard } from './support/card.ts'
 import { readCardFile } from './support/opfs.ts'
+import { applyToCard, openCardAsSet } from './support/sets.ts'
 
 test('selects a range, fades it out, undoes, reverses and saves the edit', async ({ page }) => {
   await seedCard(page, typicalCard())
-  await page.goto('/card?emulator=0')
-  await page.getByRole('button', { name: 'Open card' }).click()
-  await expect(page.getByText(/No problems found/)).toBeVisible()
+  await page.goto('/?emulator=0')
+  await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Samples' }).click()
   await page.getByRole('button', { name: 'Slot 258 actions' }).click()
@@ -53,9 +53,7 @@ test('selects a range, fades it out, undoes, reverses and saves the edit', async
   await expect(editor.getByRole('status')).toContainText('Saved as kits/808/KICK-edit.wav.')
   await expect(page.getByTitle('kits/808/KICK-edit.wav')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Card' }).click()
-  await page.getByRole('button', { name: 'Save to card' }).click()
-  await expect(page.getByRole('button', { name: 'Save to card' })).toBeDisabled()
+  await applyToCard(page)
 
   const manifest = JSON.parse((await readCardFile(page, 'typical', 'load_info.json')) ?? '{}') as {
     slots: { slot: number; file: string }[]

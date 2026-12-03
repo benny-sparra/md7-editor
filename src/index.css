@@ -150,6 +150,18 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Anything you can press shows the pointing finger; a disabled control keeps the arrow. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='menuitem'],
+  [role='option'],
+  [role='tab'],
+  summary,
+  select:not(:disabled),
+  input:is([type='checkbox'], [type='radio'], [type='file']):not(:disabled) {
+    cursor: pointer;
+  }
+
   h1,
   h2,
   h3 {
