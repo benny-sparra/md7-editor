@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
 import { useAudition } from '@/hooks/use-audition'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useImport } from '@/hooks/use-import'
 import { useSlots } from '@/hooks/use-slots'
 import { useWorkspace } from '@/hooks/use-workspace'
@@ -29,6 +30,7 @@ export function SamplesScreen({ card }: { card: CardController }) {
   const workspace = useWorkspace()
   const [trimming, setTrimming] = useState<SlotNumber | null>(null)
   const [picking, setPicking] = useState<SlotNumber | null>(null)
+  const [clearing, setClearing] = useState<SlotNumber | null>(null)
   const [tab, setTab] = useState<Tab>('slots')
   const tabsId = useId()
   const askedPersist = useRef(false)
@@ -134,11 +136,26 @@ export function SamplesScreen({ card }: { card: CardController }) {
                       setTrimming(null)
                       setPicking(slot)
                     }}
-                    onClear={(slot) => {
-                      if (trimming === slot) setTrimming(null)
-                      slots.actions.clear(slot)
-                    }}
+                    onClear={setClearing}
                   />
+                  <ConfirmDialog
+                    open={clearing !== null}
+                    title={t('slots.clearTitle', { slot: clearing })}
+                    confirmLabel={t('slots.action.clear')}
+                    cancelLabel={t('common.cancel')}
+                    onCancel={() => setClearing(null)}
+                    onConfirm={() => {
+                      if (clearing === null) return
+                      if (trimming === clearing) setTrimming(null)
+                      slots.actions.clear(clearing)
+                      setClearing(null)
+                    }}
+                  >
+                    {t('slots.clearBody', {
+                      name:
+                        slots.state.rows.find((row) => row.slot === clearing)?.displayName ?? '',
+                    })}
+                  </ConfirmDialog>
                 </>
               ) : (
                 <NeedsCard card={card} />

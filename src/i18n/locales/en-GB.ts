@@ -201,11 +201,14 @@ const enGB = {
     action: {
       favourite: 'Add to favourites',
       unfavourite: 'Remove from favourites',
-      trim: 'Trim and tune…',
+      trim: 'Edit…',
       assign: 'Assign a file…',
       replace: 'Replace file…',
       clear: 'Clear slot',
     },
+    clearTitle: 'Clear slot {{slot}}?',
+    clearBody:
+      'The slot will no longer play {{name}}. The file stays on the card. Save the card to keep the change.',
     assign: 'Assign a file to slot {{slot}}',
     errorFor: 'Slot {{slot}}:',
   },
@@ -224,7 +227,7 @@ const enGB = {
     play: 'Play {{name}}',
   },
   trim: {
-    title: 'Edit slot {{slot}}',
+    title: 'Edit {{name}}',
     tabs: 'Slot editor views',
     tab: {
       trim: 'Trim and tune',
@@ -240,18 +243,22 @@ const enGB = {
     zoomOut: 'Zoom out',
     loading: 'Loading waveform…',
     noWaveform: 'The waveform can’t be shown for this file.',
+    keyboardHelp: 'Trim help',
     keyboardHint:
       'Drag the markers, or focus one and use the arrow keys (Shift for bigger steps, Page Up and Page Down, Home and End).',
     trimLegend: 'Trim',
     startFrames: 'Start frame',
     endFrames: 'End frame',
     endHint: 'The end frame isn’t played. An end of 0 plays to the end of the file.',
-    region: 'Plays from {{start}} to {{end}}: {{length}} ms.',
     tooLongForPatchSampler:
       'Longer than the 8-voice patch sampler can hold, so it only plays streamed.',
     tuneLegend: 'Tune',
     transpose: 'Semitones',
     cents: 'Cents',
+    semitonesValue_one: '{{value}} semitone',
+    semitonesValue_other: '{{value}} semitones',
+    centsValue_one: '{{value}} cent',
+    centsValue_other: '{{value}} cents',
     transposeHint:
       'Semitones go from −24 to +24 and cents from −100 to +100. The MD-7 plays the sample faster or slower by this amount: +12 is an octave up.',
   },

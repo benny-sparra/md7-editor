@@ -17,8 +17,10 @@ import type { WavInfo } from '@/lib/wav/types'
 import { cn } from '@/lib/utils'
 import { formatNumber, framesToMs } from '@/components/format'
 import { errorMessage } from '@/components/messages'
-import { Button, Notice, Panel, inputClass, labelClass } from '@/components/ui/controls'
+import { Button, Notice, inputClass, labelClass } from '@/components/ui/controls'
 import { IconButton } from '@/components/ui/icon-button'
+import { InfoTip } from '@/components/ui/info-tip'
+import { Knob } from '@/components/ui/knob'
 import { Rocker } from '@/components/ui/rocker'
 import { Playhead } from './playhead'
 import { SampleEditor } from './sample-editor'
@@ -53,6 +55,9 @@ export function TrimEditor({
   const { t, i18n } = useTranslation()
   const headingId = useId()
   const tabsId = useId()
+  const name =
+    rows.find((row) => row.slot === record.slot)?.displayName ??
+    record.file.slice(record.file.lastIndexOf('/') + 1)
   const [tab, setTab] = useState<Tab>('trim')
   // The edit tab loads the audio when first opened, then stays mounted so its draft survives.
   const [editOpened, setEditOpened] = useState(false)
@@ -188,45 +193,45 @@ export function TrimEditor({
   const trimmedFrames = Math.max(0, shownEnd - shownStart)
   const semitones = record.pitch.base_note - KIT_FIRST_NOTE
   const cents = record.pitch.fine_cents
+  const signed = (value: number) => (value > 0 ? `+${value}` : String(value))
   const clampSemitones = (value: number) =>
     Math.max(-LIMITS.tuneSemitones, Math.min(LIMITS.tuneSemitones, Math.round(value)))
   const clampCents = (value: number) =>
     Math.max(-LIMITS.tuneCents, Math.min(LIMITS.tuneCents, Math.round(value)))
 
   return (
-    <Panel
-      title={t('trim.title', { slot: record.slot })}
-      labelledBy={headingId}
-      actions={
+    <section aria-labelledby={headingId} className="flex flex-col">
+      <header className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h2 id={headingId} className="min-w-0 truncate text-base text-heading">
+          {t('trim.title', { name })}
+        </h2>
+        <Rocker
+          label={t('trim.tabs')}
+          idBase={tabsId}
+          value={tab}
+          onChange={(next) => {
+            setTab(next)
+            if (next === 'edit') setEditOpened(true)
+          }}
+          items={(['trim', 'edit'] as const).map((item) => ({
+            id: item,
+            label: t(`trim.tab.${item}`),
+          }))}
+        />
         <IconButton
           variant="quiet"
           size="icon"
+          className="ml-auto"
           label={t('common.close')}
           icon={<X size={16} aria-hidden />}
           onClick={close}
         />
-      }
-    >
-      <p className="mb-2 font-mono text-sm break-all">{record.file}</p>
+      </header>
       {audition.state.error && (
         <Notice tone="error" role="alert" className="mb-2">
           {errorMessage(t, audition.state.error)}
         </Notice>
       )}
-      <Rocker
-        label={t('trim.tabs')}
-        idBase={tabsId}
-        value={tab}
-        onChange={(next) => {
-          setTab(next)
-          if (next === 'edit') setEditOpened(true)
-        }}
-        items={(['trim', 'edit'] as const).map((name) => ({
-          id: name,
-          label: t(`trim.tab.${name}`),
-        }))}
-        className="mb-3"
-      />
       {editOpened && (
         <div
           role="tabpanel"
@@ -280,6 +285,9 @@ export function TrimEditor({
             onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])}
             icon={<ZoomIn size={16} aria-hidden />}
           />
+          <InfoTip label={t('trim.keyboardHelp')} className="ml-auto">
+            {t('trim.keyboardHint')}
+          </InfoTip>
         </div>
         <div className="overflow-x-auto border border-border bg-background">
           <div ref={track} className="relative h-32" style={{ width: `${zoom * 100}%` }}>
@@ -312,9 +320,8 @@ export function TrimEditor({
             <Playhead active={playing} position={audition.actions.position} frames={frames} />
           </div>
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">{t('trim.keyboardHint')}</p>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 flex flex-wrap items-start gap-x-10 gap-y-4">
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm text-heading">{t('trim.trimLegend')}</legend>
             <div className="flex flex-wrap gap-3">
@@ -349,59 +356,63 @@ export function TrimEditor({
                 />
               </label>
             </div>
-            <p id={`${headingId}-end`} className="text-xs text-muted-foreground">
+            <span id={`${headingId}-end`} hidden>
               {t('trim.endHint')}
-            </p>
-            <p className="text-sm">
-              {t('trim.region', {
-                start: valueText('start', shownStart),
-                end: valueText('end', shownEnd),
-                length: formatNumber(framesToMs(trimmedFrames, rate), i18n.language),
-              })}
-            </p>
+            </span>
             {trimmedFrames > LIMITS.patchSamplerMaxFrames && (
               <p className="text-sm text-info">{t('trim.tooLongForPatchSampler')}</p>
             )}
           </fieldset>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm text-heading">{t('trim.tuneLegend')}</legend>
-            <div className="flex flex-wrap gap-3">
-              <label className={cn(labelClass, 'w-28')}>
-                {t('trim.transpose')}
-                <input
-                  type="number"
-                  className={inputClass}
-                  min={-LIMITS.tuneSemitones}
-                  max={LIMITS.tuneSemitones}
-                  value={semitones}
-                  aria-describedby={`${headingId}-tune`}
-                  onChange={(event) => {
-                    const value = event.target.valueAsNumber
-                    if (!Number.isFinite(value)) return
-                    actions.tune(record.slot, clampSemitones(value), clampCents(cents))
-                  }}
-                />
-              </label>
-              <label className={cn(labelClass, 'w-28')}>
-                {t('trim.cents')}
-                <input
-                  type="number"
-                  className={inputClass}
-                  min={-LIMITS.tuneCents}
-                  max={LIMITS.tuneCents}
-                  value={cents}
-                  aria-describedby={`${headingId}-tune`}
-                  onChange={(event) => {
-                    const value = event.target.valueAsNumber
-                    if (!Number.isFinite(value)) return
-                    actions.tune(record.slot, clampSemitones(semitones), clampCents(value))
-                  }}
-                />
-              </label>
+            <div className="flex gap-6">
+              {(
+                [
+                  [
+                    'semitones',
+                    semitones,
+                    LIMITS.tuneSemitones,
+                    (value: number) =>
+                      actions.tune(record.slot, clampSemitones(value), clampCents(cents)),
+                  ],
+                  [
+                    'cents',
+                    cents,
+                    LIMITS.tuneCents,
+                    (value: number) =>
+                      actions.tune(record.slot, clampSemitones(semitones), clampCents(value)),
+                  ],
+                ] as const
+              ).map(([which, value, limit, change]) => (
+                <div key={which} className="flex flex-col items-center gap-1">
+                  <label
+                    htmlFor={`${headingId}-${which}`}
+                    className="text-sm text-muted-foreground"
+                  >
+                    {t(which === 'semitones' ? 'trim.transpose' : 'trim.cents')}
+                  </label>
+                  <Knob
+                    id={`${headingId}-${which}`}
+                    min={-limit}
+                    max={limit}
+                    value={value}
+                    onValueChange={change}
+                    aria-valuetext={t(`trim.${which}Value`, { count: value, value: signed(value) })}
+                    aria-describedby={`${headingId}-tune`}
+                  />
+                  <output
+                    htmlFor={`${headingId}-${which}`}
+                    aria-hidden
+                    className="font-mono text-sm tabular-nums"
+                  >
+                    {signed(value)}
+                  </output>
+                </div>
+              ))}
             </div>
-            <p id={`${headingId}-tune`} className="text-xs text-muted-foreground">
+            <span id={`${headingId}-tune`} hidden>
               {t('trim.transposeHint')}
-            </p>
+            </span>
           </fieldset>
         </div>
       </div>
@@ -431,6 +442,6 @@ export function TrimEditor({
           </Button>
         </div>
       </dialog>
-    </Panel>
+    </section>
   )
 }

@@ -1,12 +1,15 @@
 import { EllipsisVertical } from 'lucide-react'
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 
+import { cn } from '@/lib/utils'
 import type { ButtonSize, ButtonVariant } from './controls'
 import { IconButton } from './icon-button'
 
 export interface RowMenuItem {
   label: string
   onSelect: () => void
+  /** A destructive action, shown in the error colour. */
+  danger?: boolean
 }
 
 /** The native popover gives light dismiss, Escape and focus return; jsdom lacks it. */
@@ -110,7 +113,10 @@ export function RowMenu({
               close()
               item.onSelect()
             }}
-            className="block w-full rounded-xs px-3 py-1.5 text-left whitespace-nowrap text-foreground hover:bg-raised-hover focus-visible:-outline-offset-2"
+            className={cn(
+              'block w-full rounded-xs px-3 py-1.5 text-left whitespace-nowrap hover:bg-raised-hover focus-visible:-outline-offset-2',
+              item.danger ? 'text-error' : 'text-foreground',
+            )}
           >
             {item.label}
           </button>

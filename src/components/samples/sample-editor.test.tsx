@@ -18,7 +18,7 @@ async function openEditAudio(slot = 258) {
   )
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: `Slot ${slot} actions` }))
-  await user.click(screen.getByRole('menuitem', { name: 'Trim and tune…' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Edit…' }))
   await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
   const editor = await screen.findByRole('group', { name: 'Edit audio' })
   return { device, user, editor }
@@ -197,6 +197,26 @@ describe('SampleEditor', () => {
     expect(Number(field.value)).toBe(Math.round(frames / 5))
     fireEvent.pointerUp(start, { pointerId: 1 })
     expect(Number(field.value)).toBe(Math.round(frames / 5))
+  })
+
+  it('asks before clearing a slot, and keeps it on cancel', async () => {
+    const { user } = await openEditAudio()
+    await user.click(screen.getByRole('button', { name: 'Slot 259 actions' }))
+    const menu = screen.getByRole('menu', { name: 'Slot 259 actions' })
+    const items = within(menu).getAllByRole('menuitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Edit…',
+      'Add to favourites',
+      'Replace file…',
+      'Clear slot',
+    ])
+    expect(items.at(-1)!.className).toContain('text-error')
+    await user.click(items.at(-1)!)
+    const confirm = screen.getByRole('dialog', { name: 'Clear slot 259?' })
+    expect(within(confirm).getByText(/no longer play SNARE\.wav/)).toBeTruthy()
+    await user.keyboard('{Enter}')
+    expect(screen.queryByRole('dialog', { name: 'Clear slot 259?' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'SNARE.wav: edit slot 259' })).toBeTruthy()
   })
 
   it('saves the edit as a new file and points the slot at it', async () => {
