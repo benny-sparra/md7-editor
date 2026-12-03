@@ -73,9 +73,12 @@ export function CardBackup({ card, set }: { card: CardController; set: SetContro
             {workspace.state.snapshots.slice(0, 5).map((snapshot) => (
               <li key={snapshot.takenAt} className="flex items-center justify-between gap-2">
                 <span>{time(snapshot.takenAt)}</span>
-                {/* SET4: restores the manifest into the active Set; its files keep their samples. */}
+                {/* Puts the manifest in the active Set. Paths the Set already binds keep their
+                    samples; any it doesn't show as missing until a file is assigned. */}
                 <Button
                   variant="quiet"
+                  disabled={!set.state.record}
+                  aria-describedby="restore-hint"
                   onClick={() => set.actions.edit(() => parseLoadInfo(snapshot.manifestText).info)}
                 >
                   {t('card.backup.restore')}
@@ -83,7 +86,9 @@ export function CardBackup({ card, set }: { card: CardController; set: SetContro
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-xs text-muted-foreground">{t('card.backup.restoreHint')}</p>
+          <p id="restore-hint" className="mt-1 text-xs text-muted-foreground">
+            {t('card.backup.restoreHint')}
+          </p>
         </div>
       )}
     </div>

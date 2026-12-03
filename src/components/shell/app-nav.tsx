@@ -7,17 +7,17 @@ import { navigate, routeHref, type Route } from './route'
 
 /*
  * The screen index: the MD-7's screens as big words across the top, each led by the left disc as a
- * selector knob turned to that screen's detent (Card at 12 o'clock, then clockwise), and the
+ * selector knob turned to that screen's detent (Sets at 12 o'clock, then clockwise), and the
  * screens that wait on firmware set small at the end. A bar slides under the current
- * one, taking that screen's tone so Card, Samples, Kit and Patches tell apart at a glance.
+ * one, taking that screen's tone so Samples, Kit and Patches tell apart at a glance.
  */
 
-const LIVE: Route[] = ['card', 'samples', 'kit', 'patches']
+const LIVE: Route[] = ['home', 'samples', 'kit', 'patches']
 const GATED: Route[] = ['sound', 'effects', 'settings']
 
 // Literal class names so Tailwind finds them. Gated screens keep signal orange.
 const TONE: Partial<Record<Route, { bar: string; text: string }>> = {
-  card: { bar: 'bg-tone-card', text: 'text-tone-card' },
+  // Sets keeps signal orange.
   samples: { bar: 'bg-tone-samples', text: 'text-tone-samples' },
   kit: { bar: 'bg-tone-kit', text: 'text-tone-kit' },
   patches: { bar: 'bg-tone-patches', text: 'text-tone-patches' },

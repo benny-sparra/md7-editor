@@ -24,7 +24,31 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   pointer turns them by dragging up or down, with `Shift` for fine steps. Each sample slot's
   actions, and the card's rescan, open and close, sit in a menu behind a ⋮ button: the arrow
   keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
-  The card's backups are in the editor settings. A filled slot's name is a button that opens its
+  The card's backups are in the editor settings.
+- **Sets.** The header names the active set on a button that opens a list of every set: the
+  arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
+  closes it and returns focus to the button. When the active set isn't on a card yet, or has
+  changed since it was last applied, the button says so in its accessible description as well as
+  in text. The Home screen welcomes you, says what a set is, and lists every set as an item with its sample count, last update, and how many slots and kit keys it fills (the gauges are a definition list, so each count is read with its name); its radio buttons are one tab stop that picks the active set with the arrow keys. Each item has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete, and for the active set Apply to card and Versions first. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
+  Rename and Duplicate ask for a name in a dialog whose field takes focus, and `Enter` saves.
+  Delete asks first, says the set's audio stays in the Library, and focuses the dialog's Close
+  button so `Enter` never deletes by accident. Each save keeps a version; Versions opens a dialog
+  that lists them as text, each with a Restore button named by its time. The Library says how many sets use each sample, and Remove
+  unused samples names every sample it would delete before it does.
+- **Applying to a card.** Apply to card, in the active set's menu, asks for the card if none is
+  open, then compares it with the set in a dialog that lists every file to write with its size and
+  reason, the manifest change, the total, a warning if the card changed since the last apply, any
+  file the set can't supply, and the checks on the card as it will be. The dialog starts on its
+  Close button, so `Enter` never writes by accident, and its footer holds only Apply. Remove files
+  no longer used is an unticked checkbox listing those files. While it writes, progress is
+  announced as a status and the dialog can't be closed; a failure is an alert that says what the
+  card still holds. New set from card, beside New set, first says in a dialog what will happen (the card's
+  folder is asked for, its WAVs are copied into the Library, a set named after the card is made
+  active, and the card isn't changed); its footer holds only Choose card…, which takes the first
+  focus, and Close and `Esc` leave without asking for a card. What
+  was applied or imported is announced as a status in a toast. Each unused mic take's Add to Library is a
+  plain button.
+- **Editing.** A filled slot's name is a button that opens its
   editor in a row beneath it, like Edit… in its menu. On the Patches screen, a user patch's
   name (and Edit sample… in its menu) opens the same editor beneath it. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
   the editor is open, `Space` plays and stops its audio unless focus is on a control that uses
@@ -39,7 +63,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
 - **Screen readers.** Controls have translated accessible names. Firmware-gated controls are
   disabled and say why in their accessible description. Dialogs use the native `<dialog>`
   element and help tips the native popover, so both close with `Esc` and return focus to the
-  control that opened them. Progress is announced as a status, and errors as alerts. Decorative
+  control that opened them. Progress is announced as a status, and errors as alerts. On Home these
+  show as toasts in the bottom corner, so the page never shifts under you: errors stay until
+  dismissed, and others that go by themselves wait while the pointer or focus is on them. Decorative
   discs and the MD-7 wireframe are hidden from assistive technology.
 - **Colour and contrast.** Text meets 4.5:1, and the focus ring, the edges of text fields and
   selects, and selected-state markers meet 3:1, against every surface they sit on.
@@ -67,7 +93,9 @@ Every change runs `npm run check`, which includes:
 
 - Oxlint's JSX accessibility rules for roles, names, labels, and keyboard patterns.
 - [axe-core](https://github.com/dequelabs/axe-core) against representative rendered states:
-  every screen with a card open, a broken card's issues, no card, the slot editor's Edit audio
+  every screen with a card open, a broken card's issues, no card, the Home screen with its
+  versions, name and new-set-from-card dialogs, the open set switcher, the card panel's import offer, the apply
+  dialog, the slot editor's Edit audio
   tab with its Effects menu and an effect dialog, the clear-slot question, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text
   colour pairing from the theme tokens in `src/index.css`. jsdom has no layout, so axe cannot

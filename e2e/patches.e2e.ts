@@ -2,12 +2,12 @@
 import { expect, test } from '@playwright/test'
 import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { seedCard } from './support/card.ts'
+import { openCardAsSet } from './support/sets.ts'
 
 test('lists user patches after the factory ones and edits one in place', async ({ page }) => {
   await seedCard(page, typicalCard())
-  await page.goto('/card?emulator=0')
-  await page.getByRole('button', { name: 'Open card' }).click()
-  await expect(page.getByText(/No problems found/)).toBeVisible()
+  await page.goto('/?emulator=0')
+  await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Patches' }).click()
   const user = page.getByRole('tab', { name: 'User9' })
