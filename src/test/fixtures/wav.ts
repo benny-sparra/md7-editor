@@ -24,6 +24,8 @@ export interface WavFixtureOptions {
   emptyData?: boolean
   /** Sine frequency in Hz, or 0 for silence. Default 440. */
   frequency?: number
+  /** Audio to write instead of the sine, one array per channel, in [-1, 1]. Sets `frames`. */
+  samples?: Float32Array[]
 }
 
 const SUBFORMAT_GUID_TAIL = [
@@ -65,15 +67,16 @@ class ByteWriter {
 }
 
 function encodeSamples(options: Required<WavFixtureOptions>): Uint8Array {
-  const { bitsPerSample, channels, sampleRate, frames, formatTag, frequency } = options
+  const { bitsPerSample, channels, sampleRate, frames, formatTag, frequency, samples } = options
   const bytesPerSample = bitsPerSample / 8
   const out = new Uint8Array(frames * channels * bytesPerSample)
   const view = new DataView(out.buffer)
   let offset = 0
   for (let frame = 0; frame < frames; frame++) {
-    const value =
+    const sine =
       frequency === 0 ? 0 : 0.5 * Math.sin((2 * Math.PI * frequency * frame) / sampleRate)
     for (let channel = 0; channel < channels; channel++) {
+      const value = samples.length > 0 ? (samples[channel] ?? samples[0])[frame] : sine
       if (formatTag === 3) view.setFloat32(offset, value, true)
       else if (bitsPerSample === 8) view.setUint8(offset, Math.round(128 + value * 127))
       else if (bitsPerSample === 16) view.setInt16(offset, Math.round(value * 32767), true)
@@ -103,7 +106,12 @@ export function makeWav(options: WavFixtureOptions = {}): Uint8Array {
     oddChunk: false,
     emptyData: false,
     frequency: 440,
+    samples: [],
     ...options,
+  }
+  if (resolved.samples.length > 0) {
+    resolved.channels = options.channels ?? resolved.samples.length
+    resolved.frames = resolved.samples[0].length
   }
   const { formatTag, bitsPerSample, channels, sampleRate, extensible } = resolved
   const blockAlign = (channels * bitsPerSample) / 8
@@ -158,4 +166,9 @@ export function makeWav(options: WavFixtureOptions = {}): Uint8Array {
 /** The canonical MD-7 form: 44-byte header, PCM, 16-bit (ref 06 §4). */
 export function md7Wav(frames: number, channels = 1, sampleRate = 48_000): Uint8Array {
   return makeWav({ frames, channels, sampleRate })
+}
+
+/** An MD-7 WAV holding `samples`, one array per channel. */
+export function audioWav(samples: Float32Array[], sampleRate = 48_000): Uint8Array {
+  return makeWav({ samples, sampleRate })
 }

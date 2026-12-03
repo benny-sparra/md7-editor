@@ -5,7 +5,12 @@
 import type { CardSupport } from '@/lib/card/adapters/capabilities'
 import type { CardStore } from '@/lib/card/card-store'
 import type { MidiAccess, VirtualMd7 } from '@/lib/midi/midi-access'
-import type { CardSnapshotStore, PatchMetaStore, SampleLibrary } from '@/lib/workspace/types'
+import type {
+  CardSnapshotStore,
+  PatchMetaStore,
+  SampleFavouriteStore,
+  SampleLibrary,
+} from '@/lib/workspace/types'
 
 /** The parts of a Web Audio source node that audition uses. */
 export interface AudioSourceLike {
@@ -44,6 +49,7 @@ export interface Device {
   requestMidi(): Promise<MidiAccess>
   readonly library: SampleLibrary
   readonly patchMeta: PatchMetaStore
+  readonly sampleFavourites: SampleFavouriteStore
   readonly snapshots: CardSnapshotStore
   /** Offers `bytes` to the user as a file download, such as a card backup zip. */
   download(bytes: Uint8Array, fileName: string, type: string): void

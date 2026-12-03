@@ -57,7 +57,7 @@ describe('useSlots', () => {
       kitKeys: [0],
       semitones: 0,
       cents: 0,
-      wav: { frames: 14_400 },
+      wav: { frames: 28_800 },
       issues: [],
     })
     expect(rows[5]).toMatchObject({ slot: 263, semitones: -5, cents: -12, kitKeys: [5] })
@@ -96,6 +96,43 @@ describe('useSlots', () => {
       duration_ms: 250,
     })
     expect(result.current.card.state.dirty).toBe(true)
+  })
+
+  it('stars the file in a slot, so the star follows the file and survives a reload', async () => {
+    const device = fakeDevice()
+    device.sampleFavourites.items.add('kits/808/snare.wav')
+    const { result } = await renderSlots(new MemoryCardStore(typicalCard().files), device)
+    await waitFor(() => expect(result.current.slots.state.rows[1]?.favourite).toBe(true))
+    expect(result.current.slots.state.rows[0]?.favourite).toBe(false)
+
+    await act(() => result.current.slots.actions.toggleFavourite(258))
+    expect(result.current.slots.state.rows[0]?.favourite).toBe(true)
+    expect([...device.sampleFavourites.items].sort()).toEqual([
+      'kits/808/kick.wav',
+      'kits/808/snare.wav',
+    ])
+
+    // Clearing the slot leaves the file starred; putting it in another slot shows the star there.
+    act(() => result.current.slots.actions.clear(258))
+    expect(result.current.slots.state.rows[0]?.favourite).toBe(false)
+    await act(() => result.current.slots.actions.assign(300, 'kits/808/KICK.wav'))
+    expect(result.current.slots.state.rows[300 - 258]?.favourite).toBe(true)
+
+    await act(() => result.current.slots.actions.toggleFavourite(259))
+    expect(device.sampleFavourites.items.has('kits/808/snare.wav')).toBe(false)
+  })
+
+  it('keeps the old star when saving a favourite fails', async () => {
+    const device = fakeDevice()
+    const { result } = await renderSlots(new MemoryCardStore(typicalCard().files), device)
+    device.sampleFavourites.failWith = 'quota'
+    let ok = true
+    await act(async () => {
+      ok = await result.current.slots.actions.toggleFavourite(258)
+    })
+    expect(ok).toBe(false)
+    expect(result.current.slots.state.rows[0]?.favourite).toBe(false)
+    expect(result.current.slots.state.error).toEqual({ code: 'workspace.quota', slot: 258 })
   })
 
   it('refuses to assign a file that is not a readable WAV', async () => {

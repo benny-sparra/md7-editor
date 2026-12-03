@@ -15,6 +15,7 @@ import type {
   CardSnapshotStore,
   PatchMeta,
   PatchMetaStore,
+  SampleFavouriteStore,
 } from '@/lib/workspace/types'
 
 export class MemoryPatchMetaStore implements PatchMetaStore {
@@ -29,6 +30,22 @@ export class MemoryPatchMetaStore implements PatchMetaStore {
   async set(meta: PatchMeta): Promise<void> {
     if (this.failWith) throw new WorkspaceError(this.failWith)
     this.items.set(meta.index, { ...meta })
+  }
+}
+
+export class MemorySampleFavouriteStore implements SampleFavouriteStore {
+  readonly items = new Set<string>()
+  failWith: WorkspaceErrorCode | null = null
+
+  async all(): Promise<string[]> {
+    if (this.failWith) throw new WorkspaceError(this.failWith)
+    return [...this.items]
+  }
+
+  async set(file: string, favourite: boolean): Promise<void> {
+    if (this.failWith) throw new WorkspaceError(this.failWith)
+    if (favourite) this.items.add(file.toLowerCase())
+    else this.items.delete(file.toLowerCase())
   }
 }
 
@@ -123,6 +140,7 @@ export class FakeAudioContext implements AudioContextLike {
 export interface FakeDevice extends Device {
   readonly library: MemorySampleLibrary
   readonly patchMeta: MemoryPatchMetaStore
+  readonly sampleFavourites: MemorySampleFavouriteStore
   readonly snapshots: MemorySnapshotStore
   readonly md7: ReturnType<typeof createVirtualMd7>
   readonly midi: VirtualMidiAccess
@@ -153,6 +171,7 @@ export function fakeDevice(options: { card?: CardStore | null; quota?: number } 
     midi,
     library: new MemorySampleLibrary({ quota: options.quota, now: () => 1_700_000_000_000 }),
     patchMeta: new MemoryPatchMetaStore(),
+    sampleFavourites: new MemorySampleFavouriteStore(),
     snapshots: new MemorySnapshotStore(),
     async openCard() {
       if (device.card instanceof Error) throw device.card

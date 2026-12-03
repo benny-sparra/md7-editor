@@ -6,6 +6,7 @@ import type { CardController } from '@/hooks/use-card'
 import { useDevice } from '@/lib/device/device-provider'
 import { errorMessage } from '@/components/messages'
 import { Button, Notice, Panel } from '@/components/ui/controls'
+import { DiscIcon } from '@/components/ui/disc'
 
 /** Shows the card's last error, saying what the app was doing. */
 export function CardError({ card }: { card: CardController }) {
@@ -40,7 +41,7 @@ export function OpenCardButton({
   return (
     <Button
       variant={variant}
-      icon={<FolderOpen size={16} aria-hidden />}
+      icon={busy ? <DiscIcon turning /> : <FolderOpen size={16} aria-hidden />}
       disabled={busy || !device.cardSupport.picker}
       aria-describedby={device.cardSupport.picker ? undefined : 'card-unsupported'}
       onClick={() => void card.actions.open()}

@@ -1,5 +1,5 @@
 /** F2: the slot list, the import queue and the sample library (docs/v1-spec.md §5). */
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
@@ -11,7 +11,7 @@ import type { SlotNumber } from '@/lib/card/types'
 import { CardError, NeedsCard } from '@/components/card/card-gate'
 import { errorMessage } from '@/components/messages'
 import { Notice } from '@/components/ui/controls'
-import { cn } from '@/lib/utils'
+import { Rocker } from '@/components/ui/rocker'
 import { ImportPanel } from './import-panel'
 import { LibraryPanel } from './library-panel'
 import { SlotPicker } from './slot-picker'
@@ -43,128 +43,120 @@ export function SamplesScreen({ card }: { card: CardController }) {
     void workspace.actions.requestPersistence()
   }
 
-  const onTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
-    if (step === undefined) return
-    event.preventDefault()
-    const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length]
-    setTab(next)
-    document.getElementById(`${tabsId}-${next}`)?.focus()
-  }
-
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl">{t('slots.title')}</h2>
-      <div
-        role="tablist"
-        aria-label={t('slots.tabs')}
-        tabIndex={-1}
-        onKeyDown={onTabKey}
-        className="flex w-fit gap-1 rounded-sm well p-1"
-      >
-        {TABS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            id={`${tabsId}-${name}`}
-            aria-selected={tab === name}
-            aria-controls={`${tabsId}-${name}-panel`}
-            tabIndex={tab === name ? 0 : -1}
-            onClick={() => setTab(name)}
-            className={cn(
-              'rounded-xs px-3 py-1 text-sm font-medium',
-              tab === name ? 'machined text-heading' : 'text-muted-foreground hover:text-heading',
-            )}
-          >
-            {t(`slots.tab.${name}`)}
-            {name === 'library' && (
-              <span className="ml-1.5 font-mono text-xs text-muted-foreground">
-                {imports.state.samples.length}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-      <div
-        role="tabpanel"
-        id={`${tabsId}-${tab}-panel`}
-        aria-labelledby={`${tabsId}-${tab}`}
-        className="min-w-0"
-      >
-        {tab === 'slots' && (
-          <div className="flex min-w-0 flex-col gap-4">
-            {ready ? (
-              <>
-                <CardError card={card} />
-                {slots.state.error && (
-                  <Notice tone="error" role="alert">
-                    {t('slots.errorFor', { slot: slots.state.error.slot })}{' '}
-                    {errorMessage(t, slots.state.error.code)}
-                  </Notice>
-                )}
-                {pickRow && (
-                  <SlotPicker
-                    key={pickRow.slot}
+    // Fill the page height, and reach 1rem into its bottom padding, so the tab rail's divider ends as
+    // far above the footer as it starts below the nav.
+    <div className="flex flex-1 flex-col gap-4">
+      <h2 className="sr-only">{t('slots.title')}</h2>
+      <div className="grid gap-4 md:-mb-4 md:flex-1 md:grid-cols-[9rem_minmax(0,1fr)] md:gap-6">
+        <div>
+          <Rocker
+            vertical
+            label={t('slots.tabs')}
+            idBase={tabsId}
+            value={tab}
+            onChange={setTab}
+            items={TABS.map((name) => ({
+              id: name,
+              label: (
+                <>
+                  {t(`slots.tab.${name}`)}
+                  {name === 'library' && (
+                    <span className="ml-1.5 font-mono font-normal tracking-normal opacity-70">
+                      {imports.state.samples.length}
+                    </span>
+                  )}
+                </>
+              ),
+            }))}
+          />
+        </div>
+        <div
+          role="tabpanel"
+          id={`${tabsId}-${tab}-panel`}
+          aria-labelledby={`${tabsId}-${tab}`}
+          key={tab}
+          className="min-w-0 motion-safe:animate-enter"
+        >
+          {tab === 'slots' && (
+            <div className="flex min-w-0 flex-col gap-4">
+              {ready ? (
+                <>
+                  <CardError card={card} />
+                  {slots.state.error && (
+                    <Notice tone="error" role="alert">
+                      {slots.state.error.slot !== null &&
+                        `${t('slots.errorFor', { slot: slots.state.error.slot })} `}
+                      {errorMessage(t, slots.state.error.code)}
+                    </Notice>
+                  )}
+                  {pickRow && (
+                    <SlotPicker
+                      key={pickRow.slot}
+                      card={card}
+                      slot={pickRow.slot}
+                      replacing={Boolean(pickRow.record)}
+                      samples={imports.state.samples}
+                      actions={slots.actions}
+                      audition={audition}
+                      onDone={() => setPicking(null)}
+                    />
+                  )}
+                  {trimRow?.record && (
+                    <TrimEditor
+                      key={trimRow.slot}
+                      card={card}
+                      record={trimRow.record}
+                      wav={trimRow.wav}
+                      actions={slots.actions}
+                      audition={audition}
+                      onClose={() => setTrimming(null)}
+                    />
+                  )}
+                  <SlotTable
                     card={card}
-                    slot={pickRow.slot}
-                    replacing={Boolean(pickRow.record)}
-                    samples={imports.state.samples}
-                    actions={slots.actions}
-                    onDone={() => setPicking(null)}
-                  />
-                )}
-                {trimRow?.record && (
-                  <TrimEditor
-                    key={trimRow.slot}
-                    card={card}
-                    record={trimRow.record}
-                    wav={trimRow.wav}
-                    actions={slots.actions}
+                    rows={slots.state.rows}
                     audition={audition}
-                    onClose={() => setTrimming(null)}
+                    onFavourite={(slot) => void slots.actions.toggleFavourite(slot)}
+                    onTrim={(slot) => {
+                      setPicking(null)
+                      setTrimming(slot)
+                    }}
+                    onPick={(slot) => {
+                      setTrimming(null)
+                      setPicking(slot)
+                    }}
+                    onClear={(slot) => {
+                      if (trimming === slot) setTrimming(null)
+                      slots.actions.clear(slot)
+                    }}
                   />
-                )}
-                <SlotTable
-                  card={card}
-                  rows={slots.state.rows}
-                  audition={audition}
-                  onTrim={(slot) => {
-                    setPicking(null)
-                    setTrimming(slot)
-                  }}
-                  onPick={(slot) => {
-                    setTrimming(null)
-                    setPicking(slot)
-                  }}
-                  onClear={(slot) => {
-                    if (trimming === slot) setTrimming(null)
-                    slots.actions.clear(slot)
-                  }}
-                />
-              </>
-            ) : (
-              <NeedsCard card={card} />
-            )}
-          </div>
-        )}
-        {tab === 'import' && (
-          <ImportPanel
-            state={imports.state}
-            actions={imports.actions}
-            onFirstImport={onFirstImport}
-          />
-        )}
-        {tab === 'library' && (
-          <LibraryPanel
-            state={imports.state}
-            actions={imports.actions}
-            slots={ready ? slots.state.rows : null}
-            slotActions={slots.actions}
-            audition={audition}
-            workspace={workspace.state}
-          />
-        )}
+                </>
+              ) : (
+                <NeedsCard card={card} />
+              )}
+            </div>
+          )}
+          {tab === 'import' && (
+            <ImportPanel
+              state={imports.state}
+              actions={imports.actions}
+              slots={ready ? slots.state.rows : null}
+              slotActions={slots.actions}
+              onFirstImport={onFirstImport}
+            />
+          )}
+          {tab === 'library' && (
+            <LibraryPanel
+              state={imports.state}
+              actions={imports.actions}
+              slots={ready ? slots.state.rows : null}
+              slotActions={slots.actions}
+              audition={audition}
+              workspace={workspace.state}
+            />
+          )}
+        </div>
       </div>
     </div>
   )

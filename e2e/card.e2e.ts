@@ -34,21 +34,24 @@ test('opens a card, imports a WAV, assigns it to a slot and a key, and saves', a
     buffer: Buffer.from(md7Wav(4800)),
   })
   await page.getByRole('tab', { name: /^Library/ }).click()
-  const library = page.getByRole('list', { name: 'Library samples' })
-  await expect(library.getByText('Snare Hit', { exact: true })).toBeVisible()
+  const library = page.getByRole('group', { name: 'Library samples' })
+  await expect(library.getByRole('radio', { name: /^Snare Hit/ })).toBeChecked()
   await expect(page.getByRole('combobox', { name: 'Slot for Snare Hit' })).toHaveValue('267')
-  await library.getByRole('button', { name: 'Add to slot' }).click()
+  await page.getByRole('button', { name: 'Add to slot' }).click()
   await page.getByRole('tab', { name: 'Slots' }).click()
-  await expect(page.getByRole('button', { name: 'Clear slot 267' })).toBeVisible()
+  await page.getByRole('button', { name: 'Slot 267 actions' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Clear slot' })).toBeVisible()
+  await page.keyboard.press('Escape')
 
   await page.getByRole('link', { name: 'Kit' }).click()
   await page.getByRole('button', { name: 'G4: Empty' }).click()
-  await page.getByRole('combobox', { name: 'Slot on G4' }).selectOption('267')
+  await page.getByRole('button', { name: 'Put slot 267, Snare Hit.wav, on G4' }).click()
   await expect(page.getByRole('button', { name: 'G4: Snare Hit.wav' })).toBeVisible()
 
-  await expect(page.getByText('Unsaved changes')).toBeVisible()
+  await page.getByRole('link', { name: 'Card' }).click()
+  await expect(page.getByRole('button', { name: 'Save to card' })).toBeEnabled()
   await page.getByRole('button', { name: 'Save to card' }).click()
-  await expect(page.getByText('Unsaved changes')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Save to card' })).toBeDisabled()
 
   const manifest = await readCardFile(page, 'typical', 'load_info.json')
   const saved = JSON.parse(manifest ?? '{}') as {
@@ -128,7 +131,7 @@ test('opens a broken card, shows its issues, fixes some and saves', async ({ pag
   await page.getByRole('button', { name: 'Reset trim' }).first().click()
 
   await page.getByRole('button', { name: 'Save to card' }).click()
-  await expect(page.getByText('Unsaved changes')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Save to card' })).toBeDisabled()
 
   const saved = JSON.parse((await readCardFile(page, 'broken', 'load_info.json')) ?? '{}') as {
     slots: { slot: number; start: number; end: number }[]
@@ -136,6 +139,35 @@ test('opens a broken card, shows its issues, fixes some and saves', async ({ pag
   expect(saved.slots.map((slot) => slot.slot)).not.toContain(259)
   expect(saved.slots.find((slot) => slot.slot === 260)).toMatchObject({ start: 0, end: 0 })
 
-  // The manifest kept in the browser before the first save can be restored.
-  await expect(page.getByRole('button', { name: 'Restore' })).toBeVisible()
+  // The manifest kept in the browser before the first save can be restored from the settings.
+  await page.getByRole('button', { name: 'Editor settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Editor settings' })
+  await expect(settings.getByRole('button', { name: 'Restore' })).toBeVisible()
+})
+
+test('imports WAVs and puts them in free slots from the tray', async ({ page }) => {
+  await seedCard(page, typicalCard())
+  await page.goto('/card?emulator=0')
+  await page.getByRole('button', { name: 'Open card' }).click()
+  await expect(page.getByText(/No problems found/)).toBeVisible()
+
+  await page.getByRole('link', { name: 'Samples' }).click()
+  await page.getByRole('tab', { name: 'Import' }).click()
+  await page.getByRole('checkbox', { name: 'Trim silence at both ends' }).check()
+
+  await page.getByLabel('Choose files').setInputFiles([
+    { name: 'Kick.wav', mimeType: 'audio/wav', buffer: Buffer.from(md7Wav(4800)) },
+    { name: 'Hat.wav', mimeType: 'audio/wav', buffer: Buffer.from(md7Wav(2400)) },
+  ])
+  const tray = page.getByRole('list', { name: 'Import queue' })
+  await expect(tray.getByText('Ready as-is')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Add 2 to free slots' }).click()
+  await expect(page.getByText('Added 2 samples to the card.')).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Slots' }).click()
+  await page.getByRole('button', { name: 'Slot 267 actions' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Clear slot' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Slot 268 actions' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Clear slot' })).toBeVisible()
 })

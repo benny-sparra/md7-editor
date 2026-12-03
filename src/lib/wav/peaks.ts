@@ -70,3 +70,17 @@ export function computePeaks(bytes: Uint8Array, info: WavInfo, buckets: number):
   }
   return peaks
 }
+
+/**
+ * An SVG path for `peaks` in a `0 0 <buckets> 100` view box: one vertical stroke per bucket from
+ * its highest to its lowest sample, at least half a unit long so silence still draws a line.
+ */
+export function peaksPath(peaks: Peaks): string {
+  const parts: string[] = []
+  for (let index = 0; index < peaks.min.length; index++) {
+    const top = 50 - peaks.max[index] * 50
+    const bottom = 50 - peaks.min[index] * 50
+    parts.push(`M${index + 0.5} ${top.toFixed(2)}V${Math.max(bottom, top + 0.5).toFixed(2)}`)
+  }
+  return parts.join('')
+}

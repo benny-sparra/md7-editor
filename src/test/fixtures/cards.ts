@@ -9,7 +9,8 @@
 import { KIT_EMPTY, KIT_KEYS, MANIFEST_PATH, MANIFEST_TMP_PATH } from '../../lib/card/types.ts'
 import type { IssueCode, LoadInfo, SlotRecord } from '../../lib/card/types.ts'
 import { cjsonPrint } from './cjson.ts'
-import { makeWav, md7Wav } from './wav.ts'
+import { breakbeat, drum, type DrumVoice } from './drums.ts'
+import { audioWav, makeWav, md7Wav } from './wav.ts'
 
 export type CardFile = [path: string, data: Uint8Array | string]
 
@@ -22,8 +23,6 @@ export interface BrokenCardFixture extends CardFixture {
   /** For each issue the card triggers, a path or slot number where it shows up. */
   triggers: Partial<Record<IssueCode, string | number>>
 }
-
-const frameCount = (seconds: number, rate = 48_000) => Math.round(seconds * rate)
 
 function slotRecord(
   slot: number,
@@ -94,29 +93,43 @@ export function firmwareExampleCard(): CardFixture {
   }
 }
 
-/** A realistic card: two kit folders, a stereo 44.1 kHz loop, a 7-key kit, trims and tuning. */
+/**
+ * A realistic card: two kit folders, a stereo 44.1 kHz loop, a 7-key kit, trims and tuning. The
+ * samples are synthesised drums (`drums.ts`), so the emulator's demo card sounds like a real kit.
+ */
 export function typicalCard(): CardFixture {
-  const drums = ['KICK', 'SNARE', 'CLAP', 'CHH', 'OHH']
-  const percussion = ['CONGA_HI', 'CONGA_LO', 'SHAKER']
+  const drums: [string, DrumVoice][] = [
+    ['KICK', 'kick'],
+    ['SNARE', 'snare'],
+    ['CLAP', 'clap'],
+    ['CHH', 'closedHat'],
+    ['OHH', 'openHat'],
+  ]
+  const percussion: [string, DrumVoice][] = [
+    ['CONGA_HI', 'congaHigh'],
+    ['CONGA_LO', 'congaLow'],
+    ['SHAKER', 'shaker'],
+  ]
   const files: CardFile[] = []
   const slots: SlotRecord[] = []
   let slot = 258
 
-  for (const name of drums) {
-    const path = `kits/808/${name}.wav`
-    const frames = frameCount(0.3)
-    files.push([path, md7Wav(frames)])
-    slots.push(slotRecord(slot++, path, frames))
-  }
-  for (const name of percussion) {
-    const path = `kits/perc/${name}.wav`
-    const frames = frameCount(0.2)
-    files.push([path, md7Wav(frames)])
-    slots.push(slotRecord(slot++, path, frames))
+  for (const [folder, kit] of [
+    ['808', drums],
+    ['perc', percussion],
+  ] as const) {
+    for (const [name, voice] of kit) {
+      const path = `kits/${folder}/${name}.wav`
+      const samples = drum(voice)
+      files.push([path, audioWav([samples])])
+      slots.push(slotRecord(slot++, path, samples.length))
+    }
   }
 
-  const loopFrames = frameCount(4, 44_100)
-  files.push(['loops/BREAK_96.wav', md7Wav(loopFrames, 2, 44_100)])
+  // Two bars at 96 BPM, trimmed in a little at each end.
+  const loop = breakbeat(96, 44_100)
+  const loopFrames = loop[0].length
+  files.push(['loops/BREAK_96.wav', audioWav(loop, 44_100)])
   slots.push(
     slotRecord(slot++, 'loops/BREAK_96.wav', loopFrames, {
       sample_rate_hz: 44_100,
@@ -130,7 +143,7 @@ export function typicalCard(): CardFixture {
   // Tune the conga down a fourth and slightly flat.
   slots[5] = { ...slots[5], pitch: { mode: 'original', base_note: 55, fine_cents: -12 } }
   // An unassigned file that isn't in any slot yet.
-  files.push(['kits/perc/COWBELL.wav', md7Wav(frameCount(0.25))])
+  files.push(['kits/perc/COWBELL.wav', audioWav([drum('cowbell')])])
 
   const info: LoadInfo = {
     version: 3,

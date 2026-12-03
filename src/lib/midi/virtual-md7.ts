@@ -11,6 +11,7 @@ import {
   type MidiAccess,
   type MidiInputInfo,
   type MidiMessageListener,
+  type MidiOutputInfo,
   type VirtualMd7,
 } from '@/lib/midi/midi-access'
 import { CC_ALL_NOTES_OFF, CC_VELOCITY_MIRROR } from '@/lib/midi/parse'
@@ -183,6 +184,13 @@ export class VirtualMidiAccess implements MidiAccess {
     listeners.add(listener)
     return () => listeners.delete(listener)
   }
+
+  /** No outputs: the MD-7 accepts no MIDI (ref 02 §4), so neither does its virtual twin. */
+  outputs(): MidiOutputInfo[] {
+    return []
+  }
+
+  send(): void {}
 
   /** Plugs a device in, as a host sees a new port appear. */
   add(device: VirtualMidiDevice): void {

@@ -1,19 +1,24 @@
 /**
  * Drag in or pick audio files, zips of them or whole folders; each file is converted to an MD-7 WAV
- * and kept in the library (§5.2).
+ * and kept in the library (§5.2). A drop zone on the left, and a tray on the right that shows how
+ * each file went and puts the new samples in free slots.
  */
-import { CheckCircle2, CircleAlert, FileAudio, FolderOpen, Loader2, Upload } from 'lucide-react'
+import { CheckCircle2, CircleAlert, FileAudio, FolderOpen, ListPlus } from 'lucide-react'
 import { useId, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ImportActions, ImportState } from '@/hooks/use-import'
+import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { cn } from '@/lib/utils'
 import { expandSources, type BundleSource } from '@/lib/workspace/sample-bundle'
 import { errorMessage } from '@/components/messages'
-import { Button, Notice, Panel } from '@/components/ui/controls'
+import { Badge, Button, Notice } from '@/components/ui/controls'
+import { DiscIcon, DiscProgress } from '@/components/ui/disc'
 
 const OPTIONS = ['keep44100', 'mono', 'normalise', 'trimSilence', 'convertPlayable'] as const
 type Option = (typeof OPTIONS)[number]
+
+const STEPS = ['add', 'check', 'place'] as const
 
 const ACCEPT = 'audio/*,.wav,.wave,.aif,.aiff,.mp3,.flac,.ogg,.zip,application/zip'
 
@@ -59,15 +64,25 @@ async function droppedFiles(transfer: DataTransfer): Promise<BundleSource[]> {
 interface ImportPanelProps {
   state: ImportState
   actions: ImportActions
+  /** The card's slots, or null when no card is open. */
+  slots: SlotsState['rows'] | null
+  slotActions: SlotsActions
   /** Called before the first files are added, so the workspace can ask to persist. */
   onFirstImport: () => void
 }
 
-export function ImportPanel({ state, actions, onFirstImport }: ImportPanelProps) {
+export function ImportPanel({
+  state,
+  actions,
+  slots,
+  slotActions,
+  onFirstImport,
+}: ImportPanelProps) {
   const { t } = useTranslation()
   const inputId = useId()
   const folderId = useId()
   const headingId = useId()
+  const placeHintId = useId()
   const [left, setLeft] = useState<{ unreadable: string[]; skipped: number } | null>(null)
   const [over, setOver] = useState(false)
   const [options, setOptions] = useState<Record<Option, boolean>>({
@@ -77,12 +92,17 @@ export function ImportPanel({ state, actions, onFirstImport }: ImportPanelProps)
     trimSilence: false,
     convertPlayable: false,
   })
+  // Samples this tray has already put in slots, so the button doesn't offer them twice.
+  const [placed, setPlaced] = useState<ReadonlySet<string>>(new Set())
+  const [placing, setPlacing] = useState(false)
+  const [added, setAdded] = useState<{ added: number; left: number } | null>(null)
 
   const add = async (sources: Iterable<BundleSource>) => {
     const { files, unreadable, skipped } = await expandSources(sources)
     setLeft(unreadable.length || skipped.length ? { unreadable, skipped: skipped.length } : null)
     if (files.length === 0) return
     onFirstImport()
+    setAdded(null)
     actions.add(files, options)
   }
 
@@ -94,121 +114,244 @@ export function ImportPanel({ state, actions, onFirstImport }: ImportPanelProps)
 
   const { finished, total } = state.progress
 
+  const free = slots?.filter((row) => !row.record).map((row) => row.slot) ?? []
+  const ready = state.items.flatMap((item) =>
+    item.status === 'done' && item.sample && !placed.has(item.sample.id) ? [item.sample.id] : [],
+  )
+
+  /** Puts the tray's new samples into free slots, in order, until the slots run out. */
+  const placeAll = async () => {
+    setPlacing(true)
+    const queue = [...free]
+    const done = new Set(placed)
+    let count = 0
+    for (const id of ready) {
+      const slot = queue.shift()
+      if (slot === undefined) break
+      if (await slotActions.assignSample(slot, id)) {
+        done.add(id)
+        count++
+      }
+    }
+    setPlaced(done)
+    setAdded({ added: count, left: ready.length - count })
+    setPlacing(false)
+  }
+
   return (
-    <Panel title={t('import.title')} labelledBy={headingId}>
-      <div
-        onDragOver={(event) => {
-          if (!event.dataTransfer.types.includes('Files')) return
-          event.preventDefault()
-          setOver(true)
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={onDrop}
-        className={cn(
-          'flex flex-col items-center gap-3 rounded-sm border-dashed well p-6 text-center text-sm',
-          over && 'outline-2 outline-glow outline-dashed',
-        )}
-      >
-        <Upload size={22} aria-hidden className="text-muted-foreground" />
-        <p className="max-w-prose">{t('import.drop')}</p>
-        <div className="flex flex-wrap justify-center gap-2">
-          <label htmlFor={inputId} className={pickButton}>
-            <FileAudio size={16} aria-hidden />
-            {t('import.choose')}
-            <input
-              id={inputId}
-              type="file"
-              multiple
-              accept={ACCEPT}
-              className="sr-only"
-              onChange={(event) => {
-                void add([...(event.target.files ?? [])])
-                event.target.value = ''
-              }}
-            />
-          </label>
-          <label htmlFor={folderId} className={pickButton}>
-            <FolderOpen size={16} aria-hidden />
-            {t('import.chooseFolder')}
-            <input
-              id={folderId}
-              type="file"
-              multiple
-              {...FOLDER_PICKER}
-              className="sr-only"
-              onChange={(event) => {
-                void add([...(event.target.files ?? [])])
-                event.target.value = ''
-              }}
-            />
-          </label>
-        </div>
-      </div>
-      {left && (
-        <Notice tone="warning" role="status" className="mt-3">
-          {left.unreadable.length > 0 && (
-            <p>{t('import.unreadableZip', { names: left.unreadable.join(', ') })}</p>
+    // Fills the tab panel, so both boxes run as far down as the tab rail's divider.
+    <section
+      aria-labelledby={headingId}
+      className="grid h-full gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+    >
+      <h2 id={headingId} className="sr-only">
+        {t('import.title')}
+      </h2>
+      <div className="flex flex-col gap-3">
+        <div
+          onDragOver={(event) => {
+            if (!event.dataTransfer.types.includes('Files')) return
+            event.preventDefault()
+            setOver(true)
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={onDrop}
+          className={cn(
+            'flex min-h-64 flex-1 flex-col items-center justify-center gap-3 rounded-sm border-dashed well p-6 text-center text-sm',
+            over && 'outline-2 outline-glow outline-dashed',
           )}
-          {left.skipped > 0 && <p>{t('import.skipped', { count: left.skipped })}</p>}
-        </Notice>
-      )}
-      <fieldset className="mt-3 flex flex-col gap-1 text-sm">
-        <legend className="mb-1 text-heading">{t('import.options')}</legend>
-        {OPTIONS.map((option) => (
-          <label key={option} className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              className="accent-accent"
-              checked={options[option]}
-              onChange={(event) => setOptions({ ...options, [option]: event.target.checked })}
-            />
-            {t(`import.option.${option}`)}
-          </label>
-        ))}
-      </fieldset>
-      {total > 0 && (
-        <div className="mt-3">
-          <div className="mb-1 flex items-center justify-between gap-2 text-sm">
-            <label htmlFor={`${headingId}-progress`}>
-              {t('import.progress', { finished, total })}
-            </label>
-            {!state.busy && (
-              <Button variant="quiet" onClick={actions.clearFinished}>
-                {t('import.clearFinished')}
-              </Button>
-            )}
-          </div>
-          <progress
-            id={`${headingId}-progress`}
-            max={total}
-            value={finished}
-            className="h-1 w-full accent-accent"
+        >
+          <DiscIcon
+            size={72}
+            turning={state.busy || over}
+            className={over ? 'text-glow' : 'text-muted-foreground'}
           />
-          <ul aria-label={t('import.queue')} className="mt-2 flex flex-col gap-1 text-sm">
-            {state.items.map((item) => (
-              <li key={item.id} className="flex items-start gap-2">
-                {item.status === 'done' ? (
-                  <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-                ) : item.status === 'error' ? (
-                  <CircleAlert size={14} className="mt-0.5 shrink-0 text-error" aria-hidden />
-                ) : (
-                  <Loader2 size={14} className="mt-0.5 shrink-0 animate-spin" aria-hidden />
-                )}
-                <span className="min-w-0">
-                  <span className="block truncate text-heading">{item.fileName}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {item.status === 'error' && item.error
-                      ? errorMessage(t, item.error)
-                      : item.status === 'done' && item.copied
-                        ? t('import.status.copied')
-                        : t(`import.status.${item.status}`)}
+          <div>
+            <p className="text-base font-medium text-heading">{t('import.dropTitle')}</p>
+            <p className="mt-1 max-w-prose text-muted-foreground">{t('import.dropFormats')}</p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            <label htmlFor={inputId} className={pickButton}>
+              <FileAudio size={16} aria-hidden />
+              {t('import.choose')}
+              <input
+                id={inputId}
+                type="file"
+                multiple
+                accept={ACCEPT}
+                className="sr-only"
+                onChange={(event) => {
+                  void add([...(event.target.files ?? [])])
+                  event.target.value = ''
+                }}
+              />
+            </label>
+            <label htmlFor={folderId} className={pickButton}>
+              <FolderOpen size={16} aria-hidden />
+              {t('import.chooseFolder')}
+              <input
+                id={folderId}
+                type="file"
+                multiple
+                {...FOLDER_PICKER}
+                className="sr-only"
+                onChange={(event) => {
+                  void add([...(event.target.files ?? [])])
+                  event.target.value = ''
+                }}
+              />
+            </label>
+          </div>
+        </div>
+        {left && (
+          <Notice tone="warning" role="status">
+            {left.unreadable.length > 0 && (
+              <p>{t('import.unreadableZip', { names: left.unreadable.join(', ') })}</p>
+            )}
+            {left.skipped > 0 && <p>{t('import.skipped', { count: left.skipped })}</p>}
+          </Notice>
+        )}
+      </div>
+
+      <div className="flex min-w-0 flex-col rounded-sm border border-border bg-surface p-4">
+        {total > 0 && (
+          <div className="mb-2 flex min-h-8 items-center justify-end gap-2">
+            <span className="flex items-center gap-2 text-sm">
+              <span
+                role="progressbar"
+                aria-labelledby={`${headingId}-progress`}
+                aria-valuemin={0}
+                aria-valuemax={total}
+                aria-valuenow={finished}
+              >
+                <DiscProgress size={18} value={finished / total} />
+              </span>
+              <span id={`${headingId}-progress`}>{t('import.progress', { finished, total })}</span>
+              {!state.busy && (
+                <Button variant="quiet" className="px-2 py-1" onClick={actions.clearFinished}>
+                  {t('import.clearFinished')}
+                </Button>
+              )}
+            </span>
+          </div>
+        )}
+
+        {total === 0 ? (
+          <div className="text-sm text-muted-foreground">
+            <p>{t('import.trayEmpty')}</p>
+            <ol className="mt-4 flex flex-col gap-4">
+              {STEPS.map((step, index) => (
+                <li key={step} className="flex items-start gap-3 leading-relaxed">
+                  <span
+                    aria-hidden
+                    className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-accent font-mono text-xs text-heading"
+                  >
+                    {index + 1}
                   </span>
+                  <span>{t(`import.trayStep.${step}`)}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : (
+          <ul aria-label={t('import.queue')} className="flex flex-col divide-y divide-border">
+            {state.items.map((item) => (
+              <li key={item.id} className="flex flex-col gap-0.5 py-1.5 text-sm">
+                <span className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-heading">{item.fileName}</span>
+                  <ItemStatus status={item.status} copied={item.copied} />
                 </span>
+                {item.status === 'error' && item.error && (
+                  <span className="text-xs text-muted-foreground">
+                    {errorMessage(t, item.error)}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
+        )}
+
+        <div className="mt-4 border-t border-border pt-4">
+          <fieldset className="flex flex-col gap-2 text-sm">
+            <legend className="mb-2 font-medium text-heading">{t('import.processingTitle')}</legend>
+            {OPTIONS.map((option) => (
+              <label key={option} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="accent-accent"
+                  checked={options[option]}
+                  onChange={(event) => setOptions({ ...options, [option]: event.target.checked })}
+                />
+                {t(`import.option.${option}`)}
+              </label>
+            ))}
+            <p className="mt-1 text-xs text-muted-foreground">{t('import.processingHint')}</p>
+          </fieldset>
         </div>
-      )}
-    </Panel>
+        {added && (
+          <Notice tone="info" role="status" className="mt-3">
+            {t('library.addedAll', { count: added.added })}{' '}
+            {added.left > 0 && t('library.notAdded', { count: added.left })}
+          </Notice>
+        )}
+
+        {ready.length > 0 && (
+          <div className="mt-auto flex flex-col items-end gap-1 pt-3">
+            {slots ? (
+              <>
+                <Button
+                  variant="primary"
+                  icon={placing ? <DiscIcon turning muted /> : <ListPlus size={16} aria-hidden />}
+                  disabled={placing || free.length === 0}
+                  aria-describedby={free.length === 0 ? placeHintId : undefined}
+                  onClick={() => void placeAll()}
+                >
+                  {t('import.addToSlots', { count: ready.length })}
+                </Button>
+                {free.length === 0 && (
+                  <p id={placeHintId} className="text-xs text-muted-foreground">
+                    {t('import.noFreeSlots')}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">{t('import.noCard')}</p>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function ItemStatus({
+  status,
+  copied,
+}: {
+  status: ImportState['items'][number]['status']
+  copied?: boolean
+}) {
+  const { t } = useTranslation()
+  if (status === 'done') {
+    return (
+      <Badge tone={copied ? 'accent' : 'info'} className="shrink-0">
+        <CheckCircle2 size={12} aria-hidden />
+        {t(copied ? 'import.status.copied' : 'import.status.done')}
+      </Badge>
+    )
+  }
+  if (status === 'error') {
+    return (
+      <Badge tone="error" className="shrink-0">
+        <CircleAlert size={12} aria-hidden />
+        {t('import.status.error')}
+      </Badge>
+    )
+  }
+  return (
+    <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+      <DiscIcon size={12} turning={status !== 'queued'} muted={status === 'queued'} />
+      {t(`import.status.${status}`)}
+    </span>
   )
 }

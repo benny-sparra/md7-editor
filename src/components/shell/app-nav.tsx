@@ -1,82 +1,121 @@
-import {
-  Disc3,
-  FolderOpen,
-  Grid3x3,
-  Library,
-  Settings,
-  SlidersHorizontal,
-  Sparkles,
-  type LucideIcon,
-} from 'lucide-react'
+import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
+import { DetentKnob } from '@/components/ui/disc'
 import { navigate, routeHref, type Route } from './route'
 
-const LIVE: [Route, LucideIcon][] = [
-  ['card', FolderOpen],
-  ['samples', Library],
-  ['kit', Grid3x3],
-  ['patches', Disc3],
-]
-const GATED: [Route, LucideIcon][] = [
-  ['sound', SlidersHorizontal],
-  ['effects', Sparkles],
-  ['settings', Settings],
-]
+/*
+ * The screen index: the MD-7's screens as big words across the top, each led by the left disc as a
+ * selector knob turned to that screen's detent (Card at 12 o'clock, then clockwise), and the
+ * screens that wait on firmware set small at the end. A bar slides under the current
+ * one, taking that screen's tone so Card, Samples, Kit and Patches tell apart at a glance.
+ */
 
-function NavList({ items, current }: { items: [Route, LucideIcon][]; current: Route }) {
-  const { t } = useTranslation()
-  return (
-    <ul className="flex flex-wrap gap-1 md:flex-col">
-      {items.map(([route, Icon]) => (
-        <li key={route}>
-          <a
-            href={routeHref(route)}
-            onClick={(event) => {
-              // Let modified clicks open a new tab; plain clicks switch screens in place.
-              const { button, metaKey, ctrlKey, shiftKey, altKey } = event
-              if (button !== 0 || metaKey || ctrlKey || shiftKey || altKey) return
-              event.preventDefault()
-              navigate(route)
-            }}
-            aria-current={route === current ? 'page' : undefined}
-            className={cn(
-              'flex items-center gap-2.5 rounded-sm px-3 py-1.5 text-sm',
-              route === current
-                ? 'border border-transparent bg-raised text-heading shadow-[inset_2px_0_0_var(--color-accent)]'
-                : 'border border-transparent text-chrome-ink hover:bg-white/6',
-            )}
-          >
-            <Icon
-              size={16}
-              aria-hidden
-              className={route === current ? 'text-glow' : 'text-chrome-ink-muted'}
-            />
-            {t(`nav.${route}`)}
-            {route === current && (
-              <span aria-hidden className="ml-auto size-1.5 rounded-full bg-glow" />
-            )}
-          </a>
-        </li>
-      ))}
-    </ul>
-  )
+const LIVE: Route[] = ['card', 'samples', 'kit', 'patches']
+const GATED: Route[] = ['sound', 'effects', 'settings']
+
+// Literal class names so Tailwind finds them. Gated screens keep signal orange.
+const TONE: Partial<Record<Route, { bar: string; text: string }>> = {
+  card: { bar: 'bg-tone-card', text: 'text-tone-card' },
+  samples: { bar: 'bg-tone-samples', text: 'text-tone-samples' },
+  kit: { bar: 'bg-tone-kit', text: 'text-tone-kit' },
+  patches: { bar: 'bg-tone-patches', text: 'text-tone-patches' },
+}
+
+function follow(event: MouseEvent<HTMLAnchorElement>, route: Route) {
+  // Let modified clicks open a new tab; plain clicks switch screens in place.
+  const { button, metaKey, ctrlKey, shiftKey, altKey } = event
+  if (button !== 0 || metaKey || ctrlKey || shiftKey || altKey) return
+  event.preventDefault()
+  navigate(route)
 }
 
 export function AppNav({ route }: { route: Route }) {
   const { t } = useTranslation()
-  return (
-    <nav
-      aria-label={t('nav.label')}
-      className="flex shrink-0 flex-col gap-3 self-start rounded-sm chrome p-2 md:w-48"
+  const listRef = useRef<HTMLDivElement>(null)
+  const [bar, setBar] = useState<{ left: number; width: number } | null>(null)
+  // The last clicked screen and a click count: the count keys its knob so each click spins it again.
+  const [spin, setSpin] = useState<{ name: Route; count: number } | null>(null)
+
+  // Measure the current link so the bar can slide to it; re-measure when fonts or the width change.
+  useLayoutEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const measure = () => {
+      const link = list.querySelector<HTMLElement>('[aria-current="page"]')
+      setBar(link ? { left: link.offsetLeft, width: link.offsetWidth } : null)
+    }
+    measure()
+    // On a phone the index scrolls sideways; keep the current screen in view.
+    list
+      .querySelector<HTMLElement>('[aria-current="page"]')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [route])
+
+  const link = (name: Route, index?: number) => (
+    <a
+      key={name}
+      href={routeHref(name)}
+      onClick={(event) => {
+        if (index !== undefined) setSpin((last) => ({ name, count: (last?.count ?? 0) + 1 }))
+        follow(event, name)
+      }}
+      aria-current={name === route ? 'page' : undefined}
+      className={cn(
+        'group flex items-baseline gap-1.5 py-3 font-display font-bold tracking-[0.03em] whitespace-nowrap uppercase transition-colors',
+        index === undefined ? 'text-sm' : 'text-2xl leading-none',
+        name === route
+          ? 'text-heading'
+          : index === undefined
+            ? 'text-muted-foreground/60 hover:text-heading'
+            : 'text-muted-foreground hover:text-heading',
+      )}
     >
-      <NavList items={LIVE} current={route} />
-      <div>
-        <p className="mb-1 border-t border-border px-3 pt-2 text-xs font-medium text-chrome-ink">
-          {t('nav.gated')}
-        </p>
-        <NavList items={GATED} current={route} />
+      {index !== undefined && (
+        <DetentKnob
+          key={spin?.name === name ? spin.count : 0}
+          position={index}
+          detents={LIVE.length}
+          size={22}
+          className={cn(
+            'self-center',
+            spin?.name === name && 'motion-safe:animate-knob-spin',
+            name === route ? (TONE[name]?.text ?? 'text-accent') : 'text-muted-foreground',
+          )}
+        />
+      )}
+      {t(`nav.${name}`)}
+    </a>
+  )
+
+  return (
+    <nav aria-label={t('nav.label')} className="border-b border-border">
+      <div
+        ref={listRef}
+        className="relative mx-auto flex max-w-6xl items-end gap-x-6 overflow-x-auto px-4"
+      >
+        {LIVE.map((name, index) => link(name, index))}
+        <div className="ml-auto flex items-baseline gap-3 pl-6">
+          <span className="font-display text-[10px] font-semibold tracking-[0.16em] whitespace-nowrap text-muted-foreground uppercase">
+            {t('nav.gated')}
+          </span>
+          {GATED.map((name) => link(name))}
+        </div>
+        {bar && (
+          <span
+            aria-hidden
+            className={cn(
+              'pointer-events-none absolute bottom-0 h-[3px] transition-[left,width,background-color] duration-300 ease-[cubic-bezier(0.3,1.3,0.5,1)] motion-reduce:transition-none',
+              TONE[route]?.bar ?? 'bg-accent',
+            )}
+            style={{ left: bar.left, width: bar.width }}
+          />
+        )}
       </div>
     </nav>
   )

@@ -63,6 +63,13 @@ export interface PatchMetaStore {
   set(meta: PatchMeta): Promise<void>
 }
 
+/** Card files starred on the Samples screen. Paths compare without case, as on the card's FAT. */
+export interface SampleFavouriteStore {
+  /** Every starred card path, lower-cased. */
+  all(): Promise<string[]>
+  set(file: string, favourite: boolean): Promise<void>
+}
+
 /** The last manifest seen on a card, for "what changed" and undo. */
 export interface CardSnapshot {
   cardLabel: string

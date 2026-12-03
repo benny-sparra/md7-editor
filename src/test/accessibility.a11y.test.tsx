@@ -1,0 +1,120 @@
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, it, vi } from 'vitest'
+
+import App from '@/App'
+import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
+import { MemoryCardStore } from '@/lib/card/memory-card-store'
+import { DeviceProvider } from '@/lib/device/device-provider'
+import { expectNoAxeViolations } from '@/test/accessibility'
+import { readWavInfo } from '@/lib/wav/read'
+import { brokenCard, typicalCard } from '@/test/fixtures/cards'
+import { md7Wav } from '@/test/fixtures/wav'
+
+/*
+ * axe over representative rendered states of every screen and the shell's windows. Colour is
+ * checked from the tokens in colour-contrast.test.ts, since jsdom has no layout.
+ */
+
+async function renderApp(device: FakeDevice, route: string) {
+  window.history.replaceState(null, '', `/${route}`)
+  render(
+    <DeviceProvider device={device}>
+      <App />
+    </DeviceProvider>,
+  )
+  await waitFor(() => {
+    for (const busy of [/^Loading…$/, /^Opening…$/, /Reading \d+ WAV/]) {
+      if (screen.queryByText(busy)) throw new Error('still loading')
+    }
+  })
+}
+
+const withCard = (files = typicalCard().files) => fakeDevice({ card: new MemoryCardStore(files) })
+
+beforeEach(() => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  window.history.replaceState(null, '', '/')
+})
+
+describe('accessibility', () => {
+  it.each(['card', 'samples', 'kit', 'patches', 'sound', 'effects', 'settings'])(
+    'has no axe violations on the %s screen with a card open',
+    async (route) => {
+      await renderApp(withCard(), route)
+      await expectNoAxeViolations()
+    },
+  )
+
+  it('has no axe violations on the card screen listing a broken card’s issues', async () => {
+    await renderApp(withCard(brokenCard().files), 'card')
+    await screen.findByRole('region', { name: /Errors: won’t work/ })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations on the import tray with processing options', async () => {
+    await renderApp(withCard(), 'samples')
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Import' }))
+    screen.getByRole('region', { name: 'Import samples' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations with the slot picker open', async () => {
+    await renderApp(withCard(), 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Slot 267 actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Assign a file…' }))
+    const picker = screen.getByRole('dialog', { name: 'Assign a file to slot 267' })
+    await user.click(within(picker).getAllByRole('radio')[0]!)
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations on the library with a sample picked', async () => {
+    const device = withCard()
+    const bytes = md7Wav(4800)
+    const info = readWavInfo(bytes)
+    if (info.status !== 'ok') throw new Error('bad fixture')
+    await device.library.add({
+      name: 'Snare',
+      fileName: 'Snare.wav',
+      original: bytes,
+      originalInfo: info.info,
+      md7: bytes,
+      md7Info: info.info,
+    })
+    await renderApp(device, 'samples')
+    await userEvent.setup().click(screen.getByRole('tab', { name: /^Library/ }))
+    await screen.findByRole('heading', { name: 'Snare' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations on the card screen with no card open', async () => {
+    await renderApp(fakeDevice(), 'card')
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations with the editor settings, MIDI log and virtual MD-7 open', async () => {
+    await renderApp(withCard(), 'kit')
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: 'Editor settings' }))
+    const settings = screen.getByRole('dialog', { name: 'Editor settings' })
+    await expectNoAxeViolations()
+    await user.click(within(settings).getByRole('button', { name: 'Close' }))
+
+    await user.click(screen.getByRole('button', { name: /^MIDI log/ }))
+    screen.getByRole('dialog', { name: 'MIDI message log' })
+    await expectNoAxeViolations()
+
+    cleanup()
+    await renderApp(withCard(), 'kit')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Virtual MD-7' }))
+    screen.getByRole('complementary', { name: 'Virtual MD-7' })
+    await expectNoAxeViolations()
+  })
+})

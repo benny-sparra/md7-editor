@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Notice } from '@/components/ui/controls'
 
 /** The upstream issue asking for a way to drive the MD-7 remotely (docs/v1-spec.md §9). */
-const FIRMWARE_ISSUE_URL = 'https://github.com/moriarty486/md7_sound_engine_amy/issues/1'
+export const FIRMWARE_ISSUE_URL = 'https://github.com/moriarty486/md7_sound_engine_amy/issues/1'
 
 /** "Needs firmware update", linking upstream. Disabled controls point at its `id`. */
 export function FirmwareNote({ id, children }: { id: string; children?: ReactNode }) {
