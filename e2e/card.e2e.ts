@@ -183,17 +183,21 @@ test('choosing a row menu item hands focus back to its trigger without a page er
   await expect(page.getByText(/No problems found/)).toBeVisible()
   await page.getByRole('link', { name: 'Samples' }).click()
 
-  // Hiding the menu returns focus to the kebab, whose tooltip then shows mid-toggle.
+  // Hiding the menu returns focus to the kebab while the menu is mid-toggle.
   const trigger = page.getByRole('button', { name: 'Slot 258 actions' })
   await trigger.click()
   await page.getByRole('menuitem', { name: 'Add to favourites' }).click()
   await expect(trigger).toBeFocused()
 
+  // Edit… leads the menu, so step down to the favourite item.
   await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'Edit…' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('menuitem', { name: 'Remove from favourites' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(trigger).toBeFocused()
-  await expect(page.locator('.icon-tip:popover-open')).toHaveText('Slot 258 actions')
+  // The kebab has no tooltip of its own, so none is left open over the row.
+  await expect(page.locator('.icon-tip:popover-open')).toHaveCount(0)
 
   expect(errors).toEqual([])
 })
