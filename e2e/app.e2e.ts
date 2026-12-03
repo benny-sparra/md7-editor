@@ -20,7 +20,7 @@ test('browses the factory patches', async ({ page }) => {
   await expect(page.getByText('258 patches')).toBeVisible()
   await page.getByRole('searchbox', { name: 'Search patches' }).fill('piano')
   await expect(
-    page.getByRole('table', { name: 'Patches' }).getByText(/piano/i).first(),
+    page.getByRole('table', { name: 'Patches' }).getByRole('cell', { name: /piano/i }).first(),
   ).toBeVisible()
   await page.getByRole('tab', { name: /^Piano/ }).click()
   await expect(page.getByText(/^\d+ patch/)).toBeVisible()
