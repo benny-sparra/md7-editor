@@ -1,25 +1,17 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { KIT_EMPTY } from '@/lib/card/types'
-import { firmwareExampleCard, typicalCard } from '@/test/fixtures/cards'
-import { fakeDevice, withDevice } from './test/fake-device'
-import { useCard } from './use-card'
+import { firmwareExampleCard, typicalCard, type CardFixture } from '@/test/fixtures/cards'
+import { fakeDevice } from './test/fake-device'
+import { renderWithSet, setFromCard } from './test/set-harness'
 import { useKit } from './use-kit'
 
-async function renderKit(files = typicalCard().files) {
-  const device = fakeDevice({ card: new MemoryCardStore(files) })
-  const hook = renderHook(
-    () => {
-      const card = useCard()
-      return { card, kit: useKit(card) }
-    },
-    { wrapper: withDevice(device) },
-  )
-  await act(() => hook.result.current.card.actions.open())
-  await waitFor(() => expect(hook.result.current.card.state.probing).toBe(0))
-  return hook
+/** The kit of a Set made from `fixture`. */
+async function renderKit(fixture: CardFixture = typicalCard()) {
+  const device = fakeDevice()
+  await setFromCard(device, fixture)
+  return renderWithSet(device, (set) => ({ kit: useKit(set) }))
 }
 
 describe('useKit', () => {
@@ -37,7 +29,7 @@ describe('useKit', () => {
   })
 
   it('shows a pad pointing at an empty slot without a record', async () => {
-    const { result } = await renderKit(firmwareExampleCard().files)
+    const { result } = await renderKit(firmwareExampleCard())
     expect(result.current.kit.state.pads[2]).toMatchObject({ slot: 260, record: null })
   })
 
@@ -46,8 +38,8 @@ describe('useKit', () => {
     act(() => result.current.kit.actions.assign(12, 260))
     expect(result.current.kit.state.pads[12]).toMatchObject({ slot: 260, displayName: 'CLAP.wav' })
     act(() => result.current.kit.actions.clear(0))
-    expect(result.current.card.state.info.kit[0]).toBe(KIT_EMPTY)
-    expect(result.current.card.state.dirty).toBe(true)
+    expect(result.current.set.state.info.kit[0]).toBe(KIT_EMPTY)
+    expect(result.current.set.state.dirty).toBe(true)
   })
 
   it('throws for keys outside the key bed', async () => {

@@ -59,7 +59,10 @@ export interface Device {
   readonly patchMeta: PatchMetaStore
   readonly sampleFavourites: SampleFavouriteStore
   readonly snapshots: CardSnapshotStore
-  /** The user's Sets (docs/plan/sets-build.md). In memory until the IndexedDB store lands (SET1). */
+  /**
+   * The user's Sets (docs/plan/sets-build.md): IndexedDB on the real device, memory seeded from
+   * the demo card on the emulator.
+   */
   readonly sets: SetStore
   /** Offers `bytes` to the user as a file download, such as a card backup zip. */
   download(bytes: Uint8Array, fileName: string, type: string): void

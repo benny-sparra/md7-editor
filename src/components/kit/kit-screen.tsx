@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
 import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
 import { useKit } from '@/hooks/use-kit'
 import type { MonitorState } from '@/hooks/use-monitor'
 import { usePeaks } from '@/hooks/use-peaks'
@@ -46,6 +47,7 @@ function keyLabel(name: string | null | undefined) {
 
 interface KitScreenProps {
   card: CardController
+  set: SetController
   monitor: MonitorState
   /** Opens the editor settings, where the MD-7 link lives. */
   onOpenSettings: () => void
@@ -53,6 +55,14 @@ interface KitScreenProps {
 
 export function KitScreen(props: KitScreenProps) {
   const { t } = useTranslation()
+  // SET4 gates on the active Set alone. Until then the card must be open and its Set loaded.
+  if (props.card.state.status === 'ready' && props.set.state.status !== 'ready') {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        {t('app.loadingScreen')}
+      </p>
+    )
+  }
   if (props.card.state.status !== 'ready') {
     return (
       <div className="flex flex-col gap-4">
@@ -65,8 +75,8 @@ export function KitScreen(props: KitScreenProps) {
 }
 
 /** A tile's waveform, drawn once the slot's file has been read. */
-function TileWave({ card, row }: { card: CardController; row: SlotRow & { record: object } }) {
-  const { peaks, failed } = usePeaks(card, row.record, row.wav, TILE_BUCKETS)
+function TileWave({ set, row }: { set: SetController; row: SlotRow & { record: object } }) {
+  const { peaks, failed } = usePeaks(set, row.record, row.wav, TILE_BUCKETS)
   return (
     <svg
       aria-hidden
@@ -83,10 +93,10 @@ function TileWave({ card, row }: { card: CardController; row: SlotRow & { record
   )
 }
 
-function KitEditor({ card, monitor, onOpenSettings }: KitScreenProps) {
+function KitEditor({ set, monitor, onOpenSettings }: KitScreenProps) {
   const { t } = useTranslation()
-  const kit = useKit(card)
-  const slots = useSlots(card)
+  const kit = useKit(set)
+  const slots = useSlots(set)
   const audition = useAudition()
   const [selected, setSelected] = useState(0)
   const [dropTarget, setDropTarget] = useState<number | null>(null)
@@ -99,7 +109,7 @@ function KitEditor({ card, monitor, onOpenSettings }: KitScreenProps) {
   const cratesId = useId()
   const { pads } = kit.state
   const pad = pads[selected]
-  const { store } = card.state
+  const store = set.state.source
 
   const used = slots.state.rows.filter((row): row is SlotRow & { record: object } =>
     Boolean(row.record),
@@ -421,7 +431,7 @@ function KitEditor({ card, monitor, onOpenSettings }: KitScreenProps) {
                           <span className="sr-only">{t('kit.favourite')}</span>
                         </span>
                       )}
-                      <TileWave card={card} row={row} />
+                      <TileWave set={set} row={row} />
                       <p className="w-9 shrink-0 truncate text-right font-mono text-[11px] text-glow">
                         <span className="sr-only">
                           {keys ? t('kit.onKeys', { keys }) : t('kit.offKeys')}

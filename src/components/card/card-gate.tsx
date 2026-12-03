@@ -2,11 +2,17 @@
 import { FolderOpen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import type { CardController } from '@/hooks/use-card'
+import type { CardAction, CardController } from '@/hooks/use-card'
 import { useDevice } from '@/lib/device/device-provider'
 import { errorMessage } from '@/components/messages'
 import { Button, Notice, Panel } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
+
+/**
+ * SET4 adds messages for the Sets actions; until then they borrow the nearest old one.
+ */
+const legacyAction = (action: CardAction) =>
+  action === 'apply' ? 'save' : action === 'plan' || action === 'import' ? 'load' : action
 
 /** Shows the card's last error, saying what the app was doing. */
 export function CardError({ card }: { card: CardController }) {
@@ -16,7 +22,7 @@ export function CardError({ card }: { card: CardController }) {
   return (
     <Notice tone="error" role="alert" className="mb-4">
       <p>
-        {t(`card.errorAction.${error.action}`)} {errorMessage(t, error.code)}
+        {t(`card.errorAction.${legacyAction(error.action)}`)} {errorMessage(t, error.code)}
       </p>
       {error.path && <p className="font-mono text-xs break-all">{error.path}</p>}
       <Button variant="quiet" className="mt-1" onClick={card.actions.clearError}>

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { CardStoreError } from '@/lib/card/card-store'
 import { MidiAccessError, type MidiAccess } from '@/lib/midi/midi-access'
+import { SetSyncError } from '@/lib/sets/errors'
 import { WorkspaceError } from '@/lib/workspace/errors'
 import { playbackRate, trimSeconds, wavToAudioBuffer } from './audio'
 import { cardFileName, sanitiseStem } from './card-file-name'
@@ -83,6 +84,7 @@ describe('createRealDevice', () => {
     const device = createRealDevice()
     expect(device.kind).toBe('real')
     expect(device.emulator).toBeUndefined()
+    expect(device.sets.constructor.name).toBe('IdbSetStore')
     // jsdom has none of these.
     expect(device.cardSupport.picker).toBe(false)
     await expect(device.openCard()).rejects.toBeInstanceOf(CardStoreError)
@@ -110,6 +112,11 @@ describe('toDeviceErrorCode', () => {
     expect(toDeviceErrorCode(new CardStoreError('quota'))).toBe('card.quota')
     expect(toDeviceErrorCode(new WorkspaceError('quota'))).toBe('workspace.quota')
     expect(toDeviceErrorCode(new MidiAccessError('unsupported'))).toBe('midi.unsupported')
+    // Sync failures keep the card's code; the Library's own are `sets.*`.
+    expect(toDeviceErrorCode(new SetSyncError('quota', 'wav', 'A.wav'))).toBe('card.quota')
+    expect(toDeviceErrorCode(new SetSyncError('sample-missing', 'export', 'A.wav'))).toBe(
+      'sets.sample-missing',
+    )
     expect(toDeviceErrorCode(new Error('x'))).toBe('unknown')
   })
 })
