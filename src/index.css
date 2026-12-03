@@ -316,63 +316,53 @@
   border: 1px solid var(--color-field-edge);
 }
 
-/* The MD-7's key caps: soft square white keys, smoked accidentals, lit in signal orange when down. */
+/* The MD-7's key caps, drawn as keylines so they match none of the device's colourways: an
+   outlined key on the app's surface, a lighter fill for the accidentals, a dashed edge for a key
+   with nothing on it, and a solid fill in the screen's accent while it plays. */
 @utility key-cap {
-  border-radius: 5px;
-  color: var(--color-key-ink);
-  background-image: linear-gradient(180deg, #f7f8f6, var(--color-key) 70%, #d6d9d5);
-  box-shadow:
-    inset 0 1px 0 #fff,
-    inset 0 -3px 0 rgb(0 0 0 / 0.1),
-    0 1px 0 rgb(0 0 0 / 0.35),
-    0 2px 4px rgb(0 0 0 / 0.25);
+  border-radius: 4px;
+  color: var(--color-heading);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-field-edge);
+}
+@utility key-cap-empty {
+  border-radius: 4px;
+  color: var(--color-muted-foreground);
+  background-color: var(--color-background);
+  border: 1px dashed var(--color-field-edge);
 }
 @utility key-cap-dark {
-  border-radius: 5px;
-  color: #c9ced2;
-  background-image:
-    radial-gradient(70% 55% at 50% 0%, rgb(255 255 255 / 0.22), transparent 70%),
-    linear-gradient(180deg, #2a2e32, #121416 70%, #08090a);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.1),
-    inset 0 -3px 0 rgb(0 0 0 / 0.5),
-    0 2px 4px rgb(0 0 0 / 0.5);
+  border-radius: 4px;
+  color: var(--color-heading);
+  background-color: var(--color-raised);
+  border: 1px solid var(--color-field-edge);
 }
 @utility key-cap-lit {
-  border-radius: 5px;
+  border-radius: 4px;
   color: var(--color-on-accent);
-  background-image: linear-gradient(180deg, #ffa27c, var(--color-accent));
-  box-shadow:
-    inset 0 1px 2px rgb(0 0 0 / 0.25),
-    0 0 0 1px rgb(0 0 0 / 0.25),
-    0 0 10px rgb(255 90 31 / 0.45);
-  transform: translateY(1px);
+  background-color: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 45%, transparent);
 }
 
-/* The MD-7's body: bead-blasted aluminium, lit from above, darkening towards the key bed. */
+/* The MD-7's body: an outline round the drawing. */
 @utility md7-body {
-  color: #1d2124;
-  background-color: #b9bec2;
-  background-image:
-    radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.35), transparent 70%),
-    linear-gradient(180deg, #d3d6d9, #b6bbbf 60%, #a3a8ad);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.7),
-    inset 0 -2px 0 rgb(0 0 0 / 0.15),
-    0 8px 18px rgb(0 0 0 / 0.45);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-border-strong);
 }
 
-/* A disc: flush with the body, an engraved rim, a notch at twelve and a soft centre. */
+/* A disc: a ring with a notch at twelve and an inner ring for the centre. */
 @utility md7-disc {
   position: relative;
   border-radius: 9999px;
-  background:
-    radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.22) 0 16%, transparent 26%),
-    radial-gradient(circle at 42% 35%, #d4d7da, #bcc1c5 75%);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.35),
-    0 0 0 1px rgb(0 0 0 / 0.45),
-    0 1px 0 1px rgb(255 255 255 / 0.45);
+  border: 1px solid var(--color-field-edge);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 30%;
+    border-radius: 9999px;
+    border: 1px solid var(--color-border-strong);
+  }
   &::after {
     content: '';
     position: absolute;
@@ -382,9 +372,8 @@
     height: 8%;
     min-width: 2px;
     border-radius: 9999px;
-    background-color: #3d4348;
+    background-color: var(--color-field-edge);
     transform: translateX(-50%);
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
   }
 }
 
@@ -423,52 +412,32 @@
 /* The slots at the body's outer edges. */
 @utility md7-slot {
   border-radius: 9999px;
-  background-color: #1d2124;
-  box-shadow:
-    inset 0 1px 2px rgb(0 0 0 / 0.8),
-    0 1px 0 rgb(255 255 255 / 0.5);
+  background-color: var(--color-border-strong);
 }
 
-/* An AUX button: a flat aluminium button set into the body. */
+/* An AUX button: a small ring. */
 @utility md7-aux {
   border-radius: 9999px;
-  background-image: linear-gradient(180deg, #c8ccd0, #b4b9bd);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.6),
-    0 0 0 1px rgb(0 0 0 / 0.25),
-    0 1px 2px rgb(0 0 0 / 0.3);
+  border: 1px solid var(--color-field-edge);
 }
 
-/* The black housing the accidentals, the screen and the key tray sit in. */
-@utility md7-housing {
-  background-color: #0c0d0e;
-  box-shadow:
-    inset 0 2px 4px rgb(0 0 0 / 0.8),
-    0 1px 0 rgb(255 255 255 / 0.4);
-}
-
-/* The clear Fn key: acrylic over the circuit board. */
+/* The clear Fn key: hatched, as it is decoration. */
 @utility key-cap-clear {
-  border-radius: 5px;
-  background-color: rgb(210 220 225 / 0.18);
-  background-image:
-    radial-gradient(60% 50% at 50% 60%, rgb(255 255 255 / 0.25), transparent 70%),
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.06) 0 2px, transparent 2px 6px);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.45),
-    inset 0 2px 0 rgb(255 255 255 / 0.3),
-    0 2px 4px rgb(0 0 0 / 0.4);
+  border-radius: 4px;
+  border: 1px solid var(--color-border-strong);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-border-strong) 0 1px,
+    transparent 1px 7px
+  );
 }
 
-/* The device's colour screen: deep glass with a signal-orange read-out. */
+/* The device's colour screen: a well with a read-out in the screen's glow. */
 @utility device-screen {
   border-radius: 4px;
   color: var(--color-glow);
-  background-image: linear-gradient(180deg, #170c07, #0d0705);
-  box-shadow:
-    inset 0 0 0 1px rgb(0 0 0 / 0.7),
-    inset 0 2px 6px rgb(0 0 0 / 0.8),
-    0 1px 0 rgb(255 255 255 / 0.5);
+  background-color: var(--color-well);
+  border: 1px solid var(--color-field-edge);
 }
 
 /* The InfoTip popover, placed under its invoker (the implicit anchor) and flipped when cramped. */
