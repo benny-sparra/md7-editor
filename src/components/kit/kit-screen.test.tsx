@@ -56,6 +56,33 @@ describe('KitScreen', () => {
     expect(within(crate).getAllByText('On G4')).toHaveLength(1)
   })
 
+  it('narrows the crate by name, path or slot number', async () => {
+    const crate = await renderKit()
+    const user = userEvent.setup()
+    expect(within(crate).getByRole('status').textContent).toBe('9 samples.')
+    const search = within(crate).getByRole('searchbox', { name: 'Search samples' })
+
+    await user.type(search, 'conga')
+    expect(within(crate).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(crate).getByRole('status').textContent).toBe('2 of 9 samples match.')
+
+    await user.clear(search)
+    await user.type(search, 'kits/808')
+    expect(within(crate).getAllByRole('listitem')).toHaveLength(5)
+
+    await user.clear(search)
+    await user.type(search, '266')
+    expect(within(crate).getByRole('status').textContent).toBe('1 of 9 samples matches.')
+    expect(
+      within(crate).getByRole('button', { name: 'Put slot 266, BREAK_96.wav, on C4' }),
+    ).toBeTruthy()
+
+    await user.clear(search)
+    await user.type(search, 'zzz')
+    expect(within(crate).queryByRole('list')).toBeNull()
+    expect(within(crate).getByText('No samples match.')).toBeTruthy()
+  })
+
   it('moves between crates with the arrow keys', async () => {
     await renderKit()
     const user = userEvent.setup()
