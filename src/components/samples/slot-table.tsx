@@ -1,6 +1,6 @@
 /** The slot list (docs/v1-spec.md §5.1): slots 258–359, every one shown unless filtered to filled. */
 import { Scissors, Star } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
@@ -33,6 +33,8 @@ interface SlotTableProps {
   onPick: (slot: SlotNumber) => void
   onClear: (slot: SlotNumber) => void
   onFavourite: (slot: SlotNumber) => void
+  /** A slot's editor, folded out in a row beneath that slot. */
+  expanded?: { slot: SlotNumber; content: ReactNode } | null
 }
 
 /** A warning or error icon beside the name, only when a slot has a problem; it opens the details. */
@@ -63,11 +65,23 @@ export function SlotTable({
   rows,
   audition,
   onTrim,
+  expanded = null,
   onPick,
   onClear,
   onFavourite,
 }: SlotTableProps) {
   const { t, i18n } = useTranslation()
+  const foldId = useId()
+
+  // The editor folds out beneath its slot, across every column.
+  const fold = ({ slot, content }: { slot: SlotNumber; content: ReactNode }) => (
+    <tr id={`${foldId}-${slot}`} data-fold={slot} className="bg-background">
+      <td colSpan={9} className="p-0">
+        {/* As wide as the visible scroll area, and pinned to its left, when the table is wider. */}
+        <div className="sticky left-0 w-[100cqi] p-2 sm:p-3">{content}</div>
+      </td>
+    </tr>
+  )
   const [filledOnly, setFilledOnly] = useState(false)
   const [favouritesOnly, setFavouritesOnly] = useState(false)
   const [query, setQuery] = useState('')
@@ -107,7 +121,7 @@ export function SlotTable({
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
-      <div className="overflow-x-auto">
+      <div className="@container overflow-x-auto">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">{t('slots.caption')}</caption>
           <thead className="border-b border-border-strong font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
@@ -142,152 +156,158 @@ export function SlotTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
+            {expanded && !shown.some((row) => row.slot === expanded.slot) && fold(expanded)}
             {shown.map((row) => {
               const { record, slot } = row
               const playing = audition.state.playing === `slot:${slot}`
+              const open = expanded?.slot === slot
               return (
-                <tr
-                  key={slot}
-                  data-slot={slot}
-                  draggable={Boolean(record)}
-                  onDragStart={(event) => {
-                    event.dataTransfer.setData('application/x-md7-slot', String(slot))
-                    event.dataTransfer.effectAllowed = 'link'
-                  }}
-                  // A click anywhere on an empty row assigns it; the row's menu is the keyboard route,
-                  // so skip clicks that land in the menu to avoid opening twice.
-                  onClick={
-                    record
-                      ? undefined
-                      : (event) => {
-                          if (!(event.target as Element).closest('button, [role="menu"]'))
-                            onPick(slot)
-                        }
-                  }
-                  className={cn(
-                    'group transition-colors',
-                    playing ? 'bg-accent/10' : 'hover:bg-surface',
-                    !record && 'cursor-pointer text-muted-foreground',
-                  )}
-                >
-                  <td className="px-2 py-1">
-                    {record && (
-                      <IconButton
-                        variant="quiet"
-                        className="px-1.5"
-                        aria-pressed={row.favourite}
-                        label={t('slots.favourite', { name: row.displayName })}
-                        icon={
-                          <Star
-                            size={16}
-                            aria-hidden
-                            className={
-                              row.favourite ? 'fill-glow text-glow' : 'text-muted-foreground'
-                            }
-                          />
-                        }
-                        onClick={() => onFavourite(slot)}
-                      />
-                    )}
-                  </td>
-                  <td className="px-2 py-1">
-                    {record && (
-                      <AuditionButton
-                        playing={playing}
-                        label={t('slots.audition', { slot })}
-                        onPlay={() => store && void audition.actions.playSlot(store, record)}
-                        onStop={audition.actions.stop}
-                      />
-                    )}
-                  </td>
-                  <th
-                    scope="row"
+                <Fragment key={slot}>
+                  <tr
+                    data-slot={slot}
+                    draggable={Boolean(record)}
+                    onDragStart={(event) => {
+                      event.dataTransfer.setData('application/x-md7-slot', String(slot))
+                      event.dataTransfer.effectAllowed = 'link'
+                    }}
+                    // A click anywhere on an empty row assigns it; the row's menu is the keyboard route,
+                    // so skip clicks that land in the menu to avoid opening twice.
+                    onClick={
+                      record
+                        ? undefined
+                        : (event) => {
+                            if (!(event.target as Element).closest('button, [role="menu"]'))
+                              onPick(slot)
+                          }
+                    }
                     className={cn(
-                      'px-2 py-1.5 font-mono text-base',
-                      record ? 'text-glow' : 'text-muted-foreground',
+                      'group transition-colors',
+                      playing ? 'bg-accent/10' : 'hover:bg-surface',
+                      !record && 'cursor-pointer text-muted-foreground',
                     )}
                   >
-                    {slot}
-                  </th>
-                  {record ? (
-                    <>
-                      <td className="max-w-56 px-2 py-1.5">
-                        <span className="flex items-center gap-1 text-heading">
-                          <button
-                            type="button"
-                            aria-label={t('slots.openEditor', { name: row.displayName, slot })}
-                            onClick={() => onTrim(slot)}
-                            className="min-w-0 cursor-pointer truncate rounded-xs text-left underline-offset-2 hover:underline"
-                          >
-                            {row.displayName}
-                          </button>
-                          <IssueTip row={row} />
-                        </span>
-                        <span className="block truncate font-mono text-xs" title={record.file}>
-                          {record.file}
-                        </span>
-                      </td>
-                      <td className="px-2 py-1.5 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5">
-                          {formatSeconds(
-                            t,
-                            playedFrames(record),
-                            record.sample_rate_hz,
-                            i18n.language,
-                          )}
-                          {(record.start !== 0 || record.end !== 0) && (
-                            <Scissors
-                              size={12}
-                              role="img"
-                              aria-label={t('slots.trimmed')}
-                              className="text-muted-foreground"
-                            >
-                              <title>{t('slots.trimmed')}</title>
-                            </Scissors>
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-2 py-1.5 whitespace-nowrap">
-                        {formatRate(t, record.sample_rate_hz, record.channels, i18n.language)}
-                      </td>
-                      <td className="px-2 py-1.5 font-mono text-xs whitespace-nowrap">
-                        {row.semitones === 0 && row.cents === 0
-                          ? '—'
-                          : t('slots.tuneValue', {
-                              semitones: row.semitones > 0 ? `+${row.semitones}` : row.semitones,
-                              cents: row.cents > 0 ? `+${row.cents}` : row.cents,
-                            })}
-                      </td>
-                      <td className="px-2 py-1.5 text-xs">
-                        {row.kitKeys.map(kitKeyName).join(', ') || '—'}
-                      </td>
-                    </>
-                  ) : (
-                    <td colSpan={5} className="px-2 py-1.5">
-                      {t('slots.empty')}
+                    <td className="px-2 py-1">
+                      {record && (
+                        <IconButton
+                          variant="quiet"
+                          className="px-1.5"
+                          aria-pressed={row.favourite}
+                          label={t('slots.favourite', { name: row.displayName })}
+                          icon={
+                            <Star
+                              size={16}
+                              aria-hidden
+                              className={
+                                row.favourite ? 'fill-glow text-glow' : 'text-muted-foreground'
+                              }
+                            />
+                          }
+                          onClick={() => onFavourite(slot)}
+                        />
+                      )}
                     </td>
-                  )}
-                  <td className="px-2 py-1 text-right">
-                    <RowMenu
-                      label={t('slots.menu', { slot })}
-                      items={
-                        record
-                          ? [
-                              {
-                                label: row.favourite
-                                  ? t('slots.action.unfavourite')
-                                  : t('slots.action.favourite'),
-                                onSelect: () => onFavourite(slot),
-                              },
-                              { label: t('slots.action.trim'), onSelect: () => onTrim(slot) },
-                              { label: t('slots.action.replace'), onSelect: () => onPick(slot) },
-                              { label: t('slots.action.clear'), onSelect: () => onClear(slot) },
-                            ]
-                          : [{ label: t('slots.action.assign'), onSelect: () => onPick(slot) }]
-                      }
-                    />
-                  </td>
-                </tr>
+                    <td className="px-2 py-1">
+                      {record && (
+                        <AuditionButton
+                          playing={playing}
+                          label={t('slots.audition', { slot })}
+                          onPlay={() => store && void audition.actions.playSlot(store, record)}
+                          onStop={audition.actions.stop}
+                        />
+                      )}
+                    </td>
+                    <th
+                      scope="row"
+                      className={cn(
+                        'px-2 py-1.5 font-mono text-base',
+                        record ? 'text-glow' : 'text-muted-foreground',
+                      )}
+                    >
+                      {slot}
+                    </th>
+                    {record ? (
+                      <>
+                        <td className="max-w-56 px-2 py-1.5">
+                          <span className="flex items-center gap-1 text-heading">
+                            <button
+                              type="button"
+                              aria-label={t('slots.openEditor', { name: row.displayName, slot })}
+                              aria-expanded={open}
+                              aria-controls={open ? `${foldId}-${slot}` : undefined}
+                              onClick={() => onTrim(slot)}
+                              className="min-w-0 cursor-pointer truncate rounded-xs text-left underline-offset-2 hover:underline"
+                            >
+                              {row.displayName}
+                            </button>
+                            <IssueTip row={row} />
+                          </span>
+                          <span className="block truncate font-mono text-xs" title={record.file}>
+                            {record.file}
+                          </span>
+                        </td>
+                        <td className="px-2 py-1.5 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5">
+                            {formatSeconds(
+                              t,
+                              playedFrames(record),
+                              record.sample_rate_hz,
+                              i18n.language,
+                            )}
+                            {(record.start !== 0 || record.end !== 0) && (
+                              <Scissors
+                                size={12}
+                                role="img"
+                                aria-label={t('slots.trimmed')}
+                                className="text-muted-foreground"
+                              >
+                                <title>{t('slots.trimmed')}</title>
+                              </Scissors>
+                            )}
+                          </span>
+                        </td>
+                        <td className="px-2 py-1.5 whitespace-nowrap">
+                          {formatRate(t, record.sample_rate_hz, record.channels, i18n.language)}
+                        </td>
+                        <td className="px-2 py-1.5 font-mono text-xs whitespace-nowrap">
+                          {row.semitones === 0 && row.cents === 0
+                            ? '—'
+                            : t('slots.tuneValue', {
+                                semitones: row.semitones > 0 ? `+${row.semitones}` : row.semitones,
+                                cents: row.cents > 0 ? `+${row.cents}` : row.cents,
+                              })}
+                        </td>
+                        <td className="px-2 py-1.5 text-xs">
+                          {row.kitKeys.map(kitKeyName).join(', ') || '—'}
+                        </td>
+                      </>
+                    ) : (
+                      <td colSpan={5} className="px-2 py-1.5">
+                        {t('slots.empty')}
+                      </td>
+                    )}
+                    <td className="px-2 py-1 text-right">
+                      <RowMenu
+                        label={t('slots.menu', { slot })}
+                        items={
+                          record
+                            ? [
+                                {
+                                  label: row.favourite
+                                    ? t('slots.action.unfavourite')
+                                    : t('slots.action.favourite'),
+                                  onSelect: () => onFavourite(slot),
+                                },
+                                { label: t('slots.action.trim'), onSelect: () => onTrim(slot) },
+                                { label: t('slots.action.replace'), onSelect: () => onPick(slot) },
+                                { label: t('slots.action.clear'), onSelect: () => onClear(slot) },
+                              ]
+                            : [{ label: t('slots.action.assign'), onSelect: () => onPick(slot) }]
+                        }
+                      />
+                    </td>
+                  </tr>
+                  {open && fold(expanded)}
+                </Fragment>
               )
             })}
             {shown.length === 0 && (

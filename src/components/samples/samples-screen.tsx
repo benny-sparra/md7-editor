@@ -102,22 +102,29 @@ export function SamplesScreen({ card }: { card: CardController }) {
                       onDone={() => setPicking(null)}
                     />
                   )}
-                  {trimRow?.record && (
-                    <TrimEditor
-                      key={trimRow.slot}
-                      card={card}
-                      record={trimRow.record}
-                      wav={trimRow.wav}
-                      rows={slots.state.rows}
-                      actions={slots.actions}
-                      audition={audition}
-                      onClose={() => setTrimming(null)}
-                    />
-                  )}
                   <SlotTable
                     card={card}
                     rows={slots.state.rows}
                     audition={audition}
+                    expanded={
+                      trimRow?.record
+                        ? {
+                            slot: trimRow.slot,
+                            content: (
+                              <TrimEditor
+                                key={trimRow.slot}
+                                card={card}
+                                record={trimRow.record}
+                                wav={trimRow.wav}
+                                rows={slots.state.rows}
+                                actions={slots.actions}
+                                audition={audition}
+                                onClose={() => setTrimming(null)}
+                              />
+                            ),
+                          }
+                        : null
+                    }
                     onFavourite={(slot) => void slots.actions.toggleFavourite(slot)}
                     onTrim={(slot) => {
                       setPicking(null)
