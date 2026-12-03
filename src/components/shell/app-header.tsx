@@ -13,9 +13,8 @@ import { SettingsMenu } from '@/components/shell/settings-menu'
 import { SetSwitcher } from '@/components/sets/set-switcher'
 
 /**
- * The top bar: the name, the active Set with its switcher, a read-out in the style of the device's
- * screen with the MIDI link, and beneath it the virtual MD-7 button and the editor settings
- * drop-down.
+ * The top bar: the name with the MIDI link's state beneath it, and on the right the active Set's
+ * switcher above the virtual MD-7 button and the editor settings drop-down.
  */
 export function AppHeader({
   monitor,
@@ -43,7 +42,7 @@ export function AppHeader({
 
   return (
     <header className="relative z-20 border-b border-accent bg-chrome text-chrome-ink">
-      {/* The two platters under the header: grooves behind the name and behind the link, each
+      {/* The two platters under the header: grooves behind the name and behind the Set, each
           breathing slowly, half a beat apart. Still under reduced motion. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="relative mx-auto h-full max-w-6xl">
@@ -54,29 +53,30 @@ export function AppHeader({
       <div className="relative mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
         <div className="flex items-center gap-3">
           <Md7Wireframe className="h-20 w-44 shrink-0" />
-          <h1 className="flex flex-col text-chrome-ink">
-            <span className="text-[2.2rem] leading-none text-accent">{t('app.headingDevice')}</span>{' '}
-            <span className="text-2xl leading-none">{t('app.headingProduct')}</span>
-          </h1>
+          <div className="flex flex-col gap-2">
+            <h1 className="flex flex-col text-chrome-ink">
+              <span className="text-[2.2rem] leading-none text-accent">
+                {t('app.headingDevice')}
+              </span>{' '}
+              <span className="text-2xl leading-none">{t('app.headingProduct')}</span>
+            </h1>
+            <p className="flex items-center gap-2 text-sm" aria-live="polite">
+              <DiscIcon
+                size={14}
+                turning={connected}
+                slow
+                muted={!connected}
+                className={connected ? 'text-glow' : 'text-chrome-ink-muted'}
+              />
+              <span className={connected ? 'text-glow' : 'text-chrome-ink-muted'}>
+                {t(`app.midi.${connection}`)}
+              </span>
+            </p>
+          </div>
         </div>
-        <div className="w-full sm:ml-auto sm:w-auto">
-          <SetSwitcher sets={sets} set={set} />
-        </div>
-        <div className="flex w-full gap-2 sm:w-auto sm:flex-col">
-          <div
-            className="order-last flex min-w-0 flex-1 items-center gap-2 rounded-sm border border-accent bg-well px-3.5 py-2 text-sm sm:order-none sm:flex-none"
-            aria-live="polite"
-          >
-            <DiscIcon
-              size={14}
-              turning={connected}
-              slow
-              muted={!connected}
-              className={connected ? 'text-glow' : 'text-chrome-ink-muted'}
-            />
-            <span className={connected ? 'text-glow' : 'text-chrome-ink-muted'}>
-              {t(`app.midi.${connection}`)}
-            </span>
+        <div className="flex w-full gap-2 sm:ml-auto sm:w-auto sm:flex-col">
+          <div className="min-w-0 flex-1 sm:flex-none">
+            <SetSwitcher sets={sets} set={set} />
           </div>
           <div className="grid flex-1 auto-cols-fr grid-flow-col gap-2 sm:flex-none">
             {device.emulator && (

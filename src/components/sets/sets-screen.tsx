@@ -243,6 +243,10 @@ export function SetsScreen({
   const actionsId = useId()
   const { status, error } = sets.state
   const active = set.state.record
+  const aside =
+    active !== null &&
+    set.state.status === 'ready' &&
+    (set.state.issues.length > 0 || set.state.versions.length > 1)
 
   const saveName = async (name: string) => {
     const current = naming
@@ -375,11 +379,12 @@ export function SetsScreen({
         )}
       </Panel>
 
-      {/* The active Set on the left, the card it goes to or comes from on the right. */}
-      <div className="grid items-start gap-4 md:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-4">
-          {active && set.state.status === 'ready' && (
-            <>
+      {/* The Set's problems and earlier versions show only when there's something to act on;
+          the card it goes to or comes from sits beside them, or alone. */}
+      <div className={cn('grid items-start gap-4', aside && 'md:grid-cols-2')}>
+        {aside && (
+          <div className="flex min-w-0 flex-col gap-4">
+            {set.state.issues.length > 0 && (
               <Panel title={t('sets.checks.title')} labelledBy="set-checks-heading">
                 <IssueList
                   idBase="set-issues"
@@ -388,12 +393,14 @@ export function SetsScreen({
                   none={t('sets.checks.none')}
                 />
               </Panel>
+            )}
+            {set.state.versions.length > 1 && active && (
               <Panel title={t('sets.versions.title')} labelledBy="set-versions-heading">
                 <Versions key={active.id} set={set} />
               </Panel>
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        )}
         <div className="min-w-0">
           <CardSection card={card} set={set} />
         </div>
