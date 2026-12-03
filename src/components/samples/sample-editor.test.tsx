@@ -52,7 +52,7 @@ afterEach(() => {
 describe('SampleEditor', () => {
   it('keeps range tools disabled, saying why, until there is a selection', async () => {
     await openEditAudio()
-    expect(screen.getByText('Nothing selected: effects apply to the whole file.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Clear selection' })).toBeNull()
     const crop = tool('Crop to selection')
     expect(crop.getAttribute('aria-disabled')).toBe('true')
     expect(description(crop)).toBe('Select part of the audio first.')
@@ -106,7 +106,7 @@ describe('SampleEditor', () => {
     expect(within(editor).getByRole('listitem', { hidden: true }).textContent).toMatch(
       /^Cropped to /,
     )
-    expect(screen.getByText('Nothing selected: effects apply to the whole file.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Clear selection' })).toBeNull()
   })
 
   it('applies gain from its form, then undoes and redoes with the keyboard', async () => {
@@ -286,6 +286,21 @@ describe('SampleEditor', () => {
     await effect(user, 'Reverse')
     await waitFor(() => expect(device.audio[0].sources.length).toBe(before + 1))
     expect(device.audio[0].sources.at(-1)!.loop).toBe(true)
+  })
+
+  it('selects all with Ctrl or Command + A and clears with Escape, as Audacity does', async () => {
+    const { user, editor } = await openEditAudio()
+    expect(within(editor).queryByRole('button', { name: 'Clear selection' })).toBeNull()
+    tool('Play edit').focus()
+    await user.keyboard('{Control>}a{/Control}')
+    expect(within(editor).getByText(/^0–\d+ ms · \d+ ms$/)).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('button', { name: 'Clear selection' })).toBeNull()
+    await user.keyboard('{Meta>}a{/Meta}')
+    const clear = within(editor).getByRole('button', { name: 'Clear selection' })
+    expect(clear.textContent).toBe('Clear')
+    await user.click(clear)
+    expect(within(editor).getByRole('button', { name: 'Select all' })).toBeTruthy()
   })
 
   it('saves the edit as a new file and points the slot at it', async () => {

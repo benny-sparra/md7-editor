@@ -13,10 +13,8 @@ import {
   Save,
   Scissors,
   Square,
-  SquareDashed,
   Undo2,
   VolumeX,
-  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
@@ -59,6 +57,9 @@ const SNAP_KEY = 'md7.sampleEdit.snap'
 const POPOVER = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype
 
 type Edge = 'start' | 'end'
+/** Small text buttons beside the selection readout. */
+const SELECTION_BUTTON =
+  'rounded-xs px-1.5 py-0.5 text-xs text-foreground underline-offset-2 hover:bg-raised hover:underline'
 /** The edit toolbar, in order: one tab stop moved with the arrow keys. */
 const TOOLS = [
   'play',
@@ -618,12 +619,23 @@ export function SampleEditor({
   }
 
   // Ctrl or Command + Z anywhere in the editor, except in a field, which has its own undo.
+  // As in Audacity: Ctrl or Command + A selects all and Escape clears the selection.
   onUndoKey.current = (event: globalThis.KeyboardEvent) => {
-    if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey)) return
-    if ((event.target as HTMLElement).closest('input, select, textarea')) return
-    event.preventDefault()
-    if (event.shiftKey) redo()
-    else undo()
+    const target = event.target as HTMLElement
+    if (target.closest('input, select, textarea')) return
+    const command = event.ctrlKey || event.metaKey
+    const key = event.key.toLowerCase()
+    if (command && key === 'z') {
+      event.preventDefault()
+      if (event.shiftKey) redo()
+      else undo()
+    } else if (command && key === 'a' && !event.shiftKey) {
+      event.preventDefault()
+      setSelection(whole)
+    } else if (key === 'escape' && selected && !target.closest('[role="menu"], dialog')) {
+      event.preventDefault()
+      setSelection(null)
+    }
   }
 
   const sharing = rows.filter(
@@ -802,7 +814,7 @@ export function SampleEditor({
           {trimStart !== null && trimEnd !== null && (
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-y-1 border border-dashed border-glow"
+              className="pointer-events-none absolute inset-y-1 border border-glow"
               style={{
                 left: `${(trimStart / Math.max(frames, 1)) * 100}%`,
                 width: `${((trimEnd - trimStart) / Math.max(frames, 1)) * 100}%`,
@@ -861,32 +873,33 @@ export function SampleEditor({
       {/* One bar: the selection on the left, what happened in the middle, the edit's fate on the right. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex items-center gap-1">
-          <p className="mr-1 font-mono text-xs whitespace-nowrap">
-            {selected ? (
-              t('sampleEdit.selectionRange', {
+          {selected && (
+            <p className="mr-1 font-mono text-xs whitespace-nowrap">
+              {t('sampleEdit.selectionRange', {
                 start: ms(selected.start),
                 end: ms(selected.end),
                 length: ms(selected.end - selected.start),
-              })
-            ) : (
-              <span className="font-sans text-muted-foreground">{t('sampleEdit.noSelection')}</span>
-            )}
-          </p>
-          <IconButton
-            variant="quiet"
-            size="icon"
-            label={t('sampleEdit.selectAll')}
-            icon={<SquareDashed size={16} aria-hidden />}
+              })}
+            </p>
+          )}
+          <button
+            type="button"
+            aria-keyshortcuts="Control+A Meta+A"
+            className={SELECTION_BUTTON}
             onClick={() => setSelection(whole)}
-          />
+          >
+            {t('sampleEdit.selectAll')}
+          </button>
           {selected && (
-            <IconButton
-              variant="quiet"
-              size="icon"
-              label={t('sampleEdit.clearSelection')}
-              icon={<X size={16} aria-hidden />}
+            <button
+              type="button"
+              aria-label={t('sampleEdit.clearSelection')}
+              aria-keyshortcuts="Escape"
+              className={SELECTION_BUTTON}
               onClick={() => setSelection(null)}
-            />
+            >
+              {t('sampleEdit.clear')}
+            </button>
           )}
         </div>
         <p role="status" className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
