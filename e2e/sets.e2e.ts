@@ -46,7 +46,7 @@ test('creates a Set, adds a sample, applies it to a card and finds it up to date
   await expect(page.getByRole('button', { name: 'Slot 258 actions' })).toBeVisible()
 
   // The card holds another Set's samples, so importing it is offered first; this applies instead.
-  await page.getByRole('link', { name: 'Sets' }).click()
+  await page.getByRole('link', { name: 'Home' }).click()
   await page.getByRole('button', { name: 'Open card' }).click()
   await expect(page.getByText('This card doesn’t hold any of your Sets.')).toBeVisible()
   await expect(page.getByText(/^1 file to write, /)).toBeVisible()
@@ -77,7 +77,7 @@ test('imports a card as a Set, listed on the Sets screen and kept after a reload
   await openCardAsSet(page)
   await expect(page.getByRole('button', { name: 'Set: typical' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Sets' }).click()
+  await page.getByRole('link', { name: 'Home' }).click()
   const table = page.getByRole('table', { name: 'Your Sets' })
   await expect(table.getByRole('radio', { name: 'typical' })).toBeChecked()
   await expect(table.getByRole('row', { name: /^typical/ })).toContainText('9 samples')
@@ -96,7 +96,7 @@ test('switches Sets from the header and sees the transfer size change', async ({
   await openCardAsSet(page)
 
   // A copy of the card's Set with one more sample.
-  await page.getByRole('link', { name: 'Sets' }).click()
+  await page.getByRole('link', { name: 'Home' }).click()
   await page.getByRole('button', { name: 'Duplicate' }).click()
   await page
     .getByRole('dialog', { name: 'Duplicate typical' })
@@ -105,7 +105,7 @@ test('switches Sets from the header and sees the transfer size change', async ({
   await expect(page.getByRole('button', { name: 'Set: typical copy' })).toBeVisible()
   await addSample(page, 'Clap', 48_000)
 
-  await page.getByRole('link', { name: 'Sets' }).click()
+  await page.getByRole('link', { name: 'Home' }).click()
   await expect(page.getByText(/^1 file to write, 94 KB$/)).toBeVisible()
 
   // The header's switcher, from the keyboard.

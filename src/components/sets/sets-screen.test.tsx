@@ -43,7 +43,9 @@ afterEach(() => {
 describe('SetsScreen', () => {
   it('explains Sets under its heading, with the three steps as a list', async () => {
     await renderSets(await twoSets())
-    expect(screen.getByRole('heading', { level: 2, name: 'Sets' })).toBeTruthy()
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Welcome to the MD-7 Editor' }),
+    ).toBeTruthy()
     const steps = screen.getByRole('list', { name: 'How Sets work' })
     expect(
       within(steps)

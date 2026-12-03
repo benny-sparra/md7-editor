@@ -41,7 +41,7 @@ async function cardOpened() {
 /** Goes to the Sets screen, applies the active Set through the plan dialog and waits for it. */
 async function applyToCard(user: ReturnType<typeof userEvent.setup>) {
   if (window.location.pathname !== '/sets') {
-    await user.click(screen.getByRole('link', { name: 'Sets' }))
+    await user.click(screen.getByRole('link', { name: 'Home' }))
   }
   const button = await screen.findByRole('button', { name: 'Apply to card' })
   await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false), { timeout: 5_000 })
@@ -132,7 +132,7 @@ describe('Card screen', () => {
 
     // The card's list offers only the card's own fix; the Set's checks fix the Set.
     expect(screen.queryByRole('button', { name: 'Clear slot 259' })).toBeNull()
-    await user.click(screen.getByRole('link', { name: 'Sets' }))
+    await user.click(screen.getByRole('link', { name: 'Home' }))
     await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear slot 259' })).toBeNull())
 
@@ -150,7 +150,7 @@ describe('Card screen', () => {
     await cardOpened()
     expect(screen.queryByText('Manifests kept in this browser')).toBeNull()
 
-    await user.click(screen.getByRole('link', { name: 'Sets' }))
+    await user.click(screen.getByRole('link', { name: 'Home' }))
     await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
     await applyToCard(user)
 
@@ -321,7 +321,7 @@ describe('Samples screen', () => {
     start.focus()
     await user.keyboard('{ArrowRight}')
     expect(Number(start.getAttribute('aria-valuenow'))).toBeGreaterThan(0)
-    await user.click(screen.getByRole('link', { name: 'Sets' }))
+    await user.click(screen.getByRole('link', { name: 'Home' }))
     expect(await screen.findByText('The manifest changes')).toBeTruthy()
   })
 })
