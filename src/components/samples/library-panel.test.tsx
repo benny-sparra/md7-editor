@@ -139,7 +139,7 @@ describe('LibraryPanel', () => {
 
   it('asks for a card before offering slots', () => {
     renderPanel(samples, null)
-    screen.getByText('Choose a Set to put samples in slots.')
+    screen.getByText('Choose a set to put samples in slots.')
     expect(screen.queryByRole('combobox')).toBeNull()
   })
 

@@ -25,25 +25,25 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   actions, and the card's rescan, open and close, sit in a menu behind a ⋮ button: the arrow
   keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
   The card's backups are in the editor settings.
-- **Sets.** The header names the active Set on a button that opens a list of every Set: the
+- **Sets.** The header names the active set on a button that opens a list of every set: the
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
-  closes it and returns focus to the button. When the active Set isn't on a card yet, or has
+  closes it and returns focus to the button. When the active set isn't on a card yet, or has
   changed since it was last applied, the button says so in its accessible description as well as
-  in text. The Home screen welcomes you, says what a Set is, and lists every Set in a table with its sample count and last update; its radio buttons are one tab stop that picks the active Set with the arrow keys. Each row has a menu named for its Set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New Set,
+  in text. The Home screen welcomes you, says what a set is, and lists every set in a table with its sample count and last update; its radio buttons are one tab stop that picks the active set with the arrow keys. Each row has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
   Rename and Duplicate ask for a name in a dialog whose field takes focus, and `Enter` saves.
-  Delete asks first, says the Set's audio stays in the Library, and focuses the dialog's Close
+  Delete asks first, says the set's audio stays in the Library, and focuses the dialog's Close
   button so `Enter` never deletes by accident. Each save keeps a version, listed as text with a
-  Restore button named by its time. The Library says how many Sets use each sample, and Remove
+  Restore button named by its time. The Library says how many sets use each sample, and Remove
   unused samples names every sample it would delete before it does.
-- **Applying to a card.** The SD card is a panel on the Home screen, beside the Sets,
-  with its actions, including Compare with the active Set, in one Card actions menu. It compares the open card with the active Set and says,
+- **Applying to a card.** The SD card is a panel on the Home screen, beside the sets,
+  with its actions, including Compare with the active set, in one Card actions menu. It compares the open card with the active set and says,
   in text, whether it is up to date or what applying would write. Apply to card opens a dialog
   that lists every file to write with its size and reason, the manifest change, the total, a
-  warning if the card changed since the last apply, any file the Set can't supply, and the checks
+  warning if the card changed since the last apply, any file the set can't supply, and the checks
   on the card as it will be. The dialog starts on its Close button, so `Enter` never writes by
   accident; Remove files no longer used is an unticked checkbox listing those files. While it
   writes, progress is announced as a status and the dialog can't be closed; a failure is an alert
-  that says what the card still holds. Import as new Set and each unused mic take's Add to
+  that says what the card still holds. Import as new set and each unused mic take's Add to
   Library are plain buttons.
 - **Editing.** A filled slot's name is a button that opens its
   editor in a row beneath it, like Edit… in its menu. On the Patches screen, a user patch's
@@ -89,7 +89,7 @@ Every change runs `npm run check`, which includes:
 - Oxlint's JSX accessibility rules for roles, names, labels, and keyboard patterns.
 - [axe-core](https://github.com/dequelabs/axe-core) against representative rendered states:
   every screen with a card open, a broken card's issues, no card, the Home screen with its
-  version list and name dialog, the open Set switcher, the card panel's import offer, the apply
+  version list and name dialog, the open set switcher, the card panel's import offer, the apply
   dialog, the slot editor's Edit audio
   tab with its Effects menu and an effect dialog, the clear-slot question, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text

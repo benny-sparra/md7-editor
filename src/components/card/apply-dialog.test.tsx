@@ -87,11 +87,11 @@ describe('ApplyDialog', () => {
   it('warns when the card changed since the last apply', () => {
     const { dialog } = renderDialog({ plan: plan({ drift: 'card-changed' }) })
     expect(
-      within(dialog).getByText(/This card has changed since the Set was last applied/),
+      within(dialog).getByText(/This card has changed since the set was last applied/),
     ).toBeTruthy()
   })
 
-  it('refuses to apply a Set with files the Library doesn’t have, and says why', () => {
+  it('refuses to apply a set with files the Library doesn’t have, and says why', () => {
     const { dialog } = renderDialog({ plan: plan({ unresolved: ['samples/GONE.wav'] }) })
     const apply = within(dialog).getByRole('button', { name: 'Apply' })
     expect(apply.hasAttribute('disabled')).toBe(true)

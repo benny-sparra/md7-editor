@@ -6,11 +6,11 @@ export async function openCardAsSet(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Open card' }).click()
   // With no Set active yet, the Card screen offers only the import.
   await expect(
-    page.getByText(/^No Set is active\.|^This card doesn’t hold any of your Sets\./),
+    page.getByText(/^No set is active\.|^This card doesn’t hold any of your sets\./),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Import as new Set' }).click()
-  await expect(page.getByText(/^Imported the card as a new Set\./)).toBeVisible()
-  await expect(page.getByText('Up to date: the card holds this Set.')).toBeVisible()
+  await page.getByRole('button', { name: 'Import as new set' }).click()
+  await expect(page.getByText(/^Imported the card as a new set\./)).toBeVisible()
+  await expect(page.getByText('Up to date: the card holds this set.')).toBeVisible()
 }
 
 /** Applies the active Set to the open card through the plan dialog, from any screen. */
@@ -23,5 +23,5 @@ export async function applyToCard(page: Page, options: { removeUnused?: boolean 
   }
   await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
   await expect(page.getByText(/^Applied .+ to the card\.$/)).toBeVisible()
-  await expect(page.getByText('Up to date: the card holds this Set.')).toBeVisible()
+  await expect(page.getByText('Up to date: the card holds this set.')).toBeVisible()
 }

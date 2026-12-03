@@ -27,15 +27,15 @@ async function addSample(page: Page, name: string, frames: number) {
   await page.getByRole('button', { name: 'Add to slot' }).click()
 }
 
-test('creates a Set, adds a sample, applies it to a card and finds it up to date on reopening', async ({
+test('creates a set, adds a sample, applies it to a card and finds it up to date on reopening', async ({
   page,
 }) => {
   await seedCard(page, typicalCard())
   await page.goto('/sets?emulator=0')
-  await expect(page.getByText(/^No Sets yet\. Make a new one/)).toBeVisible()
+  await expect(page.getByText(/^No sets yet\. Make a new one/)).toBeVisible()
 
-  await page.getByRole('button', { name: 'New Set' }).click()
-  const naming = page.getByRole('dialog', { name: 'New Set' })
+  await page.getByRole('button', { name: 'New set' }).click()
+  const naming = page.getByRole('dialog', { name: 'New set' })
   await naming.getByRole('textbox', { name: 'Name' }).fill('Snares')
   await naming.getByRole('textbox', { name: 'Name' }).press('Enter')
   await expect(page.getByRole('radio', { name: 'Snares' })).toBeChecked()
@@ -48,7 +48,7 @@ test('creates a Set, adds a sample, applies it to a card and finds it up to date
   // The card holds another Set's samples, so importing it is offered first; this applies instead.
   await page.getByRole('link', { name: 'Home' }).click()
   await page.getByRole('button', { name: 'Open card' }).click()
-  await expect(page.getByText('This card doesn’t hold any of your Sets.')).toBeVisible()
+  await expect(page.getByText('This card doesn’t hold any of your sets.')).toBeVisible()
   await expect(page.getByText(/^1 file to write, /)).toBeVisible()
   await applyToCard(page, { removeUnused: true })
 
@@ -64,12 +64,12 @@ test('creates a Set, adds a sample, applies it to a card and finds it up to date
   await page.getByRole('button', { name: 'Card actions' }).click()
   await page.getByRole('menuitem', { name: 'Close card' }).click()
   await page.getByRole('button', { name: 'Open card' }).click()
-  await expect(page.getByText('Up to date: the card holds this Set.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Import as new Set' })).toBeHidden()
+  await expect(page.getByText('Up to date: the card holds this set.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Import as new set' })).toBeHidden()
   await expect(page.getByRole('button', { name: 'Set: Snares' })).toBeVisible()
 })
 
-test('imports a card as a Set, listed on the Sets screen and kept after a reload', async ({
+test('imports a card as a set, listed on the sets screen and kept after a reload', async ({
   page,
 }) => {
   await seedCard(page, typicalCard())
@@ -78,7 +78,7 @@ test('imports a card as a Set, listed on the Sets screen and kept after a reload
   await expect(page.getByRole('button', { name: 'Set: typical' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Home' }).click()
-  const table = page.getByRole('table', { name: 'Your Sets' })
+  const table = page.getByRole('table', { name: 'Your sets' })
   await expect(table.getByRole('radio', { name: 'typical' })).toBeChecked()
   await expect(table.getByRole('row', { name: /^typical/ })).toContainText('9 samples')
   await expect(table.getByRole('row', { name: /^typical/ })).toContainText('Just now')
@@ -86,11 +86,11 @@ test('imports a card as a Set, listed on the Sets screen and kept after a reload
   // The Set lives in IndexedDB, so it outlasts the page.
   await page.reload()
   await expect(
-    page.getByRole('table', { name: 'Your Sets' }).getByRole('radio', { name: 'typical' }),
+    page.getByRole('table', { name: 'Your sets' }).getByRole('radio', { name: 'typical' }),
   ).toBeChecked()
 })
 
-test('switches Sets from the header and sees the transfer size change', async ({ page }) => {
+test('switches sets from the header and sees the transfer size change', async ({ page }) => {
   await seedCard(page, typicalCard())
   await page.goto('/sets?emulator=0')
   await openCardAsSet(page)
@@ -120,7 +120,7 @@ test('switches Sets from the header and sees the transfer size change', async ({
   await page.keyboard.press('Enter')
   await expect(list).toBeHidden()
   await expect(page.getByRole('button', { name: 'Set: typical' })).toBeFocused()
-  await expect(page.getByText('Up to date: the card holds this Set.')).toBeVisible()
+  await expect(page.getByText('Up to date: the card holds this set.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Set: typical' }).click()
   await page.getByRole('option', { name: /^typical copy/ }).click()

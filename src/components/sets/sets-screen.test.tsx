@@ -16,7 +16,7 @@ async function renderSets(device: FakeDevice) {
       <App />
     </DeviceProvider>,
   )
-  return screen.findByRole('table', { name: 'Your Sets' })
+  return screen.findByRole('table', { name: 'Your sets' })
 }
 
 /** A device with the typical card's Set and an empty one, the typical Set the newer. */
@@ -41,12 +41,12 @@ afterEach(() => {
 })
 
 describe('SetsScreen', () => {
-  it('explains Sets under its heading, with the three steps as a list', async () => {
+  it('explains sets under its heading, with the three steps as a list', async () => {
     await renderSets(await twoSets())
     expect(
       screen.getByRole('heading', { level: 2, name: 'Welcome to the MD-7 Editor' }),
     ).toBeTruthy()
-    const steps = screen.getByRole('list', { name: 'How Sets work' })
+    const steps = screen.getByRole('list', { name: 'How sets work' })
     expect(
       within(steps)
         .getAllByRole('listitem')
@@ -54,7 +54,7 @@ describe('SetsScreen', () => {
     ).toEqual(['Build', 'Apply', 'Import'])
   })
 
-  it('lists each Set with its samples, last update and last apply', async () => {
+  it('lists each set with its samples, last update and last apply', async () => {
     const table = await renderSets(await twoSets())
     expect(
       within(table)
@@ -71,7 +71,7 @@ describe('SetsScreen', () => {
     expect(within(rows[1]!).getByRole('button', { name: 'Actions for Empty' })).toBeTruthy()
   })
 
-  it('makes a Set active from the radio group, moved with the arrow keys', async () => {
+  it('makes a set active from the radio group, moved with the arrow keys', async () => {
     await renderSets(await twoSets())
     const user = userEvent.setup()
     await waitFor(() => expect(radio('typical').checked).toBe(true))
@@ -82,22 +82,22 @@ describe('SetsScreen', () => {
     expect(screen.getByRole('button', { name: 'Set: Empty' })).toBeTruthy()
   })
 
-  it('makes a new Set from the name dialog, which takes focus and saves on Enter', async () => {
+  it('makes a new set from the name dialog, which takes focus and saves on Enter', async () => {
     await renderSets(await twoSets())
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'New Set' }))
-    const dialog = screen.getByRole('dialog', { name: 'New Set' })
+    await user.click(screen.getByRole('button', { name: 'New set' }))
+    const dialog = screen.getByRole('dialog', { name: 'New set' })
     const field = within(dialog).getByRole<HTMLInputElement>('textbox', { name: 'Name' })
     expect(document.activeElement).toBe(field)
-    expect(field.value).toBe('New Set')
+    expect(field.value).toBe('New set')
     await user.clear(field)
     expect(within(dialog).getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
     await user.type(field, 'Drums{Enter}')
     await waitFor(() => expect(radio('Drums').checked).toBe(true))
-    expect(screen.queryByRole('dialog', { name: 'New Set' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'New set' })).toBeNull()
   })
 
-  it('renames, duplicates and exports the active Set', async () => {
+  it('renames, duplicates and exports the active set', async () => {
     const device = await twoSets()
     await renderSets(device)
     const user = userEvent.setup()
@@ -128,7 +128,7 @@ describe('SetsScreen', () => {
     )
   })
 
-  it('asks before deleting a Set, saying its audio is kept', async () => {
+  it('asks before deleting a set, saying its audio is kept', async () => {
     const device = await twoSets()
     await renderSets(device)
     const user = userEvent.setup()
@@ -139,13 +139,13 @@ describe('SetsScreen', () => {
     expect(dialog.textContent).toMatch(/Its audio stays in the Library/)
     // The close button takes the first focus, so Enter never deletes by accident.
     expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Delete Set' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Delete set' }))
     await waitFor(() => expect(screen.queryByRole('radio', { name: 'typical' })).toBeNull())
     expect(radio('Empty').checked).toBe(true)
     expect(await device.library.list()).not.toHaveLength(0)
   })
 
-  it('restores an earlier version of the active Set', async () => {
+  it('restores an earlier version of the active set', async () => {
     const device = fakeDevice()
     const set = await setFromCard(device, typicalCard())
     // A second save, without slot 258, so the first is the version to restore.
@@ -170,14 +170,14 @@ describe('SetsScreen', () => {
     )
   })
 
-  it('says what to do when there are no Sets', async () => {
+  it('says what to do when there are no sets', async () => {
     window.history.replaceState(null, '', '/sets')
     render(
       <DeviceProvider device={fakeDevice()}>
         <App />
       </DeviceProvider>,
     )
-    expect(await screen.findByText(/^No Sets yet\. Make a new one/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Set: No Set' })).toBeTruthy()
+    expect(await screen.findByText(/^No sets yet\. Make a new one/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Set: No set' })).toBeTruthy()
   })
 })

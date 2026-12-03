@@ -13,7 +13,7 @@ import type { SetsController } from '@/hooks/use-sets'
 import type { SetRecord, SetVersion } from '@/lib/sets/types'
 import { cn } from '@/lib/utils'
 import { useTimeFormat } from '@/components/card/card-backup'
-import { CardSection } from '@/components/card/card-section'
+import { CardExtras, CardItem } from '@/components/card/card-section'
 import { IssueList, setFixes } from '@/components/card/issue-list'
 import { errorMessage } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -308,44 +308,43 @@ export function SetsScreen({
       <SetsHero />
       {/* The Sets with the active one's problems and earlier versions on the left, the card the
           Set goes to or comes from on the right. */}
-      {/* Side by side, the left column stretches to the card's height and Your Sets fills it. */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Panel
-            title={t('sets.list')}
-            labelledBy="sets-heading"
-            className="lg:flex-1"
-            actions={
-              <Button
-                variant="primary"
-                icon={<Plus size={16} aria-hidden />}
-                onClick={() => setNaming({ kind: 'create' })}
-              >
-                {t('sets.create')}
-              </Button>
-            }
+      <Panel
+        title={t('sets.list')}
+        labelledBy="sets-heading"
+        actions={
+          <Button
+            variant="primary"
+            icon={<Plus size={16} aria-hidden />}
+            onClick={() => setNaming({ kind: 'create' })}
           >
-            {error && (
-              <Notice tone="error" role="alert" className="mb-4">
-                <p>
-                  {t(`sets.errorAction.${error.action}`)} {errorMessage(t, error.code)}
-                </p>
-                <Button variant="quiet" className="mt-1" onClick={sets.actions.clearError}>
-                  {t('common.dismiss')}
-                </Button>
-              </Notice>
-            )}
-            {set.state.error && (
-              <Notice tone="error" role="alert" className="mb-4">
-                <p>
-                  {t(`sets.errorAction.${set.state.error.action}`)}{' '}
-                  {errorMessage(t, set.state.error.code)}
-                </p>
-                <Button variant="quiet" className="mt-1" onClick={set.actions.clearError}>
-                  {t('common.dismiss')}
-                </Button>
-              </Notice>
-            )}
+            {t('sets.create')}
+          </Button>
+        }
+      >
+        {error && (
+          <Notice tone="error" role="alert" className="mb-4">
+            <p>
+              {t(`sets.errorAction.${error.action}`)} {errorMessage(t, error.code)}
+            </p>
+            <Button variant="quiet" className="mt-1" onClick={sets.actions.clearError}>
+              {t('common.dismiss')}
+            </Button>
+          </Notice>
+        )}
+        {set.state.error && (
+          <Notice tone="error" role="alert" className="mb-4">
+            <p>
+              {t(`sets.errorAction.${set.state.error.action}`)}{' '}
+              {errorMessage(t, set.state.error.code)}
+            </p>
+            <Button variant="quiet" className="mt-1" onClick={set.actions.clearError}>
+              {t('common.dismiss')}
+            </Button>
+          </Notice>
+        )}
+        {/* The Sets on the left, the SD card they go to or come from on the right. */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="min-w-0">
             {status === 'loading' ? (
               <p role="status" className="text-sm text-muted-foreground">
                 {t('sets.loading')}
@@ -371,27 +370,32 @@ export function SetsScreen({
                 )}
               </>
             )}
-          </Panel>
+          </div>
+          <div className="min-w-0 border-t border-border pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+            <CardItem card={card} set={set} />
+          </div>
+        </div>
+      </Panel>
 
-          {set.state.issues.length > 0 && active && set.state.status === 'ready' && (
-            <Panel title={t('sets.checks.title')} labelledBy="set-checks-heading">
-              <IssueList
-                idBase="set-issues"
-                issues={set.state.issues}
-                fixFor={setFixes(set)}
-                none={t('sets.checks.none')}
-              />
-            </Panel>
-          )}
-          {set.state.versions.length > 1 && active && set.state.status === 'ready' && (
-            <Panel title={t('sets.versions.title')} labelledBy="set-versions-heading">
-              <Versions key={active.id} set={set} />
-            </Panel>
-          )}
-        </div>
-        <div className="min-w-0 self-start">
-          <CardSection card={card} set={set} />
-        </div>
+      {/* What only some Sets and cards need, side by side when both have something. */}
+      <div className="grid items-start gap-4 empty:hidden lg:grid-cols-2">
+        <CardExtras card={card} />
+
+        {set.state.issues.length > 0 && active && set.state.status === 'ready' && (
+          <Panel title={t('sets.checks.title')} labelledBy="set-checks-heading">
+            <IssueList
+              idBase="set-issues"
+              issues={set.state.issues}
+              fixFor={setFixes(set)}
+              none={t('sets.checks.none')}
+            />
+          </Panel>
+        )}
+        {set.state.versions.length > 1 && active && set.state.status === 'ready' && (
+          <Panel title={t('sets.versions.title')} labelledBy="set-versions-heading">
+            <Versions key={active.id} set={set} />
+          </Panel>
+        )}
       </div>
 
       {naming && (
