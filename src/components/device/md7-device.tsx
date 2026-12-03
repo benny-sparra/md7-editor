@@ -1,8 +1,9 @@
 /**
- * The MD-7 drawn as an object: a matte aluminium body with its two large discs, the speaker slots
- * at either edge, three AUX buttons between the discs, and the key bed: smoked accidentals and the
- * colour screen in black housings, white keys and the clear Fn key below. Drawn in CSS from the
- * device's layout. The discs, buttons and Fn key are decoration; the keys come from `renderKey`.
+ * The MD-7 drawn as a keyline diagram, so it matches none of the device's colourways: an outlined
+ * body with its two large discs, the speaker slots at either edge, three AUX buttons between the
+ * discs, and the key bed: the accidentals and the colour screen on top, the white keys and the Fn
+ * key below. Drawn in CSS from the device's layout. The discs, buttons and Fn key are decoration;
+ * the keys come from `renderKey`.
  */
 import type { ReactNode } from 'react'
 
@@ -29,7 +30,7 @@ export function Md7Device({
   className,
 }: Md7DeviceProps) {
   return (
-    <div className={cn('rounded-[18px] md7-body p-3 sm:p-4', className)}>
+    <div className={cn('rounded-sm p-3 md7-body sm:p-4', className)}>
       {controls && (
         <div aria-hidden className="relative mb-4 flex items-center justify-between px-[5%]">
           <span className="absolute top-1/2 left-[1.5%] h-[30%] w-[3px] -translate-y-1/2 md7-slot" />
@@ -47,7 +48,6 @@ export function Md7Device({
         label={label}
         navigable={navigable}
         renderKey={renderKey}
-        housingClass="-m-1 rounded-[7px] md7-housing sm:-m-1.5"
         fnKey={<span className="block w-full key-cap-clear" />}
         screen={
           <div className="flex w-full min-w-0 flex-col justify-center overflow-hidden device-screen px-2 py-1 font-mono text-[11px] leading-tight">
@@ -59,8 +59,9 @@ export function Md7Device({
   )
 }
 
-/** Class names for a key cap in a given state. */
-export function keyCapClass(black: boolean, lit: boolean) {
+/** Class names for a key cap in a given state: lit while it plays, dashed when nothing is on it. */
+export function keyCapClass(black: boolean, lit: boolean, empty = false) {
   if (lit) return 'key-cap-lit'
+  if (empty) return 'key-cap-empty'
   return black ? 'key-cap-dark' : 'key-cap'
 }
