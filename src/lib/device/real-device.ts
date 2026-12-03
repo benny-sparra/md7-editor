@@ -4,6 +4,7 @@ import type { MidiAccess } from '@/lib/midi/midi-access'
 import { WebMidiAccess } from '@/lib/midi/webmidi-access'
 import { IdbCardSnapshotStore } from '@/lib/workspace/card-snapshots'
 import { IdbPatchMetaStore } from '@/lib/workspace/patch-meta'
+import { IdbSampleFavouriteStore } from '@/lib/workspace/sample-favourites'
 import { OpfsIdbSampleLibrary } from '@/lib/workspace/sample-library'
 import { downloadFile } from './download'
 import type { AudioContextLike, Device } from './types'
@@ -34,6 +35,7 @@ export function createRealDevice(): Device {
     requestMidi: memoiseMidi(() => WebMidiAccess.open()),
     library: new OpfsIdbSampleLibrary(),
     patchMeta: new IdbPatchMetaStore(),
+    sampleFavourites: new IdbSampleFavouriteStore(),
     snapshots: new IdbCardSnapshotStore(),
     download: downloadFile,
     createAudioContext: browserAudioContext,

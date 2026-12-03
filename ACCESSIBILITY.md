@@ -13,13 +13,16 @@ third party, so treat that as a goal the checks below enforce, not a certified c
 ## What the app does
 
 - **Keyboard.** Every action is reachable from the keyboard. The kit's pads and the key bed are
-  one tab stop moved with the arrow keys, `Home`, and `End`, and `Delete` clears a pad. Trim
+  one tab stop moved with the arrow keys, `Home`, and `End`, and `Delete` clears a pad. Samples
+  go on a key by dragging a tile from the kit's crate, or without dragging by choosing the key
+  and then activating a tile, or with the key's slot select. Trim
   markers take the arrow keys for fine steps, `Page Up` and `Page Down` for coarse ones, and
   `Shift` for ten times either. Mode switches are one tab stop moved with the arrow keys. Knobs
   are native sliders: the arrow keys, `Page Up`, `Page Down`, `Home` and `End` turn them, and a
   pointer turns them by dragging up or down, with `Shift` for fine steps. Each sample slot's
-  actions sit in a menu behind its ⋮ button: the arrow keys, `Home` and `End` move through it,
-  and `Escape` closes it and returns focus to the button.
+  actions, and the card's rescan, open and close, sit in a menu behind a ⋮ button: the arrow
+  keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
+  The card's backups are in the editor settings.
 - **Screen readers.** Controls have translated accessible names. Firmware-gated controls are
   disabled and say why in their accessible description. Dialogs use the native `<dialog>`
   element and help tips the native popover, so both close with `Esc` and return focus to the

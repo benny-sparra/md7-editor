@@ -45,7 +45,7 @@ test('opens a card, imports a WAV, assigns it to a slot and a key, and saves', a
 
   await page.getByRole('link', { name: 'Kit' }).click()
   await page.getByRole('button', { name: 'G4: Empty' }).click()
-  await page.getByRole('combobox', { name: 'Slot on G4' }).selectOption('267')
+  await page.getByRole('button', { name: 'Put slot 267, Snare Hit.wav, on G4' }).click()
   await expect(page.getByRole('button', { name: 'G4: Snare Hit.wav' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Card' }).click()

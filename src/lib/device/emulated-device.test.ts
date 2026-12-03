@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest'
 import { useCard } from '@/hooks/use-card'
 import { useMonitor } from '@/hooks/use-monitor'
 import { useSlots } from '@/hooks/use-slots'
-import { MemoryPatchMetaStore, MemorySnapshotStore, withDevice } from '@/hooks/test/fake-device'
+import {
+  MemoryPatchMetaStore,
+  MemorySampleFavouriteStore,
+  MemorySnapshotStore,
+  withDevice,
+} from '@/hooks/test/fake-device'
 import { FakeDirectoryHandle, FakeFileSystem } from '@/lib/card/adapters/test/fake-fs-handle'
 import { MANIFEST_PATH } from '@/lib/card/types'
 import { MemorySampleLibrary } from '@/lib/workspace/memory-sample-library'
@@ -18,6 +23,7 @@ function emulator() {
     overrides: {
       library: new MemorySampleLibrary(),
       patchMeta: new MemoryPatchMetaStore(),
+      sampleFavourites: new MemorySampleFavouriteStore(),
       snapshots: new MemorySnapshotStore(),
       createAudioContext: () => null,
     },
@@ -51,6 +57,7 @@ describe('createEmulatedDevice', () => {
     const device = createEmulatedDevice()
     expect(device.library.constructor.name).toBe('OpfsIdbSampleLibrary')
     expect(device.patchMeta.constructor.name).toBe('IdbPatchMetaStore')
+    expect(device.sampleFavourites.constructor.name).toBe('IdbSampleFavouriteStore')
     expect(device.snapshots.constructor.name).toBe('IdbCardSnapshotStore')
   })
 

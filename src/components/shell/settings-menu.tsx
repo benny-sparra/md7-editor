@@ -1,9 +1,9 @@
 /**
  * Editor settings, dropped down from the header: the nuts and bolts rather than the MD-7's own
- * settings (the Settings screen): the MD-7 link, language, emulator or hardware, what this browser
- * can do, and the local workspace's storage.
+ * settings (the Settings screen): the MD-7 link, language, emulator or hardware, the open card's
+ * backups, what this browser can do, and the local workspace's storage.
  */
-import { Check, Cog, Cpu, Globe, HardDrive, Languages, Minus, Usb, X } from 'lucide-react'
+import { Archive, Check, Cog, Cpu, Globe, HardDrive, Languages, Minus, Usb, X } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -15,6 +15,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { CardController } from '@/hooks/use-card'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { changeLocale } from '@/i18n'
 import { supportedLocales, type SupportedLocale } from '@/i18n/locale'
@@ -29,6 +30,8 @@ import { useDevice } from '@/lib/device/device-provider'
 import { cn } from '@/lib/utils'
 import { formatBytes } from '@/components/format'
 import { Button, inputClass } from '@/components/ui/controls'
+import { SweepGauge } from '@/components/ui/disc'
+import { CardBackup } from '@/components/card/card-backup'
 import { Md7Link } from './md7-link'
 
 type SectionIcon = ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean }>
@@ -179,28 +182,41 @@ function StorageSection() {
 
   return (
     <Section icon={HardDrive} title={t('editorSettings.storage')}>
-      <p className="text-sm text-heading">
-        {status === 'loading'
-          ? t('app.loadingScreen')
-          : known && status.usage !== null && status.quota !== null
-            ? t('editorSettings.storageUsed', {
-                used: bytes(status.usage),
-                quota: bytes(status.quota),
-              })
-            : t('editorSettings.storageUnknown')}
-      </p>
-      {known && status.persisted !== null && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground">
-            {status.persisted ? t('editorSettings.persisted') : t('editorSettings.notPersisted')}
+      <div className="flex items-center gap-4">
+        {known && status.usage !== null && status.quota !== null ? (
+          <p className="relative grid size-20 shrink-0 place-items-center text-center">
+            <SweepGauge
+              value={status.quota > 0 ? status.usage / status.quota : 0}
+              size={80}
+              className="absolute inset-0 text-accent motion-safe:animate-enter"
+            />
+            <span className="flex flex-col leading-none">
+              <span className="font-display text-base font-bold text-heading">
+                {bytes(status.usage)}
+              </span>{' '}
+              <span className="text-xs text-muted-foreground">
+                {t('editorSettings.storageOf', { quota: bytes(status.quota) })}
+              </span>
+            </span>
           </p>
-          {!status.persisted && (
-            <Button className="shrink-0" onClick={() => void keep()}>
-              {t('editorSettings.persist')}
-            </Button>
-          )}
-        </div>
-      )}
+        ) : (
+          <p className="text-sm text-heading">
+            {status === 'loading' ? t('app.loadingScreen') : t('editorSettings.storageUnknown')}
+          </p>
+        )}
+        {known && status.persisted !== null && (
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+            <p className="text-xs text-muted-foreground">
+              {status.persisted ? t('editorSettings.persisted') : t('editorSettings.notPersisted')}
+            </p>
+            {!status.persisted && (
+              <Button className="shrink-0" onClick={() => void keep()}>
+                {t('editorSettings.persist')}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
     </Section>
   )
 }
@@ -210,10 +226,12 @@ export function SettingsMenu({
   open,
   onOpenChange,
   monitor,
+  card,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   monitor: { state: MonitorState; actions: MonitorActions }
+  card: CardController
 }) {
   const { t } = useTranslation()
   const triggerRef = useRef<HTMLSpanElement>(null)
@@ -314,6 +332,11 @@ export function SettingsMenu({
               <LanguageSection />
               <ModeSection />
             </div>
+            {card.state.status === 'ready' && (
+              <Section icon={Archive} title={t('card.backup.title')}>
+                <CardBackup card={card} />
+              </Section>
+            )}
             <BrowserSection />
             <StorageSection />
           </div>

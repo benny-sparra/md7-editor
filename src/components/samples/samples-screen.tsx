@@ -85,7 +85,8 @@ export function SamplesScreen({ card }: { card: CardController }) {
                   <CardError card={card} />
                   {slots.state.error && (
                     <Notice tone="error" role="alert">
-                      {t('slots.errorFor', { slot: slots.state.error.slot })}{' '}
+                      {slots.state.error.slot !== null &&
+                        `${t('slots.errorFor', { slot: slots.state.error.slot })} `}
                       {errorMessage(t, slots.state.error.code)}
                     </Notice>
                   )}
@@ -116,6 +117,7 @@ export function SamplesScreen({ card }: { card: CardController }) {
                     card={card}
                     rows={slots.state.rows}
                     audition={audition}
+                    onFavourite={(slot) => void slots.actions.toggleFavourite(slot)}
                     onTrim={(slot) => {
                       setPicking(null)
                       setTrimming(slot)

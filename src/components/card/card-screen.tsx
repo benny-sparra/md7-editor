@@ -1,103 +1,84 @@
-/** F1: open the SD card, see what's wrong with it, save and back up (docs/v1-spec.md §4). */
-import { Archive, History, RefreshCw, Save, X } from 'lucide-react'
-import { useState } from 'react'
+/** F1: open the SD card, see what's wrong with it and save (docs/v1-spec.md §4). */
+import { CircleCheck, Save, TriangleAlert } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
-import { useWorkspace } from '@/hooks/use-workspace'
-import { backupFileName, buildBackupZip } from '@/lib/card/backup-zip'
-import { KIT_EMPTY } from '@/lib/card/types'
+import { KIT_EMPTY, KIT_KEYS, SLOT_COUNT } from '@/lib/card/types'
 import { useDevice } from '@/lib/device/device-provider'
-import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
-import { errorMessage } from '@/components/messages'
-import { Button, Notice, Panel } from '@/components/ui/controls'
+import { cn } from '@/lib/utils'
+import { Button, Panel } from '@/components/ui/controls'
+import { SweepGauge } from '@/components/ui/disc'
+import { RowMenu } from '@/components/ui/row-menu'
+import { Md7Wireframe } from '@/components/shell/md7-wireframe'
+import { useTimeFormat } from './card-backup'
 import { CardError, OpenCardButton } from './card-gate'
 import { IssueList } from './issue-list'
 
-function BackupPanel({ card }: { card: CardController }) {
-  const { t, i18n } = useTranslation()
-  const device = useDevice()
-  const { store, entries, info, label, backup, backupZip } = card.state
-  const workspace = useWorkspace(label)
-  const [zipping, setZipping] = useState(false)
-  const [zipError, setZipError] = useState<DeviceErrorCode | null>(null)
-  const time = (at: number) =>
-    new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(at)
-
-  const download = async () => {
-    if (!store || !label) return
-    setZipping(true)
-    setZipError(null)
-    try {
-      const bytes = await buildBackupZip(store, entries, info)
-      device.download(bytes, backupFileName(label), 'application/zip')
-    } catch (failure) {
-      setZipError(toDeviceErrorCode(failure))
-    }
-    setZipping(false)
-  }
-
+/** One count out of a fixed number, as a knob's sweep with the count in its middle. */
+function Gauge({ label, value, max }: { label: string; value: number; max: number }) {
+  const { t } = useTranslation()
   return (
-    <Panel title={t('card.backup.title')} labelledBy="backup-heading">
-      <p className="mb-3 text-sm">{t('card.backup.body')}</p>
-      <Button
-        icon={<Archive size={16} aria-hidden />}
-        disabled={zipping}
-        onClick={() => void download()}
-      >
-        {zipping ? t('card.backup.zipping') : t('card.backup.download')}
-      </Button>
-      {zipError && (
-        <Notice tone="error" role="alert" className="mt-3">
-          {errorMessage(t, zipError)}
-        </Notice>
+    <div className="flex flex-col items-center gap-1">
+      <dt className="order-last text-sm text-muted-foreground">{label}</dt>
+      <dd className="relative grid size-20 place-items-center text-center">
+        <SweepGauge
+          value={value / max}
+          size={80}
+          className="absolute inset-0 text-accent motion-safe:animate-enter"
+        />
+        <span className="flex flex-col leading-none">
+          <span className="font-display text-2xl font-bold text-heading">{value}</span>
+          <span className="text-xs text-muted-foreground">{t('card.summary.of', { max })}</span>
+        </span>
+      </dd>
+    </div>
+  )
+}
+
+/** The big MD-7 drawing, on a platter's grooves. Decoration only. */
+function Showpiece() {
+  return (
+    <div aria-hidden className="relative h-56 min-w-0 overflow-hidden sm:h-72">
+      <span className="absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
+      <Md7Wireframe weight={1.6} className="absolute inset-0 size-full" />
+    </div>
+  )
+}
+
+/** The screen's first panel: the drawing beside what it says. */
+function Hero({ className, children }: { className: string; children: ReactNode }) {
+  return (
+    <section
+      className={cn(
+        'grid items-center overflow-hidden rounded-sm border border-border bg-surface',
+        className,
       )}
-      {backupZip && (
-        <p className="mt-3 text-sm" role="status">
-          {t('card.backup.zipTaken', { file: backupZip.fileName, time: time(backupZip.takenAt) })}
-        </p>
-      )}
-      {backup && (
-        <p className="mt-3 text-sm" role="status">
-          {t('card.backup.taken', { time: time(backup.takenAt) })}
-        </p>
-      )}
-      {workspace.state.snapshots.length > 0 && (
-        <div className="mt-4">
-          <h3 className="mb-2 flex items-center gap-2 text-base">
-            <History size={16} aria-hidden />
-            {t('card.backup.snapshots')}
-          </h3>
-          <ul className="flex flex-col gap-1 text-sm">
-            {workspace.state.snapshots.slice(0, 5).map((snapshot) => (
-              <li key={snapshot.takenAt} className="flex items-center justify-between gap-2">
-                <span>{time(snapshot.takenAt)}</span>
-                <Button variant="quiet" onClick={() => card.actions.restore(snapshot.manifestText)}>
-                  {t('card.backup.restore')}
-                </Button>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-xs text-muted-foreground">{t('card.backup.restoreHint')}</p>
-        </div>
-      )}
-    </Panel>
+    >
+      {children}
+    </section>
   )
 }
 
 export function CardScreen({ card }: { card: CardController }) {
   const { t } = useTranslation()
-  const { status, label, writable, entries, info, probing, dirty, saving } = card.state
+  const device = useDevice()
+  const time = useTimeFormat()
+  const { status, label, writable, entries, info, issues, probing, dirty, saving, backupZip } =
+    card.state
 
   if (status !== 'ready') {
     return (
       <div className="flex flex-col gap-4">
         <h2 className="sr-only">{t('card.title')}</h2>
-        <Panel>
-          <CardError card={card} />
-          <p className="mb-3">{t('card.intro')}</p>
-          <OpenCardButton card={card} />
-        </Panel>
+        <Hero className="md:grid-cols-2">
+          <Showpiece />
+          <div className="p-6">
+            <CardError card={card} />
+            <p className="mb-4 text-base text-heading">{t('card.intro')}</p>
+            <OpenCardButton card={card} />
+          </div>
+        </Hero>
       </div>
     )
   }
@@ -107,55 +88,94 @@ export function CardScreen({ card }: { card: CardController }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="sr-only">{t('card.title')}</h2>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="primary"
-            icon={<Save size={16} aria-hidden />}
-            disabled={!dirty || saving || !writable}
-            onClick={() => void card.actions.save()}
-          >
-            {saving ? t('card.saving') : t('card.save')}
-          </Button>
-          <Button
-            icon={<RefreshCw size={16} aria-hidden />}
-            onClick={() => void card.actions.rescan()}
-          >
-            {t('card.rescan')}
-          </Button>
-          <OpenCardButton card={card} variant="secondary" />
-          <Button variant="quiet" icon={<X size={16} aria-hidden />} onClick={card.actions.close}>
-            {t('card.close')}
-          </Button>
-        </div>
-      </div>
+      <h2 className="sr-only">{t('card.title')}</h2>
       <CardError card={card} />
-      <Panel>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
-          <dt className="text-muted-foreground">{t('card.summary.label')}</dt>
-          <dd className="font-mono text-heading">{label}</dd>
-          <dt className="text-muted-foreground">{t('card.summary.access')}</dt>
-          <dd className="text-heading">
-            {writable ? t('card.summary.writable') : t('card.summary.readOnly')}
-          </dd>
-          <dt className="text-muted-foreground">{t('card.summary.wavs')}</dt>
-          <dd className="text-heading">{wavs.length}</dd>
-          <dt className="text-muted-foreground">{t('card.summary.slots')}</dt>
-          <dd className="text-heading">{info.slots.length}</dd>
-          <dt className="text-muted-foreground">{t('card.summary.keys')}</dt>
-          <dd className="text-heading">{t('card.summary.keysOf', { count: keys })}</dd>
-        </dl>
-        {probing > 0 && (
-          <p role="status" className="mt-2 text-sm text-muted-foreground">
-            {t('card.probing', { count: probing })}
-          </p>
-        )}
-      </Panel>
-      <Panel title={t('card.issues.title')} labelledBy="issues-heading">
-        <IssueList card={card} />
-      </Panel>
-      <BackupPanel card={card} />
+      <Hero className="md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <Showpiece />
+        <div className="flex min-w-0 flex-col gap-5 p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-display text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+                {t('card.title')}
+              </p>
+              <p className="truncate font-mono text-3xl text-heading">{label}</p>
+            </div>
+            <RowMenu
+              label={t('card.actions')}
+              variant="secondary"
+              className="px-2"
+              items={[
+                { label: t('card.rescan'), onSelect: () => void card.actions.rescan() },
+                ...(device.cardSupport.picker
+                  ? [
+                      {
+                        label: device.emulator ? t('card.openDemo') : t('card.openAnother'),
+                        onSelect: () => void card.actions.open(),
+                      },
+                    ]
+                  : []),
+                { label: t('card.close'), onSelect: card.actions.close },
+              ]}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+            <dl className="flex gap-6">
+              <Gauge label={t('card.summary.slots')} value={info.slots.length} max={SLOT_COUNT} />
+              <Gauge label={t('card.summary.keys')} value={keys} max={KIT_KEYS} />
+            </dl>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+              <dt className="text-muted-foreground">{t('card.summary.access')}</dt>
+              <dd className="text-heading">
+                {writable ? t('card.summary.writable') : t('card.summary.readOnly')}
+              </dd>
+              <dt className="text-muted-foreground">{t('card.summary.wavs')}</dt>
+              <dd className="text-heading">{wavs.length}</dd>
+            </dl>
+          </div>
+          {issues.length === 0 ? (
+            <p className="flex items-center gap-2 text-sm text-heading">
+              <CircleCheck size={16} aria-hidden className="shrink-0 text-glow" />
+              {t('card.issues.none')}
+            </p>
+          ) : (
+            <a
+              href="#issues-heading"
+              className="flex items-center gap-2 text-sm text-heading underline-offset-2 hover:underline"
+            >
+              <TriangleAlert size={16} aria-hidden className="shrink-0 text-accent" />
+              {t('card.issues.found', { count: issues.length })}
+            </a>
+          )}
+          <div className="flex flex-col items-start gap-2">
+            <Button
+              variant="primary"
+              icon={<Save size={16} aria-hidden />}
+              disabled={!dirty || saving || !writable}
+              onClick={() => void card.actions.save()}
+            >
+              {saving ? t('card.saving') : t('card.save')}
+            </Button>
+            {backupZip && (
+              <p role="status" className="text-xs text-muted-foreground">
+                {t('card.backup.zipTaken', {
+                  file: backupZip.fileName,
+                  time: time(backupZip.takenAt),
+                })}
+              </p>
+            )}
+          </div>
+          {probing > 0 && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t('card.probing', { count: probing })}
+            </p>
+          )}
+        </div>
+      </Hero>
+      {issues.length > 0 && (
+        <Panel title={t('card.issues.title')} labelledBy="issues-heading">
+          <IssueList card={card} />
+        </Panel>
+      )}
     </div>
   )
 }

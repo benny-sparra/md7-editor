@@ -15,7 +15,12 @@ type IconProps = { size?: number; className?: string } & Pick<
 
 const TICK = { x1: 12, y1: 8.7, x2: 12, y2: 5.5, strokeWidth: 2.5 }
 
-function Svg({ size = 16, className, children, ...props }: IconProps & { children: ReactNode }) {
+function Svg({
+  size = 16,
+  className,
+  children,
+  ...props
+}: IconProps & Pick<SVGProps<SVGSVGElement>, 'strokeLinecap'> & { children: ReactNode }) {
   return (
     <svg
       width={size}
@@ -80,6 +85,62 @@ export function DiscProgress({ value, ...props }: IconProps & { value: number })
         transform="rotate(-90 12 12)"
       />
       <line {...TICK} transform={`rotate(${turn * 360} 12 12)`} className="stroke-accent" />
+    </Svg>
+  )
+}
+
+/**
+ * The left disc as a selector knob, sitting on detent `position` of `detents` set round its rim
+ * (the first at 12 o'clock, then clockwise). The knob and the lit rim tick take `currentColor`;
+ * the other rim ticks are faint. Decoration: whatever it marks must also be said in text.
+ */
+export function DetentKnob({
+  position,
+  detents = 4,
+  ...props
+}: IconProps & { position: number; detents?: number }) {
+  const step = 360 / detents
+  return (
+    <Svg {...props}>
+      {Array.from({ length: detents }, (_, index) => (
+        <line
+          key={index}
+          x1="12"
+          y1="1.5"
+          x2="12"
+          y2="3.5"
+          transform={`rotate(${index * step} 12 12)`}
+          strokeWidth={index === position ? 2.5 : 1.5}
+          className={index === position ? undefined : 'opacity-40'}
+        />
+      ))}
+      <circle cx="12" cy="12" r="6.5" />
+      <line
+        x1="12"
+        y1="9.5"
+        x2="12"
+        y2="6.5"
+        strokeWidth={2.5}
+        transform={`rotate(${position * step} 12 12)`}
+      />
+    </Svg>
+  )
+}
+
+// A knob's sweep: 270° from 7:30 round to 4:30, as on a pot.
+const SWEEP = 270
+
+/**
+ * A fraction as a knob's sweep: a faint track from 7:30 round to 4:30 and an arc in `currentColor`
+ * filling it clockwise. Decoration: the value it shows must also be said in text.
+ */
+export function SweepGauge({ value, ...props }: IconProps & { value: number }) {
+  const turn = Math.min(Math.max(value, 0), 1)
+  const arc = { cx: 12, cy: 12, r: 10, pathLength: 360, transform: 'rotate(135 12 12)' }
+  return (
+    <Svg strokeLinecap="butt" {...props}>
+      <circle {...arc} strokeDasharray={`${SWEEP} 360`} className="stroke-border-strong" />
+      {turn > 0 && <circle {...arc} strokeDasharray={`${SWEEP * turn} 360`} />}
     </Svg>
   )
 }
