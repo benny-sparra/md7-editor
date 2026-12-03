@@ -24,8 +24,8 @@ const sample = (id: string, name: string): LibrarySample => ({
 
 const samples = [sample('a', 'Kick'), sample('b', 'Snare'), sample('c', 'Hat')]
 
-const state = (list: LibrarySample[]): ImportState => ({
-  items: [],
+const state = (list: LibrarySample[], items: ImportState['items'] = []): ImportState => ({
+  items,
   progress: { finished: 0, total: 0 },
   busy: false,
   samples: list,
@@ -49,12 +49,16 @@ const audition = {
 const rows = (free: number[]) =>
   free.map((slot) => ({ slot, record: null })) as unknown as SlotsState['rows']
 
-function renderPanel(list: LibrarySample[], slots: SlotsState['rows'] | null = rows([267])) {
+function renderPanel(
+  list: LibrarySample[],
+  slots: SlotsState['rows'] | null = rows([267]),
+  items: ImportState['items'] = [],
+) {
   const remove = actions()
   render(
     <DeviceProvider device={fakeDevice()}>
       <LibraryPanel
-        state={state(list)}
+        state={state(list, items)}
         actions={remove}
         slots={slots}
         slotActions={{ assignSample: vi.fn(async () => true) } as unknown as SlotsActions}
@@ -80,6 +84,18 @@ describe('LibraryPanel', () => {
     expect((screen.getByRole('radio', { name: /^Snare/ }) as HTMLInputElement).checked).toBe(true)
     screen.getByRole('heading', { name: 'Snare' })
     screen.getByRole('combobox', { name: 'Slot for Snare' })
+  })
+
+  it('picks the newest import', () => {
+    const snare = samples[1]!
+    const hat = samples[2]!
+    renderPanel(samples, rows([267]), [
+      { id: 0, fileName: 'Snare.wav', status: 'done', sample: snare },
+      { id: 1, fileName: 'Hat.wav', status: 'done', sample: hat },
+      { id: 2, fileName: 'Broken.wav', status: 'error' },
+    ])
+    expect((screen.getByRole('radio', { name: /^Hat/ }) as HTMLInputElement).checked).toBe(true)
+    screen.getByRole('heading', { name: 'Hat' })
   })
 
   it('asks before removing the picked sample', async () => {
