@@ -81,6 +81,34 @@ export function assignSlot(info: LoadInfo, slot: SlotNumber, file: string, wav: 
   })
 }
 
+/**
+ * Points `slot` at a new file made by editing its old one (docs/plan/sample-editing.md §5): the
+ * pitch stays, and the trim is the one the edit mapped, in the new file's frames (`end` 0 means
+ * the end of the file).
+ */
+export function swapSlotAudio(
+  info: LoadInfo,
+  slot: SlotNumber,
+  file: string,
+  wav: WavInfo,
+  trim: { start: number; end: number },
+): LoadInfo {
+  const record = findSlot(info, slot)
+  if (file === '') throw new RangeError('file is empty')
+  assertInt('start', trim.start, 0, Math.max(wav.frames - 1, 0))
+  if (trim.end !== 0) assertInt('end', trim.end, trim.start + 1, wav.frames)
+  return replaceSlot(info, {
+    ...record,
+    file,
+    start: trim.start,
+    end: trim.end,
+    sample_rate_hz: wav.sampleRate,
+    channels: wav.channels,
+    frames: wav.frames,
+    pitch: { ...record.pitch },
+  })
+}
+
 /** Empties `slot` and unassigns every kit key that pointed at it. */
 export function clearSlot(info: LoadInfo, slot: SlotNumber): LoadInfo {
   assertSlot(slot)
