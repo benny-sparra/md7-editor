@@ -1,8 +1,8 @@
 /**
  * The active set and the SD card (docs/plan/sets-build.md §2). "Apply to card" opens the card if
  * none is open, then compares it with the set in a dialog before anything is written. "Import
- * card" asks for a card and keeps it as a new set. What they did shows as a status line, and the
- * apply dialog while it's open.
+ * card" asks for a card and keeps it as a new set. What they're doing and did shows as toasts,
+ * and the apply dialog while it's open.
  */
 import { CircleCheck } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -10,6 +10,8 @@ import { useTranslation } from 'react-i18next'
 
 import type { CardController, SetPlan } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
+import { DiscIcon } from '@/components/ui/disc'
+import { Toast } from '@/components/ui/toast'
 import { ApplyDialog } from './apply-dialog'
 import { useTimeFormat } from './card-backup'
 import { CardError } from './card-gate'
@@ -32,6 +34,9 @@ export function useSetOnCard(
   const [applying, setApplying] = useState<SetPlan | null>(null)
   const [done, setDone] = useState<'applied' | 'imported' | null>(null)
   const [skipped, setSkipped] = useState(0)
+  // Notices already dismissed, so each shows once per backup and per card.
+  const [seenBackup, setSeenBackup] = useState<number | null>(null)
+  const [seenReadOnly, setSeenReadOnly] = useState<string | null>(null)
 
   const openApply = async () => {
     setDone(null)
@@ -66,33 +71,32 @@ export function useSetOnCard(
     <>
       <CardError card={card} />
       {(cardStatus === 'opening' || cardStatus === 'loading') && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {t('card.opening')}
-        </p>
+        <Toast icon={<DiscIcon turning />}>{t('card.opening')}</Toast>
       )}
       {busy === 'importing' && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {t('card.importSet.importing')}
-        </p>
+        <Toast icon={<DiscIcon turning />}>{t('card.importSet.importing')}</Toast>
       )}
       {done && (
-        <p role="status" className="flex items-center gap-2 text-sm text-heading">
-          <CircleCheck size={16} aria-hidden className="shrink-0 text-glow" />
+        <Toast
+          icon={<CircleCheck size={16} aria-hidden className="text-glow" />}
+          onDismiss={() => setDone(null)}
+          autoDismiss
+        >
           {done === 'applied'
             ? t('card.apply.done', { set: record?.name ?? '' })
             : t('card.importSet.done')}
           {done === 'imported' &&
             skipped > 0 &&
             ` ${t('card.importSet.skipped', { count: skipped })}`}
-        </p>
+        </Toast>
       )}
-      {backupZip && (
-        <p role="status" className="text-xs text-muted-foreground">
+      {backupZip && backupZip.takenAt !== seenBackup && (
+        <Toast onDismiss={() => setSeenBackup(backupZip.takenAt)} autoDismiss>
           {t('card.backup.zipTaken', { file: backupZip.fileName, time: time(backupZip.takenAt) })}
-        </p>
+        </Toast>
       )}
-      {cardStatus === 'ready' && !writable && (
-        <p className="text-sm text-muted-foreground">{t('card.apply.readOnly')}</p>
+      {cardStatus === 'ready' && !writable && label !== seenReadOnly && (
+        <Toast onDismiss={() => setSeenReadOnly(label)}>{t('card.apply.readOnly')}</Toast>
       )}
     </>
   )

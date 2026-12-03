@@ -1,10 +1,10 @@
 /**
  * Home (docs/plan/sets-build.md §2): a welcome, then every set as one item with its size, how full
  * it is and a menu to apply it to a card, rename, copy, export or delete it; Import card brings a
- * card in as a new set. Below, the active set's problems and versions and the open card's, when
- * there are any.
+ * card in as a new set; the active set's menu also opens its saved versions. Below, the active
+ * set's problems and the open card's, when there are any.
  */
-import { FolderInput, HardDriveUpload, Import, Plus, SlidersHorizontal, Undo2 } from 'lucide-react'
+import { FolderInput, HardDriveUpload, Import, Plus, SlidersHorizontal } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -12,7 +12,7 @@ import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import type { SetsController } from '@/hooks/use-sets'
 import { KIT_EMPTY, KIT_KEYS, SLOT_COUNT } from '@/lib/card/types'
-import type { SetRecord, SetVersion } from '@/lib/sets/types'
+import type { SetRecord } from '@/lib/sets/types'
 import { useDevice } from '@/lib/device/device-provider'
 import { cn } from '@/lib/utils'
 import { useTimeFormat } from '@/components/card/card-backup'
@@ -22,11 +22,13 @@ import { useSetOnCard } from '@/components/card/set-on-card'
 import { IssueList, setFixes } from '@/components/card/issue-list'
 import { errorMessage } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { Button, Notice, Panel } from '@/components/ui/controls'
+import { Button, Panel } from '@/components/ui/controls'
+import { Toast } from '@/components/ui/toast'
 import { DiscIcon, SweepGauge } from '@/components/ui/disc'
 import { RowMenu, type RowMenuItem } from '@/components/ui/row-menu'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
 import { NameDialog } from './name-dialog'
+import { VersionsDialog } from './versions-dialog'
 import { useRelativeTime } from './relative-time'
 
 type Naming =
@@ -193,68 +195,6 @@ function SetList({
   )
 }
 
-/** The active Set's saved versions, newest first, each but the current one restorable. */
-function Versions({ set }: { set: SetController }) {
-  const { t } = useTranslation()
-  const time = useTimeFormat()
-  const [restored, setRestored] = useState<number | null>(null)
-  const [busy, setBusy] = useState(false)
-  const { versions } = set.state
-
-  const restore = async (version: SetVersion) => {
-    setBusy(true)
-    setRestored(null)
-    if (await set.actions.restore(version)) setRestored(version.savedAt)
-    setBusy(false)
-  }
-
-  return (
-    <div className="flex flex-col gap-3 text-sm">
-      <p>{t('sets.versions.body')}</p>
-      {restored !== null && (
-        <p role="status" className="text-heading">
-          {t('sets.versions.restored', { time: time(restored) })}
-        </p>
-      )}
-      {versions.length <= 1 ? (
-        <p className="text-muted-foreground">{t('sets.versions.none')}</p>
-      ) : (
-        <ol
-          aria-label={t('sets.versions.list')}
-          className="flex flex-col divide-y divide-border border border-border"
-        >
-          {versions.map((version, index) => (
-            <li
-              key={version.savedAt}
-              className="flex items-center justify-between gap-2 bg-background px-3 py-1.5"
-            >
-              <span>
-                {time(version.savedAt)}
-                <span className="ml-2 text-xs text-muted-foreground">
-                  {t('sets.samples', { count: Object.keys(version.files).length })}
-                </span>
-              </span>
-              {index === 0 ? (
-                <span className="text-xs text-muted-foreground">{t('sets.versions.current')}</span>
-              ) : (
-                <Button
-                  variant="quiet"
-                  icon={<Undo2 size={14} aria-hidden />}
-                  aria-label={t('sets.versions.restoreLabel', { time: time(version.savedAt) })}
-                  disabled={busy}
-                  onClick={() => void restore(version)}
-                >
-                  {t('sets.versions.restore')}
-                </Button>
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  )
-}
-
 export function SetsScreen({
   sets,
   set,
@@ -268,6 +208,7 @@ export function SetsScreen({
   const [naming, setNaming] = useState<Naming | null>(null)
   const [removing, setRemoving] = useState<SetRecord | null>(null)
   const [exporting, setExporting] = useState(false)
+  const [viewingVersions, setViewingVersions] = useState(false)
   const { status, error } = sets.state
   const active = set.state.record
   const onCard = useSetOnCard(card, set)
@@ -336,28 +277,20 @@ export function SetsScreen({
           </>
         }
       >
+        {/* Toasts: they float over the page rather than sit in it. */}
         {error && (
-          <Notice tone="error" role="alert" className="mb-4">
-            <p>
-              {t(`sets.errorAction.${error.action}`)} {errorMessage(t, error.code)}
-            </p>
-            <Button variant="quiet" className="mt-1" onClick={sets.actions.clearError}>
-              {t('common.dismiss')}
-            </Button>
-          </Notice>
+          <Toast tone="error" onDismiss={sets.actions.clearError}>
+            {t(`sets.errorAction.${error.action}`)} {errorMessage(t, error.code)}
+          </Toast>
         )}
         {set.state.error && (
-          <Notice tone="error" role="alert" className="mb-4">
-            <p>
-              {t(`sets.errorAction.${set.state.error.action}`)}{' '}
-              {errorMessage(t, set.state.error.code)}
-            </p>
-            <Button variant="quiet" className="mt-1" onClick={set.actions.clearError}>
-              {t('common.dismiss')}
-            </Button>
-          </Notice>
+          <Toast tone="error" onDismiss={set.actions.clearError}>
+            {t(`sets.errorAction.${set.state.error.action}`)}{' '}
+            {errorMessage(t, set.state.error.code)}
+          </Toast>
         )}
-        <div className="mb-4 flex flex-col gap-2 empty:hidden">{onCard.status}</div>
+        {onCard.status}
+        {exporting && <Toast icon={<DiscIcon turning />}>{t('sets.exporting')}</Toast>}
         {status === 'loading' ? (
           <p role="status" className="text-sm text-muted-foreground">
             {t('sets.loading')}
@@ -372,6 +305,9 @@ export function SetsScreen({
               ...(isActive && onCard.apply
                 ? [{ label: t('card.apply.button'), onSelect: onCard.apply }]
                 : []),
+              ...(isActive && set.state.status === 'ready'
+                ? [{ label: t('sets.versions.open'), onSelect: () => setViewingVersions(true) }]
+                : []),
               { label: t('sets.rename'), onSelect: () => setNaming({ kind: 'rename', set: item }) },
               {
                 label: t('sets.duplicate'),
@@ -383,12 +319,6 @@ export function SetsScreen({
               { label: t('sets.remove'), onSelect: () => setRemoving(item), danger: true },
             ]}
           />
-        )}
-        {exporting && (
-          <p role="status" className="mt-4 flex items-center gap-2 text-sm text-heading">
-            <DiscIcon turning />
-            {t('sets.exporting')}
-          </p>
         )}
       </Panel>
 
@@ -406,14 +336,12 @@ export function SetsScreen({
             />
           </Panel>
         )}
-        {set.state.versions.length > 1 && active && set.state.status === 'ready' && (
-          <Panel title={t('sets.versions.title')} labelledBy="set-versions-heading">
-            <Versions key={active.id} set={set} />
-          </Panel>
-        )}
       </div>
 
       {onCard.dialog}
+      {viewingVersions && active && (
+        <VersionsDialog name={active.name} set={set} onClose={() => setViewingVersions(false)} />
+      )}
       {naming && (
         <NameDialog
           title={namingTitle}

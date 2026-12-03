@@ -136,7 +136,7 @@ describe('Card screen', () => {
     await waitFor(async () => expect(await store.exists(MANIFEST_TMP_PATH)).toBe(false))
 
     // The card's list offers only the card's own fix; the Set's checks fix the Set.
-    expect(screen.queryByRole('button', { name: 'Clear slot 259' })).toBeNull()
+    expect(within(checks).queryByRole('button', { name: 'Clear slot 259' })).toBeNull()
     await user.click(screen.getByRole('link', { name: 'Home' }))
     await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear slot 259' })).toBeNull())
@@ -185,7 +185,7 @@ describe('Card screen', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Apply to card', 'Rename', 'Duplicate', 'Export (.zip)', 'Delete'])
+    ).toEqual(['Apply to card', 'Versions…', 'Rename', 'Duplicate', 'Export (.zip)', 'Delete'])
     await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: 'Import card' }))
     expect(await screen.findByText(/^Imported the card as a new set\./)).toBeTruthy()

@@ -91,14 +91,14 @@ export function SetSwitcher({ sets, set }: { sets: SetsController; set: SetContr
                 if (!open) requestAnimationFrame(focusSelected)
               }
         }
-        className="flex min-w-0 items-center gap-2 rounded-sm border border-accent bg-well px-3 py-1.5 text-left text-sm text-chrome-ink hover:border-glow"
+        className="flex w-full min-w-0 items-center gap-2 rounded-sm border border-accent bg-well px-3 py-1.5 text-left text-sm text-chrome-ink hover:border-glow"
       >
         <Layers size={16} aria-hidden className="shrink-0 text-accent" />
-        <span className="flex min-w-0 flex-col leading-tight">
+        <span className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="font-display text-[10px] font-semibold tracking-[0.16em] text-chrome-ink-muted uppercase">
             {t('sets.switcher.heading')}
           </span>
-          <span className="max-w-48 truncate text-chrome-ink">{name}</span>
+          <span className="truncate text-chrome-ink">{name}</span>
         </span>
         {markText && (
           <span className="flex items-center gap-1 text-xs text-accent">
@@ -106,7 +106,7 @@ export function SetSwitcher({ sets, set }: { sets: SetsController; set: SetContr
             <span id={`${id}-mark`}>{markText}</span>
           </span>
         )}
-        <ChevronDown size={14} aria-hidden className="ml-auto shrink-0 text-chrome-ink-muted" />
+        <ChevronDown size={14} aria-hidden className="shrink-0 text-chrome-ink-muted" />
       </button>
       <div
         ref={popover}
