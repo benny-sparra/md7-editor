@@ -5,7 +5,7 @@ import { seedCard } from './support/card.ts'
 test('seeds a fixture card that the directory picker returns', async ({ page }) => {
   const fixture = firmwareExampleCard()
   await seedCard(page, fixture)
-  await page.goto('/')
+  await page.goto('/?emulator=0')
 
   const seen = await page.evaluate(async () => {
     const picker = (
