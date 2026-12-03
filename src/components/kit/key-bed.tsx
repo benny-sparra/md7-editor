@@ -32,21 +32,12 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   next.focus()
 }
 
-/** Where the dark housings sit: one behind C# and D#, one behind F# to the screen, a tray below. */
-const HOUSINGS = [
-  { gridColumn: '2 / 6', gridRow: 1 },
-  { gridColumn: '8 / 19', gridRow: 1 },
-  { gridColumn: '1 / 19', gridRow: 2 },
-]
-
 interface KeyBedProps {
   label: string
   /** Shown in the top row after A#, where the MD-7 has its colour screen. */
   screen?: ReactNode
   /** Shown after C5, where the MD-7 has its clear Fn key. */
   fnKey?: ReactNode
-  /** Draws the dark housings the keys sit in, with this class. */
-  housingClass?: string
   /** The keys are controls: arrow keys move between them, as in a toolbar. */
   navigable?: boolean
   /** Renders one key; the element must carry `data-key={key}` to take part in arrow keys. */
@@ -58,16 +49,10 @@ export function KeyBed({
   label,
   screen,
   fnKey,
-  housingClass,
   navigable = false,
   renderKey,
   className,
 }: KeyBedProps) {
-  const housings = housingClass
-    ? HOUSINGS.map((style, index) => (
-        <div key={`housing-${index}`} aria-hidden style={style} className={housingClass} />
-      ))
-    : []
   const keys = Array.from({ length: KIT_KEYS }, (_, key) => (
     <div key={key} style={placement(key)} className="flex min-w-0">
       {renderKey(key, isBlackKey(key))}
@@ -90,12 +75,10 @@ export function KeyBed({
   const layout = cn('grid grid-cols-18 gap-1.5', className)
   return navigable ? (
     <div role="toolbar" tabIndex={-1} aria-label={label} onKeyDown={moveFocus} className={layout}>
-      {housings}
       {keys}
     </div>
   ) : (
     <div role="group" aria-label={label} className={layout}>
-      {housings}
       {keys}
     </div>
   )

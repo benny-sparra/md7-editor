@@ -281,7 +281,7 @@ function KitEditor({ card, monitor, onOpenSettings }: KitScreenProps) {
                     className={cn(
                       'relative flex w-full min-w-0 flex-col items-start justify-between p-1.5 text-left text-[11px] leading-tight outline-offset-2',
                       black ? 'h-20' : 'h-28',
-                      keyCapClass(black, held),
+                      keyCapClass(black, held, item.slot === null),
                       target && 'outline-2 outline-glow outline-solid',
                       !target && dragging && 'outline-1 outline-glow/60 outline-dashed',
                     )}
@@ -296,10 +296,8 @@ function KitEditor({ card, monitor, onOpenSettings }: KitScreenProps) {
                     <span className="font-mono opacity-70">{note}</span>
                     <span
                       className={cn(
-                        'line-clamp-3 w-full font-medium break-words',
-                        item.slot === null &&
-                          !held &&
-                          (black ? 'opacity-75' : 'text-key-ink-muted'),
+                        'line-clamp-3 w-full break-words',
+                        item.slot === null ? 'font-normal' : 'font-medium',
                       )}
                     >
                       {keyLabel(item.displayName) ??

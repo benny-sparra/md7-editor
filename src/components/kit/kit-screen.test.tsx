@@ -48,11 +48,15 @@ describe('KitScreen', () => {
   it('puts a clicked tile on the selected key', async () => {
     const crate = await renderKit()
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'G4: Empty' }))
+    const empty = screen.getByRole('button', { name: 'G4: Empty' })
+    expect(empty.className).toContain('key-cap-empty')
+    await user.click(empty)
     await user.click(
       within(crate).getByRole('button', { name: 'Put slot 264, CONGA_LO.wav, on G4' }),
     )
-    expect(screen.getByRole('button', { name: 'G4: CONGA_LO.wav' })).toBeTruthy()
+    const filled = screen.getByRole('button', { name: 'G4: CONGA_LO.wav' })
+    expect(filled.className).toContain('key-cap')
+    expect(filled.className).not.toContain('key-cap-empty')
     expect(within(crate).getAllByText('On G4')).toHaveLength(1)
   })
 
