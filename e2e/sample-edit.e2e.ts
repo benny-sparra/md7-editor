@@ -15,7 +15,7 @@ test('selects a range, fades it out, undoes, reverses and saves the edit', async
 
   await page.getByRole('link', { name: 'Samples' }).click()
   await page.getByRole('button', { name: 'Slot 258 actions' }).click()
-  await page.getByRole('menuitem', { name: 'Trim and tune…' }).click()
+  await page.getByRole('menuitem', { name: 'Edit…' }).click()
   await page.getByRole('tab', { name: 'Edit audio' }).click()
   const editor = page.getByRole('group', { name: 'Edit audio' })
   const tools = editor.getByRole('toolbar', { name: 'Edit tools' })

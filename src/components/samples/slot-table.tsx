@@ -75,10 +75,10 @@ export function SlotTable({
 
   // The editor folds out beneath its slot, across every column.
   const fold = ({ slot, content }: { slot: SlotNumber; content: ReactNode }) => (
-    <tr id={`${foldId}-${slot}`} data-fold={slot} className="bg-background">
+    <tr id={`${foldId}-${slot}`} data-fold={slot} className="bg-surface">
       <td colSpan={9} className="p-0">
         {/* As wide as the visible scroll area, and pinned to its left, when the table is wider. */}
-        <div className="sticky left-0 w-[100cqi] p-2 sm:p-3">{content}</div>
+        <div className="sticky left-0 w-[100cqi] px-2 pt-1 pb-3">{content}</div>
       </td>
     </tr>
   )
@@ -182,7 +182,9 @@ export function SlotTable({
                     }
                     className={cn(
                       'group transition-colors',
-                      playing ? 'bg-accent/10' : 'hover:bg-surface',
+                      playing ? 'bg-accent/10' : open ? 'bg-surface' : 'hover:bg-surface',
+                      // The open slot and its editor read as one row.
+                      open && 'border-b-0',
                       !record && 'cursor-pointer text-muted-foreground',
                     )}
                   >
@@ -291,15 +293,19 @@ export function SlotTable({
                         items={
                           record
                             ? [
+                                { label: t('slots.action.trim'), onSelect: () => onTrim(slot) },
                                 {
                                   label: row.favourite
                                     ? t('slots.action.unfavourite')
                                     : t('slots.action.favourite'),
                                   onSelect: () => onFavourite(slot),
                                 },
-                                { label: t('slots.action.trim'), onSelect: () => onTrim(slot) },
                                 { label: t('slots.action.replace'), onSelect: () => onPick(slot) },
-                                { label: t('slots.action.clear'), onSelect: () => onClear(slot) },
+                                {
+                                  label: t('slots.action.clear'),
+                                  onSelect: () => onClear(slot),
+                                  danger: true,
+                                },
                               ]
                             : [{ label: t('slots.action.assign'), onSelect: () => onPick(slot) }]
                         }
