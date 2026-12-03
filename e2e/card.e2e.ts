@@ -139,8 +139,10 @@ test('opens a broken card, shows its issues, fixes some and saves', async ({ pag
   expect(saved.slots.map((slot) => slot.slot)).not.toContain(259)
   expect(saved.slots.find((slot) => slot.slot === 260)).toMatchObject({ start: 0, end: 0 })
 
-  // The manifest kept in the browser before the first save can be restored.
-  await expect(page.getByRole('button', { name: 'Restore' })).toBeVisible()
+  // The manifest kept in the browser before the first save can be restored from the settings.
+  await page.getByRole('button', { name: 'Editor settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Editor settings' })
+  await expect(settings.getByRole('button', { name: 'Restore' })).toBeVisible()
 })
 
 test('imports WAVs and puts them in free slots from the tray', async ({ page }) => {
