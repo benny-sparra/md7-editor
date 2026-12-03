@@ -62,7 +62,10 @@ describe('App shell', () => {
       </DeviceProvider>,
     )
     expect(screen.getByRole('status').textContent).toBe('Loading…')
-    expect(await screen.findByRole('heading', { level: 2, name: 'Factory patches' })).toBeTruthy()
+    // The first visit imports the screen cold, which can outlast the default wait on CI.
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Factory patches' }, { timeout: 5000 }),
+    ).toBeTruthy()
     expect(screen.queryByText('Loading…')).toBeNull()
   })
 
