@@ -76,6 +76,7 @@ export function RowMenu({
         className={className}
         tabIndex={tabIndex}
         label={label}
+        tooltip={false}
         icon={<EllipsisVertical size={16} aria-hidden />}
         aria-haspopup="menu"
         aria-expanded={open}

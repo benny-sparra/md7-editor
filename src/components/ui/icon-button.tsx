@@ -6,14 +6,20 @@ import { Button, type ButtonProps } from './controls'
  * An icon-only button whose label also shows as a tooltip on hover and keyboard focus. The tooltip
  * repeats the accessible name, so it is hidden from assistive tech. It stays open while the pointer
  * is over it and Escape closes it (WCAG 1.4.13). A manual popover keeps it in the top layer, so
- * scrolling tables and panels don't clip it.
+ * scrolling tables and panels don't clip it. `tooltip={false}` leaves it out where the icon speaks
+ * for itself and a tooltip would only cover its neighbours.
  */
 export function IconButton({
   label,
   icon,
   className,
+  tooltip = true,
   ...props
-}: Omit<ButtonProps, 'children' | 'aria-label'> & { label: string; icon: ReactNode }) {
+}: Omit<ButtonProps, 'children' | 'aria-label'> & {
+  label: string
+  icon: ReactNode
+  tooltip?: boolean
+}) {
   const anchor = `--tip-${useId().replace(/[^\w-]/g, '')}`
   const tip = useRef<HTMLSpanElement>(null)
   const hideTimer = useRef<number>(undefined)
@@ -38,6 +44,8 @@ export function IconButton({
   }
 
   useEffect(() => () => window.clearTimeout(hideTimer.current), [])
+
+  if (!tooltip) return <Button aria-label={label} icon={icon} className={className} {...props} />
 
   return (
     <>

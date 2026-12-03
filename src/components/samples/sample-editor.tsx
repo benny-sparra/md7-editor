@@ -659,7 +659,7 @@ export function SampleEditor({
           {errorMessage(t, error)}
         </Notice>
       )}
-      <div className="flex items-start gap-2">
+      <div className="flex min-h-9 items-center gap-2">
         <div
           ref={toolbar}
           role="toolbar"

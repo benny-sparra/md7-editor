@@ -142,7 +142,7 @@ export function SamplesScreen({ card }: { card: CardController }) {
                     open={clearing !== null}
                     title={t('slots.clearTitle', { slot: clearing })}
                     confirmLabel={t('slots.action.clear')}
-                    cancelLabel={t('common.cancel')}
+                    closeLabel={t('common.close')}
                     onCancel={() => setClearing(null)}
                     onConfirm={() => {
                       if (clearing === null) return

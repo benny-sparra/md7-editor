@@ -185,7 +185,7 @@ describe('SampleEditor', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Trim and tune' }))
     const panel = screen.getByRole('tabpanel', { name: 'Trim and tune' })
     const start = within(panel).getByRole('slider', { name: 'Trim start' })
-    const field = within(panel).getByRole('spinbutton', { name: 'Start frame' }) as HTMLInputElement
+    const field = within(panel).getByRole('spinbutton', { name: 'Start (ms)' }) as HTMLInputElement
     vi.spyOn(start.parentElement!, 'getBoundingClientRect').mockReturnValue(
       DOMRect.fromRect({ x: 0, width: 100, height: 10 }),
     )
@@ -194,9 +194,17 @@ describe('SampleEditor', () => {
     )
     fireEvent.pointerDown(start, { clientX: 10, pointerId: 1 })
     fireEvent.pointerMove(start, { clientX: 20, pointerId: 1 })
-    expect(Number(field.value)).toBe(Math.round(frames / 5))
+    // The kick is 48 kHz, so 48 frames to the millisecond.
+    expect(Number(field.value)).toBeCloseTo(frames / 5 / 48, 0)
     fireEvent.pointerUp(start, { pointerId: 1 })
-    expect(Number(field.value)).toBe(Math.round(frames / 5))
+    expect(Number(field.value)).toBeCloseTo(frames / 5 / 48, 0)
+
+    // Typing a time sets the trim in frames.
+    const end = within(panel).getByRole('spinbutton', { name: 'End (ms)' })
+    fireEvent.change(end, { target: { value: '200' } })
+    expect(
+      within(panel).getByRole('slider', { name: 'Trim end' }).getAttribute('aria-valuenow'),
+    ).toBe('9600')
   })
 
   it('asks before clearing a slot, and keeps it on cancel', async () => {
