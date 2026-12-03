@@ -2,15 +2,15 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
 import type { SlotsActions } from '@/hooks/use-slots'
 import type { AuditionController } from './types'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { SlotPicker } from './slot-picker'
 
-const card = {
+const set = {
   state: {
-    store: {},
+    source: {},
     entries: [
       { kind: 'file', path: 'kits/808/KICK.wav' },
       { kind: 'file', path: 'kits/808/SNARE.wav' },
@@ -18,7 +18,7 @@ const card = {
       { kind: 'file', path: 'notes.txt' },
     ],
   },
-} as unknown as CardController
+} as unknown as SetController
 
 const samples = [
   { id: 'a', name: 'Heart of glass', md7: { info: { frames: 48000, sampleRate: 48000 } } },
@@ -40,7 +40,7 @@ function renderPicker() {
   }
   render(
     <SlotPicker
-      card={card}
+      set={set}
       slot={267}
       replacing={false}
       samples={samples}
@@ -121,6 +121,6 @@ describe('SlotPicker', () => {
     await user.click(screen.getByRole('button', { name: 'Play Heart of glass' }))
     expect(audition.actions.playSample).toHaveBeenCalledWith('a')
     await user.click(screen.getByRole('button', { name: 'Play kits/808/KICK.wav' }))
-    expect(audition.actions.playFile).toHaveBeenCalledWith(card.state.store, 'kits/808/KICK.wav')
+    expect(audition.actions.playFile).toHaveBeenCalledWith(set.state.source, 'kits/808/KICK.wav')
   })
 })

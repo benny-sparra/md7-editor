@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
 import type { SlotsState } from '@/hooks/use-slots'
 import { SlotTable } from './slot-table'
 import type { AuditionController } from './types'
@@ -46,12 +46,12 @@ const audition = {
   actions: { stop: vi.fn(), playSlot: vi.fn(async () => {}) },
 } as unknown as AuditionController
 
-const card = { state: { store: null } } as unknown as CardController
+const set = { state: { source: {} } } as unknown as SetController
 
 function renderTable(onPick = vi.fn(), onFavourite = vi.fn(), onTrim = vi.fn()) {
   render(
     <SlotTable
-      card={card}
+      set={set}
       rows={rows}
       audition={audition}
       onTrim={onTrim}
@@ -150,7 +150,7 @@ describe('SlotTable', () => {
   it('folds the editor out in a row beneath its slot', () => {
     render(
       <SlotTable
-        card={card}
+        set={set}
         rows={rows}
         audition={audition}
         expanded={{ slot: 258, content: <p>Editor for 258</p> }}

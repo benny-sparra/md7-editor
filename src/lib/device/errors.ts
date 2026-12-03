@@ -4,6 +4,7 @@
  */
 import { CardStoreError, type CardStoreErrorCode } from '@/lib/card/card-store'
 import { MidiAccessError, type MidiAccessErrorCode } from '@/lib/midi/midi-access'
+import { SetSyncError } from '@/lib/sets/errors'
 import type { ConvertResult } from '@/lib/wav/convert'
 import { WorkspaceError, type WorkspaceErrorCode } from '@/lib/workspace/errors'
 
@@ -14,6 +15,9 @@ export type DeviceErrorCode =
   | `workspace.${WorkspaceErrorCode}`
   | `midi.${MidiAccessErrorCode}`
   | `convert.${ConvertErrorCode}`
+  /** A Set uses a Library sample that is gone, or whose bytes changed since the plan was made. */
+  | 'sets.sample-missing'
+  | 'sets.sample-changed'
   /** A file isn't a WAV the app can read. */
   | 'wav.unreadable'
   /** The browser has no Web Audio. */
@@ -24,6 +28,12 @@ export type DeviceErrorCode =
 
 /** Maps a thrown error to its code. */
 export function toDeviceErrorCode(error: unknown): DeviceErrorCode {
+  if (error instanceof SetSyncError) {
+    if (error.code === 'sample-missing' || error.code === 'sample-changed') {
+      return `sets.${error.code}`
+    }
+    return `card.${error.code}`
+  }
   if (error instanceof CardStoreError) return `card.${error.code}`
   if (error instanceof WorkspaceError) return `workspace.${error.code}`
   if (error instanceof MidiAccessError) return `midi.${error.code}`

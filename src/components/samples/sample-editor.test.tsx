@@ -313,8 +313,9 @@ describe('SampleEditor', () => {
       expect(screen.getByText(/^Saved as kits\/808\/KICK-edit\.wav\./)).toBeTruthy(),
     )
     expect(screen.getAllByText('kits/808/KICK-edit.wav').length).toBeGreaterThan(0)
-    const [sample] = await device.library.list()
-    expect(sample.derivedFrom).toEqual({ name: 'KICK', edits: [{ kind: 'reverse' }] })
+    // The Library also holds the card's samples, imported with its Set.
+    const sample = (await device.library.list()).find((item) => item.derivedFrom)
+    expect(sample?.derivedFrom).toEqual({ name: 'KICK', edits: [{ kind: 'reverse' }] })
     // The editor reopens on the new file with its edit saved.
     await waitFor(() =>
       expect(

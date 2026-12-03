@@ -34,7 +34,7 @@ import { useTranslation } from 'react-i18next'
 import { LoopToggle } from '@/components/samples/loop-toggle'
 import { Playhead } from '@/components/samples/playhead'
 import type { AuditionController } from '@/components/samples/types'
-import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
 import { useSampleEdit } from '@/hooks/use-sample-edit'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { LIMITS, type SlotNumber, type SlotRecord } from '@/lib/card/types'
@@ -99,7 +99,7 @@ function writeSnap(value: boolean) {
 }
 
 interface SampleEditorProps {
-  card: CardController
+  set: SetController
   record: SlotRecord
   rows: SlotsState['rows']
   actions: SlotsActions
@@ -111,7 +111,7 @@ interface SampleEditorProps {
 }
 
 export function SampleEditor({
-  card,
+  set,
   record,
   rows,
   actions: slotActions,
@@ -122,7 +122,7 @@ export function SampleEditor({
 }: SampleEditorProps) {
   const { t, i18n } = useTranslation()
   const id = useId()
-  const { state, actions } = useSampleEdit(card, record, slotActions)
+  const { state, actions } = useSampleEdit(set, record, slotActions)
   const [selection, setSelection] = useState<FrameRange | null>(null)
   const [drag, setDrag] = useState<{ edge: Edge | 'new'; anchor: number; frame: number } | null>(
     null,

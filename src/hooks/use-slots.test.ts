@@ -1,30 +1,20 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { FsaCardStore } from '@/lib/card/adapters/fsa-card-store'
-import { FakeFileSystem } from '@/lib/card/adapters/test/fake-fs-handle'
-import type { CardStore } from '@/lib/card/card-store'
-import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { KIT_EMPTY, SLOT_COUNT } from '@/lib/card/types'
 import { readWavInfo } from '@/lib/wav/read'
 import type { WavInfo } from '@/lib/wav/types'
-import { brokenCard, typicalCard } from '@/test/fixtures/cards'
+import { brokenCard, typicalCard, type CardFixture } from '@/test/fixtures/cards'
+import { emptySet } from '@/test/fixtures/sets'
 import { md7Wav } from '@/test/fixtures/wav'
-import { fakeDevice, withDevice, type FakeDevice } from './test/fake-device'
-import { useCard } from './use-card'
+import { fakeDevice, type FakeDevice } from './test/fake-device'
+import { renderWithSet, setFromCard } from './test/set-harness'
 import { useSlots } from './use-slots'
 
-async function renderSlots(store: CardStore, device: FakeDevice = fakeDevice()) {
-  device.card = store
-  const hook = renderHook(
-    () => {
-      const card = useCard()
-      return { card, slots: useSlots(card) }
-    },
-    { wrapper: withDevice(device) },
-  )
-  await act(() => hook.result.current.card.actions.open())
-  await waitFor(() => expect(hook.result.current.card.state.probing).toBe(0))
+/** The slot list of a Set made from `fixture`. */
+async function renderSlots(fixture: CardFixture, device: FakeDevice = fakeDevice()) {
+  await setFromCard(device, fixture)
+  const hook = await renderWithSet(device, (set) => ({ slots: useSlots(set) }))
   return { device, ...hook }
 }
 
@@ -48,7 +38,7 @@ async function addSample(device: FakeDevice, name: string, bytes = md7Wav(4800))
 
 describe('useSlots', () => {
   it('lists every slot with its file, kit keys, tuning and header', async () => {
-    const { result } = await renderSlots(new MemoryCardStore(typicalCard().files))
+    const { result } = await renderSlots(typicalCard())
     const { rows } = result.current.slots.state
     expect(rows).toHaveLength(SLOT_COUNT)
     expect(rows[0]).toMatchObject({
@@ -66,14 +56,16 @@ describe('useSlots', () => {
   })
 
   it('cuts display names to the 20 characters the device shows', async () => {
-    const card = new MemoryCardStore([['A_VERY_LONG_SAMPLE_NAME.wav', md7Wav(10)]])
-    const { result } = await renderSlots(card)
+    const { result } = await renderSlots({
+      name: 'long',
+      files: [['A_VERY_LONG_SAMPLE_NAME.wav', md7Wav(10)]],
+    })
     await act(() => result.current.slots.actions.assign(300, 'A_VERY_LONG_SAMPLE_NAME.wav'))
     expect(result.current.slots.state.rows[300 - 258].displayName).toBe('A_VERY_LONG_SAMPLE_N')
   })
 
   it('attaches slot issues to their rows', async () => {
-    const { result } = await renderSlots(new MemoryCardStore(brokenCard().files))
+    const { result } = await renderSlots(brokenCard())
     const withIssues = result.current.slots.state.rows.filter((row) => row.issues.length > 0)
     expect(withIssues.length).toBeGreaterThan(0)
     for (const row of withIssues) {
@@ -81,8 +73,8 @@ describe('useSlots', () => {
     }
   })
 
-  it('assigns a card file to a slot with its measured format', async () => {
-    const { result } = await renderSlots(new MemoryCardStore(typicalCard().files))
+  it('assigns a file the Set holds, with its Library format', async () => {
+    const { result } = await renderSlots(typicalCard())
     let ok = false
     await act(async () => {
       ok = await result.current.slots.actions.assign(270, 'kits/perc/COWBELL.wav')
@@ -95,13 +87,13 @@ describe('useSlots', () => {
       channels: 1,
       duration_ms: 250,
     })
-    expect(result.current.card.state.dirty).toBe(true)
+    expect(result.current.set.state.dirty).toBe(true)
   })
 
   it('stars the file in a slot, so the star follows the file and survives a reload', async () => {
     const device = fakeDevice()
     device.sampleFavourites.items.add('kits/808/snare.wav')
-    const { result } = await renderSlots(new MemoryCardStore(typicalCard().files), device)
+    const { result } = await renderSlots(typicalCard(), device)
     await waitFor(() => expect(result.current.slots.state.rows[1]?.favourite).toBe(true))
     expect(result.current.slots.state.rows[0]?.favourite).toBe(false)
 
@@ -124,7 +116,7 @@ describe('useSlots', () => {
 
   it('keeps the old star when saving a favourite fails', async () => {
     const device = fakeDevice()
-    const { result } = await renderSlots(new MemoryCardStore(typicalCard().files), device)
+    const { result } = await renderSlots(typicalCard(), device)
     device.sampleFavourites.failWith = 'quota'
     let ok = true
     await act(async () => {
@@ -135,20 +127,19 @@ describe('useSlots', () => {
     expect(result.current.slots.state.error).toEqual({ code: 'workspace.quota', slot: 258 })
   })
 
-  it('refuses to assign a file that is not a readable WAV', async () => {
-    const card = new MemoryCardStore([['NOTES.wav', 'hello']])
-    const { result } = await renderSlots(card)
+  it('refuses to assign a file the Set has no sample for', async () => {
+    const { result } = await renderSlots(typicalCard())
     let ok = true
     await act(async () => {
       ok = await result.current.slots.actions.assign(258, 'NOTES.wav')
     })
     expect(ok).toBe(false)
     expect(result.current.slots.state.error).toEqual({ code: 'wav.unreadable', slot: 258 })
-    expect(result.current.card.state.dirty).toBe(false)
+    expect(result.current.set.state.dirty).toBe(false)
   })
 
   it('replaces a file, resetting trim and tuning', async () => {
-    const { result } = await renderSlots(new MemoryCardStore(typicalCard().files))
+    const { result } = await renderSlots(typicalCard())
     await act(() => result.current.slots.actions.replace(263, 'kits/perc/COWBELL.wav'))
     expect(result.current.slots.state.rows[263 - 258]).toMatchObject({
       semitones: 0,
@@ -158,14 +149,14 @@ describe('useSlots', () => {
   })
 
   it('clears a slot and the kit keys that used it', async () => {
-    const { result } = await renderSlots(new MemoryCardStore(typicalCard().files))
+    const { result } = await renderSlots(typicalCard())
     act(() => result.current.slots.actions.clear(258))
     expect(result.current.slots.state.rows[0].record).toBeNull()
-    expect(result.current.card.state.info.kit[0]).toBe(KIT_EMPTY)
+    expect(result.current.set.state.info.kit[0]).toBe(KIT_EMPTY)
   })
 
   it('trims and tunes', async () => {
-    const { result } = await renderSlots(new MemoryCardStore(typicalCard().files))
+    const { result } = await renderSlots(typicalCard())
     act(() => result.current.slots.actions.trim(258, 100, 2000))
     act(() => result.current.slots.actions.tune(258, 12, -50))
     expect(result.current.slots.state.rows[0]).toMatchObject({
@@ -175,9 +166,9 @@ describe('useSlots', () => {
     })
   })
 
-  it('copies a library sample into samples/ and assigns it', async () => {
+  it('binds a library sample to a path in samples/ and assigns it', async () => {
     const device = fakeDevice()
-    const { result } = await renderSlots(new MemoryCardStore(typicalCard().files), device)
+    const { result } = await renderSlots(typicalCard(), device)
     const sample = await addSample(device, 'Big Kick! (Layered)')
     let ok = false
     await act(async () => {
@@ -186,6 +177,8 @@ describe('useSlots', () => {
     expect(ok).toBe(true)
     const record = result.current.slots.state.rows[280 - 258].record
     expect(record).toMatchObject({ file: 'samples/Big Kick_ _Layer.wav', frames: 4800 })
+    expect(result.current.set.state.files['samples/big kick_ _layer.wav']).toBe(sample.id)
+    expect(result.current.slots.state.rows[280 - 258].wav).toMatchObject({ frames: 4800 })
     // A second copy of a sample with the same name gets its own file.
     const other = await addSample(device, 'Big Kick! (Layered)', md7Wav(960))
     await act(() => result.current.slots.actions.assignSample(281, other.id))
@@ -196,10 +189,10 @@ describe('useSlots', () => {
 
   it('gives same-named samples their own files when assigned back to back', async () => {
     const device = fakeDevice()
-    const { result } = await renderSlots(new MemoryCardStore(typicalCard().files), device)
+    const { result } = await renderSlots(typicalCard(), device)
     const first = await addSample(device, 'Hat', md7Wav(4800))
     const second = await addSample(device, 'Hat', md7Wav(960))
-    // Both start before the card's entries update, as "Add all to free slots" does.
+    // Both start before the Set's state updates, as "Add all to free slots" does.
     const { assignSample } = result.current.slots.actions
     await act(async () => {
       await assignSample(280, first.id)
@@ -210,23 +203,22 @@ describe('useSlots', () => {
   })
 
   it('reports a library sample that is gone', async () => {
-    const { result } = await renderSlots(new MemoryCardStore(typicalCard().files))
+    const { result } = await renderSlots(typicalCard())
     await act(() => result.current.slots.actions.assignSample(280, 'missing'))
     expect(result.current.slots.state.error).toEqual({ code: 'workspace.not-found', slot: 280 })
   })
 
-  it('leaves the slot alone when the copy onto the card fails', async () => {
+  it('switches with the active Set', async () => {
     const device = fakeDevice()
-    const fs = new FakeFileSystem(typicalCard().files)
-    const { result } = await renderSlots(await FsaCardStore.open(fs.root), device)
-    const sample = await addSample(device, 'KICK')
-    fs.fail('write', 'QuotaExceededError')
-    let ok = true
-    await act(async () => {
-      ok = await result.current.slots.actions.assignSample(280, sample.id)
-    })
-    expect(ok).toBe(false)
-    expect(result.current.card.state.error).toMatchObject({ action: 'write', code: 'card.quota' })
-    expect(result.current.slots.state.rows[280 - 258].record).toBeNull()
+    const { result } = await renderSlots(typicalCard(), device)
+    expect(result.current.slots.state.rows.filter((row) => row.record)).toHaveLength(9)
+    await device.sets.put(emptySet({ id: 'other', updatedAt: 0 }))
+    act(() => result.current.sets.actions.select('other'))
+    await waitFor(() => expect(result.current.set.state.id).toBe('other'))
+    expect(result.current.slots.state.rows.filter((row) => row.record)).toEqual([])
+    act(() => result.current.sets.actions.select('set-typical'))
+    await waitFor(() =>
+      expect(result.current.slots.state.rows.filter((row) => row.record)).toHaveLength(9),
+    )
   })
 })

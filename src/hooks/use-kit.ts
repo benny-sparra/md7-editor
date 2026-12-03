@@ -11,7 +11,7 @@ import {
   type SlotNumber,
   type SlotRecord,
 } from '@/lib/card/types'
-import type { CardController } from './use-card'
+import type { SetController } from './use-set'
 
 export interface KitPad {
   /** 0 = C4 … 12 = C5. */
@@ -33,9 +33,9 @@ export interface KitActions {
 
 const BLACK_KEYS = new Set([1, 3, 6, 8, 10])
 
-export function useKit(card: CardController): { state: { pads: KitPad[] }; actions: KitActions } {
-  const { info } = card.state
-  const { edit } = card.actions
+export function useKit(set: SetController): { state: { pads: KitPad[] }; actions: KitActions } {
+  const { info } = set.state
+  const { edit } = set.actions
 
   const pads = useMemo(() => {
     const records = new Map(info.slots.map((record) => [record.slot, record]))
