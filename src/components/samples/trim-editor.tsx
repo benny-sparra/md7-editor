@@ -224,6 +224,9 @@ export function TrimEditor({
     return () => document.removeEventListener('keydown', listener)
   }, [])
 
+  // The trim fields show milliseconds to a tenth; the card stores frames.
+  const toMs = (frame: number) => (rate > 0 ? Math.round((frame * 10_000) / rate) / 10 : 0)
+  const toFrames = (ms: number) => Math.round((ms * rate) / 1000)
   const signed = (value: number) => (value > 0 ? `+${value}` : String(value))
   const clampSemitones = (value: number) =>
     Math.max(-LIMITS.tuneSemitones, Math.min(LIMITS.tuneSemitones, Math.round(value)))
@@ -286,7 +289,7 @@ export function TrimEditor({
         aria-labelledby={`${tabsId}-trim`}
         hidden={tab !== 'trim'}
       >
-        <div className="mb-2 flex items-center gap-1 text-sm">
+        <div className="mb-2 flex min-h-9 items-center gap-1 text-sm">
           <IconButton
             variant="quiet"
             size="icon"
@@ -303,7 +306,9 @@ export function TrimEditor({
             onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])}
             icon={<ZoomOut size={16} aria-hidden />}
           />
-          <span aria-live="polite">{t('trim.zoom', { zoom })}</span>
+          <span aria-live="polite" className="sr-only">
+            {t('trim.zoom', { zoom })}
+          </span>
           <Button
             variant="quiet"
             size="icon"
@@ -317,7 +322,7 @@ export function TrimEditor({
           </InfoTip>
         </div>
         <div className="overflow-x-auto border border-border bg-background">
-          <div ref={track} className="relative h-32" style={{ width: `${zoom * 100}%` }}>
+          <div ref={track} className="relative h-40" style={{ width: `${zoom * 100}%` }}>
             {peaks ? (
               <svg
                 aria-hidden
@@ -352,40 +357,24 @@ export function TrimEditor({
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm text-heading">{t('trim.trimLegend')}</legend>
             <div className="flex flex-wrap gap-3">
-              <label className={cn(labelClass, 'w-28')}>
-                {t('trim.startFrames')}
-                <input
-                  type="number"
-                  className={inputClass}
-                  min={0}
-                  max={end - 1}
-                  value={shownStart}
-                  onChange={(event) => {
-                    const value = event.target.valueAsNumber
-                    if (Number.isFinite(value)) commit('start', value)
-                  }}
-                />
-              </label>
-              <label className={cn(labelClass, 'w-28')}>
-                {t('trim.endFrames')}
-                <input
-                  type="number"
-                  className={inputClass}
-                  min={0}
-                  max={frames}
-                  value={drag?.marker === 'end' ? (shownEnd >= frames ? 0 : shownEnd) : record.end}
-                  aria-describedby={`${headingId}-end`}
-                  onChange={(event) => {
-                    const value = event.target.valueAsNumber
-                    if (!Number.isFinite(value)) return
-                    commit('end', value === 0 ? frames : value)
-                  }}
-                />
-              </label>
+              {(['start', 'end'] as const).map((which) => (
+                <label key={which} className={cn(labelClass, 'w-28')}>
+                  {t(`trim.${which}Ms`)}
+                  <input
+                    type="number"
+                    className={inputClass}
+                    min={0}
+                    max={toMs(frames)}
+                    step={0.1}
+                    value={toMs(which === 'start' ? shownStart : shownEnd)}
+                    onChange={(event) => {
+                      const value = event.target.valueAsNumber
+                      if (Number.isFinite(value)) commit(which, toFrames(value))
+                    }}
+                  />
+                </label>
+              ))}
             </div>
-            <span id={`${headingId}-end`} hidden>
-              {t('trim.endHint')}
-            </span>
             {trimmedFrames > LIMITS.patchSamplerMaxFrames && (
               <p className="text-sm text-info">{t('trim.tooLongForPatchSampler')}</p>
             )}

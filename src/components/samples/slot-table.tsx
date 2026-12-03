@@ -2,6 +2,7 @@
 import { Scissors, Star } from 'lucide-react'
 import { Fragment, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 
 import type { CardController } from '@/hooks/use-card'
 import type { SlotsState } from '@/hooks/use-slots'
@@ -23,6 +24,15 @@ type SlotRow = SlotsState['rows'][number]
 function playedFrames(record: NonNullable<SlotRow['record']>): number {
   const end = record.end === 0 ? record.frames : record.end
   return Math.max(0, end - record.start)
+}
+
+/** A transpose in words: whole octaves as octaves, anything else in semitones. */
+function describeTranspose(t: TFunction, semitones: number): string {
+  const direction = semitones > 0 ? 'up' : 'down'
+  const size = Math.abs(semitones)
+  return size % 12 === 0
+    ? t(`slots.octaves.${direction}`, { count: size / 12 })
+    : t(`slots.semitones.${direction}`, { count: size })
 }
 
 interface SlotTableProps {
@@ -270,13 +280,28 @@ export function SlotTable({
                         <td className="px-2 py-1.5 whitespace-nowrap">
                           {formatRate(t, record.sample_rate_hz, record.channels, i18n.language)}
                         </td>
-                        <td className="px-2 py-1.5 font-mono text-xs whitespace-nowrap">
-                          {row.semitones === 0 && row.cents === 0
-                            ? '—'
-                            : t('slots.tuneValue', {
-                                semitones: row.semitones > 0 ? `+${row.semitones}` : row.semitones,
-                                cents: row.cents > 0 ? `+${row.cents}` : row.cents,
-                              })}
+                        <td className="px-2 py-1.5 text-xs whitespace-nowrap">
+                          {row.semitones === 0 && row.cents === 0 ? (
+                            '—'
+                          ) : (
+                            <>
+                              {row.semitones !== 0 && (
+                                <span className="block">{describeTranspose(t, row.semitones)}</span>
+                              )}
+                              {row.cents !== 0 && (
+                                <span
+                                  className={cn(
+                                    'block',
+                                    row.semitones !== 0 && 'text-muted-foreground',
+                                  )}
+                                >
+                                  {t(row.cents > 0 ? 'slots.sharp' : 'slots.flat', {
+                                    count: Math.abs(row.cents),
+                                  })}
+                                </span>
+                              )}
+                            </>
+                          )}
                         </td>
                         <td className="px-2 py-1.5 text-xs">
                           {row.kitKeys.map(kitKeyName).join(', ') || '—'}

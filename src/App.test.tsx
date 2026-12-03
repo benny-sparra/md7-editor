@@ -230,7 +230,7 @@ describe('Samples screen', () => {
     await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
     await user.click(screen.getByRole('menuitem', { name: 'Clear slot' }))
     const confirm = screen.getByRole('dialog', { name: 'Clear slot 258?' })
-    expect(document.activeElement).toBe(within(confirm).getByRole('button', { name: 'Cancel' }))
+    expect(document.activeElement).toBe(within(confirm).getByRole('button', { name: 'Close' }))
     await user.click(within(confirm).getByRole('button', { name: 'Clear slot' }))
     await user.click(screen.getByRole('link', { name: 'Card' }))
     await user.click(screen.getByRole('button', { name: 'Save to card' }))
