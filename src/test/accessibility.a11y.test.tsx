@@ -93,6 +93,27 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the library asking before it removes a sample', async () => {
+    const device = withCard()
+    const bytes = md7Wav(4800)
+    const info = readWavInfo(bytes)
+    if (info.status !== 'ok') throw new Error('bad fixture')
+    await device.library.add({
+      name: 'Snare',
+      fileName: 'Snare.wav',
+      original: bytes,
+      originalInfo: info.info,
+      md7: bytes,
+      md7Info: info.info,
+    })
+    await renderApp(device, 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await user.click(await screen.findByRole('button', { name: 'Remove Snare from the library' }))
+    await screen.findByRole('dialog', { name: 'Remove Snare?' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations on the Patches User tab with a user patch’s editor open', async () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
