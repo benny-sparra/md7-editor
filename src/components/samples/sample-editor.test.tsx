@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -178,6 +178,25 @@ describe('SampleEditor', () => {
     )
     act(() => device.audio[0].sources[0].end())
     expect(panel.querySelector('[data-playhead]')).toBeNull()
+  })
+
+  it('updates the trim fields as a marker is dragged, before it is let go', async () => {
+    await openEditAudio()
+    fireEvent.click(screen.getByRole('tab', { name: 'Trim and tune' }))
+    const panel = screen.getByRole('tabpanel', { name: 'Trim and tune' })
+    const start = within(panel).getByRole('slider', { name: 'Trim start' })
+    const field = within(panel).getByRole('spinbutton', { name: 'Start frame' }) as HTMLInputElement
+    vi.spyOn(start.parentElement!, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 0, width: 100, height: 10 }),
+    )
+    const frames = Number(
+      within(panel).getByRole('slider', { name: 'Trim end' }).getAttribute('aria-valuemax'),
+    )
+    fireEvent.pointerDown(start, { clientX: 10, pointerId: 1 })
+    fireEvent.pointerMove(start, { clientX: 20, pointerId: 1 })
+    expect(Number(field.value)).toBe(Math.round(frames / 5))
+    fireEvent.pointerUp(start, { pointerId: 1 })
+    expect(Number(field.value)).toBe(Math.round(frames / 5))
   })
 
   it('saves the edit as a new file and points the slot at it', async () => {

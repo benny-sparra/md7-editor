@@ -185,7 +185,7 @@ export function TrimEditor({
   )
 
   const playing = audition.state.playing === `slot:${record.slot}`
-  const trimmedFrames = Math.max(0, end - record.start)
+  const trimmedFrames = Math.max(0, shownEnd - shownStart)
   const semitones = record.pitch.base_note - KIT_FIRST_NOTE
   const cents = record.pitch.fine_cents
   const clampSemitones = (value: number) =>
@@ -317,43 +317,45 @@ export function TrimEditor({
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm text-heading">{t('trim.trimLegend')}</legend>
-            <label className={labelClass}>
-              {t('trim.startFrames')}
-              <input
-                type="number"
-                className={inputClass}
-                min={0}
-                max={end - 1}
-                value={record.start}
-                onChange={(event) => {
-                  const value = event.target.valueAsNumber
-                  if (Number.isFinite(value)) commit('start', value)
-                }}
-              />
-            </label>
-            <label className={labelClass}>
-              {t('trim.endFrames')}
-              <input
-                type="number"
-                className={inputClass}
-                min={0}
-                max={frames}
-                value={record.end}
-                aria-describedby={`${headingId}-end`}
-                onChange={(event) => {
-                  const value = event.target.valueAsNumber
-                  if (!Number.isFinite(value)) return
-                  commit('end', value === 0 ? frames : value)
-                }}
-              />
-            </label>
+            <div className="flex flex-wrap gap-3">
+              <label className={cn(labelClass, 'w-28')}>
+                {t('trim.startFrames')}
+                <input
+                  type="number"
+                  className={inputClass}
+                  min={0}
+                  max={end - 1}
+                  value={shownStart}
+                  onChange={(event) => {
+                    const value = event.target.valueAsNumber
+                    if (Number.isFinite(value)) commit('start', value)
+                  }}
+                />
+              </label>
+              <label className={cn(labelClass, 'w-28')}>
+                {t('trim.endFrames')}
+                <input
+                  type="number"
+                  className={inputClass}
+                  min={0}
+                  max={frames}
+                  value={drag?.marker === 'end' ? (shownEnd >= frames ? 0 : shownEnd) : record.end}
+                  aria-describedby={`${headingId}-end`}
+                  onChange={(event) => {
+                    const value = event.target.valueAsNumber
+                    if (!Number.isFinite(value)) return
+                    commit('end', value === 0 ? frames : value)
+                  }}
+                />
+              </label>
+            </div>
             <p id={`${headingId}-end`} className="text-xs text-muted-foreground">
               {t('trim.endHint')}
             </p>
             <p className="text-sm">
               {t('trim.region', {
-                start: valueText('start', record.start),
-                end: valueText('end', end),
+                start: valueText('start', shownStart),
+                end: valueText('end', shownEnd),
                 length: formatNumber(framesToMs(trimmedFrames, rate), i18n.language),
               })}
             </p>
@@ -363,37 +365,43 @@ export function TrimEditor({
           </fieldset>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm text-heading">{t('trim.tuneLegend')}</legend>
-            <label className={labelClass}>
-              {t('trim.transpose')}
-              <input
-                type="number"
-                className={inputClass}
-                min={-LIMITS.tuneSemitones}
-                max={LIMITS.tuneSemitones}
-                value={semitones}
-                onChange={(event) => {
-                  const value = event.target.valueAsNumber
-                  if (!Number.isFinite(value)) return
-                  actions.tune(record.slot, clampSemitones(value), clampCents(cents))
-                }}
-              />
-            </label>
-            <label className={labelClass}>
-              {t('trim.cents')}
-              <input
-                type="number"
-                className={inputClass}
-                min={-LIMITS.tuneCents}
-                max={LIMITS.tuneCents}
-                value={cents}
-                onChange={(event) => {
-                  const value = event.target.valueAsNumber
-                  if (!Number.isFinite(value)) return
-                  actions.tune(record.slot, clampSemitones(semitones), clampCents(value))
-                }}
-              />
-            </label>
-            <p className="text-xs text-muted-foreground">{t('trim.transposeHint')}</p>
+            <div className="flex flex-wrap gap-3">
+              <label className={cn(labelClass, 'w-28')}>
+                {t('trim.transpose')}
+                <input
+                  type="number"
+                  className={inputClass}
+                  min={-LIMITS.tuneSemitones}
+                  max={LIMITS.tuneSemitones}
+                  value={semitones}
+                  aria-describedby={`${headingId}-tune`}
+                  onChange={(event) => {
+                    const value = event.target.valueAsNumber
+                    if (!Number.isFinite(value)) return
+                    actions.tune(record.slot, clampSemitones(value), clampCents(cents))
+                  }}
+                />
+              </label>
+              <label className={cn(labelClass, 'w-28')}>
+                {t('trim.cents')}
+                <input
+                  type="number"
+                  className={inputClass}
+                  min={-LIMITS.tuneCents}
+                  max={LIMITS.tuneCents}
+                  value={cents}
+                  aria-describedby={`${headingId}-tune`}
+                  onChange={(event) => {
+                    const value = event.target.valueAsNumber
+                    if (!Number.isFinite(value)) return
+                    actions.tune(record.slot, clampSemitones(semitones), clampCents(value))
+                  }}
+                />
+              </label>
+            </div>
+            <p id={`${headingId}-tune`} className="text-xs text-muted-foreground">
+              {t('trim.transposeHint')}
+            </p>
           </fieldset>
         </div>
       </div>
