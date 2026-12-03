@@ -12,7 +12,7 @@ import { navigate, routeHref, type Route } from './route'
  * one, taking that screen's tone so Samples, Kit and Patches tell apart at a glance.
  */
 
-const LIVE: Route[] = ['sets', 'samples', 'kit', 'patches']
+const LIVE: Route[] = ['home', 'samples', 'kit', 'patches']
 const GATED: Route[] = ['sound', 'effects', 'settings']
 
 // Literal class names so Tailwind finds them. Gated screens keep signal orange.

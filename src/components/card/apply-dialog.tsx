@@ -182,9 +182,6 @@ export function ApplyDialog({
         )}
       </div>
       <div className="flex justify-end gap-2 px-4 pb-4">
-        <Button disabled={applying} onClick={onCancel}>
-          {t('common.cancel')}
-        </Button>
         <Button
           variant="primary"
           icon={applying ? <DiscIcon turning /> : <Upload size={16} aria-hidden />}

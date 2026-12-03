@@ -1,11 +1,10 @@
 /**
  * The SD card on the Home screen, a destination for the active Set and a way to bring a card in as
- * a new Set (docs/plan/sets-build.md §2). `CardItem` is its half of the Your Sets panel: the card's
- * name and gauges, how it stands against the active Set, and one menu for the rest. `CardExtras`
+ * a new set (docs/plan/sets-build.md §2). `CardItem` is its half of the Your sets panel: the card's
+ * name and gauges, and one menu with Apply to card, Import as new set and the card's own actions. `CardExtras`
  * holds what only some cards need: their problems and their unused mic takes.
  */
 import { TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
@@ -17,10 +16,10 @@ import { SweepGauge } from '@/components/ui/disc'
 import { RowMenu } from '@/components/ui/row-menu'
 import { useTimeFormat } from './card-backup'
 import { CardError, OpenCardButton } from './card-gate'
-import { CompareWithSet } from './compare-with-set'
 import { IssueList, cardFixes } from './issue-list'
 import { MicTakes, unusedMicTakes } from './mic-takes'
 import { SdCardArt } from './sd-card-art'
+import { useSetOnCard } from './set-on-card'
 
 /** One count out of a fixed number, as a knob's sweep with the count in its middle. */
 function Gauge({ label, value, max }: { label: string; value: number; max: number }) {
@@ -48,9 +47,8 @@ export function CardItem({ card, set }: { card: CardController; set: SetControll
   const { t } = useTranslation()
   const device = useDevice()
   const time = useTimeFormat()
-  const { status, label, info, issues, probing, backupZip, busy } = card.state
-  // Bumped by "Compare with the active Set", so the card is compared again even with no change.
-  const [round, setRound] = useState(0)
+  const { status, label, info, issues, probing, backupZip } = card.state
+  const onCard = useSetOnCard(card, set)
 
   const heading = (
     <h3
@@ -93,17 +91,7 @@ export function CardItem({ card, set }: { card: CardController; set: SetControll
           label={t('card.actions')}
           className="px-1.5 text-muted-foreground hover:text-foreground"
           items={[
-            ...(set.state.record && busy === null
-              ? [
-                  {
-                    label: t('card.compare.again'),
-                    onSelect: () => {
-                      setRound(round + 1)
-                      void card.actions.rescan()
-                    },
-                  },
-                ]
-              : []),
+            ...onCard.items,
             { label: t('card.rescan'), onSelect: () => void card.actions.rescan() },
             ...(device.cardSupport.picker
               ? [
@@ -141,7 +129,8 @@ export function CardItem({ card, set }: { card: CardController; set: SetControll
           {t('card.probing', { count: probing })}
         </p>
       )}
-      <CompareWithSet card={card} set={set} round={round} />
+      {onCard.status}
+      {onCard.dialog}
     </section>
   )
 }

@@ -11,11 +11,11 @@ export function NeedsSet() {
     <Panel>
       <p className="mb-3">{t('sets.needed')}</p>
       <a
-        href={routeHref('sets')}
+        href={routeHref('home')}
         onClick={(event) => {
           if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return
           event.preventDefault()
-          navigate('sets')
+          navigate('home')
         }}
         className="inline-flex items-center gap-2 rounded-sm button-secondary px-3 py-1.5 text-sm font-medium"
       >

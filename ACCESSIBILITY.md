@@ -35,16 +35,17 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   button so `Enter` never deletes by accident. Each save keeps a version, listed as text with a
   Restore button named by its time. The Library says how many sets use each sample, and Remove
   unused samples names every sample it would delete before it does.
-- **Applying to a card.** The SD card is a panel on the Home screen, beside the sets,
-  with its actions, including Compare with the active set, in one Card actions menu. It compares the open card with the active set and says,
-  in text, whether it is up to date or what applying would write. Apply to card opens a dialog
-  that lists every file to write with its size and reason, the manifest change, the total, a
-  warning if the card changed since the last apply, any file the set can't supply, and the checks
-  on the card as it will be. The dialog starts on its Close button, so `Enter` never writes by
-  accident; Remove files no longer used is an unticked checkbox listing those files. While it
+- **Applying to a card.** The SD card shares the Your sets panel on the Home screen, with its
+  own heading and one Card actions menu, moved with the arrow keys, holding Apply to card, Import
+  as new set (for a card none of your sets matches), Rescan, Open another card and Close. Apply
+  to card compares the card with the active set first, in a dialog that lists every file to
+  write with its size and reason, the manifest change, the total, a warning if the card changed
+  since the last apply, any file the set can't supply, and the checks on the card as it will be.
+  The dialog starts on its Close button, so `Enter` never writes by accident, and its footer holds
+  only Apply. Remove files no longer used is an unticked checkbox listing those files. While it
   writes, progress is announced as a status and the dialog can't be closed; a failure is an alert
-  that says what the card still holds. Import as new set and each unused mic take's Add to
-  Library are plain buttons.
+  that says what the card still holds. What was applied or imported is announced as a status. Each
+  unused mic take's Add to Library is a plain button.
 - **Editing.** A filled slot's name is a button that opens its
   editor in a row beneath it, like Edit… in its menu. On the Patches screen, a user patch's
   name (and Edit sample… in its menu) opens the same editor beneath it. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While

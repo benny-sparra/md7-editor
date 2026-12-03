@@ -16,7 +16,7 @@ async function screenLoaded() {
   await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull())
 }
 
-async function renderApp(device: FakeDevice, route = 'sets') {
+async function renderApp(device: FakeDevice, route = '') {
   window.history.replaceState(null, '', `/${route}`)
   const rendered = render(
     <DeviceProvider device={device}>
@@ -40,17 +40,15 @@ async function cardOpened() {
 
 /** Goes to the Sets screen, applies the active Set through the plan dialog and waits for it. */
 async function applyToCard(user: ReturnType<typeof userEvent.setup>) {
-  if (window.location.pathname !== '/sets') {
+  if (window.location.pathname !== '/') {
     await user.click(screen.getByRole('link', { name: 'Home' }))
   }
-  const button = await screen.findByRole('button', { name: 'Apply to card' })
-  await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false), { timeout: 5_000 })
-  await user.click(button)
+  await user.click(await screen.findByRole('button', { name: 'Card actions' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Apply to card' }))
   const dialog = await screen.findByRole('dialog', { name: /^Apply .+ to / }, { timeout: 5_000 })
   await user.click(within(dialog).getByRole('button', { name: 'Apply' }))
   // Applying zips the backup first, which takes a while when the suite shares the CPU.
   await screen.findByText(/^Applied .+ to the card\.$/, {}, { timeout: 5_000 })
-  await screen.findByText('Up to date: the card holds this set.', {}, { timeout: 5_000 })
 }
 
 beforeEach(() => {
@@ -185,24 +183,23 @@ describe('Card screen', () => {
     expect(await screen.findByText(/Open the root folder of the MD-7’s SD card/)).toBeTruthy()
   })
 
-  it('offers to import a card none of the sets matches, then shows it up to date', async () => {
+  it('offers to import a card none of the sets matches, then drops the offer', async () => {
     const device = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
     await device.sets.put(emptySet())
     const user = userEvent.setup()
     await renderApp(device)
-    expect(await screen.findByText('This card doesn’t hold any of your sets.')).toBeTruthy()
-    // Importing is the default for a card that holds something else, so it comes first.
-    const actions = within(screen.getByRole('region', { name: 'SD card' }))
-      .getAllByRole('button')
-      .filter((button) => button.textContent)
-    expect(actions.map((button) => button.textContent)).toEqual([
-      'Import as new set',
-      'Apply to card',
-    ])
-    await user.click(screen.getByRole('button', { name: 'Import as new set' }))
+    await user.click(await screen.findByRole('button', { name: 'Card actions' }))
+    const menu = screen.getByRole('menu', { name: 'Card actions' })
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent)
+        .slice(0, 2),
+    ).toEqual(['Apply to card', 'Import as new set'])
+    await user.click(within(menu).getByRole('menuitem', { name: 'Import as new set' }))
     expect(await screen.findByText(/^Imported the card as a new set\./)).toBeTruthy()
-    expect(await screen.findByText('Up to date: the card holds this set.')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Import as new set' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Card actions' }))
+    expect(screen.queryByRole('menuitem', { name: 'Import as new set' })).toBeNull()
     expect(screen.getByRole('button', { name: /^Set: / }).getAttribute('aria-label')).not.toBe(
       'Set: Empty',
     )
@@ -321,8 +318,12 @@ describe('Samples screen', () => {
     start.focus()
     await user.keyboard('{ArrowRight}')
     expect(Number(start.getAttribute('aria-valuenow'))).toBeGreaterThan(0)
+    // Applying would rewrite the manifest with the new trim.
     await user.click(screen.getByRole('link', { name: 'Home' }))
-    expect(await screen.findByText('The manifest changes')).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: 'Card actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Apply to card' }))
+    const dialog = await screen.findByRole('dialog', { name: /^Apply .+ to / })
+    expect(within(dialog).getByText('The manifest on the card is rewritten.')).toBeTruthy()
   })
 })
 
