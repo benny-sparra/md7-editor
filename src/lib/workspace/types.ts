@@ -26,7 +26,16 @@ export interface LibrarySample {
     mimeType?: string
   }
   /** The canonical 16-bit PCM copy that goes on the card. */
-  md7: { info: WavInfo; bytes: number }
+  md7: {
+    info: WavInfo
+    bytes: number
+    /**
+     * SHA-256, hex, of the MD-7 copy's bytes, which is what a card file is matched against
+     * (docs/plan/sets-build.md §2). `add()` always fills it; it is optional because samples added
+     * before it existed lack it until Sets sync fills it in.
+     */
+    sha256?: string
+  }
   tags: string[]
   addedAt: number
   /** Set when this sample was made by editing other audio (docs/plan/sample-editing.md §5). */
