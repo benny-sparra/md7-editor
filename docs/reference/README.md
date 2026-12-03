@@ -20,6 +20,7 @@ commits: display `a58eecc`, foc `f144708`, sound engine `a169f97`, protocol `03a
 | [05-board-a-modes-and-parameters.md](05-board-a-modes-and-parameters.md) | Every mode and every user parameter (range, default, wire command, persistence), Board A NVS keys, patch name list |
 | [06-board-c-storage-sd-nvs.md](06-board-c-storage-sd-nvs.md)             | SD layout, `load_info.json` schema, WAV constraints, Board C NVS                                                   |
 | [07-board-b-motor-knobs.md](07-board-b-motor-knobs.md)                   | Haptic disc modes, motor commands and telemetry, knob table, calibration                                           |
+| [08-factory-patches.md](08-factory-patches.md)                           | Juno and DX7 factory patch sources and parameters, what the firmware's AMY strings keep and drop                   |
 | [09-editor-feasibility.md](09-editor-feasibility.md)                     | **Start here.** What an editor can do today, transport options, firmware prerequisites, bug list                   |
 
 ## Key facts at a glance
@@ -28,7 +29,7 @@ commits: display `a58eecc`, foc `f144708`, sound engine `a169f97`, protocol `03a
   notes plus CC1 (velocity mirror), and CC7 is advertised but broken.
 - USB-MIDI device: VID `0x303A` PID `0x4D37`, product "MD-7 MIDI + HID". BLE name "MD-7 MIDI".
 - Board A exposes a USB-Serial-JTAG text console (`303A:1001`) on the Power-In port, reachable via Web Serial.
-- 258 factory patches (0–127 Juno-6, 128–255 DX7, 256 piano, 257 amyboard) plus user WAV slots 258–359.
+- 258 factory patches (0–127 Juno-106, 128–255 DX7, 256 piano, 257 amyboard) plus user WAV slots 258–359.
 - Persistent state: SD `load_info.json` (kits/slots), plus a few NVS settings. Sound tweaks and
   sequencer patterns are not saved.
 
