@@ -1,6 +1,6 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '@/App'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
@@ -192,6 +192,16 @@ describe('accessibility', () => {
     await user.click(screen.getByRole('button', { name: /^Actions for / }))
     await user.click(screen.getByRole('menuitem', { name: 'Rename' }))
     await screen.findByRole('dialog', { name: /^Rename / })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations with the New set from card dialog open', async () => {
+    await renderApp(withCard(), 'home')
+    const button = await screen.findByRole('button', { name: 'New set from card' })
+    // It waits while the card opens.
+    await waitFor(() => expect(button).toHaveProperty('disabled', false))
+    await userEvent.setup().click(button)
+    await screen.findByRole('dialog', { name: 'New set from card' })
     await expectNoAxeViolations()
   })
 

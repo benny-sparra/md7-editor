@@ -158,6 +158,38 @@ describe('SetsScreen', () => {
     expect(await device.library.list()).not.toHaveLength(0)
   })
 
+  it('says what New set from card will do before asking for a card', async () => {
+    const device = await twoSets()
+    const open = vi.spyOn(device, 'openCard')
+    await renderSets(device)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'New set from card' }))
+    // The emulated device opens its own card on start; only that call is allowed.
+    const opened = open.mock.calls.length
+    const dialog = screen.getByRole('dialog', { name: 'New set from card' })
+    expect(dialog.getAttribute('aria-describedby')).toBeTruthy()
+    const steps = within(dialog).getByRole('list', { name: 'What happens' })
+    expect(
+      within(steps)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      '01You’ll be asked for the card’s folder.',
+      '02Each WAV its load_info.json uses is copied into the Library.',
+      '03A new set named after the card is made with the same slots and kit, then made active.',
+      '04Nothing on the card is changed.',
+    ])
+    // The action takes the first focus; the footer has no Cancel, and Close leaves.
+    const choose = within(dialog).getByRole('button', { name: 'Choose card…' })
+    expect(document.activeElement).toBe(choose)
+    expect(within(dialog).queryByRole('button', { name: 'Cancel' })).toBeNull()
+    await user.tab({ shift: true })
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }))
+    await user.keyboard('{Enter}')
+    expect(screen.queryByRole('dialog', { name: 'New set from card' })).toBeNull()
+    expect(open).toHaveBeenCalledTimes(opened)
+  })
+
   it('restores an earlier version of the active set', async () => {
     const device = fakeDevice()
     const set = await setFromCard(device, typicalCard())
