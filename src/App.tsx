@@ -135,7 +135,7 @@ export default function App() {
                 onOpenSettings={() => setSettingsOpen(true)}
               />
             )}
-            {route === 'patches' && <PatchesScreen card={card} />}
+            {route === 'patches' && <PatchesScreen card={card} set={set} />}
             {(route === 'sound' || route === 'effects' || route === 'settings') && (
               <GatedScreen group={route} />
             )}
