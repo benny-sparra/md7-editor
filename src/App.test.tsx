@@ -139,12 +139,31 @@ describe('Card screen', () => {
       expect.stringMatching(/^SD-backup-.+\.zip$/),
     ])
     expect(screen.getByText(/the card was backed up to SD-backup-/)).toBeTruthy()
+    // The backups live in the editor settings.
+    await user.click(screen.getByRole('button', { name: 'Editor settings' }))
+    const settings = screen.getByRole('dialog', { name: 'Editor settings' })
     // The list follows the snapshot store, so the kept manifest shows without a manual refresh.
-    expect(await screen.findByText('Manifests kept in this browser')).toBeTruthy()
+    expect(await within(settings).findByText('Manifests kept in this browser')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Restore' })).toBeTruthy()
 
-    await user.click(screen.getByRole('button', { name: 'Download backup (.zip)' }))
+    await user.click(within(settings).getByRole('button', { name: 'Download backup (.zip)' }))
     await waitFor(() => expect(device.downloads).toHaveLength(2))
+  })
+
+  it('keeps the rarer card actions in a menu', async () => {
+    const user = userEvent.setup()
+    await renderApp(fakeDevice({ card: new MemoryCardStore(typicalCard().files) }))
+    await cardOpened()
+    expect(screen.queryByRole('heading', { name: 'Checks' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Card actions' }))
+    const menu = screen.getByRole('menu', { name: 'Card actions' })
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Rescan', 'Open demo card', 'Close card'])
+    await user.click(within(menu).getByRole('menuitem', { name: 'Close card' }))
+    expect(await screen.findByText(/Open the root folder of the MD-7’s SD card/)).toBeTruthy()
   })
 
   it('says there are no problems on a good card', async () => {
@@ -161,7 +180,9 @@ describe('Kit screen', () => {
     await renderApp(fakeDevice({ card: store }), 'kit')
     await cardOpened()
 
-    const pads = within(screen.getByRole('toolbar', { name: 'Kit keys' })).getAllByRole('button')
+    const pads = within(screen.getByRole('toolbar', { name: 'Kit keys' }))
+      .getAllByRole('button')
+      .filter((button) => button.dataset.key !== undefined)
     expect(pads).toHaveLength(13)
     expect(pads[0].getAttribute('aria-label')).toBe('C4: KICK.wav')
 

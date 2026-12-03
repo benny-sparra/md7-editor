@@ -92,6 +92,7 @@ export default function App() {
         onToggleDevice={() => setDeviceOpen(!deviceOpen)}
         settingsOpen={settingsOpen}
         onSettingsOpenChange={setSettingsOpen}
+        card={card}
       />
       <AppNav route={route} />
       <UnsupportedNotice />
@@ -101,6 +102,8 @@ export default function App() {
           tabIndex={-1}
           // Keyed on the screen so each arrival plays the enter animation.
           key={route}
+          // Tints the screen's accent to match its bar in the nav (see `data-tone` in index.css).
+          data-tone={route}
           className="flex min-w-0 flex-1 flex-col pb-(--device-pad,0px) motion-safe:animate-enter"
         >
           <Suspense fallback={<ScreenLoading />}>

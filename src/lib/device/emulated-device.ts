@@ -12,6 +12,7 @@ import type { CardStore } from '@/lib/card/card-store'
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
 import { IdbCardSnapshotStore } from '@/lib/workspace/card-snapshots'
 import { IdbPatchMetaStore } from '@/lib/workspace/patch-meta'
+import { IdbSampleFavouriteStore } from '@/lib/workspace/sample-favourites'
 import { OpfsIdbSampleLibrary } from '@/lib/workspace/sample-library'
 import { typicalCard } from '@/test/fixtures/cards'
 import { downloadFile } from './download'
@@ -26,7 +27,10 @@ export interface EmulatedDeviceOptions {
   opfsRoot?: FsaDirectoryHandle
   /** Replace any workspace store, the download or the audio context, as tests do. */
   overrides?: Partial<
-    Pick<Device, 'library' | 'patchMeta' | 'snapshots' | 'download' | 'createAudioContext'>
+    Pick<
+      Device,
+      'library' | 'patchMeta' | 'sampleFavourites' | 'snapshots' | 'download' | 'createAudioContext'
+    >
   >
 }
 
@@ -51,6 +55,7 @@ export function createEmulatedDevice(options: EmulatedDeviceOptions = {}): Devic
     requestMidi: () => Promise.resolve(midi),
     library: overrides.library ?? new OpfsIdbSampleLibrary(opfsRoot ? { root: opfsRoot } : {}),
     patchMeta: overrides.patchMeta ?? new IdbPatchMetaStore(),
+    sampleFavourites: overrides.sampleFavourites ?? new IdbSampleFavouriteStore(),
     snapshots: overrides.snapshots ?? new IdbCardSnapshotStore(),
     download: overrides.download ?? downloadFile,
     createAudioContext: overrides.createAudioContext ?? browserAudioContext,

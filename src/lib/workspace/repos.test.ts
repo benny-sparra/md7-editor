@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IdbCardSnapshotStore } from './card-snapshots'
 import { openWorkspaceDb } from './db'
 import { IdbPatchMetaStore } from './patch-meta'
+import { IdbSampleFavouriteStore } from './sample-favourites'
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
@@ -28,6 +29,17 @@ describe('IdbPatchMetaStore', () => {
     await store.set({ index: 1, favourite: false, note: '' })
     await store.set({ index: 2, favourite: false, note: '' })
     expect(await store.all()).toEqual([])
+  })
+})
+
+describe('IdbSampleFavouriteStore', () => {
+  it('stars and unstars card files, ignoring case', async () => {
+    const store = new IdbSampleFavouriteStore()
+    expect(await store.all()).toEqual([])
+    await store.set('kits/808/KICK.wav', true)
+    await store.set('kits/808/SNARE.wav', true)
+    await store.set('KITS/808/snare.WAV', false)
+    expect(await store.all()).toEqual(['kits/808/kick.wav'])
   })
 })
 

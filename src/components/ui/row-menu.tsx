@@ -1,6 +1,7 @@
 import { EllipsisVertical } from 'lucide-react'
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 
+import type { ButtonSize, ButtonVariant } from './controls'
 import { IconButton } from './icon-button'
 
 export interface RowMenuItem {
@@ -18,7 +19,22 @@ const POPOVER = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLEleme
  * items (see `.row-menu` in `src/index.css` for placement). It sets no `display`, which would
  * override the popover’s own hiding while closed.
  */
-export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] }) {
+export function RowMenu({
+  label,
+  items,
+  variant = 'quiet',
+  size,
+  className = 'px-1.5 text-muted-foreground hover:text-foreground',
+  tabIndex,
+}: {
+  label: string
+  items: RowMenuItem[]
+  variant?: ButtonVariant
+  size?: ButtonSize
+  /** Replaces the trigger's default padding and colours. */
+  className?: string
+  tabIndex?: number
+}) {
   const id = useId()
   const menu = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
@@ -52,8 +68,10 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
   return (
     <>
       <IconButton
-        variant="quiet"
-        className="px-1.5 text-muted-foreground hover:text-foreground"
+        variant={variant}
+        size={size}
+        className={className}
+        tabIndex={tabIndex}
         label={label}
         icon={<EllipsisVertical size={16} aria-hidden />}
         aria-haspopup="menu"

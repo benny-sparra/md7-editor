@@ -4,13 +4,14 @@
  * The MD-7 sends no SysEx (ref 02 §4), so access is requested without it: Chrome then shows a
  * lighter prompt, or none.
  */
-import { WebMidi, type Input, type MessageEvent } from 'webmidi'
+import { WebMidi, type Input, type MessageEvent, type Output } from 'webmidi'
 
 import {
   MidiAccessError,
   type MidiAccess,
   type MidiInputInfo,
   type MidiMessageListener,
+  type MidiOutputInfo,
 } from '@/lib/midi/midi-access'
 
 /** DOMException names browsers use when the user or a policy refuses MIDI access. */
@@ -27,6 +28,15 @@ function errorName(error: unknown): string | undefined {
   return typeof error === 'object' && error !== null && 'name' in error
     ? String(error.name)
     : undefined
+}
+
+function portInfo(port: Input | Output): MidiInputInfo {
+  return {
+    id: port.id,
+    name: port.name,
+    manufacturer: port.manufacturer,
+    state: port.state === 'connected' ? 'connected' : 'disconnected',
+  }
 }
 
 export class WebMidiAccess implements MidiAccess {
@@ -62,12 +72,15 @@ export class WebMidiAccess implements MidiAccess {
   }
 
   inputs(): MidiInputInfo[] {
-    return WebMidi.inputs.map((input) => ({
-      id: input.id,
-      name: input.name,
-      manufacturer: input.manufacturer,
-      state: input.state === 'connected' ? 'connected' : 'disconnected',
-    }))
+    return WebMidi.inputs.map(portInfo)
+  }
+
+  outputs(): MidiOutputInfo[] {
+    return WebMidi.outputs.map(portInfo)
+  }
+
+  send(outputId: string, bytes: Uint8Array): void {
+    WebMidi.getOutputById(outputId)?.send(bytes)
   }
 
   onInputsChanged(listener: () => void): () => void {

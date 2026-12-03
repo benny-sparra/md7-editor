@@ -3,14 +3,15 @@ import { ExternalLink, Star } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { usePatchPreview, type PatchPreview } from '@/hooks/use-patch-preview'
 import { usePatches } from '@/hooks/use-patches'
 import { FACTORY_PATCHES, type PatchBank } from '@/lib/patches/factory'
 import { PATCH_BANK_LABEL_KEYS } from '@/lib/patches/search'
 import { cn } from '@/lib/utils'
 import { FIRMWARE_ISSUE_URL } from '@/components/gated/firmware-note'
+import { AuditionButton } from '@/components/samples/audition-button'
 import { errorMessage, tKey } from '@/components/messages'
-import { Notice, inputClass } from '@/components/ui/controls'
-import { IconButton } from '@/components/ui/icon-button'
+import { Button, Notice, inputClass } from '@/components/ui/controls'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
@@ -85,6 +86,8 @@ function PatchRow({
   favourite,
   note,
   discClicks,
+  preview,
+  previewWhyId,
   onFavourite,
   onSaveNote,
 }: {
@@ -95,19 +98,22 @@ function PatchRow({
   favourite: boolean
   note: string
   discClicks: number
+  preview: PatchPreview
+  previewWhyId: string
   onFavourite: () => void
   onSaveNote: (index: number, note: string) => Promise<boolean>
 }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
+  const playing = preview.playing === index
   return (
-    <tr className="transition-colors hover:bg-surface">
+    <tr className={cn('transition-colors', playing ? 'bg-accent/10' : 'hover:bg-surface')}>
       <td className="px-2 py-1">
-        <IconButton
+        <Button
           variant="quiet"
           className="px-1.5"
           aria-pressed={favourite}
-          label={t('patches.favourite', { name })}
+          aria-label={t('patches.favourite', { name })}
           icon={
             <Star
               size={16}
@@ -116,6 +122,16 @@ function PatchRow({
             />
           }
           onClick={onFavourite}
+        />
+      </td>
+      <td className="px-2 py-1">
+        <AuditionButton
+          playing={playing}
+          label={t('patches.preview', { name })}
+          disabled={!preview.supported}
+          describedBy={preview.supported ? undefined : previewWhyId}
+          onPlay={() => void preview.play(index)}
+          onStop={preview.stop}
         />
       </td>
       <th scope="row" className="px-2 py-1.5 font-mono text-base font-normal text-glow">
@@ -192,7 +208,10 @@ function SendTip() {
 export function PatchesScreen() {
   const { t } = useTranslation()
   const { state, actions } = usePatches()
+  const preview = usePatchPreview()
   const tabsId = useId()
+  const previewWhyId = useId()
+  const error = state.error ?? preview.error
   const tab: Tab = state.bank ?? 'all'
   const showBank = tab === 'all'
 
@@ -245,15 +264,21 @@ export function PatchesScreen() {
               onChange={(event) => actions.setQuery(event.target.value)}
             />
           </div>
-          {state.error && (
+          {!preview.supported && (
+            <p id={previewWhyId} hidden>
+              {t('patches.previewNote')}
+            </p>
+          )}
+          {error && (
             <Notice tone="error" role="alert">
-              {errorMessage(t, state.error)}
+              {errorMessage(t, error)}
             </Notice>
           )}
           <div key={tab} className="overflow-x-auto motion-safe:animate-enter">
             <table className="w-full table-fixed text-left text-sm">
               <caption className="sr-only">{t('patches.list')}</caption>
               <colgroup>
+                <col className="w-12" />
                 <col className="w-12" />
                 <col className="w-16" />
                 <col />
@@ -264,6 +289,9 @@ export function PatchesScreen() {
                 <tr>
                   <th scope="col" className={headClass}>
                     <span className="sr-only">{t('patches.col.favourite')}</span>
+                  </th>
+                  <th scope="col" className={headClass}>
+                    <span className="sr-only">{t('patches.col.play')}</span>
                   </th>
                   <th scope="col" className={headClass}>
                     {t('patches.col.number')}
@@ -292,6 +320,8 @@ export function PatchesScreen() {
                     favourite={favourite}
                     note={note}
                     discClicks={discClicks}
+                    preview={preview}
+                    previewWhyId={previewWhyId}
                     onFavourite={() => void actions.toggleFavourite(patch.index)}
                     onSaveNote={actions.setNote}
                   />

@@ -61,6 +61,11 @@ const pairings: Pairing[] = [
     'error',
     'warning',
     'info',
+    // The nav's screen tones (track number and current-screen bar).
+    'tone-card',
+    'tone-samples',
+    'tone-kit',
+    'tone-patches',
   ].flatMap((foreground) =>
     surfaces.map((background) => ({ foreground, background, minimum: TEXT })),
   ),
@@ -68,8 +73,15 @@ const pairings: Pairing[] = [
   ...['chrome-ink', 'chrome-ink-muted'].flatMap((foreground) =>
     ['chrome', 'chrome-line'].map((background) => ({ foreground, background, minimum: TEXT })),
   ),
-  // The primary action's label in each of its states.
-  ...['accent', 'accent-hover', 'accent-active'].map((background) => ({
+  // The primary action's label in each of its states, in signal orange and each screen tone.
+  ...[
+    'accent',
+    'accent-hover',
+    'accent-active',
+    ...['samples', 'kit', 'patches'].flatMap((tone) =>
+      ['', '-hover', '-active'].map((state) => `tone-${tone}${state}`),
+    ),
+  ].map((background) => ({
     foreground: 'on-accent',
     background,
     minimum: TEXT,

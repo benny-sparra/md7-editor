@@ -2,7 +2,7 @@
  * The slot list (docs/v1-spec.md §5.1): one row per slot 258–359, and the edits that change them.
  * Edits go through `useCard`, so they share its manifest, dirty state and validation.
  */
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { baseName, parentPath } from '@/lib/card/card-store'
 import { assignSlot, clearSlot, setTrim, setTune } from '@/lib/card/model'
@@ -37,6 +37,8 @@ interface SlotRow {
   semitones: number
   cents: number
   issues: Issue[]
+  /** The slot's file is starred. Stars follow the file, not the slot. */
+  favourite: boolean
 }
 
 export interface SlotsActions {
@@ -50,11 +52,14 @@ export interface SlotsActions {
   /** Trim in frames; `end` 0 means end of file. */
   trim: (slot: SlotNumber, start: number, end: number) => void
   tune: (slot: SlotNumber, semitones: number, cents: number) => void
+  /** Stars or unstars the file in `slot`; a failure leaves the old star showing. */
+  toggleFavourite: (slot: SlotNumber) => Promise<boolean>
 }
 
 export interface SlotsState {
   rows: SlotRow[]
-  error: { code: DeviceErrorCode; slot: SlotNumber } | null
+  /** `slot` is null when the error isn't about one slot, such as reading the favourites. */
+  error: { code: DeviceErrorCode; slot: SlotNumber | null } | null
 }
 
 const displayName = (file: string) => baseName(file).slice(0, LIMITS.nameDisplayChars)
@@ -67,6 +72,22 @@ export function useSlots(card: CardController): { state: SlotsState; actions: Sl
   // Paths written by `assignSample`. Several assigns in a row run before the card's entries update,
   // so each must also avoid the names the ones before it took.
   const written = useRef(new Set<string>())
+  const [favourites, setFavourites] = useState<ReadonlySet<string>>(new Set())
+
+  useEffect(() => {
+    let live = true
+    void (async () => {
+      try {
+        const all = await device.sampleFavourites.all()
+        if (live) setFavourites(new Set(all))
+      } catch (failure) {
+        if (live) setError({ code: toDeviceErrorCode(failure), slot: null })
+      }
+    })()
+    return () => {
+      live = false
+    }
+  }, [device])
 
   const rows = useMemo(() => {
     const paths = new Map<string, string>()
@@ -85,10 +106,11 @@ export function useSlots(card: CardController): { state: SlotsState; actions: Sl
         semitones: record ? record.pitch.base_note - KIT_FIRST_NOTE : 0,
         cents: record ? record.pitch.fine_cents : 0,
         issues: issues.filter((issue) => issue.slot === slot),
+        favourite: Boolean(record && favourites.has(record.file.toLowerCase())),
       })
     }
     return result
-  }, [info, entries, wav, issues])
+  }, [info, entries, wav, issues, favourites])
 
   const assign = useCallback(
     async (slot: SlotNumber, path: string) => {
@@ -134,6 +156,29 @@ export function useSlots(card: CardController): { state: SlotsState; actions: Sl
     [card.state.entries, device, edit, writeFile],
   )
 
+  const toggleFavourite = useCallback(
+    async (slot: SlotNumber) => {
+      const file = info.slots.find((record) => record.slot === slot)?.file.toLowerCase()
+      if (!file) return false
+      const favourite = !favourites.has(file)
+      setError(null)
+      try {
+        await device.sampleFavourites.set(file, favourite)
+      } catch (failure) {
+        setError({ code: toDeviceErrorCode(failure), slot })
+        return false
+      }
+      setFavourites((current) => {
+        const next = new Set(current)
+        if (favourite) next.add(file)
+        else next.delete(file)
+        return next
+      })
+      return true
+    },
+    [device, favourites, info.slots],
+  )
+
   const actions = useMemo<SlotsActions>(
     () => ({
       assign,
@@ -142,8 +187,9 @@ export function useSlots(card: CardController): { state: SlotsState; actions: Sl
       clear: (slot) => edit((current) => clearSlot(current, slot)),
       trim: (slot, start, end) => edit((current) => setTrim(current, slot, start, end)),
       tune: (slot, semitones, cents) => edit((current) => setTune(current, slot, semitones, cents)),
+      toggleFavourite,
     }),
-    [assign, assignSample, edit],
+    [assign, assignSample, edit, toggleFavourite],
   )
   return { state: { rows, error }, actions }
 }

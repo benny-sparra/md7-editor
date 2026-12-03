@@ -1,6 +1,7 @@
 import { Keyboard } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import type { CardController } from '@/hooks/use-card'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
 import { Button } from '@/components/ui/controls'
@@ -18,12 +19,14 @@ export function AppHeader({
   onToggleDevice,
   settingsOpen,
   onSettingsOpenChange,
+  card,
 }: {
   monitor: { state: MonitorState; actions: MonitorActions }
   deviceOpen: boolean
   onToggleDevice: () => void
   settingsOpen: boolean
   onSettingsOpenChange: (open: boolean) => void
+  card: CardController
 }) {
   const { t } = useTranslation()
   const device = useDevice()
@@ -31,8 +34,16 @@ export function AppHeader({
   const connected = connection === 'connected'
 
   return (
-    <header className="relative z-20 border-b border-accent chrome-lines">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
+    <header className="relative z-20 border-b border-accent bg-chrome text-chrome-ink">
+      {/* The two platters under the header: grooves behind the name and behind the link, each
+          breathing slowly, half a beat apart. Still under reduced motion. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="relative mx-auto h-full max-w-6xl">
+          <span className="absolute top-1/2 left-[6.5rem] size-[26rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
+          <span className="absolute top-1/2 right-[8rem] size-[26rem] translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse motion-safe:[animation-delay:-2.7s]" />
+        </div>
+      </div>
+      <div className="relative mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
         <div className="flex items-center gap-3">
           <Md7Wireframe className="h-20 w-44 shrink-0" />
           <h1 className="flex flex-col text-chrome-ink">
@@ -71,6 +82,7 @@ export function AppHeader({
               open={settingsOpen}
               onOpenChange={onSettingsOpenChange}
               monitor={monitor}
+              card={card}
             />
           </div>
         </div>

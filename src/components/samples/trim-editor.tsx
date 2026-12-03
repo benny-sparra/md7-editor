@@ -3,22 +3,15 @@
  * keyboard-operable start and end markers, zoom, audition, and transpose.
  */
 import { Play, Square, X, ZoomIn, ZoomOut } from 'lucide-react'
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { AuditionController } from '@/components/samples/types'
 import type { CardController } from '@/hooks/use-card'
 import type { SlotsActions } from '@/hooks/use-slots'
 import { KIT_FIRST_NOTE, LIMITS, type SlotRecord } from '@/lib/card/types'
-import { computePeaks, type Peaks } from '@/lib/wav/peaks'
+import { usePeaks } from '@/hooks/use-peaks'
+import { peaksPath } from '@/lib/wav/peaks'
 import type { WavInfo } from '@/lib/wav/types'
 import { cn } from '@/lib/utils'
 import { formatNumber, framesToMs } from '@/components/format'
@@ -38,52 +31,6 @@ interface TrimEditorProps {
   actions: SlotsActions
   audition: AuditionController
   onClose: () => void
-}
-
-function usePeaks(
-  card: CardController,
-  record: SlotRecord,
-  wav: WavInfo | null | undefined,
-  buckets: number,
-) {
-  const [bytes, setBytes] = useState<Uint8Array | null>(null)
-  const [failed, setFailed] = useState(false)
-  const { store, entries } = card.state
-  const path = entries.find((entry) => entry.path.toLowerCase() === record.file.toLowerCase())?.path
-
-  useEffect(() => {
-    let live = true
-    setBytes(null)
-    setFailed(false)
-    if (!store || !path) return
-    void (async () => {
-      try {
-        const data = await store.read(path)
-        if (live) setBytes(data)
-      } catch {
-        if (live) setFailed(true)
-      }
-    })()
-    return () => {
-      live = false
-    }
-  }, [store, path])
-
-  const peaks = useMemo(
-    () => (bytes && wav ? computePeaks(bytes, wav, buckets) : null),
-    [bytes, wav, buckets],
-  )
-  return { peaks, failed: failed || !path || wav === null }
-}
-
-function waveformPath(peaks: Peaks): string {
-  const parts: string[] = []
-  for (let index = 0; index < peaks.min.length; index++) {
-    const top = 50 - peaks.max[index] * 50
-    const bottom = 50 - peaks.min[index] * 50
-    parts.push(`M${index + 0.5} ${top.toFixed(2)}V${Math.max(bottom, top + 0.5).toFixed(2)}`)
-  }
-  return parts.join('')
 }
 
 export function TrimEditor({ card, record, wav, actions, audition, onClose }: TrimEditorProps) {
@@ -256,7 +203,7 @@ export function TrimEditor({ card, record, wav, actions, audition, onClose }: Tr
               preserveAspectRatio="none"
               className="absolute inset-0 size-full text-surface-foreground"
             >
-              <path d={waveformPath(peaks)} stroke="currentColor" strokeWidth={1} fill="none" />
+              <path d={peaksPath(peaks)} stroke="currentColor" strokeWidth={1} fill="none" />
             </svg>
           ) : (
             <p className="p-3 text-sm text-muted-foreground">

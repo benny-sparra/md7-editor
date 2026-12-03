@@ -23,9 +23,10 @@ const strokes: ReadonlyArray<readonly [(line: WireLine) => boolean, Stroke]> = [
 /**
  * The MD-7 as key lines in perspective, swaying slowly, its two platters turning at different
  * speeds. Dragging turns and tilts it. Decoration only: hidden from assistive technology and takes
- * no focus; still with reduced motion, though a drag still turns it.
+ * no focus; still with reduced motion, though a drag still turns it. `weight` thickens the lines
+ * for a larger drawing.
  */
-export function Md7Wireframe({ className }: { className?: string }) {
+export function Md7Wireframe({ className, weight = 1 }: { className?: string; weight?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -66,7 +67,7 @@ export function Md7Wireframe({ className }: { className?: string }) {
       const lines = frameLines(viewAt(elapsed, drag), width, height, angles)
       for (const [include, stroke] of strokes) {
         context.globalAlpha = stroke.alpha
-        context.lineWidth = stroke.width
+        context.lineWidth = stroke.width * weight
         context.strokeStyle = palette[stroke.colour]
         context.beginPath()
         for (const line of lines) {
@@ -141,7 +142,7 @@ export function Md7Wireframe({ className }: { className?: string }) {
       canvas.removeEventListener('pointerup', endDrag)
       canvas.removeEventListener('pointercancel', endDrag)
     }
-  }, [])
+  }, [weight])
 
   return (
     <canvas

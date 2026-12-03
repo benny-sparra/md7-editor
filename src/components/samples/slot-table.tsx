@@ -1,5 +1,5 @@
 /** The slot list (docs/v1-spec.md §5.1): slots 258–359, every one shown unless filtered to filled. */
-import { Scissors } from 'lucide-react'
+import { Scissors, Star } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -9,6 +9,7 @@ import type { SlotNumber } from '@/lib/card/types'
 import { formatRate, formatSeconds } from '@/components/format'
 import { issueMessage, kitKeyName } from '@/components/messages'
 import { inputClass } from '@/components/ui/controls'
+import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
@@ -31,6 +32,7 @@ interface SlotTableProps {
   onTrim: (slot: SlotNumber) => void
   onPick: (slot: SlotNumber) => void
   onClear: (slot: SlotNumber) => void
+  onFavourite: (slot: SlotNumber) => void
 }
 
 /** A warning or error icon beside the name, only when a slot has a problem; it opens the details. */
@@ -56,14 +58,24 @@ function IssueTip({ row }: { row: SlotRow }) {
   )
 }
 
-export function SlotTable({ card, rows, audition, onTrim, onPick, onClear }: SlotTableProps) {
+export function SlotTable({
+  card,
+  rows,
+  audition,
+  onTrim,
+  onPick,
+  onClear,
+  onFavourite,
+}: SlotTableProps) {
   const { t, i18n } = useTranslation()
   const [filledOnly, setFilledOnly] = useState(false)
+  const [favouritesOnly, setFavouritesOnly] = useState(false)
   const [query, setQuery] = useState('')
   const needle = query.trim().toLowerCase()
   const shown = rows.filter(
     (row) =>
       (!filledOnly || row.record) &&
+      (!favouritesOnly || row.favourite) &&
       (!needle ||
         [String(row.slot), row.record && row.displayName, row.record?.file].some((text) =>
           text?.toLowerCase().includes(needle),
@@ -73,8 +85,19 @@ export function SlotTable({ card, rows, audition, onTrim, onPick, onClear }: Slo
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-end gap-4">
+      <div className="flex flex-wrap items-center justify-end gap-4">
+        <p role="status" className="mr-auto text-sm text-muted-foreground">
+          {t('slots.count', {
+            count: shown.length,
+            filled: shown.filter((row) => row.record).length,
+          })}
+        </p>
         <Switch label={t('slots.filledOnly')} checked={filledOnly} onChange={setFilledOnly} />
+        <Switch
+          label={t('slots.favouritesOnly')}
+          checked={favouritesOnly}
+          onChange={setFavouritesOnly}
+        />
         <input
           type="search"
           aria-label={t('slots.search')}
@@ -89,6 +112,9 @@ export function SlotTable({ card, rows, audition, onTrim, onPick, onClear }: Slo
           <caption className="sr-only">{t('slots.caption')}</caption>
           <thead className="border-b border-border-strong font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
             <tr>
+              <th scope="col" className="w-10 px-2 py-1.5">
+                <span className="sr-only">{t('slots.col.favourite')}</span>
+              </th>
               <th scope="col" className="w-10 px-2 py-1.5">
                 <span className="sr-only">{t('slots.col.play')}</span>
               </th>
@@ -144,6 +170,26 @@ export function SlotTable({ card, rows, audition, onTrim, onPick, onClear }: Slo
                     !record && 'cursor-pointer text-muted-foreground',
                   )}
                 >
+                  <td className="px-2 py-1">
+                    {record && (
+                      <IconButton
+                        variant="quiet"
+                        className="px-1.5"
+                        aria-pressed={row.favourite}
+                        label={t('slots.favourite', { name: row.displayName })}
+                        icon={
+                          <Star
+                            size={16}
+                            aria-hidden
+                            className={
+                              row.favourite ? 'fill-glow text-glow' : 'text-muted-foreground'
+                            }
+                          />
+                        }
+                        onClick={() => onFavourite(slot)}
+                      />
+                    )}
+                  </td>
                   <td className="px-2 py-1">
                     {record && (
                       <AuditionButton
@@ -220,6 +266,12 @@ export function SlotTable({ card, rows, audition, onTrim, onPick, onClear }: Slo
                       items={
                         record
                           ? [
+                              {
+                                label: row.favourite
+                                  ? t('slots.action.unfavourite')
+                                  : t('slots.action.favourite'),
+                                onSelect: () => onFavourite(slot),
+                              },
                               { label: t('slots.action.trim'), onSelect: () => onTrim(slot) },
                               { label: t('slots.action.replace'), onSelect: () => onPick(slot) },
                               { label: t('slots.action.clear'), onSelect: () => onClear(slot) },
@@ -233,7 +285,7 @@ export function SlotTable({ card, rows, audition, onTrim, onPick, onClear }: Slo
             })}
             {shown.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-2 py-3 text-muted-foreground">
+                <td colSpan={9} className="px-2 py-3 text-muted-foreground">
                   {t('slots.noMatch')}
                 </td>
               </tr>

@@ -7,7 +7,7 @@
  * Edges are machined, not round: use the `rounded-xs` / `rounded-sm` radii only.
  */
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Sora', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
@@ -42,6 +42,9 @@
   --color-chrome-ink-muted: #97938a;
   /* The faint horizontal rules ruled across the header and footer (`chrome-lines`). */
   --color-chrome-line: #232326;
+  /* The platter grooves behind the header (`chrome-grooves`): a step brighter than the rules,
+     since thin rings read fainter than ruled lines. Decoration, well below 3:1. */
+  --color-chrome-groove: #2c2c30;
 
   /* Key caps: soft white keys and smoked accidentals. */
   --color-key: #e9ebe8;
@@ -49,6 +52,22 @@
   --color-key-edge: #a9aca8;
   --color-key-ink-muted: #5b6166;
   --color-key-dark: #25292d;
+
+  /*
+   * Screen tones: each main screen's colour, for its bar and track number in the nav and, through
+   * `data-tone` on `<main>`, for the accent and glow inside the screen. Card keeps signal orange.
+   * Each is text on every surface (4.5:1); `-hover` and `-active` sit behind `on-accent` ink.
+   */
+  --color-tone-card: #ff5a1f;
+  --color-tone-samples: #3ec7bc;
+  --color-tone-samples-hover: #5fd4ca;
+  --color-tone-samples-active: #2fb0a6;
+  --color-tone-kit: #e9c046;
+  --color-tone-kit-hover: #f0cd66;
+  --color-tone-kit-active: #d4ab33;
+  --color-tone-patches: #a98bff;
+  --color-tone-patches-hover: #bba3ff;
+  --color-tone-patches-active: #9473f0;
 
   /* Issue severities (docs/v1-spec.md §4.2): errors, warnings and notes. */
   --color-error: #ff6b7a;
@@ -65,12 +84,36 @@
     }
   }
 
+  /* A nav knob turning once when its screen is picked: quick off the mark, settling at the end. */
+  --animate-knob-spin: platter 0.6s cubic-bezier(0.3, 0.9, 0.4, 1);
+
+  /* The header grooves breathing: brightening and fading over the slow platter's turn. */
+  --animate-groove-pulse: groove-pulse 5.4s ease-in-out infinite;
+  @keyframes groove-pulse {
+    50% {
+      opacity: 0.45;
+    }
+  }
+
   /* A screen or tab panel arriving: a short fade with a nudge in from the right. */
   --animate-enter: enter 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
   @keyframes enter {
     from {
       opacity: 0;
       transform: translateX(10px);
+    }
+  }
+
+  /* A sample landing on a kit key: a flash of the key's glow that fades as it settles. */
+  --animate-land: land 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+  @keyframes land {
+    from {
+      opacity: 0.9;
+      transform: scale(1.04);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1);
     }
   }
 
@@ -156,6 +199,32 @@
   }
 }
 
+/*
+ * A screen in its tone: the accent family and glow take the screen's colour, so selection marks,
+ * primary actions, numbers and focus rings match its bar in the nav. Card and the gated screens
+ * keep signal orange.
+ */
+@layer base {
+  [data-tone='samples'] {
+    --color-accent: var(--color-tone-samples);
+    --color-accent-hover: var(--color-tone-samples-hover);
+    --color-accent-active: var(--color-tone-samples-active);
+    --color-glow: var(--color-tone-samples);
+  }
+  [data-tone='kit'] {
+    --color-accent: var(--color-tone-kit);
+    --color-accent-hover: var(--color-tone-kit-hover);
+    --color-accent-active: var(--color-tone-kit-active);
+    --color-glow: var(--color-tone-kit);
+  }
+  [data-tone='patches'] {
+    --color-accent: var(--color-tone-patches);
+    --color-accent-hover: var(--color-tone-patches-hover);
+    --color-accent-active: var(--color-tone-patches-active);
+    --color-glow: var(--color-tone-patches);
+  }
+}
+
 /* Chrome: the flat bars around the workspace (header, footer, nav, title bars). */
 @utility chrome {
   color: var(--color-chrome-ink);
@@ -176,6 +245,19 @@
     var(--color-chrome-line) 0 var(--chrome-line),
     transparent var(--chrome-line) calc(var(--chrome-line) + var(--chrome-gap))
   );
+}
+
+/*
+ * A platter's grooves on the header: rings from a clear label in the middle, fading out towards
+ * the edge. Set it on a square; it is decoration only.
+ */
+@utility chrome-grooves {
+  background-image: repeating-radial-gradient(
+    circle,
+    transparent 0 7px,
+    var(--color-chrome-groove) 7px 9px
+  );
+  mask-image: radial-gradient(closest-side, transparent 30%, black 34%, black 70%, transparent);
 }
 
 /* A flat control on ink: a raised fill with a hairline, pressed or selected in signal orange. */
