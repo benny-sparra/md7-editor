@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -82,12 +82,36 @@ describe('LibraryPanel', () => {
     screen.getByRole('combobox', { name: 'Slot for Snare' })
   })
 
-  it('removes the picked sample', async () => {
+  it('asks before removing the picked sample', async () => {
     const remove = renderPanel(samples)
-    await userEvent
-      .setup()
-      .click(screen.getByRole('button', { name: 'Remove Kick from the library' }))
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Remove Kick from the library' }))
+    const dialog = screen.getByRole('dialog', { name: 'Remove Kick?' })
+    expect(remove.removeSample).not.toHaveBeenCalled()
+    // The close button has focus, so Enter can't remove by accident.
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
     expect(remove.removeSample).toHaveBeenCalledWith('a')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('keeps the sample when the question is closed', async () => {
+    const remove = renderPanel(samples)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Remove Kick from the library' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(remove.removeSample).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('plays the picked sample from the round button beside its waveform', async () => {
+    renderPanel(samples)
+    const buttons = screen.getAllByRole('button', { name: 'Play Kick' })
+    // One in the list, one beside the waveform.
+    expect(buttons).toHaveLength(2)
+    await userEvent.setup().click(buttons[1]!)
+    expect(audition.actions.playSample).toHaveBeenCalledWith('a')
+    await screen.findByText('No waveform for this sample.')
   })
 
   it('says what an edited sample was made from', () => {

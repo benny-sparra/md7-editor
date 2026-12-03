@@ -418,9 +418,12 @@ const enGB = {
     list: 'Library samples',
     empty: 'No samples yet. Imported files are kept in this browser, ready for any card.',
     audition: 'Play {{name}}',
-    play: 'Play',
     remove: 'Remove {{name}} from the library',
     removeShort: 'Remove',
+    removeTitle: 'Remove {{name}}?',
+    removeBody:
+      'This deletes {{name}} from the library in this browser and can’t be undone. Copies already saved on a card stay there.',
+    noWaveform: 'No waveform for this sample.',
     length: 'Length',
     format: 'Format',
     size: 'Size on the card',

@@ -1,10 +1,10 @@
 /**
  * The local sample library: samples kept in this browser, ready to put on any card (§3). A list on
- * the left to search and pick from, and on the right the picked sample's details and actions, the
- * actions for every sample shown, and how much browser storage the library uses.
+ * the left to search and pick from, and on the right the picked sample's waveform, details and
+ * actions, the actions for every sample shown, and how much browser storage the library uses.
  */
-import { Check, Download, ListPlus, Play, Square, Trash2 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { Check, Download, ListPlus, Trash2 } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ImportActions, ImportState } from '@/hooks/use-import'
@@ -15,11 +15,14 @@ import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { cn } from '@/lib/utils'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { buildLibraryZip, libraryZipName } from '@/lib/workspace/sample-bundle'
+import { computePeaks, peaksPath, type Peaks } from '@/lib/wav/peaks'
 import { formatBytes, formatRate, formatSeconds } from '@/components/format'
 import { errorMessage } from '@/components/messages'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, Notice, inputClass } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
 import { AuditionButton } from './audition-button'
+import { Playhead } from './playhead'
 import type { AuditionController } from './types'
 
 interface LibraryPanelProps {
@@ -34,6 +37,67 @@ interface LibraryPanelProps {
 
 const box = 'flex min-w-0 flex-col rounded-sm border border-border bg-surface p-4'
 const sectionLabel = 'mb-2 text-xs font-medium tracking-widest text-muted-foreground uppercase'
+
+/** Waveform columns; the view stretches them to the panel width. */
+const WAVE_BUCKETS = 240
+
+/**
+ * The picked sample's waveform, read from its MD-7 copy, with a playhead while it plays. Key it by
+ * the sample's id so a new pick starts from a flat line.
+ */
+function SampleWave({
+  sample,
+  playing,
+  position,
+}: {
+  sample: LibrarySample
+  playing: boolean
+  position: () => number | null
+}) {
+  const { t } = useTranslation()
+  const { library } = useDevice()
+  const [peaks, setPeaks] = useState<Peaks | null>(null)
+  const [failed, setFailed] = useState(false)
+  const { info } = sample.md7
+
+  useEffect(() => {
+    let live = true
+    library
+      .readMd7(sample.id)
+      .then((bytes) => {
+        if (live) setPeaks(computePeaks(bytes, info, WAVE_BUCKETS))
+      })
+      .catch(() => {
+        if (live) setFailed(true)
+      })
+    return () => {
+      live = false
+    }
+  }, [library, sample.id, info])
+
+  return (
+    <div className="relative h-16 min-w-0 flex-1 overflow-hidden rounded-sm border border-border bg-background">
+      <svg
+        aria-hidden
+        viewBox={`0 0 ${WAVE_BUCKETS} 100`}
+        preserveAspectRatio="none"
+        className="absolute inset-0 size-full text-glow"
+      >
+        {peaks ? (
+          <path d={peaksPath(peaks)} stroke="currentColor" strokeWidth={1} fill="none" />
+        ) : (
+          <path d={`M0 50H${WAVE_BUCKETS}`} stroke="currentColor" strokeWidth={1} opacity={0.4} />
+        )}
+      </svg>
+      {failed && (
+        <p className="relative px-2 py-1 text-xs text-muted-foreground">
+          {t('library.noWaveform')}
+        </p>
+      )}
+      <Playhead active={playing} position={position} frames={info.frames} />
+    </div>
+  )
+}
 
 function AddToSlot({
   sampleId,
@@ -98,6 +162,7 @@ export function LibraryPanel({
   const [bulkError, setBulkError] = useState<DeviceErrorCode | null>(null)
   const [added, setAdded] = useState<{ added: number; left: number } | null>(null)
   const [pickedId, setPickedId] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<LibrarySample | null>(null)
   const count = state.samples.length
   // The picked sample, or the first one shown when the pick was removed or filtered out.
   const picked = state.samples.find((sample) => sample.id === pickedId) ?? state.samples[0]
@@ -129,22 +194,6 @@ export function LibraryPanel({
     }
     setAdded({ added: done, left: count - done })
     setBusy(null)
-  }
-
-  const playButton = (sample: LibrarySample) => {
-    const playing = audition.state.playing === `sample:${sample.id}`
-    return (
-      <Button
-        variant="secondary"
-        aria-label={playing ? t('audition.stop') : t('library.audition', { name: sample.name })}
-        icon={playing ? <Square size={14} aria-hidden /> : <Play size={14} aria-hidden />}
-        onClick={() =>
-          playing ? audition.actions.stop() : void audition.actions.playSample(sample.id)
-        }
-      >
-        {playing ? t('audition.stop') : t('library.play')}
-      </Button>
-    )
   }
 
   return (
@@ -228,6 +277,20 @@ export function LibraryPanel({
             <h3 id={`${headingId}-picked`} className="truncate text-lg text-heading">
               {picked.name}
             </h3>
+            <div className="mt-3 flex items-center gap-3">
+              <AuditionButton
+                playing={audition.state.playing === `sample:${picked.id}`}
+                label={t('library.audition', { name: picked.name })}
+                onPlay={() => void audition.actions.playSample(picked.id)}
+                onStop={audition.actions.stop}
+              />
+              <SampleWave
+                key={picked.id}
+                sample={picked}
+                playing={audition.state.playing === `sample:${picked.id}`}
+                position={audition.actions.position}
+              />
+            </div>
             <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted-foreground">{t('library.length')}</dt>
               <dd>
@@ -254,11 +317,10 @@ export function LibraryPanel({
               )}
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
-              {playButton(picked)}
               <Button
                 icon={<Trash2 size={14} aria-hidden />}
                 aria-label={t('library.remove', { name: picked.name })}
-                onClick={() => void actions.removeSample(picked.id)}
+                onClick={() => setRemoving(picked)}
               >
                 {t('library.removeShort')}
               </Button>
@@ -327,6 +389,22 @@ export function LibraryPanel({
           </p>
         )}
       </div>
+
+      <ConfirmDialog
+        open={removing !== null}
+        title={t('library.removeTitle', { name: removing?.name ?? '' })}
+        confirmLabel={t('library.removeShort')}
+        closeLabel={t('common.close')}
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => {
+          if (!removing) return
+          if (audition.state.playing === `sample:${removing.id}`) audition.actions.stop()
+          void actions.removeSample(removing.id)
+          setRemoving(null)
+        }}
+      >
+        {t('library.removeBody', { name: removing?.name ?? '' })}
+      </ConfirmDialog>
     </section>
   )
 }
