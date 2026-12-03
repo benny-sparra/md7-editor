@@ -1,6 +1,6 @@
 # Sample editing: destructive audio edits in the browser
 
-Status: proposal, 2026-12-02; open questions decided 2026-12-03 (§10). Not scheduled yet. It
+Status: built 2026-12-03 (WP0 change, E1–E3); open questions decided the same day (§10). It
 adds one field to a WP0 type (§7), so that change lands first.
 
 ## 1. Problem

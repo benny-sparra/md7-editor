@@ -29,7 +29,7 @@ import { sha256Hex } from '@/lib/workspace/samples-shared'
 import type { CardController } from './use-card'
 import type { SlotsActions } from './use-slots'
 
-export type SampleEditErrorCode = DeviceErrorCode | EditIssueCode
+type SampleEditErrorCode = DeviceErrorCode | EditIssueCode
 
 interface Source {
   /** The unedited audio's file, kept in the Library with the edit. */
@@ -62,6 +62,8 @@ export interface SampleEditState {
   savedCount: number
   canUndo: boolean
   canRedo: boolean
+  /** The edit `redo` would put back. */
+  nextRedo: EditOp | null
   /** The edits differ from the slot's file. */
   dirty: boolean
   /** The current result. Empty until loaded. */
@@ -73,7 +75,7 @@ export interface SampleEditState {
   error: SampleEditErrorCode | null
 }
 
-export interface SampleEditSaveResult {
+interface SampleEditSaveResult {
   path: string
   /** Slots whose trim no longer held any audio, so it went back to the whole file. */
   trimReset: SlotNumber[]
@@ -297,6 +299,7 @@ export function useSampleEdit(
       savedCount: source?.saved.length ?? 0,
       canUndo: Boolean(draft && draft.edits.length > 0),
       canRedo: Boolean(draft && draft.redo.length > 0),
+      nextRedo: draft?.redo.at(-1) ?? null,
       dirty: Boolean(source && draft && !same(draft.edits, source.saved)),
       render,
       frames: render[0]?.length ?? 0,

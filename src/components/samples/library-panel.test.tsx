@@ -90,6 +90,13 @@ describe('LibraryPanel', () => {
     expect(remove.removeSample).toHaveBeenCalledWith('a')
   })
 
+  it('says what an edited sample was made from', () => {
+    renderPanel([
+      { ...sample('d', 'KICK-edit'), derivedFrom: { name: 'KICK', edits: [{ kind: 'reverse' }] } },
+    ])
+    expect(screen.getByText('Made from').nextElementSibling?.textContent).toBe('KICK')
+  })
+
   it('asks for a card before offering slots', () => {
     renderPanel(samples, null)
     screen.getByText('Open a card to put samples in slots.')

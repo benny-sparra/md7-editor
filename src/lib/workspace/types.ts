@@ -6,7 +6,7 @@ import type { EditOp, WavInfo } from '@/lib/wav/types'
 
 /** How an edited sample was made: its original is the unedited audio, and these edits applied to
  * it give the MD-7 copy. */
-export interface SampleDerivation {
+interface SampleDerivation {
   /** The name of the sample or card file that was edited, for "Made from …". */
   name: string
   edits: EditOp[]

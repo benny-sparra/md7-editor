@@ -22,7 +22,12 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   pointer turns them by dragging up or down, with `Shift` for fine steps. Each sample slot's
   actions, and the card's rescan, open and close, sit in a menu behind a ⋮ button: the arrow
   keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
-  The card's backups are in the editor settings.
+  The card's backups are in the editor settings. In a slot's Edit audio tab, Select all and the
+  two selection edges replace dragging across the waveform: the edges take the same keys as the
+  trim markers. The edit tools are one toolbar tab stop moved with the arrow keys, `Home` and
+  `End`, and `Ctrl` or `Command` + `Z` undoes (with `Shift`, redoes) anywhere in the editor except
+  a text field. The edits made so far are listed as text, so the result can be checked without
+  the waveform.
 - **Screen readers.** Controls have translated accessible names. Firmware-gated controls are
   disabled and say why in their accessible description. Dialogs use the native `<dialog>`
   element and help tips the native popover, so both close with `Esc` and return focus to the
@@ -54,8 +59,8 @@ Every change runs `npm run check`, which includes:
 
 - Oxlint's JSX accessibility rules for roles, names, labels, and keyboard patterns.
 - [axe-core](https://github.com/dequelabs/axe-core) against representative rendered states:
-  every screen with a card open, a broken card's issues, no card, the editor settings, the MIDI
-  log, and the virtual MD-7 (`npm run test:a11y`).
+  every screen with a card open, a broken card's issues, no card, the slot editor's Edit audio
+  tab, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text
   colour pairing from the theme tokens in `src/index.css`. jsdom has no layout, so axe cannot
   judge colour.

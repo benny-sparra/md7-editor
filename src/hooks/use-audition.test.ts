@@ -68,6 +68,15 @@ describe('useAudition', () => {
     expect(source.buffer?.numberOfChannels).toBe(2)
   })
 
+  it('plays WAV bytes that are not saved anywhere, as they are', async () => {
+    const { result, device } = renderAudition()
+    await act(() => result.current.actions.playBytes('edit:258', md7Wav(2400)))
+    expect(result.current.state.playing).toBe('edit:258')
+    const [source] = device.audio[0].sources
+    expect(source.buffer?.length).toBe(2400)
+    expect(source.playbackRate.value).toBe(1)
+  })
+
   it('stops what is playing when something else starts, and on stop()', async () => {
     const { result, device } = renderAudition()
     const store = new MemoryCardStore([['KICK.wav', md7Wav(24_000)]])

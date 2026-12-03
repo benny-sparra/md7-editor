@@ -71,6 +71,31 @@ export function computePeaks(bytes: Uint8Array, info: WavInfo, buckets: number):
   return peaks
 }
 
+/** Like `computePeaks`, for planar float channels already decoded, such as an edit's result. */
+export function channelPeaks(channels: readonly Float32Array[], buckets: number): Peaks {
+  const count = Math.max(0, Math.floor(buckets))
+  const peaks: Peaks = { min: new Float32Array(count), max: new Float32Array(count) }
+  const frames = channels[0]?.length ?? 0
+  if (count === 0 || frames === 0) return peaks
+  for (let bucket = 0; bucket < count; bucket++) {
+    const start = Math.floor((bucket * frames) / count)
+    const end = Math.floor(((bucket + 1) * frames) / count)
+    if (start >= end) continue
+    let min = Infinity
+    let max = -Infinity
+    for (const channel of channels) {
+      for (let frame = start; frame < end; frame++) {
+        const value = channel[frame]
+        if (value < min) min = value
+        if (value > max) max = value
+      }
+    }
+    peaks.min[bucket] = min
+    peaks.max[bucket] = max
+  }
+  return peaks
+}
+
 /**
  * An SVG path for `peaks` in a `0 0 <buckets> 100` view box: one vertical stroke per bucket from
  * its highest to its lowest sample, at least half a unit long so silence still draws a line.

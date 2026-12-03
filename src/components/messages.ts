@@ -6,6 +6,7 @@ import type { TFunction } from 'i18next'
 
 import { KIT_FIRST_NOTE, type Issue } from '@/lib/card/types'
 import type { DeviceErrorCode } from '@/lib/device/errors'
+import type { EditIssueCode } from '@/lib/wav/edit'
 import type { ParamDisplay } from '@/lib/params/types'
 
 /**
@@ -49,11 +50,11 @@ export function issueMessage(t: TFunction, issue: Issue): string {
 }
 
 /** The message key for a device error code. */
-function errorKey(code: DeviceErrorCode): string {
+function errorKey(code: DeviceErrorCode | EditIssueCode): string {
   return `errors.${code}`
 }
 
-export function errorMessage(t: TFunction, code: DeviceErrorCode): string {
+export function errorMessage(t: TFunction, code: DeviceErrorCode | EditIssueCode): string {
   return tKey(t, errorKey(code))
 }
 

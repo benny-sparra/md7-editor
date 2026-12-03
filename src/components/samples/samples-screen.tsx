@@ -108,6 +108,7 @@ export function SamplesScreen({ card }: { card: CardController }) {
                       card={card}
                       record={trimRow.record}
                       wav={trimRow.wav}
+                      rows={slots.state.rows}
                       actions={slots.actions}
                       audition={audition}
                       onClose={() => setTrimming(null)}
