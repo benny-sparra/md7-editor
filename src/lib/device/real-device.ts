@@ -2,6 +2,7 @@ import { cardSupport } from '@/lib/card/adapters/capabilities'
 import { openCardWithPicker } from '@/lib/card/adapters/fsa-card-store'
 import type { MidiAccess } from '@/lib/midi/midi-access'
 import { WebMidiAccess } from '@/lib/midi/webmidi-access'
+import { MemorySetStore } from '@/lib/sets/memory-set-store'
 import { IdbCardSnapshotStore } from '@/lib/workspace/card-snapshots'
 import { IdbPatchMetaStore } from '@/lib/workspace/patch-meta'
 import { IdbSampleFavouriteStore } from '@/lib/workspace/sample-favourites'
@@ -37,6 +38,8 @@ export function createRealDevice(): Device {
     patchMeta: new IdbPatchMetaStore(),
     sampleFavourites: new IdbSampleFavouriteStore(),
     snapshots: new IdbCardSnapshotStore(),
+    // SET3 swaps this for the IndexedDB store.
+    sets: new MemorySetStore(),
     download: downloadFile,
     createAudioContext: browserAudioContext,
   }
