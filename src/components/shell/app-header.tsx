@@ -3,16 +3,19 @@ import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
+import type { SetsController } from '@/hooks/use-sets'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
 import { Button } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
 import { SettingsMenu } from '@/components/shell/settings-menu'
+import { SetSwitcher } from '@/components/sets/set-switcher'
 
 /**
- * The top bar: the name, a read-out in the style of the device's screen with the MIDI link, and
- * beneath it the virtual MD-7 button and the editor settings drop-down.
+ * The top bar: the name, the active Set with its switcher, a read-out in the style of the device's
+ * screen with the MIDI link, and beneath it the virtual MD-7 button and the editor settings
+ * drop-down.
  */
 export function AppHeader({
   monitor,
@@ -21,6 +24,7 @@ export function AppHeader({
   settingsOpen,
   onSettingsOpenChange,
   card,
+  sets,
   set,
 }: {
   monitor: { state: MonitorState; actions: MonitorActions }
@@ -29,6 +33,7 @@ export function AppHeader({
   settingsOpen: boolean
   onSettingsOpenChange: (open: boolean) => void
   card: CardController
+  sets: SetsController
   set: SetController
 }) {
   const { t } = useTranslation()
@@ -54,7 +59,10 @@ export function AppHeader({
             <span className="text-2xl leading-none">{t('app.headingProduct')}</span>
           </h1>
         </div>
-        <div className="flex w-full gap-2 sm:ml-auto sm:w-auto sm:flex-col">
+        <div className="w-full sm:ml-auto sm:w-auto">
+          <SetSwitcher sets={sets} set={set} />
+        </div>
+        <div className="flex w-full gap-2 sm:w-auto sm:flex-col">
           <div
             className="order-last flex min-w-0 flex-1 items-center gap-2 rounded-sm border border-accent bg-well px-3.5 py-2 text-sm sm:order-none sm:flex-none"
             aria-live="polite"

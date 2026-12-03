@@ -1,21 +1,25 @@
-/** F1: open the SD card, see what's wrong with it and save (docs/v1-spec.md §4). */
-import { CircleCheck, Save, TriangleAlert } from 'lucide-react'
+/**
+ * F1: open the SD card, see what's wrong with it, compare it with the active Set and apply the Set
+ * to it, or import it as a new Set (docs/v1-spec.md §4, docs/plan/sets-build.md §2).
+ */
+import { CircleCheck, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
-import { serialiseLoadInfo } from '@/lib/card/serialise'
 import { KIT_EMPTY, KIT_KEYS, SLOT_COUNT } from '@/lib/card/types'
 import { useDevice } from '@/lib/device/device-provider'
 import { cn } from '@/lib/utils'
-import { Button, Panel } from '@/components/ui/controls'
+import { Panel } from '@/components/ui/controls'
 import { SweepGauge } from '@/components/ui/disc'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
 import { useTimeFormat } from './card-backup'
 import { CardError, OpenCardButton } from './card-gate'
-import { IssueList } from './issue-list'
+import { CompareWithSet } from './compare-with-set'
+import { IssueList, cardFixes } from './issue-list'
+import { MicTakes, unusedMicTakes } from './mic-takes'
 
 /** One count out of a fixed number, as a knob's sweep with the count in its middle. */
 function Gauge({ label, value, max }: { label: string; value: number; max: number }) {
@@ -66,20 +70,7 @@ export function CardScreen({ card, set }: { card: CardController; set: SetContro
   const { t } = useTranslation()
   const device = useDevice()
   const time = useTimeFormat()
-  const { status, label, writable, entries, info, issues, probing, backupZip, busy } = card.state
-  // SET4 replaces this with the apply plan dialog. Until then Save applies the active Set as it
-  // stands, keeping files it no longer uses, and counts as dirty when its manifest differs.
-  const record = set.state.record
-  const dirty =
-    record !== null &&
-    (card.state.manifestText === null || serialiseLoadInfo(record.info) !== serialiseLoadInfo(info))
-  const saving = busy !== null
-  const save = async () => {
-    await set.actions.flush()
-    if (!record) return
-    const plan = await card.actions.plan(record)
-    if (plan) await card.actions.apply(plan, { removeUnused: false })
-  }
+  const { status, label, writable, entries, info, issues, probing, backupZip } = card.state
 
   if (status !== 'ready') {
     return (
@@ -99,6 +90,7 @@ export function CardScreen({ card, set }: { card: CardController; set: SetContro
 
   const wavs = entries.filter((entry) => entry.kind === 'file' && /\.wav$/i.test(entry.path))
   const keys = info.kit.filter((value) => value !== KIT_EMPTY).length
+  const takes = unusedMicTakes(card)
 
   return (
     <div className="flex flex-col gap-4">
@@ -160,24 +152,14 @@ export function CardScreen({ card, set }: { card: CardController; set: SetContro
               {t('card.issues.found', { count: issues.length })}
             </a>
           )}
-          <div className="flex flex-col items-start gap-2">
-            <Button
-              variant="primary"
-              icon={<Save size={16} aria-hidden />}
-              disabled={!dirty || saving || !writable}
-              onClick={() => void save()}
-            >
-              {saving ? t('card.saving') : t('card.save')}
-            </Button>
-            {backupZip && (
-              <p role="status" className="text-xs text-muted-foreground">
-                {t('card.backup.zipTaken', {
-                  file: backupZip.fileName,
-                  time: time(backupZip.takenAt),
-                })}
-              </p>
-            )}
-          </div>
+          {backupZip && (
+            <p role="status" className="text-xs text-muted-foreground">
+              {t('card.backup.zipTaken', {
+                file: backupZip.fileName,
+                time: time(backupZip.takenAt),
+              })}
+            </p>
+          )}
           {probing > 0 && (
             <p role="status" className="text-sm text-muted-foreground">
               {t('card.probing', { count: probing })}
@@ -185,11 +167,13 @@ export function CardScreen({ card, set }: { card: CardController; set: SetContro
           )}
         </div>
       </Hero>
+      <CompareWithSet card={card} set={set} />
       {issues.length > 0 && (
         <Panel title={t('card.issues.title')} labelledBy="issues-heading">
-          <IssueList card={card} set={set} />
+          <IssueList issues={issues} fixFor={cardFixes(card)} none={t('card.issues.none')} />
         </Panel>
       )}
+      {takes.length > 0 && <MicTakes card={card} takes={takes} />}
     </div>
   )
 }

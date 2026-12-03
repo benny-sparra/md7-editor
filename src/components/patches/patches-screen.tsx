@@ -1,6 +1,6 @@
 /**
  * F4: the 258 factory patches in bank tabs, with search, favourites and notes (§7), followed by
- * the user patches 258–359 from the open card, which open the sample editor.
+ * the user patches 258–359 from the active Set, which open the sample editor.
  */
 import { ExternalLink, Star } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
@@ -16,7 +16,8 @@ import type { SlotNumber } from '@/lib/card/types'
 import { FACTORY_PATCHES, type PatchBank } from '@/lib/patches/factory'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, patchMatcher } from '@/lib/patches/search'
 import { cn } from '@/lib/utils'
-import { CardError, NeedsCard } from '@/components/card/card-gate'
+import { CardError } from '@/components/card/card-gate'
+import { NeedsSet } from '@/components/sets/needs-set'
 import { FIRMWARE_ISSUE_URL } from '@/components/gated/firmware-note'
 import { AuditionButton } from '@/components/samples/audition-button'
 import { TrimEditor } from '@/components/samples/trim-editor'
@@ -226,8 +227,8 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   const tab: Tab = userTab ? 'user' : (state.bank ?? 'all')
   const showBank = tab === 'all'
   const columns = showBank ? 6 : 5
-  // SET4 gates on the active Set alone. Until then the card must be open and its Set loaded.
-  const ready = card.state.status === 'ready' && set.state.status === 'ready'
+  // The user patches are the active Set's slots; the card only matters when it's applied.
+  const ready = set.state.status === 'ready'
 
   // Filled slots only: an empty one is "- reserved -" on the MD-7 and plays nothing.
   const filled = useMemo(
@@ -331,7 +332,7 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
           )}
           {ready && <CardError card={card} />}
           {tab === 'user' && !ready ? (
-            <NeedsCard card={card} />
+            <NeedsSet />
           ) : (
             <div key={tab} className="overflow-x-auto motion-safe:animate-enter">
               <table className="w-full table-fixed text-left text-sm">

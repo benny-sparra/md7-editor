@@ -116,12 +116,13 @@ describe('PatchesScreen', () => {
     ])
   })
 
-  it('asks for the card on the User tab when none is open', async () => {
+  it('asks for a Set on the User tab when none is active', async () => {
     await renderPatches({ withCard: false })
-    expect(screen.getByText(/Open the MD-7’s SD card to list your user patches/)).toBeTruthy()
+    expect(screen.getByText(/Choose a Set to list your user patches/)).toBeTruthy()
     expect(userTab().textContent).toBe('User')
     await userEvent.setup().click(userTab())
     const panel = await screen.findByRole('tabpanel', { name: /^User/ })
-    expect(within(panel).getByText('Open the MD-7’s SD card to use this screen.')).toBeTruthy()
+    expect(within(panel).getByText(/^Choose or make a Set to use this screen/)).toBeTruthy()
+    expect(within(panel).getByRole('link', { name: 'Go to Sets' })).toBeTruthy()
   })
 })

@@ -1,16 +1,18 @@
 /** F2: the slot list, the import queue and the sample library (docs/v1-spec.md §5). */
-import { useId, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
+import type { SetsController } from '@/hooks/use-sets'
 import { useAudition } from '@/hooks/use-audition'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useImport } from '@/hooks/use-import'
 import { useSlots } from '@/hooks/use-slots'
 import { useWorkspace } from '@/hooks/use-workspace'
 import type { SlotNumber } from '@/lib/card/types'
-import { CardError, NeedsCard } from '@/components/card/card-gate'
+import { CardError } from '@/components/card/card-gate'
+import { NeedsSet } from '@/components/sets/needs-set'
 import { errorMessage } from '@/components/messages'
 import { Notice } from '@/components/ui/controls'
 import { Rocker } from '@/components/ui/rocker'
@@ -23,7 +25,15 @@ import { TrimEditor } from './trim-editor'
 const TABS = ['slots', 'import', 'library'] as const
 type Tab = (typeof TABS)[number]
 
-export function SamplesScreen({ card, set }: { card: CardController; set: SetController }) {
+export function SamplesScreen({
+  card,
+  sets,
+  set,
+}: {
+  card: CardController
+  sets: SetsController
+  set: SetController
+}) {
   const { t } = useTranslation()
   const slots = useSlots(set)
   const imports = useImport()
@@ -35,9 +45,19 @@ export function SamplesScreen({ card, set }: { card: CardController; set: SetCon
   const [tab, setTab] = useState<Tab>('slots')
   const tabsId = useId()
   const askedPersist = useRef(false)
-  // SET4 gates on the active Set alone. Until then the card must be open and its Set loaded.
-  const ready = card.state.status === 'ready' && set.state.status === 'ready'
-  const setLoading = card.state.status === 'ready' && !ready
+  // The slots are the active Set's; the card only matters when it's applied.
+  const ready = set.state.status === 'ready'
+  const setLoading = set.state.status === 'loading'
+
+  // How many Sets use each Library sample, counting the active Set's edits not saved yet.
+  const usedIn = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const item of sets.state.sets) {
+      const files = item.id === set.state.id ? set.state.files : item.files
+      for (const id of new Set(Object.values(files))) counts.set(id, (counts.get(id) ?? 0) + 1)
+    }
+    return counts
+  }, [sets.state.sets, set.state.id, set.state.files])
 
   const trimRow = slots.state.rows.find((row) => row.slot === trimming && row.record)
   const pickRow = slots.state.rows.find((row) => row.slot === picking)
@@ -165,7 +185,7 @@ export function SamplesScreen({ card, set }: { card: CardController; set: SetCon
                   {t('app.loadingScreen')}
                 </p>
               ) : (
-                <NeedsCard card={card} />
+                <NeedsSet />
               )}
             </div>
           )}
@@ -186,6 +206,7 @@ export function SamplesScreen({ card, set }: { card: CardController; set: SetCon
               slotActions={slots.actions}
               audition={audition}
               workspace={workspace.state}
+              usedIn={sets.state.status === 'ready' ? usedIn : undefined}
             />
           )}
         </div>

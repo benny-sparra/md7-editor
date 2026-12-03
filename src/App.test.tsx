@@ -7,6 +7,8 @@ import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { KIT_EMPTY, MANIFEST_PATH, MANIFEST_TMP_PATH } from '@/lib/card/types'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { brokenCard, typicalCard } from '@/test/fixtures/cards'
+import { emptySet } from '@/test/fixtures/sets'
+import { md7Wav } from '@/test/fixtures/wav'
 import App from './App'
 
 /** Waits for the lazily loaded screen to replace its loading status. */
@@ -29,11 +31,26 @@ async function renderApp(device: FakeDevice, route = 'card') {
 async function cardOpened() {
   await waitFor(() => {
     expect(screen.queryByText('Opening…')).toBeNull()
-    expect(screen.queryByText('Open the MD-7’s SD card to use this screen.')).toBeNull()
+    expect(screen.queryByText(/^Choose or make a Set to use this screen/)).toBeNull()
     expect(screen.queryByText(/Reading \d+ WAV/)).toBeNull()
     // The Samples and Kit screens wait for the card's Set, which the app imports on open.
     expect(screen.queryByText('Loading…')).toBeNull()
   })
+}
+
+/** Goes to the Card screen, applies the active Set through the plan dialog and waits for it. */
+async function applyToCard(user: ReturnType<typeof userEvent.setup>) {
+  if (window.location.pathname !== '/card') {
+    await user.click(screen.getByRole('link', { name: 'Card' }))
+  }
+  const button = await screen.findByRole('button', { name: 'Apply to card' })
+  await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false), { timeout: 5_000 })
+  await user.click(button)
+  const dialog = await screen.findByRole('dialog', { name: /^Apply .+ to / }, { timeout: 5_000 })
+  await user.click(within(dialog).getByRole('button', { name: 'Apply' }))
+  // Applying zips the backup first, which takes a while when the suite shares the CPU.
+  await screen.findByText(/^Applied .+ to the card\.$/, {}, { timeout: 5_000 })
+  await screen.findByText('Up to date: the card holds this Set.', {}, { timeout: 5_000 })
 }
 
 beforeEach(() => {
@@ -112,33 +129,29 @@ describe('Card screen', () => {
     await user.click(screen.getByRole('button', { name: 'Remove the leftover file' }))
     await waitFor(async () => expect(await store.exists(MANIFEST_TMP_PATH)).toBe(false))
 
-    // The fix edits the active Set; the card's issue goes once the Set is saved to it.
+    // The card's list offers only the card's own fix; the Set's checks fix the Set.
+    expect(screen.queryByRole('button', { name: 'Clear slot 259' })).toBeNull()
+    await user.click(screen.getByRole('link', { name: 'Sets' }))
     await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
-    await user.click(screen.getByRole('button', { name: 'Save to card' }))
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Save to card' }).hasAttribute('disabled')).toBe(
-        true,
-      ),
-    )
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear slot 259' })).toBeNull())
+
+    // The card's issue goes once the Set is applied to it.
+    await applyToCard(user)
     expect(screen.queryByText('The file missing/GONE.wav isn’t on the card.')).toBeNull()
     const saved = JSON.parse(new TextDecoder().decode(await store.read(MANIFEST_PATH)))
     expect(saved.slots.map((record: { slot: number }) => record.slot)).not.toContain(259)
   })
 
-  it('backs the card up before the first save and lists the kept manifest', async () => {
+  it('backs the card up before the first apply and lists the kept manifest', async () => {
     const user = userEvent.setup()
     const device = fakeDevice({ card: new MemoryCardStore(brokenCard().files, { label: 'SD' }) })
     await renderApp(device)
     await cardOpened()
     expect(screen.queryByText('Manifests kept in this browser')).toBeNull()
 
+    await user.click(screen.getByRole('link', { name: 'Sets' }))
     await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
-    await user.click(screen.getByRole('button', { name: 'Save to card' }))
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Save to card' }).hasAttribute('disabled')).toBe(
-        true,
-      ),
-    )
+    await applyToCard(user)
 
     expect(device.downloads.map((download) => download.fileName)).toEqual([
       expect.stringMatching(/^SD-backup-.+\.zip$/),
@@ -171,6 +184,67 @@ describe('Card screen', () => {
     expect(await screen.findByText(/Open the root folder of the MD-7’s SD card/)).toBeTruthy()
   })
 
+  it('offers to import a card none of the Sets matches, then shows it up to date', async () => {
+    const device = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
+    await device.sets.put(emptySet())
+    const user = userEvent.setup()
+    await renderApp(device)
+    expect(await screen.findByText('This card doesn’t hold any of your Sets.')).toBeTruthy()
+    // Importing is the default for a card that holds something else, so it comes first.
+    const actions = screen
+      .getByRole('region', { name: 'Compared with the active Set' })
+      .querySelectorAll('button')
+    expect([...actions].map((button) => button.textContent)).toEqual([
+      'Import as new Set',
+      'Apply to card',
+      'Compare again',
+    ])
+    await user.click(screen.getByRole('button', { name: 'Import as new Set' }))
+    expect(await screen.findByText(/^Imported the card as a new Set\./)).toBeTruthy()
+    expect(await screen.findByText('Up to date: the card holds this Set.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Import as new Set' })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Set: / }).getAttribute('aria-label')).not.toBe(
+      'Set: Empty',
+    )
+    expect(await device.sets.list()).toHaveLength(2)
+  })
+
+  it('adds an unused mic take to the Library, which can then remove it as unused', async () => {
+    const files = [
+      ...typicalCard().files,
+      ['MIC_TAKE_07.WAV', md7Wav(4800)] as [string, Uint8Array],
+    ]
+    const device = fakeDevice({ card: new MemoryCardStore(files) })
+    const user = userEvent.setup()
+    await renderApp(device)
+    await cardOpened()
+    const takes = await screen.findByRole('region', { name: 'Unused mic takes' })
+    const add = within(takes).getByRole('button', { name: 'Add to Library' })
+    expect(document.getElementById(add.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+      'MIC_TAKE_07.WAV',
+    )
+    await user.click(add)
+    expect(await within(takes).findByText('In the Library')).toBeTruthy()
+    await waitFor(async () =>
+      expect((await device.library.list()).map((sample) => sample.name)).toContain('MIC_TAKE_07'),
+    )
+
+    await user.click(screen.getByRole('link', { name: 'Samples' }))
+    await user.click(await screen.findByRole('tab', { name: /^Library/ }))
+    const take = await screen.findByRole('radio', { name: /^MIC_TAKE_07/ })
+    expect(take.closest('label')?.textContent).toMatch(/Not used in any Set/)
+    // The card's own samples are in the imported Set.
+    expect(screen.getByRole('radio', { name: /^KICK/ }).closest('label')?.textContent).toMatch(
+      /Used in 1 Set$/,
+    )
+    await user.click(screen.getByRole('button', { name: 'Remove unused samples' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Remove unused samples?' })
+    expect(confirm.textContent).toMatch(/MIC_TAKE_07/)
+    await user.click(within(confirm).getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByText('Removed 1 unused sample.')).toBeTruthy()
+    expect((await device.library.list()).map((sample) => sample.name)).not.toContain('MIC_TAKE_07')
+  })
+
   it('says there are no problems on a good card', async () => {
     await renderApp(fakeDevice({ card: new MemoryCardStore(typicalCard().files) }))
     await cardOpened()
@@ -197,13 +271,7 @@ describe('Kit screen', () => {
     await user.keyboard('{Delete}')
     expect(pads[1].getAttribute('aria-label')).toBe('C♯4: Empty')
 
-    await user.click(screen.getByRole('link', { name: 'Card' }))
-    await user.click(screen.getByRole('button', { name: 'Save to card' }))
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Save to card' }).hasAttribute('disabled')).toBe(
-        true,
-      ),
-    )
+    await applyToCard(user)
     const saved = JSON.parse(new TextDecoder().decode(await store.read(MANIFEST_PATH)))
     expect(saved.kit[1]).toBe(KIT_EMPTY)
   })
@@ -234,13 +302,7 @@ describe('Samples screen', () => {
     const confirm = screen.getByRole('dialog', { name: 'Clear slot 258?' })
     expect(document.activeElement).toBe(within(confirm).getByRole('button', { name: 'Close' }))
     await user.click(within(confirm).getByRole('button', { name: 'Clear slot' }))
-    await user.click(screen.getByRole('link', { name: 'Card' }))
-    await user.click(screen.getByRole('button', { name: 'Save to card' }))
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Save to card' }).hasAttribute('disabled')).toBe(
-        true,
-      ),
-    )
+    await applyToCard(user)
     const saved = JSON.parse(new TextDecoder().decode(await store.read(MANIFEST_PATH)))
     expect(saved.kit[0]).toBe(KIT_EMPTY)
     expect(saved.kit[12]).toBe(KIT_EMPTY)
@@ -259,9 +321,7 @@ describe('Samples screen', () => {
     await user.keyboard('{ArrowRight}')
     expect(Number(start.getAttribute('aria-valuenow'))).toBeGreaterThan(0)
     await user.click(screen.getByRole('link', { name: 'Card' }))
-    expect(screen.getByRole('button', { name: 'Save to card' }).hasAttribute('disabled')).toBe(
-      false,
-    )
+    expect(await screen.findByText('The manifest changes')).toBeTruthy()
   })
 })
 

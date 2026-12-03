@@ -16,6 +16,9 @@ import { useTurningFavicon } from '@/hooks/use-turning-favicon'
 import { useDevice } from '@/lib/device/device-provider'
 
 // Each screen is its own chunk, loaded when first visited, so the main chunk stays small.
+const SetsScreen = lazy(() =>
+  import('@/components/sets/sets-screen').then((m) => ({ default: m.SetsScreen })),
+)
 const CardScreen = lazy(() =>
   import('@/components/card/card-screen').then((m) => ({ default: m.CardScreen })),
 )
@@ -64,18 +67,19 @@ export default function App() {
     void openCard()
   }, [device.kind, openCard])
 
-  // SET4 replaces this with the Card screen's "Import as new Set" offer. Until then a card opened
-  // while no Set is active is imported, so the Samples and Kit screens have a Set to edit.
+  // An emulated device with no Sets imports its card as the first Set, so every screen has
+  // something to edit. The emulator seeds its demo Set itself, so this only catches one that
+  // didn't. A real card is imported only when the user asks, from the Card screen.
   const { importAsSet } = card.actions
-  const cardReady = card.state.status === 'ready' && card.state.busy === null
-  const noSet = sets.state.status === 'ready' && sets.state.activeId === null
-  const imported = useRef<string | null>(null)
+  const demoReady =
+    device.kind === 'emulated' && card.state.status === 'ready' && card.state.busy === null
+  const noSets = sets.state.status === 'ready' && sets.state.sets.length === 0
+  const imported = useRef(false)
   useEffect(() => {
-    const label = card.state.label
-    if (!cardReady || !noSet || label === null || imported.current === label) return
-    imported.current = label
+    if (!demoReady || !noSets || imported.current) return
+    imported.current = true
     void importAsSet()
-  }, [cardReady, noSet, card.state.label, importAsSet])
+  }, [demoReady, noSets, importAsSet])
 
   // The monitor screen is gone (its link is in the editor settings); old `/monitor` links go to Kit.
   useEffect(() => {
@@ -110,6 +114,7 @@ export default function App() {
         settingsOpen={settingsOpen}
         onSettingsOpenChange={setSettingsOpen}
         card={card}
+        sets={sets}
         set={set}
       />
       <AppNav route={route} />
@@ -125,11 +130,11 @@ export default function App() {
           className="flex min-w-0 flex-1 flex-col pb-(--device-pad,0px) motion-safe:animate-enter"
         >
           <Suspense fallback={<ScreenLoading />}>
+            {route === 'sets' && <SetsScreen sets={sets} set={set} />}
             {route === 'card' && <CardScreen card={card} set={set} />}
-            {route === 'samples' && <SamplesScreen card={card} set={set} />}
+            {route === 'samples' && <SamplesScreen card={card} sets={sets} set={set} />}
             {route === 'kit' && (
               <KitScreen
-                card={card}
                 set={set}
                 monitor={monitor.state}
                 onOpenSettings={() => setSettingsOpen(true)}
