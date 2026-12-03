@@ -53,7 +53,6 @@ function SetsHero() {
             {t('sets.hero.welcome')}
           </h2>
           <p className="mt-2 max-w-prose text-base text-heading">{t('sets.hero.lead')}</p>
-          <p className="mt-3 max-w-prose text-sm">{t('sets.hero.body')}</p>
         </div>
         <ol aria-label={t('sets.hero.steps')} className="grid gap-4 sm:grid-cols-3">
           {steps.map(({ key, icon: Icon }, index) => (
@@ -75,7 +74,23 @@ function SetsHero() {
 }
 
 /** The Sets as a table, with a radio per row to make one active. Arrow keys move between them. */
-function SetTable({ sets, set }: { sets: SetsController; set: SetController }) {
+function SetTable({
+  sets,
+  set,
+  exporting,
+  onRename,
+  onDuplicate,
+  onExport,
+  onRemove,
+}: {
+  sets: SetsController
+  set: SetController
+  exporting: boolean
+  onRename: (item: SetRecord) => void
+  onDuplicate: (item: SetRecord) => void
+  onExport: (item: SetRecord) => void
+  onRemove: (item: SetRecord) => void
+}) {
   const { t } = useTranslation()
   const time = useTimeFormat()
   const ago = useRelativeTime()
@@ -101,8 +116,8 @@ function SetTable({ sets, set }: { sets: SetsController; set: SetController }) {
             <th scope="col" className="px-2 py-1.5 font-medium">
               {t('sets.column.updated')}
             </th>
-            <th scope="col" className="px-2 py-1.5 font-medium">
-              {t('sets.column.applied')}
+            <th scope="col" className="w-0 px-2 py-1.5 font-medium">
+              <span className="sr-only">{t('sets.column.actions')}</span>
             </th>
           </tr>
         </thead>
@@ -143,20 +158,18 @@ function SetTable({ sets, set }: { sets: SetsController; set: SetController }) {
                     {ago(item.updatedAt)}
                   </time>
                 </td>
-                <td className="px-2 py-1.5 whitespace-nowrap">
-                  {item.applied ? (
-                    <time
-                      dateTime={new Date(item.applied.at).toISOString()}
-                      title={t('sets.appliedTo', {
-                        card: item.applied.cardLabel,
-                        time: time(item.applied.at),
-                      })}
-                    >
-                      {ago(item.applied.at)}
-                    </time>
-                  ) : (
-                    t('sets.neverApplied')
-                  )}
+                <td className="px-1 py-1 text-right">
+                  <RowMenu
+                    label={t('sets.actions', { name: item.name })}
+                    items={[
+                      { label: t('sets.rename'), onSelect: () => onRename(item) },
+                      { label: t('sets.duplicate'), onSelect: () => onDuplicate(item) },
+                      ...(exporting
+                        ? []
+                        : [{ label: t('sets.export'), onSelect: () => onExport(item) }]),
+                      { label: t('sets.remove'), onSelect: () => onRemove(item), danger: true },
+                    ]}
+                  />
                 </td>
               </tr>
             )
@@ -295,40 +308,13 @@ export function SetsScreen({
             labelledBy="sets-heading"
             className="lg:flex-1"
             actions={
-              <>
-                <Button
-                  variant="primary"
-                  icon={<Plus size={16} aria-hidden />}
-                  onClick={() => setNaming({ kind: 'create' })}
-                >
-                  {t('sets.create')}
-                </Button>
-                {active && (
-                  <RowMenu
-                    label={t('sets.actions', { name: active.name })}
-                    variant="quietOnChrome"
-                    className="px-2"
-                    items={[
-                      {
-                        label: t('sets.rename'),
-                        onSelect: () => setNaming({ kind: 'rename', set: active }),
-                      },
-                      {
-                        label: t('sets.duplicate'),
-                        onSelect: () => setNaming({ kind: 'duplicate', set: active }),
-                      },
-                      ...(exporting
-                        ? []
-                        : [{ label: t('sets.export'), onSelect: () => void exportZip(active.id) }]),
-                      {
-                        label: t('sets.remove'),
-                        onSelect: () => setRemoving(active),
-                        danger: true,
-                      },
-                    ]}
-                  />
-                )}
-              </>
+              <Button
+                variant="primary"
+                icon={<Plus size={16} aria-hidden />}
+                onClick={() => setNaming({ kind: 'create' })}
+              >
+                {t('sets.create')}
+              </Button>
             }
           >
             {error && (
@@ -360,10 +346,15 @@ export function SetsScreen({
               <p className="text-sm text-muted-foreground">{t('sets.empty')}</p>
             ) : (
               <>
-                <SetTable sets={sets} set={set} />
-                {!active && (
-                  <p className="mt-4 text-sm text-muted-foreground">{t('sets.noneActive')}</p>
-                )}
+                <SetTable
+                  sets={sets}
+                  set={set}
+                  exporting={exporting}
+                  onRename={(item) => setNaming({ kind: 'rename', set: item })}
+                  onDuplicate={(item) => setNaming({ kind: 'duplicate', set: item })}
+                  onExport={(item) => void exportZip(item.id)}
+                  onRemove={setRemoving}
+                />
                 {exporting && (
                   <p role="status" className="mt-4 flex items-center gap-2 text-sm text-heading">
                     <DiscIcon turning />

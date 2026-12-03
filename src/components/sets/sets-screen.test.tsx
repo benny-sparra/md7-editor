@@ -60,7 +60,7 @@ describe('SetsScreen', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Name', 'Samples', 'Last updated', 'Last applied'])
+    ).toEqual(['Name', 'Samples', 'Last updated', 'Actions'])
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows.map((row) => within(row).getByRole('rowheader').textContent)).toEqual([
       'typical',
@@ -68,7 +68,7 @@ describe('SetsScreen', () => {
     ])
     expect(within(rows[0]!).getByText(/^\d+ samples$/)).toBeTruthy()
     expect(within(rows[1]!).getByText('0 samples')).toBeTruthy()
-    expect(within(rows[1]!).getByText('Never')).toBeTruthy()
+    expect(within(rows[1]!).getByRole('button', { name: 'Actions for Empty' })).toBeTruthy()
   })
 
   it('makes a Set active from the radio group, moved with the arrow keys', async () => {
