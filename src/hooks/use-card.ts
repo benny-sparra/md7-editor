@@ -475,7 +475,9 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       } catch {
         // The card is written; only the record of it is missing, so the next plan shows drift.
       }
-      // TODO(SET3): keep `planned.filledHashes` in the Library once it can store them (PR notes).
+      for (const [sampleId, hash] of Object.entries(planned.filledHashes)) {
+        await device.library.fillMd7Hash(sampleId, hash).catch(() => undefined)
+      }
       if (gen !== generation.current) return true
       done({ backup: taken, ...(recorded && { matchedSetId: planned.setId }) })
       await load(

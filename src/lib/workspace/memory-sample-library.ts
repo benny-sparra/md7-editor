@@ -95,6 +95,11 @@ export class MemorySampleLibrary implements SampleLibrary {
     return cloneSample(sample)
   }
 
+  async fillMd7Hash(id: string, sha256: string): Promise<void> {
+    const sample = this.#entries.get(id)?.sample
+    if (sample) sample.md7.sha256 ??= sha256
+  }
+
   async remove(id: string): Promise<void> {
     this.#entries.delete(id)
   }

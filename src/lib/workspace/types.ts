@@ -70,6 +70,11 @@ export interface SampleLibrary {
   readMd7(id: string): Promise<Uint8Array>
   readOriginal(id: string): Promise<Uint8Array>
   update(id: string, changes: Partial<Pick<LibrarySample, 'name' | 'tags'>>): Promise<LibrarySample>
+  /**
+   * Stores `md7.sha256` for a sample added before it existed, once Sets sync has worked it out
+   * (docs/plan/sets-build.md §2). Does nothing for a sample that already has one or is gone.
+   */
+  fillMd7Hash(id: string, sha256: string): Promise<void>
   remove(id: string): Promise<void>
   usage(): Promise<StorageUsage>
   requestPersistence(): Promise<boolean>
