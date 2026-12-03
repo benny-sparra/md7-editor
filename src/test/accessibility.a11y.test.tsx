@@ -27,7 +27,7 @@ async function renderApp(device: FakeDevice, route: string) {
   await waitFor(() => {
     // With a card, the emulator imports it as the first Set; until then Set screens ask for one.
     const waits = [/^Loading…$/, /^Opening…$/, /Reading \d+ WAV/, /^Comparing the card/]
-    if (device.card) waits.push(/^Choose or make a Set to use this screen/)
+    if (device.card) waits.push(/^Choose or make a set to use this screen/)
     for (const busy of waits) {
       if (screen.queryByText(busy)) throw new Error('still loading')
     }
@@ -166,7 +166,7 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations with the Set switcher open', async () => {
+  it('has no axe violations with the set switcher open', async () => {
     await renderApp(withCard(), 'kit')
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /^Set: / }))
@@ -174,7 +174,7 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on the Sets screen with a version list and the name dialog', async () => {
+  it('has no axe violations on the sets screen with a version list and the name dialog', async () => {
     await renderApp(withCard(brokenCard().files), 'sets')
     const user = userEvent.setup()
     // A fix saves a second version, so the list has one to restore.
@@ -187,11 +187,11 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on the card screen offering to import a card as a Set', async () => {
+  it('has no axe violations on the card screen offering to import a card as a set', async () => {
     const device = withCard(brokenCard().files)
     await device.sets.put(emptySet())
     await renderApp(device, 'sets')
-    await screen.findByRole('button', { name: 'Import as new Set' })
+    await screen.findByRole('button', { name: 'Import as new set' })
     await expectNoAxeViolations()
   })
 

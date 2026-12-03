@@ -34,7 +34,7 @@ afterEach(() => {
 })
 
 describe('SetSwitcher', () => {
-  it('names the active Set and says it isn’t on a card yet', async () => {
+  it('names the active set and says it isn’t on a card yet', async () => {
     const trigger = await renderWithSets()
     expect(trigger.getAttribute('aria-haspopup')).toBe('listbox')
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
@@ -42,7 +42,7 @@ describe('SetSwitcher', () => {
     expect(document.getElementById(described)?.textContent).toBe('Not on a card yet')
   })
 
-  it('lists the Sets and moves between them with the arrow keys, Home and End', async () => {
+  it('lists the sets and moves between them with the arrow keys, Home and End', async () => {
     const trigger = await renderWithSets()
     const user = userEvent.setup()
     await user.click(trigger)
@@ -73,7 +73,7 @@ describe('SetSwitcher', () => {
     expect(document.activeElement).toBe(options[0])
   })
 
-  it('makes a Set active with Enter and hands focus back', async () => {
+  it('makes a set active with Enter and hands focus back', async () => {
     const trigger = await renderWithSets()
     const user = userEvent.setup()
     await user.click(trigger)
@@ -85,7 +85,7 @@ describe('SetSwitcher', () => {
     expect(localStorage.getItem('md7-editor.active-set')).toBe('set-c')
   })
 
-  it('closes on Escape without changing the Set', async () => {
+  it('closes on Escape without changing the set', async () => {
     const trigger = await renderWithSets()
     const user = userEvent.setup()
     await user.click(trigger)

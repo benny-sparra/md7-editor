@@ -98,7 +98,7 @@ describe('ImportPanel', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Add 2 to free slots' }))
     expect(slots.assignSample).toHaveBeenCalledWith(260, 'a')
     expect(slots.assignSample).toHaveBeenCalledWith(261, 'b')
-    await screen.findByText(/Added 2 samples to the Set/)
+    await screen.findByText(/Added 2 samples to the set/)
     expect(screen.queryByRole('button', { name: /to free slots?$/ })).toBeNull()
   })
 
@@ -115,7 +115,7 @@ describe('ImportPanel', () => {
     const button = screen.getByRole('button', { name: 'Add 2 to free slots' })
     expect((button as HTMLButtonElement).disabled).toBe(true)
     const hint = document.getElementById(button.getAttribute('aria-describedby') ?? '')
-    expect(hint?.textContent).toBe('Every slot in this Set is in use.')
+    expect(hint?.textContent).toBe('Every slot in this set is in use.')
   })
 
   it('points to opening a card when none is open', () => {
@@ -128,7 +128,7 @@ describe('ImportPanel', () => {
         onFirstImport={() => {}}
       />,
     )
-    screen.getByText(/Choose a Set to put these in slots/)
+    screen.getByText(/Choose a set to put these in slots/)
     expect(screen.queryByRole('button', { name: /to free slots?$/ })).toBeNull()
   })
 })

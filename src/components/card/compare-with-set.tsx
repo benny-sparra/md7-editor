@@ -1,5 +1,5 @@
 /**
- * The open card compared with the active Set: "Up to date" or what applying would change, with
+ * The open card against the active Set, in a line: "Up to date" or what applying would change, with
  * "Apply to card" and, for a card none of the user's Sets matches, "Import as new Set"
  * (docs/plan/sets-build.md §2). Import is the default when the card holds something else.
  */
@@ -108,81 +108,70 @@ export function CompareWithSet({
   )
 
   return (
-    // Part of the SD card's panel, under a rule: how the card stands against the active Set.
-    <section aria-labelledby="compare-heading" className="-mx-4 border-t border-border px-4 pt-4">
-      <h3
-        id="compare-heading"
-        className="mb-3 font-display text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase"
-      >
-        {t('card.compare.title')}
-      </h3>
-      <div className="flex flex-col gap-3 text-sm">
-        {done && (
-          <p role="status" className="flex items-center gap-2 text-heading">
-            <CircleCheck size={16} aria-hidden className="shrink-0 text-glow" />
-            {done === 'applied'
-              ? t('card.apply.done', { set: record?.name ?? '' })
-              : t('card.importSet.done')}
-            {done === 'imported' &&
-              skipped > 0 &&
-              ` ${t('card.importSet.skipped', { count: skipped })}`}
-          </p>
-        )}
-        {!record ? (
-          <p>{t('card.compare.noSet')}</p>
+    // Part of the SD card item: a line on how the card stands against the active Set, and the
+    // action that follows from it.
+    <div className="flex flex-col gap-3 text-sm">
+      {done && (
+        <p role="status" className="flex items-center gap-2 text-heading">
+          <CircleCheck size={16} aria-hidden className="shrink-0 text-glow" />
+          {done === 'applied'
+            ? t('card.apply.done', { set: record?.name ?? '' })
+            : t('card.importSet.done')}
+          {done === 'imported' &&
+            skipped > 0 &&
+            ` ${t('card.importSet.skipped', { count: skipped })}`}
+        </p>
+      )}
+      {!record ? (
+        <p>{t('card.compare.noSet')}</p>
+      ) : (
+        <>
+          {!plan ? (
+            <p role="status" className="text-muted-foreground">
+              {t('card.compare.checking')}
+            </p>
+          ) : upToDate(plan) ? (
+            <p className="flex items-center gap-2 text-heading">
+              <CircleCheck size={16} aria-hidden className="shrink-0 text-glow" />
+              {t('card.compare.upToDate')}
+            </p>
+          ) : (
+            <ul className="list-inside list-disc">
+              {!matched && preferImport && <li>{t('card.compare.notMatched')}</li>}
+              <li>
+                {plan.writes.length > 0
+                  ? t('card.compare.writes', {
+                      count: plan.writes.length,
+                      size: size(plan.writes.reduce((sum, write) => sum + write.bytes, 0)),
+                    })
+                  : t('card.compare.noWrites')}
+              </li>
+              {plan.manifest === 'changed' && <li>{t('card.compare.manifestChanged')}</li>}
+              {plan.removable.length > 0 && (
+                <li>{t('card.compare.removable', { count: plan.removable.length })}</li>
+              )}
+            </ul>
+          )}
+        </>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {preferImport || !record ? (
+          <>
+            {importButton}
+            {record && applyButton}
+          </>
         ) : (
           <>
-            <p>
-              <span className="text-muted-foreground">{t('card.compare.set')}: </span>
-              <span className="text-heading">{record.name}</span>
-            </p>
-            {!plan ? (
-              <p role="status" className="text-muted-foreground">
-                {t('card.compare.checking')}
-              </p>
-            ) : upToDate(plan) ? (
-              <p className="flex items-center gap-2 text-heading">
-                <CircleCheck size={16} aria-hidden className="shrink-0 text-glow" />
-                {t('card.compare.upToDate')}
-              </p>
-            ) : (
-              <ul className="list-inside list-disc">
-                {!matched && preferImport && <li>{t('card.compare.notMatched')}</li>}
-                <li>
-                  {plan.writes.length > 0
-                    ? t('card.compare.writes', {
-                        count: plan.writes.length,
-                        size: size(plan.writes.reduce((sum, write) => sum + write.bytes, 0)),
-                      })
-                    : t('card.compare.noWrites')}
-                </li>
-                {plan.manifest === 'changed' && <li>{t('card.compare.manifestChanged')}</li>}
-                {plan.removable.length > 0 && (
-                  <li>{t('card.compare.removable', { count: plan.removable.length })}</li>
-                )}
-              </ul>
-            )}
+            {applyButton}
+            {importButton}
           </>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          {preferImport || !record ? (
-            <>
-              {importButton}
-              {record && applyButton}
-            </>
-          ) : (
-            <>
-              {applyButton}
-              {importButton}
-            </>
-          )}
-        </div>
-        {!writable && record && (
-          <p id={`${id}-read-only`} className="text-muted-foreground">
-            {t('card.apply.readOnly')}
-          </p>
-        )}
       </div>
+      {!writable && record && (
+        <p id={`${id}-read-only`} className="text-muted-foreground">
+          {t('card.apply.readOnly')}
+        </p>
+      )}
       {applying && record && label && (
         <ApplyDialog
           plan={applying}
@@ -195,6 +184,6 @@ export function CompareWithSet({
           onCancel={() => setApplying(null)}
         />
       )}
-    </section>
+    </div>
   )
 }

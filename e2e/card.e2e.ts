@@ -20,13 +20,13 @@ interface SavedSlot {
   duration_ms: number
 }
 
-test('opens a card as a Set, imports a WAV, assigns it to a slot and a key, and applies', async ({
+test('opens a card as a set, imports a WAV, assigns it to a slot and a key, and applies', async ({
   page,
 }) => {
   await seedCard(page, typicalCard())
   await page.goto('/sets?emulator=0')
   await openCardAsSet(page)
-  await expect(page.getByText('Up to date: the card holds this Set.')).toBeVisible()
+  await expect(page.getByText('Up to date: the card holds this set.')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Card checks' })).toBeHidden()
 
   await page.getByRole('link', { name: 'Samples' }).click()
@@ -76,7 +76,7 @@ test('opens a card as a Set, imports a WAV, assigns it to a slot and a key, and 
   expect(await readCardFile(page, 'typical', 'samples/Snare Hit.wav')).not.toBeNull()
 })
 
-test('opens a broken card, shows its issues, fixes some in its Set and applies', async ({
+test('opens a broken card, shows its issues, fixes some in its set and applies', async ({
   page,
 }) => {
   await seedCard(page, brokenCard())
@@ -131,8 +131,8 @@ test('opens a broken card, shows its issues, fixes some in its Set and applies',
   expect(await readCardFile(page, 'broken', 'load_info.json.tmp')).toBeNull()
 
   // The card becomes a Set, whose checks fix the Set; the card's catch up once it's applied.
-  await page.getByRole('button', { name: 'Import as new Set' }).click()
-  await expect(page.getByText(/^Imported the card as a new Set\./)).toBeVisible()
+  await page.getByRole('button', { name: 'Import as new set' }).click()
+  await expect(page.getByText(/^Imported the card as a new set\./)).toBeVisible()
   await page.getByRole('link', { name: 'Home' }).click()
   const checks = page.getByRole('region', { name: 'Set checks' })
   await checks.getByRole('button', { name: 'Clear slot 259' }).click()
@@ -170,7 +170,7 @@ test('imports WAVs and puts them in free slots from the tray', async ({ page }) 
   const tray = page.getByRole('list', { name: 'Import queue' })
   await expect(tray.getByText('Ready as-is')).toHaveCount(2)
   await page.getByRole('button', { name: 'Add 2 to free slots' }).click()
-  await expect(page.getByText('Added 2 samples to the Set.')).toBeVisible()
+  await expect(page.getByText('Added 2 samples to the set.')).toBeVisible()
 
   await page.getByRole('tab', { name: 'Slots' }).click()
   await page.getByRole('button', { name: 'Slot 267 actions' }).click()

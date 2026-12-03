@@ -31,7 +31,7 @@ async function renderApp(device: FakeDevice, route = 'sets') {
 async function cardOpened() {
   await waitFor(() => {
     expect(screen.queryByText('Opening…')).toBeNull()
-    expect(screen.queryByText(/^Choose or make a Set to use this screen/)).toBeNull()
+    expect(screen.queryByText(/^Choose or make a set to use this screen/)).toBeNull()
     expect(screen.queryByText(/Reading \d+ WAV/)).toBeNull()
     // The Samples and Kit screens wait for the card's Set, which the app imports on open.
     expect(screen.queryByText('Loading…')).toBeNull()
@@ -50,7 +50,7 @@ async function applyToCard(user: ReturnType<typeof userEvent.setup>) {
   await user.click(within(dialog).getByRole('button', { name: 'Apply' }))
   // Applying zips the backup first, which takes a while when the suite shares the CPU.
   await screen.findByText(/^Applied .+ to the card\.$/, {}, { timeout: 5_000 })
-  await screen.findByText('Up to date: the card holds this Set.', {}, { timeout: 5_000 })
+  await screen.findByText('Up to date: the card holds this set.', {}, { timeout: 5_000 })
 }
 
 beforeEach(() => {
@@ -185,24 +185,24 @@ describe('Card screen', () => {
     expect(await screen.findByText(/Open the root folder of the MD-7’s SD card/)).toBeTruthy()
   })
 
-  it('offers to import a card none of the Sets matches, then shows it up to date', async () => {
+  it('offers to import a card none of the sets matches, then shows it up to date', async () => {
     const device = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
     await device.sets.put(emptySet())
     const user = userEvent.setup()
     await renderApp(device)
-    expect(await screen.findByText('This card doesn’t hold any of your Sets.')).toBeTruthy()
+    expect(await screen.findByText('This card doesn’t hold any of your sets.')).toBeTruthy()
     // Importing is the default for a card that holds something else, so it comes first.
-    const actions = screen
-      .getByRole('region', { name: 'Compared with the active Set' })
-      .querySelectorAll('button')
-    expect([...actions].map((button) => button.textContent)).toEqual([
-      'Import as new Set',
+    const actions = within(screen.getByRole('region', { name: 'SD card' }))
+      .getAllByRole('button')
+      .filter((button) => button.textContent)
+    expect(actions.map((button) => button.textContent)).toEqual([
+      'Import as new set',
       'Apply to card',
     ])
-    await user.click(screen.getByRole('button', { name: 'Import as new Set' }))
-    expect(await screen.findByText(/^Imported the card as a new Set\./)).toBeTruthy()
-    expect(await screen.findByText('Up to date: the card holds this Set.')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Import as new Set' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Import as new set' }))
+    expect(await screen.findByText(/^Imported the card as a new set\./)).toBeTruthy()
+    expect(await screen.findByText('Up to date: the card holds this set.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Import as new set' })).toBeNull()
     expect(screen.getByRole('button', { name: /^Set: / }).getAttribute('aria-label')).not.toBe(
       'Set: Empty',
     )
@@ -232,10 +232,10 @@ describe('Card screen', () => {
     await user.click(screen.getByRole('link', { name: 'Samples' }))
     await user.click(await screen.findByRole('tab', { name: /^Library/ }))
     const take = await screen.findByRole('radio', { name: /^MIC_TAKE_07/ })
-    expect(take.closest('label')?.textContent).toMatch(/Not used in any Set/)
+    expect(take.closest('label')?.textContent).toMatch(/Not used in any set/)
     // The card's own samples are in the imported Set.
     expect(screen.getByRole('radio', { name: /^KICK/ }).closest('label')?.textContent).toMatch(
-      /Used in 1 Set$/,
+      /Used in 1 set$/,
     )
     await user.click(screen.getByRole('button', { name: 'Remove unused samples' }))
     const confirm = await screen.findByRole('dialog', { name: 'Remove unused samples?' })
