@@ -30,3 +30,25 @@ export interface WavInfo {
   /** The AMY loader needs `fmt ` before `data`. */
   fmtBeforeData: boolean
 }
+
+/** Frames `[start, end)` of a sample. Unlike a slot's trim, `end` is never 0 for "end of file". */
+export interface FrameRange {
+  start: number
+  end: number
+}
+
+/**
+ * One destructive edit to a sample's audio (docs/plan/sample-editing.md §3). Operations with an
+ * optional range act on the whole file without one. Ranges are in the frames of the audio the
+ * edit is applied to, after the edits before it.
+ */
+export type EditOp =
+  | { kind: 'crop'; range: FrameRange }
+  | { kind: 'delete'; range: FrameRange }
+  | { kind: 'silence'; range: FrameRange }
+  | { kind: 'gain'; range?: FrameRange; db: number }
+  | { kind: 'normalise'; range?: FrameRange; peakDb: number }
+  | { kind: 'fade'; range: FrameRange; direction: 'in' | 'out'; curve: 'linear' | 'equal-power' }
+  | { kind: 'reverse'; range?: FrameRange }
+  | { kind: 'dc' }
+  | { kind: 'mono' }
