@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { useAudition } from '@/hooks/use-audition'
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
+import { useComputerKeys } from '@/hooks/use-computer-keys'
 import { useKit } from '@/hooks/use-kit'
 import type { MonitorState } from '@/hooks/use-monitor'
 import { usePeaks } from '@/hooks/use-peaks'
@@ -136,6 +137,11 @@ function KitEditor({ set, monitor, onOpenSettings }: KitScreenProps) {
     kit.actions.assign(key, slot)
     setLanded((current) => ({ key, count: (current?.count ?? 0) + 1 }))
   }
+  // The computer keyboard plays a key as clicking it does: it picks the key and plays it.
+  const typing = useComputerKeys((key) => {
+    setSelected(key)
+    play(key)
+  })
   const selectedName =
     pad.displayName ?? (pad.slot === null ? t('kit.empty') : t('kit.missing', { slot: pad.slot }))
 
@@ -254,7 +260,9 @@ function KitEditor({ set, monitor, onOpenSettings }: KitScreenProps) {
             }
             renderKey={(key, black) => {
               const item = pads[key]
-              const held = monitor.monitor.heldNotes.includes(item.note)
+              const held =
+                monitor.monitor.heldNotes.includes(item.note) || typing.held.includes(key)
+              const letter = typing.label(key)
               const target = selected === key || dropTarget === key
               const note = kitKeyName(key)
               return (
@@ -271,7 +279,7 @@ function KitEditor({ set, monitor, onOpenSettings }: KitScreenProps) {
                           ? t('kit.empty')
                           : t('kit.missing', { slot: item.slot })),
                     })}
-                    aria-keyshortcuts="Delete"
+                    aria-keyshortcuts={`${letter} Delete`}
                     onClick={() => {
                       setSelected(key)
                       play(key)
@@ -318,6 +326,9 @@ function KitEditor({ set, monitor, onOpenSettings }: KitScreenProps) {
                     {item.slot !== null && (
                       <span className="font-mono opacity-70">{item.slot}</span>
                     )}
+                    <kbd aria-hidden className="absolute right-1.5 bottom-1.5 font-mono opacity-70">
+                      {letter}
+                    </kbd>
                   </button>
                   {item.slot !== null && (
                     <div className="absolute top-0.5 right-0.5 z-10">
