@@ -60,6 +60,8 @@
    */
   --color-tone-card: #ff5a1f;
   --color-tone-samples: #3ec7bc;
+  /* The surface with a trace of the samples tone, behind a slot that is being edited. */
+  --color-tone-samples-wash: #182122;
   --color-tone-samples-hover: #5fd4ca;
   --color-tone-samples-active: #2fb0a6;
   --color-tone-kit: #e9c046;

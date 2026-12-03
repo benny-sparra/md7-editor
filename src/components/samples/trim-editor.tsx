@@ -193,6 +193,37 @@ export function TrimEditor({
   const trimmedFrames = Math.max(0, shownEnd - shownStart)
   const semitones = record.pitch.base_note - KIT_FIRST_NOTE
   const cents = record.pitch.fine_cents
+  const playTrim = () => {
+    if (playing) audition.actions.stop()
+    else if (card.state.store) void audition.actions.playSlot(card.state.store, record)
+  }
+
+  // Space plays or stops what the open tab plays, unless focus is on a control that uses Space.
+  const onSpace = useRef<(event: globalThis.KeyboardEvent) => void>(() => {})
+  onSpace.current = (event) => {
+    if (event.key !== ' ' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+    const target = event.target as Element
+    if (
+      target.closest(
+        'button, a, input, select, textarea, summary, [contenteditable], [role="slider"], [role="menu"], [role="tab"], dialog[open]',
+      ) ||
+      document.querySelector('dialog[open]')
+    )
+      return
+    event.preventDefault()
+    if (tab === 'trim') playTrim()
+    else
+      document
+        .getElementById(`${tabsId}-edit-panel`)
+        ?.querySelector<HTMLElement>('[data-tool="play"]')
+        ?.click()
+  }
+  useEffect(() => {
+    const listener = (event: globalThis.KeyboardEvent) => onSpace.current(event)
+    document.addEventListener('keydown', listener)
+    return () => document.removeEventListener('keydown', listener)
+  }, [])
+
   const signed = (value: number) => (value > 0 ? `+${value}` : String(value))
   const clampSemitones = (value: number) =>
     Math.max(-LIMITS.tuneSemitones, Math.min(LIMITS.tuneSemitones, Math.round(value)))
@@ -261,11 +292,7 @@ export function TrimEditor({
             size="icon"
             label={playing ? t('audition.stop') : t('trim.auditionTrim')}
             icon={playing ? <Square size={16} aria-hidden /> : <Play size={16} aria-hidden />}
-            onClick={() =>
-              playing
-                ? audition.actions.stop()
-                : card.state.store && void audition.actions.playSlot(card.state.store, record)
-            }
+            onClick={playTrim}
           />
           <Button
             variant="quiet"
