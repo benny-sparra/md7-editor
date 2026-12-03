@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { SlotsState } from '@/hooks/use-slots'
-import type { CardStore } from '@/lib/card/card-store'
+import type { AudioSource } from '@/hooks/use-set'
 import { cn } from '@/lib/utils'
 import { AuditionButton } from '@/components/samples/audition-button'
 import type { AuditionController } from '@/components/samples/types'
@@ -19,7 +19,7 @@ interface UserPatchRowProps {
   /** Columns in the table, so the editor can span them all. */
   columns: number
   discClicks: number
-  store: CardStore | null
+  store: AudioSource | null
   audition: AuditionController
   foldId: string
   /** The sample editor, folded out beneath the row while open. */
