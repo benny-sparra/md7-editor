@@ -1,6 +1,6 @@
 /**
- * A rotary knob drawn as the MD-7's disc: the aluminium face with its notch, inside a rim of
- * reference notches that light in signal orange up to the value.
+ * A rotary knob drawn as an MD-7 disc seen from above: the flat aluminium platter with its notch,
+ * inside a thin track whose arc lights in the accent colour from zero (or the bottom) to the value.
  *
  * Underneath sits a native range input, invisible and stretched over the knob, so the label,
  * `disabled`, the arrow keys, Page Up/Down and Home/End all come from the browser. Pointers drag
@@ -12,9 +12,16 @@ import { cn } from '@/lib/utils'
 
 /** The knob turns 300 degrees, from seven o'clock to five o'clock. */
 const SWEEP = 300
-/** Notch spacing matches the MD-7's 36-notch rim: one every 10 degrees. */
-const NOTCH_DEGREES = 10
-const NOTCHES = SWEEP / NOTCH_DEGREES + 1
+const ARC = { fill: 'none', strokeWidth: 5, strokeLinecap: 'round' } as const
+
+/** An arc just outside the platter, between two angles measured clockwise from twelve. */
+function arc(from: number, to: number): string {
+  const point = (degrees: number) => {
+    const radians = (degrees * Math.PI) / 180
+    return `${50 + 46 * Math.sin(radians)} ${50 - 46 * Math.cos(radians)}`
+  }
+  return `M ${point(from)} A 46 46 0 ${to - from > 180 ? 1 : 0} 1 ${point(to)}`
+}
 /** Pixels of vertical drag for the whole range. */
 const DRAG_PIXELS = 160
 
@@ -47,6 +54,8 @@ export function Knob({
   const span = max - min
   const turn = span > 0 ? (Math.min(Math.max(value, min), max) - min) / span : 0
   const angle = -SWEEP / 2 + turn * SWEEP
+  // A knob through zero, like tuning, fills from zero; otherwise from the bottom of its sweep.
+  const origin = min < 0 && max > 0 ? -SWEEP / 2 + (-min / span) * SWEEP : -SWEEP / 2
 
   const commit = (next: number) => {
     const snapped = min + Math.round((next - min) / step) * step
@@ -86,27 +95,19 @@ export function Knob({
       )}
     >
       <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 size-full">
-        {Array.from({ length: NOTCHES }, (_, index) => {
-          const lit = index / (NOTCHES - 1) <= turn + 1e-9
-          return (
-            <line
-              key={index}
-              x1="50"
-              y1="3"
-              x2="50"
-              y2="10"
-              strokeWidth={lit ? 3.5 : 2.5}
-              strokeLinecap="round"
-              transform={`rotate(${-SWEEP / 2 + index * NOTCH_DEGREES} 50 50)`}
-              className={lit ? 'stroke-accent' : 'stroke-field-edge'}
-            />
-          )
-        })}
+        <path d={arc(-SWEEP / 2, SWEEP / 2)} className="stroke-field-edge" {...ARC} />
+        {angle !== origin && (
+          <path
+            d={arc(Math.min(origin, angle), Math.max(origin, angle))}
+            className="stroke-accent"
+            {...ARC}
+          />
+        )}
       </svg>
       <div
         aria-hidden
         style={{ transform: `rotate(${angle}deg)` }}
-        className="md7-disc absolute inset-[18%]"
+        className="md7-platter absolute inset-[13%]"
       />
       <input
         ref={input}

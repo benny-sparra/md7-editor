@@ -119,7 +119,10 @@ as the deploy command, and `dist/` is what gets published. There is no Worker co
 - **Not found:** any other path that has no file gets `public/404.html` with a 404 status, so a
   request for a chunk an old deployment named never gets the editor back in its place.
 - **Headers:** `public/_headers` sets the security headers, allowing Web MIDI and no other
-  permission, and caches the hashed files in `assets/` for a year.
+  permission, and caches the hashed files in `assets/` for a year. Its Content Security Policy
+  keeps scripts, styles, images and requests on the site's own origin, apart from Google Fonts.
+  `src/test/security-headers.test.ts` holds every value, so a new remote origin means changing
+  both files on purpose.
 - **Production branch only:** Workers Builds publishes every build it makes to the live site, so the
   build fails when Cloudflare is building any branch other than `main` (`WORKERS_CI_BRANCH`). Also
   switch off builds for other branches in the Worker's build settings.

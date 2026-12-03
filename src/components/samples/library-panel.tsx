@@ -246,6 +246,12 @@ export function LibraryPanel({
               <dd>{formatBytes(t, picked.md7.bytes, i18n.language)}</dd>
               <dt className="text-muted-foreground">{t('library.original')}</dt>
               <dd className="truncate">{picked.source.fileName}</dd>
+              {picked.derivedFrom && (
+                <>
+                  <dt className="text-muted-foreground">{t('library.madeFrom')}</dt>
+                  <dd className="truncate">{picked.derivedFrom.name}</dd>
+                </>
+              )}
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
               {playButton(picked)}

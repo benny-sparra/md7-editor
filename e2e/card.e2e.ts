@@ -171,3 +171,33 @@ test('imports WAVs and puts them in free slots from the tray', async ({ page }) 
   await page.getByRole('button', { name: 'Slot 268 actions' }).click()
   await expect(page.getByRole('menuitem', { name: 'Clear slot' })).toBeVisible()
 })
+
+test('choosing a row menu item hands focus back to its trigger without a page error', async ({
+  page,
+}) => {
+  const errors: Error[] = []
+  page.on('pageerror', (error) => errors.push(error))
+  await seedCard(page, typicalCard())
+  await page.goto('/card?emulator=0')
+  await page.getByRole('button', { name: 'Open card' }).click()
+  await expect(page.getByText(/No problems found/)).toBeVisible()
+  await page.getByRole('link', { name: 'Samples' }).click()
+
+  // Hiding the menu returns focus to the kebab while the menu is mid-toggle.
+  const trigger = page.getByRole('button', { name: 'Slot 258 actions' })
+  await trigger.click()
+  await page.getByRole('menuitem', { name: 'Add to favourites' }).click()
+  await expect(trigger).toBeFocused()
+
+  // Edit… leads the menu, so step down to the favourite item.
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'Edit…' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem', { name: 'Remove from favourites' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(trigger).toBeFocused()
+  // The kebab has no tooltip of its own, so none is left open over the row.
+  await expect(page.locator('.icon-tip:popover-open')).toHaveCount(0)
+
+  expect(errors).toEqual([])
+})

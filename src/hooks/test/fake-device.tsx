@@ -85,8 +85,13 @@ interface Download {
 export class FakeAudioSource implements AudioSourceLike {
   buffer: AudioBuffer | null = null
   readonly playbackRate = { value: 1 }
+  loop = false
+  loopStart = 0
+  loopEnd = 0
   started: [when?: number, offset?: number, duration?: number] | null = null
   stopped = false
+  /** When a timed stop was asked for, on the context's clock. */
+  stopAt: number | null = null
   #ended: (() => void)[] = []
 
   addEventListener(_type: 'ended', listener: () => void) {
@@ -96,8 +101,9 @@ export class FakeAudioSource implements AudioSourceLike {
   start(...args: [number?, number?, number?]) {
     this.started = args
   }
-  stop() {
-    this.stopped = true
+  stop(when?: number) {
+    if (when === undefined) this.stopped = true
+    else this.stopAt = when
   }
   /** Plays to the end. */
   end() {
@@ -107,6 +113,8 @@ export class FakeAudioSource implements AudioSourceLike {
 
 export class FakeAudioContext implements AudioContextLike {
   state = 'suspended'
+  /** Moved by tests to stand for time passing. */
+  currentTime = 0
   readonly destination = {}
   readonly sources: FakeAudioSource[] = []
   closed = false

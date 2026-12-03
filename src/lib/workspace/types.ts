@@ -2,10 +2,21 @@
  * Local workspace interfaces. Owned by WP0; WP6 implements them over IndexedDB (metadata) and the
  * Origin Private File System (WAV bytes). See docs/plan/README.md §3.
  */
-import type { WavInfo } from '@/lib/wav/types'
+import type { EditOp, WavInfo } from '@/lib/wav/types'
+
+/** How an edited sample was made: its original is the unedited audio, and these edits applied to
+ * it give the MD-7 copy. */
+interface SampleDerivation {
+  /** The name of the sample or card file that was edited, for "Made from …". */
+  name: string
+  edits: EditOp[]
+}
 
 export interface LibrarySample {
-  /** SHA-256 of the original file's bytes, hex. Importing the same file twice reuses it. */
+  /**
+   * SHA-256, hex, of the original file's bytes, so importing the same file twice reuses it. For an
+   * edited sample it is the hash of the MD-7 copy instead, since several edits share one original.
+   */
   id: string
   name: string
   source: {
@@ -18,6 +29,8 @@ export interface LibrarySample {
   md7: { info: WavInfo; bytes: number }
   tags: string[]
   addedAt: number
+  /** Set when this sample was made by editing other audio (docs/plan/sample-editing.md §5). */
+  derivedFrom?: SampleDerivation
 }
 
 export interface SampleQuery {
@@ -41,6 +54,7 @@ export interface SampleLibrary {
     md7: Uint8Array
     md7Info: WavInfo
     tags?: string[]
+    derivedFrom?: SampleDerivation
   }): Promise<LibrarySample>
   get(id: string): Promise<LibrarySample | undefined>
   list(query?: SampleQuery): Promise<LibrarySample[]>

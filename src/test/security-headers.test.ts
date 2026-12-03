@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest'
+
+import headers from '../../public/_headers?raw'
+import indexHtml from '../../index.html?raw'
+
+// Cloudflare sends the headers in public/_headers. Each value is held here exactly, so loosening
+// the policy, or a new remote origin, is a deliberate change made in both places.
+const expectedPolicy = {
+  'default-src': ["'self'"],
+  'base-uri': ["'none'"],
+  'object-src': ["'none'"],
+  'frame-ancestors': ["'none'"],
+  'frame-src': ["'none'"],
+  'form-action': ["'self'"],
+  'script-src': ["'self'"],
+  'script-src-attr': ["'none'"],
+  'connect-src': ["'self'"],
+  'style-src': ["'self'", 'https://fonts.googleapis.com'],
+  'style-src-attr': ["'unsafe-inline'"],
+  'img-src': ["'self'", 'data:'],
+  'font-src': ['https://fonts.gstatic.com'],
+  'media-src': ["'self'"],
+  'worker-src': ["'none'"],
+  'upgrade-insecure-requests': [],
+}
+
+const expectedHeaders = {
+  'Content-Security-Policy': null,
+  'X-Content-Type-Options': 'nosniff',
+  'Strict-Transport-Security': 'max-age=86400',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Permissions-Policy':
+    'midi=(self), camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=()',
+}
+
+/** The headers of each rule in a `_headers` file, keyed by its path pattern. */
+function parseHeaders(text: string) {
+  const rules = new Map<string, Map<string, string>>()
+  let current: Map<string, string> | undefined
+  for (const line of text.split('\n')) {
+    if (!line.trim() || line.trimStart().startsWith('#')) continue
+    if (!/^\s/.test(line)) {
+      current = new Map()
+      rules.set(line.trim(), current)
+      continue
+    }
+    const colon = line.indexOf(':')
+    current?.set(line.slice(0, colon).trim(), line.slice(colon + 1).trim())
+  }
+  return rules
+}
+
+function parsePolicy(value: string) {
+  return Object.fromEntries(
+    value
+      .split(';')
+      .map((part) => part.trim().split(/\s+/))
+      .filter(([name]) => name)
+      .map(([name, ...sources]) => [name, sources]),
+  )
+}
+
+const everyRoute = parseHeaders(headers).get('/*') ?? new Map<string, string>()
+const policy = parsePolicy(everyRoute.get('Content-Security-Policy') ?? '')
+const allowed = (directive: keyof typeof expectedPolicy) =>
+  policy[directive] ?? policy['default-src'] ?? []
+
+describe('security headers', () => {
+  it('sends exactly the expected headers on every route', () => {
+    const sent = Object.fromEntries(everyRoute)
+    expect(sent).toEqual({
+      ...expectedHeaders,
+      'Content-Security-Policy': sent['Content-Security-Policy'],
+    })
+  })
+
+  it('sends the expected Content Security Policy', () => {
+    expect(policy).toEqual(expectedPolicy)
+  })
+
+  it('loads nothing from index.html that the policy blocks', () => {
+    expect(indexHtml).not.toMatch(/<style[\s>]/)
+    expect(indexHtml).not.toMatch(/\son[a-z]+=/i)
+    for (const [, attributes] of indexHtml.matchAll(/<script\b([^>]*)>/g)) {
+      expect(attributes, 'inline script').toMatch(/\ssrc=/)
+    }
+    const remoteStyles = [...indexHtml.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/g)]
+      .map(([tag]) => tag.match(/href="([^"]+)"/)?.[1] ?? '')
+      .filter((href) => href.startsWith('http'))
+      .map((href) => new URL(href).origin)
+    expect(allowed('style-src')).toEqual(expect.arrayContaining(remoteStyles))
+  })
+})

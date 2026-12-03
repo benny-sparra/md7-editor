@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -33,8 +33,8 @@ const rows = [
     displayName: 'SNARE.wav',
     issues: [],
     kitKeys: [],
-    semitones: 0,
-    cents: 0,
+    semitones: -5,
+    cents: -12,
     favourite: false,
   },
   { slot: 259, record: null, issues: [], kitKeys: [], favourite: false },
@@ -48,13 +48,13 @@ const audition = {
 
 const card = { state: { store: null } } as unknown as CardController
 
-function renderTable(onPick = vi.fn(), onFavourite = vi.fn()) {
+function renderTable(onPick = vi.fn(), onFavourite = vi.fn(), onTrim = vi.fn()) {
   render(
     <SlotTable
       card={card}
       rows={rows}
       audition={audition}
-      onTrim={vi.fn()}
+      onTrim={onTrim}
       onPick={onPick}
       onClear={vi.fn()}
       onFavourite={onFavourite}
@@ -131,6 +131,45 @@ describe('SlotTable', () => {
     onPick.mockClear()
     await user.click(screen.getByText('KICK.wav'))
     expect(onPick).not.toHaveBeenCalled()
+  })
+
+  it('opens the editor from a filled slot’s name, by click or keyboard', async () => {
+    const user = userEvent.setup()
+    const onTrim = vi.fn()
+    const onPick = vi.fn()
+    renderTable(onPick, vi.fn(), onTrim)
+    const name = screen.getByRole('button', { name: 'KICK.wav: edit slot 258' })
+    await user.click(name)
+    expect(onTrim).toHaveBeenCalledExactlyOnceWith(258)
+    expect(onPick).not.toHaveBeenCalled()
+    screen.getByRole('button', { name: 'SNARE.wav: edit slot 261' }).focus()
+    await user.keyboard('{Enter}')
+    expect(onTrim).toHaveBeenLastCalledWith(261)
+  })
+
+  it('folds the editor out in a row beneath its slot', () => {
+    render(
+      <SlotTable
+        card={card}
+        rows={rows}
+        audition={audition}
+        expanded={{ slot: 258, content: <p>Editor for 258</p> }}
+        onTrim={vi.fn()}
+        onPick={vi.fn()}
+        onClear={vi.fn()}
+        onFavourite={vi.fn()}
+      />,
+    )
+    const fold = screen.getByText('Editor for 258').closest('tr')!
+    expect(fold.previousElementSibling?.getAttribute('data-slot')).toBe('258')
+    expect(fold.querySelector('td')?.colSpan).toBe(9)
+  })
+
+  it('describes tuning in words', () => {
+    renderTable()
+    const snare = screen.getByRole('button', { name: 'SNARE.wav: edit slot 261' }).closest('tr')!
+    expect(within(snare).getByText('5 semitones down')).toBeTruthy()
+    expect(within(snare).getByText('12 cents flat')).toBeTruthy()
   })
 
   it('stars a filled slot from its star button or its menu', async () => {

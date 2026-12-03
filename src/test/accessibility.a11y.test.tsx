@@ -93,6 +93,40 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the Edit audio tab with a selection and the Effects menu open', async () => {
+    await renderApp(withCard(), 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit…' }))
+    await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
+    await screen.findByRole('toolbar', { name: 'Edit tools' })
+    await user.click(screen.getByRole('button', { name: 'Select all' }))
+    await user.click(screen.getByRole('button', { name: 'Effects' }))
+    await screen.findByRole('menu', { name: 'Effects' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations with an Edit audio effect dialog open', async () => {
+    await renderApp(withCard(), 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit…' }))
+    await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
+    await user.click(await screen.findByRole('button', { name: 'Effects' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Adjustable fade…' }))
+    await screen.findByRole('dialog', { name: 'Adjustable fade' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations asking before a slot is cleared', async () => {
+    await renderApp(withCard(), 'samples')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Slot 258 actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Clear slot' }))
+    await screen.findByRole('dialog', { name: 'Clear slot 258?' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations on the card screen with no card open', async () => {
     await renderApp(fakeDevice(), 'card')
     await expectNoAxeViolations()

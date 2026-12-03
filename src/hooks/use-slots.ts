@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { baseName, parentPath } from '@/lib/card/card-store'
-import { assignSlot, clearSlot, setTrim, setTune } from '@/lib/card/model'
+import { assignSlot, clearSlot, setTrim, setTune, swapSlotAudio } from '@/lib/card/model'
 import {
   KIT_FIRST_NOTE,
   LIMITS,
@@ -18,7 +18,7 @@ import {
 import { cardFileName } from '@/lib/device/card-file-name'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
-import type { WavInfo } from '@/lib/wav/types'
+import type { FrameRange, WavInfo } from '@/lib/wav/types'
 import type { CardController } from './use-card'
 
 /** Where samples from the library go on the card by default (v1-spec §5.2). */
@@ -48,6 +48,11 @@ export interface SlotsActions {
   replace: (slot: SlotNumber, path: string) => Promise<boolean>
   /** Copies a library sample onto the card (default folder `samples/`) and assigns it. */
   assignSample: (slot: SlotNumber, sampleId: string, folder?: string) => Promise<boolean>
+  /**
+   * Points `slot` at an edit of its file, already written to the card: unlike `replace`, the pitch
+   * stays, and the trim is `trim` (frames of the new file, `end` 0 for the end of the file).
+   */
+  swapAudio: (slot: SlotNumber, path: string, wav: WavInfo, trim: FrameRange) => void
   clear: (slot: SlotNumber) => void
   /** Trim in frames; `end` 0 means end of file. */
   trim: (slot: SlotNumber, start: number, end: number) => void
@@ -184,6 +189,8 @@ export function useSlots(card: CardController): { state: SlotsState; actions: Sl
       assign,
       replace: assign,
       assignSample,
+      swapAudio: (slot, path, header, trim) =>
+        edit((current) => swapSlotAudio(current, slot, path, header, trim)),
       clear: (slot) => edit((current) => clearSlot(current, slot)),
       trim: (slot, start, end) => edit((current) => setTrim(current, slot, start, end)),
       tune: (slot, semitones, cents) => edit((current) => setTune(current, slot, semitones, cents)),
