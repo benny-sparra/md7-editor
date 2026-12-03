@@ -64,7 +64,7 @@ describe('App shell', () => {
     expect(screen.getByRole('status').textContent).toBe('Loading…')
     // The first visit imports the screen cold, which can outlast the default wait on CI.
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Factory patches' }, { timeout: 5000 }),
+      await screen.findByRole('heading', { level: 2, name: 'Patches' }, { timeout: 5000 }),
     ).toBeTruthy()
     expect(screen.queryByText('Loading…')).toBeNull()
   })
@@ -76,7 +76,7 @@ describe('App shell', () => {
         <App />
       </DeviceProvider>,
     )
-    expect(await screen.findByRole('heading', { level: 2, name: 'Factory patches' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Patches' })).toBeTruthy()
     expect(window.location.pathname + window.location.search + window.location.hash).toBe(
       '/patches?emulator=1',
     )
@@ -292,6 +292,8 @@ describe('Patches screen', () => {
     expect(screen.getByRole('tab', { name: /^Juno-6/ }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByText('128 patches')).toBeTruthy()
     await user.keyboard('{End}')
+    expect(screen.getByRole('tab', { name: 'User' })).toBe(document.activeElement)
+    await user.keyboard('{ArrowUp}')
     expect(screen.getByRole('tab', { name: /^AMYboard/ })).toBe(document.activeElement)
     expect(screen.getByText('1 patch')).toBeTruthy()
   })

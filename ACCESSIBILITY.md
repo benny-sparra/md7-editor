@@ -23,7 +23,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   actions, and the card's rescan, open and close, sit in a menu behind a ⋮ button: the arrow
   keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
   The card's backups are in the editor settings. A filled slot's name is a button that opens its
-  editor in a row beneath it, like Edit… in its menu. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
+  editor in a row beneath it, like Edit… in its menu. On the Patches screen, a user patch's
+  name (and Edit sample… in its menu) opens the same editor beneath it. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
   the editor is open, `Space` plays and stops its audio unless focus is on a control that uses
   `Space` itself. In a slot's Edit audio tab, Select all (or `Ctrl` or `Command` + `A`; `Escape` clears) and the
   two selection edges replace dragging across the waveform: the edges take the same keys as the
