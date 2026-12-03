@@ -1,0 +1,63 @@
+import { useEffect, useRef, useState } from 'react'
+
+import { computerKeyLabel, kitKeyForCode } from '@/lib/computer-keys'
+
+type LayoutMap = ReadonlyMap<string, string>
+/** The Keyboard Map API (Chromium); not in TypeScript's DOM types. */
+type WithKeyboard = Navigator & { keyboard?: { getLayoutMap?: () => Promise<LayoutMap> } }
+
+/** Typing here is text or another widget's keys, not playing the kit. */
+const OWN_KEYS =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"], [popover], [role="menu"]'
+
+function ownsKeys(target: EventTarget | null) {
+  return target instanceof Element && target.closest(OWN_KEYS) !== null
+}
+
+/**
+ * Plays the kit from the computer keyboard (`@/lib/computer-keys`) while mounted. `onPress` runs
+ * once per press, not on auto-repeat; `held` lists the kit keys down now.
+ */
+export function useComputerKeys(onPress: (key: number) => void) {
+  const [held, setHeld] = useState<readonly number[]>([])
+  const [layout, setLayout] = useState<LayoutMap>()
+  const onPressRef = useRef(onPress)
+  onPressRef.current = onPress
+
+  useEffect(() => {
+    let live = true
+    ;(navigator as WithKeyboard).keyboard?.getLayoutMap?.().then(
+      (map) => live && setLayout(map),
+      () => {},
+    )
+    return () => {
+      live = false
+    }
+  }, [])
+
+  useEffect(() => {
+    const down = (event: KeyboardEvent) => {
+      const key = kitKeyForCode(event.code)
+      if (key === null || event.defaultPrevented) return
+      if (event.ctrlKey || event.metaKey || event.altKey || ownsKeys(event.target)) return
+      event.preventDefault()
+      if (!event.repeat) onPressRef.current(key)
+      setHeld((keys) => (keys.includes(key) ? keys : [...keys, key]))
+    }
+    const up = (event: KeyboardEvent) => {
+      const key = kitKeyForCode(event.code)
+      if (key !== null) setHeld((keys) => keys.filter((other) => other !== key))
+    }
+    const releaseAll = () => setHeld([])
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', releaseAll)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', releaseAll)
+    }
+  }, [])
+
+  return { held, label: (key: number) => computerKeyLabel(key, layout) }
+}

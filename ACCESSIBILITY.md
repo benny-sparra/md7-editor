@@ -13,7 +13,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
 ## What the app does
 
 - **Keyboard.** Every action is reachable from the keyboard. The kit's pads and the key bed are
-  one tab stop moved with the arrow keys, `Home`, and `End`, and `Delete` clears a pad. Samples
+  one tab stop moved with the arrow keys, `Home`, and `End`, and `Delete` clears a pad. On the kit,
+  the computer keyboard plays the keys as a DAW's musical typing does: `A` to `K` for C4 to C5
+  along the home row, with the row above for the black keys; each key says its letter. Samples
   go on a key by dragging a tile from the kit's crate, or without dragging by choosing the key
   and then activating a tile, or with the key's slot select. Trim
   markers take the arrow keys for fine steps, `Page Up` and `Page Down` for coarse ones, and

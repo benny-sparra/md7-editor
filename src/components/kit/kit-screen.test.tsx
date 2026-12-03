@@ -60,6 +60,24 @@ describe('KitScreen', () => {
     expect(within(crate).getAllByText('On G4')).toHaveLength(1)
   })
 
+  it('plays and picks keys from the computer keyboard, but not while typing a search', async () => {
+    const crate = await renderKit()
+    const user = userEvent.setup()
+    const c4 = screen.getByRole('button', { name: 'C4: KICK.wav' })
+    const e4 = screen.getByRole('button', { name: 'E4: OHH.wav' })
+    expect(e4.getAttribute('aria-keyshortcuts')).toBe('D Delete')
+
+    await user.keyboard('{d>}')
+    expect(e4.getAttribute('aria-pressed')).toBe('true')
+    expect(e4.className).toContain('key-cap-lit')
+    await user.keyboard('{/d}')
+    expect(e4.className).not.toContain('key-cap-lit')
+
+    await user.type(within(crate).getByRole('searchbox', { name: 'Search samples' }), 'a')
+    expect(c4.getAttribute('aria-pressed')).toBe('false')
+    expect(e4.getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('narrows the crate by name, path or slot number', async () => {
     const crate = await renderKit()
     const user = userEvent.setup()

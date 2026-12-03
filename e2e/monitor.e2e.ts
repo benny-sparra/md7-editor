@@ -1,6 +1,17 @@
 /** The MD-7 link (Kit screen and editor settings), driven by the emulator's virtual MD-7 (`?emulator=1`). */
 import { expect, test } from '@playwright/test'
 
+test('plays kit keys from the computer keyboard', async ({ page }) => {
+  await page.goto('/kit?emulator=1')
+  const pad = page.getByRole('button', { name: /^E4:/ })
+  await expect(pad).toHaveAttribute('aria-keyshortcuts', /^D /)
+  await page.keyboard.down('d')
+  await expect(pad).toHaveClass(/key-cap-lit/)
+  await expect(pad).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.up('d')
+  await expect(pad).not.toHaveClass(/key-cap-lit/)
+})
+
 test('lights kit keys the virtual MD-7 plays and logs them', async ({ page }) => {
   await page.goto('/kit?emulator=1')
   await expect(page.getByText('MD-7 connected')).toBeVisible()
