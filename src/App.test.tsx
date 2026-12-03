@@ -344,7 +344,9 @@ describe('Patches screen', () => {
     expect(all.getAttribute('aria-selected')).toBe('true')
     all.focus()
     await user.keyboard('{ArrowDown}')
-    expect(screen.getByRole('tab', { name: /^Juno-6/ }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: /^Juno-106/ }).getAttribute('aria-selected')).toBe(
+      'true',
+    )
     expect(screen.getByText('128 patches')).toBeTruthy()
     await user.keyboard('{End}')
     expect(screen.getByRole('tab', { name: 'User' })).toBe(document.activeElement)

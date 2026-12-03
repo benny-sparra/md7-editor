@@ -116,7 +116,7 @@ Files: `main/modes/mode_freeplay.c`, `main/modes/mode_sfx.c`, `main/core/synthes
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Variable        | `s_current_patch` (u16, `mode_freeplay.c:46`). The SFX browser keeps its own `s_fx_id` (`mode_sfx.c:30`) and hands it to `freeplay_set_patch()`                                                                                                                                                                          |
 | Slot space      | 0..359 (`SFX_NUM_SLOTS 360`, `main/modes/mode_sfx.h:11-12`)                                                                                                                                                                                                                                                              |
-| 0..127          | Juno-6 (AMY) factory patches                                                                                                                                                                                                                                                                                             |
+| 0..127          | Juno-106 (AMY) factory patches                                                                                                                                                                                                                                                                                           |
 | 128..255        | DX7 factory patches                                                                                                                                                                                                                                                                                                      |
 | 256             | "dpwe piano"                                                                                                                                                                                                                                                                                                             |
 | 257             | "amyboard default"                                                                                                                                                                                                                                                                                                       |
@@ -593,138 +593,138 @@ Octave (−2..+2, forced to 0 at boot), BEND, held notes, transport states, trac
 
 ## Appendix A — AMY patch names (`main/core/patch_names.h`, `s_patch_names[258]`)
 
-Index = `CMD_SET_SOUND_FX` id = sequencer NOTES `patch`. Banks: 0-127 Juno-6, 128-255 DX7, 256 piano, 257 AMYboard. User slots 258-359 are named from Board C's SD manifest and are not in this table.
+Index = `CMD_SET_SOUND_FX` id = sequencer NOTES `patch`. Banks: 0-127 Juno-106, 128-255 DX7, 256 piano, 257 AMYboard. User slots 258-359 are named from Board C's SD manifest and are not in this table.
 
 |   # | Bank     | Name                               |
 | --: | -------- | ---------------------------------- |
-|   0 | Juno-6   | Juno A11 Brass Set 1               |
-|   1 | Juno-6   | Juno A12 Brass Swell               |
-|   2 | Juno-6   | Juno A13 Trumpet                   |
-|   3 | Juno-6   | Juno A14 Flutes                    |
-|   4 | Juno-6   | Juno A15 Moving Strings            |
-|   5 | Juno-6   | Juno A16 Brass & Strings           |
-|   6 | Juno-6   | Juno A17 Choir                     |
-|   7 | Juno-6   | Juno A18 Piano I                   |
-|   8 | Juno-6   | Juno A21 Organ I                   |
-|   9 | Juno-6   | Juno A22 Organ II                  |
-|  10 | Juno-6   | Juno A23 Combo Organ               |
-|  11 | Juno-6   | Juno A24 Calliope                  |
-|  12 | Juno-6   | Juno A25 Donald Pluck              |
-|  13 | Juno-6   | Juno A26 Celeste* (1 oct.up)       |
-|  14 | Juno-6   | Juno A27 Elect. Piano I            |
-|  15 | Juno-6   | Juno A28 Elect. Piano II           |
-|  16 | Juno-6   | Juno A31 Clock Chimes* (1 oct. up) |
-|  17 | Juno-6   | Juno A32 Steel Drums               |
-|  18 | Juno-6   | Juno A33 Xylophone                 |
-|  19 | Juno-6   | Juno A34 Brass III                 |
-|  20 | Juno-6   | Juno A35 Fanfare                   |
-|  21 | Juno-6   | Juno A36 String III                |
-|  22 | Juno-6   | Juno A37 Pizzicato                 |
-|  23 | Juno-6   | Juno A38 High Strings              |
-|  24 | Juno-6   | Juno A41 Bass clarinet             |
-|  25 | Juno-6   | Juno A42 English Horn              |
-|  26 | Juno-6   | Juno A43 Brass Ensemble            |
-|  27 | Juno-6   | Juno A44 Guitar                    |
-|  28 | Juno-6   | Juno A45 Koto                      |
-|  29 | Juno-6   | Juno A46 Dark Pluck                |
-|  30 | Juno-6   | Juno A47 Funky I                   |
-|  31 | Juno-6   | Juno A48 Synth Bass I (unison)     |
-|  32 | Juno-6   | Juno A51 Lead I                    |
-|  33 | Juno-6   | Juno A52 Lead II                   |
-|  34 | Juno-6   | Juno A53 Lead III                  |
-|  35 | Juno-6   | Juno A54 Funky II                  |
-|  36 | Juno-6   | Juno A55 Synth Bass II             |
-|  37 | Juno-6   | Juno A56 Funky III                 |
-|  38 | Juno-6   | Juno A57 Thud Wah                  |
-|  39 | Juno-6   | Juno A58 Going Up                  |
-|  40 | Juno-6   | Juno A61 Piano II                  |
-|  41 | Juno-6   | Juno A62 Clav                      |
-|  42 | Juno-6   | Juno A63 Frontier Organ            |
-|  43 | Juno-6   | Juno A64 Snare Drum (unison)       |
-|  44 | Juno-6   | Juno A65 Tom Toms (unison)         |
-|  45 | Juno-6   | Juno A66 Timpani (unison)          |
-|  46 | Juno-6   | Juno A67 Shaker                    |
-|  47 | Juno-6   | Juno A68 Synth Pad                 |
-|  48 | Juno-6   | Juno A71 Sweep I                   |
-|  49 | Juno-6   | Juno A72 Pluck Sweep               |
-|  50 | Juno-6   | Juno A73 Repeater                  |
-|  51 | Juno-6   | Juno A74 Sweep II                  |
-|  52 | Juno-6   | Juno A75 Pluck Bell                |
-|  53 | Juno-6   | Juno A76 Dark Synth Piano          |
-|  54 | Juno-6   | Juno A77 Sustainer                 |
-|  55 | Juno-6   | Juno A78 Wah Release               |
-|  56 | Juno-6   | Juno A81 Gong (play low chords)    |
-|  57 | Juno-6   | Juno A82 Resonance Funk            |
-|  58 | Juno-6   | Juno A83 Drum Booms* (1 oct. down) |
-|  59 | Juno-6   | Juno A84 Dust Storm                |
-|  60 | Juno-6   | Juno A85 Rocket Men                |
-|  61 | Juno-6   | Juno A86 Hand Claps                |
-|  62 | Juno-6   | Juno A87 FX Sweep                  |
-|  63 | Juno-6   | Juno A88 Caverns                   |
-|  64 | Juno-6   | Juno B11 Strings                   |
-|  65 | Juno-6   | Juno B12 Violin                    |
-|  66 | Juno-6   | Juno B13 Chorus Vibes              |
-|  67 | Juno-6   | Juno B14 Organ 1                   |
-|  68 | Juno-6   | Juno B15 Harpsichord 1             |
-|  69 | Juno-6   | Juno B16 Recorder                  |
-|  70 | Juno-6   | Juno B17 Perc. Pluck               |
-|  71 | Juno-6   | Juno B18 Noise Sweep               |
-|  72 | Juno-6   | Juno B21 Space Chimes              |
-|  73 | Juno-6   | Juno B22 Nylon Guitar              |
-|  74 | Juno-6   | Juno B23 Orchestral Pad            |
-|  75 | Juno-6   | Juno B24 Bright Pluck              |
-|  76 | Juno-6   | Juno B25 Organ Bell                |
-|  77 | Juno-6   | Juno B26 Accordion                 |
-|  78 | Juno-6   | Juno B27 FX Rise 1                 |
-|  79 | Juno-6   | Juno B28 FX Rise 2                 |
-|  80 | Juno-6   | Juno B31 Brass                     |
-|  81 | Juno-6   | Juno B32 Helicopter                |
-|  82 | Juno-6   | Juno B33 Lute                      |
-|  83 | Juno-6   | Juno B34 Chorus Funk               |
-|  84 | Juno-6   | Juno B35 Tomita                    |
-|  85 | Juno-6   | Juno B36 FX Sweep 1                |
-|  86 | Juno-6   | Juno B37 Sharp Reed                |
-|  87 | Juno-6   | Juno B38 Bass Pluck                |
-|  88 | Juno-6   | Juno B41 Resonant Rise             |
-|  89 | Juno-6   | Juno B42 Harpsichord 2             |
-|  90 | Juno-6   | Juno B43 Dark Ensemble             |
-|  91 | Juno-6   | Juno B44 Contact Wah               |
-|  92 | Juno-6   | Juno B45 Noise Sweep 2             |
-|  93 | Juno-6   | Juno B46 Glassy Wah                |
-|  94 | Juno-6   | Juno B47 Phase Ensemble            |
-|  95 | Juno-6   | Juno B48 Chorused Bell             |
-|  96 | Juno-6   | Juno B51 Clav                      |
-|  97 | Juno-6   | Juno B52 Organ 2                   |
-|  98 | Juno-6   | Juno B53 Bassoon                   |
-|  99 | Juno-6   | Juno B54 Auto Release Noise Sweep  |
-| 100 | Juno-6   | Juno B55 Brass Ensemble            |
-| 101 | Juno-6   | Juno B56 Ethereal                  |
-| 102 | Juno-6   | Juno B57 Chorus Bell 2             |
-| 103 | Juno-6   | Juno B58 Blizzard                  |
-| 104 | Juno-6   | Juno B61 E. Piano with Tremolo     |
-| 105 | Juno-6   | Juno B62 Clarinet                  |
-| 106 | Juno-6   | Juno B63 Thunder                   |
-| 107 | Juno-6   | Juno B64 Reedy Organ               |
-| 108 | Juno-6   | Juno B65 Flute / Horn              |
-| 109 | Juno-6   | Juno B66 Toy Rhodes                |
-| 110 | Juno-6   | Juno B67 Surf's Up                 |
-| 111 | Juno-6   | Juno B68 OW Bass                   |
-| 112 | Juno-6   | Juno B71 Piccolo                   |
-| 113 | Juno-6   | Juno B72 Melodic Taps              |
-| 114 | Juno-6   | Juno B73 Meow Brass                |
-| 115 | Juno-6   | Juno B74 Violin (high)             |
-| 116 | Juno-6   | Juno B75 High Bells                |
-| 117 | Juno-6   | Juno B76 Rolling Wah               |
-| 118 | Juno-6   | Juno B77 Ping Bell                 |
-| 119 | Juno-6   | Juno B78 Brassy Organ              |
-| 120 | Juno-6   | Juno B81 Low Dark Strings          |
-| 121 | Juno-6   | Juno B82 Piccolo Trumpet           |
-| 122 | Juno-6   | Juno B83 Cello                     |
-| 123 | Juno-6   | Juno B84 High Strings              |
-| 124 | Juno-6   | Juno B85 Rocket Men                |
-| 125 | Juno-6   | Juno B86 Forbidden Planet          |
-| 126 | Juno-6   | Juno B87 Froggy                    |
-| 127 | Juno-6   | Juno B88 Owgan                     |
+|   0 | Juno-106 | Juno A11 Brass Set 1               |
+|   1 | Juno-106 | Juno A12 Brass Swell               |
+|   2 | Juno-106 | Juno A13 Trumpet                   |
+|   3 | Juno-106 | Juno A14 Flutes                    |
+|   4 | Juno-106 | Juno A15 Moving Strings            |
+|   5 | Juno-106 | Juno A16 Brass & Strings           |
+|   6 | Juno-106 | Juno A17 Choir                     |
+|   7 | Juno-106 | Juno A18 Piano I                   |
+|   8 | Juno-106 | Juno A21 Organ I                   |
+|   9 | Juno-106 | Juno A22 Organ II                  |
+|  10 | Juno-106 | Juno A23 Combo Organ               |
+|  11 | Juno-106 | Juno A24 Calliope                  |
+|  12 | Juno-106 | Juno A25 Donald Pluck              |
+|  13 | Juno-106 | Juno A26 Celeste* (1 oct.up)       |
+|  14 | Juno-106 | Juno A27 Elect. Piano I            |
+|  15 | Juno-106 | Juno A28 Elect. Piano II           |
+|  16 | Juno-106 | Juno A31 Clock Chimes* (1 oct. up) |
+|  17 | Juno-106 | Juno A32 Steel Drums               |
+|  18 | Juno-106 | Juno A33 Xylophone                 |
+|  19 | Juno-106 | Juno A34 Brass III                 |
+|  20 | Juno-106 | Juno A35 Fanfare                   |
+|  21 | Juno-106 | Juno A36 String III                |
+|  22 | Juno-106 | Juno A37 Pizzicato                 |
+|  23 | Juno-106 | Juno A38 High Strings              |
+|  24 | Juno-106 | Juno A41 Bass clarinet             |
+|  25 | Juno-106 | Juno A42 English Horn              |
+|  26 | Juno-106 | Juno A43 Brass Ensemble            |
+|  27 | Juno-106 | Juno A44 Guitar                    |
+|  28 | Juno-106 | Juno A45 Koto                      |
+|  29 | Juno-106 | Juno A46 Dark Pluck                |
+|  30 | Juno-106 | Juno A47 Funky I                   |
+|  31 | Juno-106 | Juno A48 Synth Bass I (unison)     |
+|  32 | Juno-106 | Juno A51 Lead I                    |
+|  33 | Juno-106 | Juno A52 Lead II                   |
+|  34 | Juno-106 | Juno A53 Lead III                  |
+|  35 | Juno-106 | Juno A54 Funky II                  |
+|  36 | Juno-106 | Juno A55 Synth Bass II             |
+|  37 | Juno-106 | Juno A56 Funky III                 |
+|  38 | Juno-106 | Juno A57 Thud Wah                  |
+|  39 | Juno-106 | Juno A58 Going Up                  |
+|  40 | Juno-106 | Juno A61 Piano II                  |
+|  41 | Juno-106 | Juno A62 Clav                      |
+|  42 | Juno-106 | Juno A63 Frontier Organ            |
+|  43 | Juno-106 | Juno A64 Snare Drum (unison)       |
+|  44 | Juno-106 | Juno A65 Tom Toms (unison)         |
+|  45 | Juno-106 | Juno A66 Timpani (unison)          |
+|  46 | Juno-106 | Juno A67 Shaker                    |
+|  47 | Juno-106 | Juno A68 Synth Pad                 |
+|  48 | Juno-106 | Juno A71 Sweep I                   |
+|  49 | Juno-106 | Juno A72 Pluck Sweep               |
+|  50 | Juno-106 | Juno A73 Repeater                  |
+|  51 | Juno-106 | Juno A74 Sweep II                  |
+|  52 | Juno-106 | Juno A75 Pluck Bell                |
+|  53 | Juno-106 | Juno A76 Dark Synth Piano          |
+|  54 | Juno-106 | Juno A77 Sustainer                 |
+|  55 | Juno-106 | Juno A78 Wah Release               |
+|  56 | Juno-106 | Juno A81 Gong (play low chords)    |
+|  57 | Juno-106 | Juno A82 Resonance Funk            |
+|  58 | Juno-106 | Juno A83 Drum Booms* (1 oct. down) |
+|  59 | Juno-106 | Juno A84 Dust Storm                |
+|  60 | Juno-106 | Juno A85 Rocket Men                |
+|  61 | Juno-106 | Juno A86 Hand Claps                |
+|  62 | Juno-106 | Juno A87 FX Sweep                  |
+|  63 | Juno-106 | Juno A88 Caverns                   |
+|  64 | Juno-106 | Juno B11 Strings                   |
+|  65 | Juno-106 | Juno B12 Violin                    |
+|  66 | Juno-106 | Juno B13 Chorus Vibes              |
+|  67 | Juno-106 | Juno B14 Organ 1                   |
+|  68 | Juno-106 | Juno B15 Harpsichord 1             |
+|  69 | Juno-106 | Juno B16 Recorder                  |
+|  70 | Juno-106 | Juno B17 Perc. Pluck               |
+|  71 | Juno-106 | Juno B18 Noise Sweep               |
+|  72 | Juno-106 | Juno B21 Space Chimes              |
+|  73 | Juno-106 | Juno B22 Nylon Guitar              |
+|  74 | Juno-106 | Juno B23 Orchestral Pad            |
+|  75 | Juno-106 | Juno B24 Bright Pluck              |
+|  76 | Juno-106 | Juno B25 Organ Bell                |
+|  77 | Juno-106 | Juno B26 Accordion                 |
+|  78 | Juno-106 | Juno B27 FX Rise 1                 |
+|  79 | Juno-106 | Juno B28 FX Rise 2                 |
+|  80 | Juno-106 | Juno B31 Brass                     |
+|  81 | Juno-106 | Juno B32 Helicopter                |
+|  82 | Juno-106 | Juno B33 Lute                      |
+|  83 | Juno-106 | Juno B34 Chorus Funk               |
+|  84 | Juno-106 | Juno B35 Tomita                    |
+|  85 | Juno-106 | Juno B36 FX Sweep 1                |
+|  86 | Juno-106 | Juno B37 Sharp Reed                |
+|  87 | Juno-106 | Juno B38 Bass Pluck                |
+|  88 | Juno-106 | Juno B41 Resonant Rise             |
+|  89 | Juno-106 | Juno B42 Harpsichord 2             |
+|  90 | Juno-106 | Juno B43 Dark Ensemble             |
+|  91 | Juno-106 | Juno B44 Contact Wah               |
+|  92 | Juno-106 | Juno B45 Noise Sweep 2             |
+|  93 | Juno-106 | Juno B46 Glassy Wah                |
+|  94 | Juno-106 | Juno B47 Phase Ensemble            |
+|  95 | Juno-106 | Juno B48 Chorused Bell             |
+|  96 | Juno-106 | Juno B51 Clav                      |
+|  97 | Juno-106 | Juno B52 Organ 2                   |
+|  98 | Juno-106 | Juno B53 Bassoon                   |
+|  99 | Juno-106 | Juno B54 Auto Release Noise Sweep  |
+| 100 | Juno-106 | Juno B55 Brass Ensemble            |
+| 101 | Juno-106 | Juno B56 Ethereal                  |
+| 102 | Juno-106 | Juno B57 Chorus Bell 2             |
+| 103 | Juno-106 | Juno B58 Blizzard                  |
+| 104 | Juno-106 | Juno B61 E. Piano with Tremolo     |
+| 105 | Juno-106 | Juno B62 Clarinet                  |
+| 106 | Juno-106 | Juno B63 Thunder                   |
+| 107 | Juno-106 | Juno B64 Reedy Organ               |
+| 108 | Juno-106 | Juno B65 Flute / Horn              |
+| 109 | Juno-106 | Juno B66 Toy Rhodes                |
+| 110 | Juno-106 | Juno B67 Surf's Up                 |
+| 111 | Juno-106 | Juno B68 OW Bass                   |
+| 112 | Juno-106 | Juno B71 Piccolo                   |
+| 113 | Juno-106 | Juno B72 Melodic Taps              |
+| 114 | Juno-106 | Juno B73 Meow Brass                |
+| 115 | Juno-106 | Juno B74 Violin (high)             |
+| 116 | Juno-106 | Juno B75 High Bells                |
+| 117 | Juno-106 | Juno B76 Rolling Wah               |
+| 118 | Juno-106 | Juno B77 Ping Bell                 |
+| 119 | Juno-106 | Juno B78 Brassy Organ              |
+| 120 | Juno-106 | Juno B81 Low Dark Strings          |
+| 121 | Juno-106 | Juno B82 Piccolo Trumpet           |
+| 122 | Juno-106 | Juno B83 Cello                     |
+| 123 | Juno-106 | Juno B84 High Strings              |
+| 124 | Juno-106 | Juno B85 Rocket Men                |
+| 125 | Juno-106 | Juno B86 Forbidden Planet          |
+| 126 | Juno-106 | Juno B87 Froggy                    |
+| 127 | Juno-106 | Juno B88 Owgan                     |
 | 128 | DX7      | DX7 BRASS 1                        |
 | 129 | DX7      | DX7 BRASS 2                        |
 | 130 | DX7      | DX7 BRASS 3                        |

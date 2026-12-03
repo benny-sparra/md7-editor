@@ -7,7 +7,7 @@
  *     node scripts/gen-patches.ts                      # fetch patch_names.h from GitHub (main)
  *     node scripts/gen-patches.ts path/to/patch_names.h  # or use a local checkout
  *
- * Banks follow the slot map in ref 05 §2.1: 0–127 Juno-6, 128–255 DX7, 256 piano, 257 AMYboard.
+ * Banks follow the slot map in ref 05 §2.1: 0–127 Juno-106, 128–255 DX7, 256 piano, 257 AMYboard.
  */
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -18,7 +18,7 @@ export const OUTPUT = path.resolve(import.meta.dirname, '../src/lib/patches/fact
 const PATCH_COUNT = 258
 
 function bankFor(index: number): string {
-  if (index < 128) return 'juno6'
+  if (index < 128) return 'juno106'
   if (index < 256) return 'dx7'
   return index === 256 ? 'piano' : 'amyboard'
 }
@@ -54,7 +54,7 @@ export function render(names: string[], source: string = DEFAULT_SOURCE): string
 // Source: ${source}
 
 /** Factory patch banks by slot range (ref 05 §2.1). */
-export type PatchBank = 'juno6' | 'dx7' | 'piano' | 'amyboard'
+export type PatchBank = 'juno106' | 'dx7' | 'piano' | 'amyboard'
 
 /** One factory patch. \`index\` is the \`CMD_SET_SOUND_FX\` id and the M0 slot (ref 05 Appendix A). */
 export interface FactoryPatch {

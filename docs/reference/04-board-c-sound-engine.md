@@ -89,7 +89,7 @@ An editor should not depend on these three until this is checked.
 | Synth | Purpose                                                                      | Voices × oscs/voice                     | Bus     | Created by                                                |
 | ----- | ---------------------------------------------------------------------------- | --------------------------------------- | ------- | --------------------------------------------------------- |
 | 0     | Melodic: patch 256 (piano) / 257 (amyboard). At boot: AMY sine "bleeper"     | 4 × 25 (piano), 4 × 4 (257); boot 1 × 1 | 0       | `sound_fx_apply` 2118–2126; AMY `api.c:288-295`           |
-| 1     | Melodic: Juno-6 patches 0–127 (boot default, patch 0)                        | 4 × 6 (boot: 6 × 6)                     | 0       | 2110–2113; `api.c:317-321`                                |
+| 1     | Melodic: Juno-106 patches 0–127 (boot default, patch 0)                      | 4 × 6 (boot: 6 × 6)                     | 0       | 2110–2113; `api.c:317-321`                                |
 | 2     | Melodic: DX7 patches 128–255 (boot: patch 128)                               | 4 × 8 (boot: 6 × 8)                     | 0       | 2114–2117; `api.c:309-313`                                |
 | 3     | Patch sampler (user patch 1024 = one RAM PCM osc)                            | 8 × 1                                   | 0       | 1832–1834, 1984–1988                                      |
 | 4–7   | Sequencer NOTES tracks 0–3                                                   | 3 × (patch)                             | track k | 295–296, 1571–1579                                        |
@@ -147,7 +147,7 @@ Sequencer NOTES tracks use 3 voices each "so four Juno/DX7 tracks fit the 120-os
 
 | ID      | Bank                                                                                                                             | Synth | Voices |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ |
-| 0–127   | Juno-6 (AMY `patches.h` strings, e.g. 0 = "Juno A11 Brass Set 1")                                                                | 1     | 4      |
+| 0–127   | Juno-106 (AMY `patches.h` strings, e.g. 0 = "Juno A11 Brass Set 1")                                                              | 1     | 4      |
 | 128–255 | DX7 (e.g. 128 = "DX7 BRASS 1")                                                                                                   | 2     | 4      |
 | 256     | dpwe piano (`INTERP_PARTIALS`, locally trimmed to amp 0.25, `patches.h:262-269`)                                                 | 0     | 4      |
 | 257     | amyboard default                                                                                                                 | 0     | 4      |
