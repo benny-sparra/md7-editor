@@ -245,7 +245,7 @@ const enGB = {
     noWaveform: 'The waveform can’t be shown for this file.',
     keyboardHelp: 'Trim help',
     keyboardHint:
-      'Drag the markers, or focus one and use the arrow keys (Shift for bigger steps, Page Up and Page Down, Home and End).',
+      'Drag the markers, or focus one and use the arrow keys (Shift for bigger steps, Page Up and Page Down, Home and End). Space plays and stops the trimmed sample.',
     trimLegend: 'Trim',
     startFrames: 'Start frame',
     endFrames: 'End frame',
@@ -277,7 +277,7 @@ const enGB = {
     clearSelection: 'Clear selection',
     snap: 'Snap to zero crossings',
     helpLabel: 'Editing help',
-    help: 'Drag across the waveform to select, or choose Select all and move the edges with the arrow keys (Shift for bigger steps, Page Up, Page Down, Home and End). Snap moves each edge to where the waveform crosses zero, so cuts don’t click. Ctrl or Command + Z undoes, and with Shift redoes. The dashed outline shows the slot’s trim.',
+    help: 'Drag across the waveform to select, or choose Select all and move the edges with the arrow keys (Shift for bigger steps, Page Up, Page Down, Home and End). Snap moves each edge to where the waveform crosses zero, so cuts don’t click. Space plays and stops the edit. Ctrl or Command + Z undoes, and with Shift redoes. The dashed outline shows the slot’s trim.',
     toolbar: 'Edit tools',
     effects: 'Effects',
     tool: {

@@ -219,6 +219,29 @@ describe('SampleEditor', () => {
     expect(screen.getByRole('button', { name: 'SNARE.wav: edit slot 259' })).toBeTruthy()
   })
 
+  it('plays and stops with Space, but leaves Space to a focused button', async () => {
+    const { user, device } = await openEditAudio()
+    await user.click(screen.getByRole('tab', { name: 'Trim and tune' }))
+    const panel = screen.getByRole('tabpanel', { name: 'Trim and tune' })
+    ;(document.activeElement as HTMLElement).blur()
+    await user.keyboard(' ')
+    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Stop' })).toBeTruthy())
+    await user.keyboard(' ')
+    expect(within(panel).getByRole('button', { name: 'Play trimmed' })).toBeTruthy()
+
+    await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
+    ;(document.activeElement as HTMLElement).blur()
+    await user.keyboard(' ')
+    await waitFor(() => expect(tool('Stop')).toBeTruthy())
+    expect(device.audio[0].sources.length).toBeGreaterThan(1)
+
+    // Space on a focused button presses that button, once.
+    tool('Undo').focus()
+    const before = device.audio[0].sources.length
+    await user.keyboard(' ')
+    expect(device.audio[0].sources.length).toBe(before)
+  })
+
   it('saves the edit as a new file and points the slot at it', async () => {
     const { user, device } = await openEditAudio()
     const save = screen.getByRole('button', { name: 'Save as new file' })
