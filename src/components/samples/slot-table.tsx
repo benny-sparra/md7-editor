@@ -213,7 +213,14 @@ export function SlotTable({
                     <>
                       <td className="max-w-56 px-2 py-1.5">
                         <span className="flex items-center gap-1 text-heading">
-                          {row.displayName}
+                          <button
+                            type="button"
+                            aria-label={t('slots.openEditor', { name: row.displayName, slot })}
+                            onClick={() => onTrim(slot)}
+                            className="min-w-0 cursor-pointer truncate rounded-xs text-left underline-offset-2 hover:underline"
+                          >
+                            {row.displayName}
+                          </button>
                           <IssueTip row={row} />
                         </span>
                         <span className="block truncate font-mono text-xs" title={record.file}>

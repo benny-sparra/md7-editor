@@ -190,6 +190,7 @@ const enGB = {
     search: 'Search slots',
     noMatch: 'No slots match.',
     trimmed: 'Trimmed',
+    openEditor: '{{name}}: edit slot {{slot}}',
     tuneValue: '{{semitones}} st {{cents}} ¢',
     errors_one: '{{count}} error',
     errors_other: '{{count}} errors',
