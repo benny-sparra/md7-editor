@@ -34,6 +34,7 @@ test('opens a card, imports a WAV, assigns it to a slot and a key, and saves', a
     buffer: Buffer.from(md7Wav(4800)),
   })
   await page.getByRole('tab', { name: /^Library/ }).click()
+  // The Library also holds the card's own samples; the one just imported is picked.
   const library = page.getByRole('group', { name: 'Library samples' })
   await expect(library.getByRole('radio', { name: /^Snare Hit/ })).toBeChecked()
   await expect(page.getByRole('combobox', { name: 'Slot for Snare Hit' })).toHaveValue('267')
@@ -126,12 +127,14 @@ test('opens a broken card, shows its issues, fixes some and saves', async ({ pag
   await expect(page.getByText(/the card was backed up to broken-backup-/)).toBeVisible()
   expect(await readCardFile(page, 'broken', 'load_info.json.tmp')).toBeNull()
 
+  // The fixes edit the active Set; the card's checks catch up once Save applies it.
   await page.getByRole('button', { name: 'Clear slot 259' }).click()
-  await expect(errors.getByText('The file missing/GONE.wav isn’t on the card.')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Clear slot 259' })).toBeHidden()
   await page.getByRole('button', { name: 'Reset trim' }).first().click()
 
   await page.getByRole('button', { name: 'Save to card' }).click()
   await expect(page.getByRole('button', { name: 'Save to card' })).toBeDisabled()
+  await expect(errors.getByText('The file missing/GONE.wav isn’t on the card.')).toBeHidden()
 
   const saved = JSON.parse((await readCardFile(page, 'broken', 'load_info.json')) ?? '{}') as {
     slots: { slot: number; start: number; end: number }[]

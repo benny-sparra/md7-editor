@@ -2,6 +2,7 @@ import { Keyboard } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
 import { Button } from '@/components/ui/controls'
@@ -20,6 +21,7 @@ export function AppHeader({
   settingsOpen,
   onSettingsOpenChange,
   card,
+  set,
 }: {
   monitor: { state: MonitorState; actions: MonitorActions }
   deviceOpen: boolean
@@ -27,6 +29,7 @@ export function AppHeader({
   settingsOpen: boolean
   onSettingsOpenChange: (open: boolean) => void
   card: CardController
+  set: SetController
 }) {
   const { t } = useTranslation()
   const device = useDevice()
@@ -83,6 +86,7 @@ export function AppHeader({
               onOpenChange={onSettingsOpenChange}
               monitor={monitor}
               card={card}
+              set={set}
             />
           </div>
         </div>

@@ -3,6 +3,7 @@ import { CircleAlert, Info, TriangleAlert, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
 import { clearKitKey, clearSlot, setTrim } from '@/lib/card/model'
 import { SLOT_MAX, SLOT_MIN, type Issue, type Severity } from '@/lib/card/types'
 import { Badge, Button } from '@/components/ui/controls'
@@ -15,14 +16,16 @@ const ICONS = { error: CircleAlert, warning: TriangleAlert, info: Info } as cons
 type Fix = { label: 'removeTemp' | 'clearSlot' | 'resetTrim' | 'clearKey'; run: () => void }
 
 /** A one-click fix for `issue`, when there is an obvious one. */
-function fixFor(issue: Issue, card: CardController): Fix | null {
-  const { edit, removeStaleTemp } = card.actions
+// SET4: the issues are the card's, but slot and kit fixes now edit the active Set.
+function fixFor(issue: Issue, card: CardController, set: SetController): Fix | null {
+  const { removeStaleTemp } = card.actions
+  const { edit } = set.actions
   const { slot } = issue
   const recorded =
     slot !== undefined &&
     slot >= SLOT_MIN &&
     slot <= SLOT_MAX &&
-    card.state.info.slots.some((record) => record.slot === slot)
+    set.state.info.slots.some((record) => record.slot === slot)
   switch (issue.code) {
     case 'manifest.tmp-present':
       return { label: 'removeTemp', run: () => void removeStaleTemp() }
@@ -46,7 +49,7 @@ function fixFor(issue: Issue, card: CardController): Fix | null {
   }
 }
 
-export function IssueList({ card }: { card: CardController }) {
+export function IssueList({ card, set }: { card: CardController; set: SetController }) {
   const { t } = useTranslation()
   const { issues } = card.state
   const bySeverity = (severity: Severity) => issues.filter((issue) => issue.severity === severity)
@@ -79,7 +82,7 @@ export function IssueList({ card }: { card: CardController }) {
             </h3>
             <ul className="flex flex-col divide-y divide-border border border-border">
               {list.map((issue, index) => {
-                const fix = fixFor(issue, card)
+                const fix = fixFor(issue, card, set)
                 return (
                   <li
                     key={`${issue.code}-${issue.slot ?? ''}-${issue.path ?? ''}-${index}`}

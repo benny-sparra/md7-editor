@@ -1,6 +1,7 @@
 /**
  * The slot list (docs/v1-spec.md §5.1): one row per slot 258–359, and the edits that change them.
- * Edits go through `useCard`, so they share its manifest, dirty state and validation.
+ * Edits go to the active Set through `useSet`, so they share its autosave and validation; WAV
+ * headers come from the Library samples the Set uses, not from a card.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -19,7 +20,7 @@ import { cardFileName } from '@/lib/device/card-file-name'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import type { FrameRange, WavInfo } from '@/lib/wav/types'
-import type { CardController } from './use-card'
+import type { SetController } from './use-set'
 
 /** Where samples from the library go on the card by default (v1-spec §5.2). */
 const DEFAULT_SAMPLE_FOLDER = 'samples'
@@ -42,14 +43,17 @@ interface SlotRow {
 }
 
 export interface SlotsActions {
-  /** Puts a file already on the card in `slot`, reading its header first. */
+  /** Puts a file the Set already holds in `slot`. */
   assign: (slot: SlotNumber, path: string) => Promise<boolean>
   /** Assigns a different file; trim and tuning reset, as `CMD_SLOT_SET` does (ref 06 §6). */
   replace: (slot: SlotNumber, path: string) => Promise<boolean>
-  /** Copies a library sample onto the card (default folder `samples/`) and assigns it. */
+  /**
+   * Gives a Library sample a card path (in `samples/` by default) in the Set and assigns it. Apply
+   * copies it to the card.
+   */
   assignSample: (slot: SlotNumber, sampleId: string, folder?: string) => Promise<boolean>
   /**
-   * Points `slot` at an edit of its file, already written to the card: unlike `replace`, the pitch
+   * Points `slot` at an edit of its file, already bound in the Set: unlike `replace`, the pitch
    * stays, and the trim is `trim` (frames of the new file, `end` 0 for the end of the file).
    */
   swapAudio: (slot: SlotNumber, path: string, wav: WavInfo, trim: FrameRange) => void
@@ -69,12 +73,12 @@ export interface SlotsState {
 
 const displayName = (file: string) => baseName(file).slice(0, LIMITS.nameDisplayChars)
 
-export function useSlots(card: CardController): { state: SlotsState; actions: SlotsActions } {
+export function useSlots(set: SetController): { state: SlotsState; actions: SlotsActions } {
   const device = useDevice()
-  const { info, entries, wav, issues } = card.state
-  const { edit, probe, writeFile } = card.actions
+  const { info, paths: setPaths, wav, issues } = set.state
+  const { edit, bindSample } = set.actions
   const [error, setError] = useState<SlotsState['error']>(null)
-  // Paths written by `assignSample`. Several assigns in a row run before the card's entries update,
+  // Paths taken by `assignSample`. Several assigns in a row run before the Set's state updates,
   // so each must also avoid the names the ones before it took.
   const written = useRef(new Set<string>())
   const [favourites, setFavourites] = useState<ReadonlySet<string>>(new Set())
@@ -95,18 +99,15 @@ export function useSlots(card: CardController): { state: SlotsState; actions: Sl
   }, [device])
 
   const rows = useMemo(() => {
-    const paths = new Map<string, string>()
-    for (const entry of entries) paths.set(entry.path.toLowerCase(), entry.path)
     const records = new Map(info.slots.map((record) => [record.slot, record]))
     const result: SlotRow[] = []
     for (let slot = SLOT_MIN; slot <= SLOT_MAX; slot++) {
       const record = records.get(slot) ?? null
-      const path = record && paths.get(record.file.toLowerCase())
       result.push({
         slot,
         record,
         displayName: record && displayName(record.file),
-        wav: path ? wav.get(path) : undefined,
+        wav: record ? wav.get(record.file.toLowerCase()) : undefined,
         kitKeys: info.kit.flatMap((value, key) => (value === slot ? [key] : [])),
         semitones: record ? record.pitch.base_note - KIT_FIRST_NOTE : 0,
         cents: record ? record.pitch.fine_cents : 0,
@@ -115,50 +116,46 @@ export function useSlots(card: CardController): { state: SlotsState; actions: Sl
       })
     }
     return result
-  }, [info, entries, wav, issues, favourites])
+  }, [info, wav, issues, favourites])
 
   const assign = useCallback(
     async (slot: SlotNumber, path: string) => {
       setError(null)
-      const header = (await probe([path])).get(path)
+      const header = wav.get(path.toLowerCase())
       if (!header) {
-        setError({ code: 'wav.unreadable', slot })
+        setError({ code: header === null ? 'workspace.not-found' : 'wav.unreadable', slot })
         return false
       }
       edit((current) => assignSlot(current, slot, path, header))
       return true
     },
-    [edit, probe],
+    [edit, wav],
   )
 
   const assignSample = useCallback(
     async (slot: SlotNumber, sampleId: string, folder = DEFAULT_SAMPLE_FOLDER) => {
       setError(null)
       let sample
-      let bytes
       try {
         sample = await device.library.get(sampleId)
-        bytes = sample && (await device.library.readMd7(sampleId))
       } catch (failure) {
         setError({ code: toDeviceErrorCode(failure), slot })
         return false
       }
-      if (!sample || !bytes) {
+      if (!sample) {
         setError({ code: 'workspace.not-found', slot })
         return false
       }
-      const taken = [...card.state.entries.map((entry) => entry.path), ...written.current]
+      const taken = [...setPaths, ...written.current]
         .filter((path) => parentPath(path) === folder)
         .map(baseName)
       const path = cardFileName(sample.name, folder, taken)
       written.current.add(path)
-      const header = await writeFile(path, bytes)
-      // A failed write is reported in the card's error.
-      if (header === undefined) return false
-      edit((current) => assignSlot(current, slot, path, header ?? sample.md7.info))
+      bindSample(path, sample.id)
+      edit((current) => assignSlot(current, slot, path, sample.md7.info))
       return true
     },
-    [card.state.entries, device, edit, writeFile],
+    [bindSample, device, edit, setPaths],
   )
 
   const toggleFavourite = useCallback(

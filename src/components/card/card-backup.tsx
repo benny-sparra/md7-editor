@@ -4,8 +4,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
 import { useWorkspace } from '@/hooks/use-workspace'
 import { backupFileName, buildBackupZip } from '@/lib/card/backup-zip'
+import { parseLoadInfo } from '@/lib/card/parse'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { errorMessage } from '@/components/messages'
@@ -18,7 +20,7 @@ export function useTimeFormat() {
     new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(at)
 }
 
-export function CardBackup({ card }: { card: CardController }) {
+export function CardBackup({ card, set }: { card: CardController; set: SetController }) {
   const { t } = useTranslation()
   const device = useDevice()
   const { store, entries, info, label, backup, backupZip } = card.state
@@ -71,7 +73,11 @@ export function CardBackup({ card }: { card: CardController }) {
             {workspace.state.snapshots.slice(0, 5).map((snapshot) => (
               <li key={snapshot.takenAt} className="flex items-center justify-between gap-2">
                 <span>{time(snapshot.takenAt)}</span>
-                <Button variant="quiet" onClick={() => card.actions.restore(snapshot.manifestText)}>
+                {/* SET4: restores the manifest into the active Set; its files keep their samples. */}
+                <Button
+                  variant="quiet"
+                  onClick={() => set.actions.edit(() => parseLoadInfo(snapshot.manifestText).info)}
+                >
                   {t('card.backup.restore')}
                 </Button>
               </li>

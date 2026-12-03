@@ -42,6 +42,10 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
+// Each test renders the whole app and imports its card as a Set before axe runs, which can take
+// several seconds when the full suite shares the CPU.
+vi.setConfig({ testTimeout: 15_000 })
+
 describe('accessibility', () => {
   it.each(['card', 'samples', 'kit', 'patches', 'sound', 'effects', 'settings'])(
     'has no axe violations on the %s screen with a card open',
@@ -117,7 +121,8 @@ describe('accessibility', () => {
   it('has no axe violations on the Patches User tab with a user patch’s editor open', async () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('tab', { name: 'User9' }))
+    // The User tab counts the active Set's patches, which load after the card opens.
+    await user.click(await screen.findByRole('tab', { name: 'User9' }, { timeout: 5_000 }))
     await user.click(screen.getByRole('button', { name: 'KICK.wav: edit user patch 258' }))
     await screen.findByRole('tab', { name: 'Trim and tune' })
     await expectNoAxeViolations()

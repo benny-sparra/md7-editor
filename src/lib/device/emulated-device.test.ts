@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import { useCard } from '@/hooks/use-card'
 import { useMonitor } from '@/hooks/use-monitor'
+import { useSet } from '@/hooks/use-set'
+import { useSets } from '@/hooks/use-sets'
 import { useSlots } from '@/hooks/use-slots'
 import {
   MemoryPatchMetaStore,
@@ -47,6 +49,21 @@ describe('createEmulatedDevice', () => {
     expect(fs.root.children.get(DEMO_CARD_FOLDER)).toBeInstanceOf(FakeDirectoryHandle)
   })
 
+  it('keeps its Sets in memory, seeded with one imported from the demo card', async () => {
+    const { device } = emulator()
+    const sets = await device.sets.list()
+    expect(sets).toHaveLength(1)
+    const [set] = sets
+    expect(set).toMatchObject({
+      name: DEMO_CARD_FOLDER,
+      origin: { kind: 'card', cardLabel: DEMO_CARD_FOLDER },
+      applied: { cardLabel: DEMO_CARD_FOLDER },
+    })
+    expect(set.info.slots).toHaveLength(9)
+    expect(Object.keys(set.files)).toHaveLength(9)
+    expect(await device.library.list()).toHaveLength(9)
+  })
+
   it('offers one virtual MD-7 on its MIDI access', async () => {
     const { device } = emulator()
     const midi = await device.requestMidi()
@@ -65,16 +82,22 @@ describe('createEmulatedDevice', () => {
     const { device } = emulator()
     const { result } = renderHook(
       () => {
-        const card = useCard()
-        return { card, slots: useSlots(card), monitor: useMonitor() }
+        const sets = useSets()
+        const set = useSet(sets)
+        const card = useCard(sets.actions)
+        return { card, set, slots: useSlots(set), monitor: useMonitor() }
       },
       { wrapper: withDevice(device) },
     )
     await act(() => result.current.card.actions.open())
     await waitFor(() => expect(result.current.card.state.probing).toBe(0))
     expect(result.current.card.state).toMatchObject({ status: 'ready', label: DEMO_CARD_FOLDER })
+    // The demo card's Set was seeded and matches the card, so it is active.
+    await waitFor(() => expect(result.current.set.state.status).toBe('ready'))
+    expect(result.current.card.state.matchedSetId).toBe(result.current.set.state.id)
     expect(result.current.slots.state.rows.filter((row) => row.record)).toHaveLength(9)
     expect(result.current.card.state.issues.filter((i) => i.severity === 'error')).toEqual([])
+    expect(result.current.set.state.issues.filter((i) => i.severity === 'error')).toEqual([])
 
     await waitFor(() => expect(result.current.monitor.state.connection).toBe('connected'))
     act(() => device.emulator?.md7.press(67, 80))

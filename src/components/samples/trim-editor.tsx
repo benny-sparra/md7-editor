@@ -8,7 +8,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEve
 import { useTranslation } from 'react-i18next'
 
 import type { AuditionController } from '@/components/samples/types'
-import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { KIT_FIRST_NOTE, LIMITS, type SlotRecord } from '@/lib/card/types'
 import { usePeaks } from '@/hooks/use-peaks'
@@ -34,7 +34,7 @@ type Marker = 'start' | 'end'
 type Tab = 'trim' | 'edit'
 
 interface TrimEditorProps {
-  card: CardController
+  set: SetController
   record: SlotRecord
   wav: WavInfo | null | undefined
   /** Every slot, to offer the others that use the same file when saving an edit. */
@@ -45,7 +45,7 @@ interface TrimEditorProps {
 }
 
 export function TrimEditor({
-  card,
+  set,
   record,
   wav,
   rows,
@@ -91,7 +91,7 @@ export function TrimEditor({
   const rate = record.sample_rate_hz
   const [zoom, setZoom] = useState(1)
   const buckets = BASE_BUCKETS * zoom
-  const { peaks, failed } = usePeaks(card, record, wav, buckets)
+  const { peaks, failed } = usePeaks(set, record, wav, buckets)
   // The marker being dragged and where it is, committed on release.
   const [drag, setDrag] = useState<{ marker: Marker; frame: number } | null>(null)
   const track = useRef<HTMLDivElement>(null)
@@ -197,7 +197,7 @@ export function TrimEditor({
   const cents = record.pitch.fine_cents
   const playTrim = () => {
     if (playing) audition.actions.stop()
-    else if (card.state.store) void audition.actions.playSlot(card.state.store, record, { loop })
+    else void audition.actions.playSlot(set.state.source, record, { loop })
   }
 
   const changeLoop = (next: boolean) => {
@@ -289,7 +289,7 @@ export function TrimEditor({
           hidden={tab !== 'edit'}
         >
           <SampleEditor
-            card={card}
+            set={set}
             record={record}
             rows={rows}
             actions={actions}

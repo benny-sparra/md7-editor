@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('opens the editor shell', { tag: '@smoke' }, async ({ page, browserName }) => {
-  await page.goto('/')
+  await page.goto('/?emulator=0')
   await expect(page.getByRole('heading', { level: 1, name: 'MD-7 Editor' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible()
 
@@ -16,7 +16,7 @@ test('opens the editor shell', { tag: '@smoke' }, async ({ page, browserName }) 
 })
 
 test('browses the factory patches', async ({ page }) => {
-  await page.goto('/patches')
+  await page.goto('/patches?emulator=0')
   await expect(page.getByText('258 patches')).toBeVisible()
   await page.getByRole('searchbox', { name: 'Search patches' }).fill('piano')
   await expect(

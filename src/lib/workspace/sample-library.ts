@@ -151,6 +151,17 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
     return toSample(record)
   }
 
+  async fillMd7Hash(id: string, sha256: string): Promise<void> {
+    const db = await this.#open()
+    const tx = db.transaction('samples', 'readwrite')
+    const record = await tx.store.get(id)
+    if (record && record.md7.sha256 === undefined) {
+      record.md7.sha256 = sha256
+      await tx.store.put(record)
+    }
+    await tx.done
+  }
+
   /**
    * Removes the record, then its files. The record goes first so there's never a record whose
    * files are gone. If removing the files fails, `sweepOrphans()` cleans them up later.

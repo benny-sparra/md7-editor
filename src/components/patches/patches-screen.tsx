@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
 import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
 import { usePatchPreview, type PatchPreview } from '@/hooks/use-patch-preview'
 import { usePatches } from '@/hooks/use-patches'
 import { useSlots } from '@/hooks/use-slots'
@@ -210,11 +211,11 @@ function SendTip() {
   )
 }
 
-export function PatchesScreen({ card }: { card: CardController }) {
+export function PatchesScreen({ card, set }: { card: CardController; set: SetController }) {
   const { t } = useTranslation()
   const { state, actions } = usePatches()
   const preview = usePatchPreview()
-  const slots = useSlots(card)
+  const slots = useSlots(set)
   const audition = useAudition()
   const [userTab, setUserTab] = useState(false)
   const [editing, setEditing] = useState<SlotNumber | null>(null)
@@ -225,7 +226,8 @@ export function PatchesScreen({ card }: { card: CardController }) {
   const tab: Tab = userTab ? 'user' : (state.bank ?? 'all')
   const showBank = tab === 'all'
   const columns = showBank ? 6 : 5
-  const ready = card.state.status === 'ready'
+  // SET4 gates on the active Set alone. Until then the card must be open and its Set loaded.
+  const ready = card.state.status === 'ready' && set.state.status === 'ready'
 
   // Filled slots only: an empty one is "- reserved -" on the MD-7 and plays nothing.
   const filled = useMemo(
@@ -390,14 +392,14 @@ export function PatchesScreen({ card }: { card: CardController }) {
                       showBank={showBank}
                       columns={columns}
                       discClicks={discClicksFromZero(row.slot)}
-                      store={card.state.store}
+                      store={set.state.source}
                       audition={audition}
                       foldId={foldId}
                       editor={
                         editRow?.slot === row.slot ? (
                           <TrimEditor
                             key={editRow.slot}
-                            card={card}
+                            set={set}
                             record={editRow.record}
                             wav={editRow.wav}
                             rows={slots.state.rows}

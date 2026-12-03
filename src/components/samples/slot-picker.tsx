@@ -6,7 +6,7 @@ import { Check, HardDrive, Library, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
 import type { SlotsActions } from '@/hooks/use-slots'
 import type { SlotNumber } from '@/lib/card/types'
 import type { LibrarySample } from '@/lib/workspace/types'
@@ -17,7 +17,7 @@ import { AuditionButton } from './audition-button'
 import type { AuditionController } from './types'
 
 interface SlotPickerProps {
-  card: CardController
+  set: SetController
   slot: SlotNumber
   replacing: boolean
   samples: LibrarySample[]
@@ -32,7 +32,7 @@ const choiceKey = (choice: Choice) =>
   choice.kind === 'library' ? `library:${choice.id}` : `card:${choice.path}`
 
 export function SlotPicker({
-  card,
+  set,
   slot,
   replacing,
   samples,
@@ -58,7 +58,8 @@ export function SlotPicker({
   }, [])
 
   const match = (text: string) => text.toLowerCase().includes(filter.toLowerCase())
-  const wavs = card.state.entries.filter(
+  // SET4: these are the Set's files now, still under the "On card" heading.
+  const wavs = set.state.entries.filter(
     (entry) =>
       entry.kind === 'file' &&
       /\.wav$/i.test(entry.path) &&
@@ -74,7 +75,7 @@ export function SlotPicker({
   const pick = chosen && shownKeys.has(choiceKey(chosen)) ? chosen : null
 
   const { playing } = audition.state
-  const store = card.state.store
+  const store = set.state.source
 
   /** Runs on every way out (the X, Escape, an assign), so a preview doesn't outlive the picker. */
   const finish = () => {

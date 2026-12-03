@@ -87,6 +87,14 @@ export function describeSampleLibrary(name: string, make: MakeSampleLibrary) {
       expect((await library.list())[0].md7.sha256).toBe(sample.md7.sha256)
     })
 
+    it('keeps an MD-7 hash already stored, and ignores one for a sample that is gone', async () => {
+      const library = await open()
+      const sample = await library.add(sampleInput(3))
+      await library.fillMd7Hash(sample.id, 'other')
+      expect((await library.get(sample.id))?.md7.sha256).toBe(sample.md7.sha256)
+      await expect(library.fillMd7Hash('missing', 'abc')).resolves.toBeUndefined()
+    })
+
     it('keeps a decoded original with no WAV info', async () => {
       const library = await open()
       const input = sampleInput(2, {

@@ -1,14 +1,13 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import type { SlotNumber, SlotRecord } from '@/lib/card/types'
 import type { EditOp } from '@/lib/wav/types'
 import { readWavInfo } from '@/lib/wav/read'
 import { typicalCard } from '@/test/fixtures/cards'
 import { makeWav } from '@/test/fixtures/wav'
-import { fakeDevice, withDevice } from './test/fake-device'
-import { useCard } from './use-card'
+import { fakeDevice } from './test/fake-device'
+import { renderWithSet, setFromCard } from './test/set-harness'
 import { useSampleEdit } from './use-sample-edit'
 import { useSlots } from './use-slots'
 
@@ -29,22 +28,17 @@ const SLOT = 263
 
 async function renderEditor(files = typicalCard().files) {
   const device = fakeDevice()
-  const store = new MemoryCardStore(files)
-  device.card = store
+  await setFromCard(device, { name: 'typical', files })
   let editing: SlotNumber = SLOT
-  const hook = renderHook(
-    () => {
-      const card = useCard()
-      const slots = useSlots(card)
-      // The app opens the editor on a loaded slot; before the card opens, use an empty one.
-      const record = card.state.info.slots.find((item) => item.slot === editing) ?? NO_RECORD
-      const edit = useSampleEdit(card, record, slots.actions)
-      return { card, slots, edit }
-    },
-    { wrapper: withDevice(device) },
-  )
-  await act(() => hook.result.current.card.actions.open())
-  await waitFor(() => expect(hook.result.current.card.state.probing).toBe(0))
+  const hook = await renderWithSet(device, (set) => {
+    const slots = useSlots(set)
+    // The app opens the editor on a loaded slot; before the Set loads, use an empty one.
+    const record = set.state.info.slots.find((item) => item.slot === editing) ?? NO_RECORD
+    const edit = useSampleEdit(set, record, slots.actions)
+    return { slots, edit }
+  })
+  /** A card path's audio, from the Library sample the Set binds it to. */
+  const read = (path: string) => hook.result.current.set.state.source.read(path)
   const ready = async () =>
     waitFor(() => expect(hook.result.current.edit.state.status).not.toBe('loading'))
   await ready()
@@ -53,7 +47,7 @@ async function renderEditor(files = typicalCard().files) {
     hook.rerender()
     await ready()
   }
-  return { device, store, ...hook, ready, select }
+  return { device, read, ...hook, ready, select }
 }
 
 const fadeOut = (start: number, end: number): EditOp => ({
@@ -105,9 +99,9 @@ describe('useSampleEdit', () => {
     expect(result.current.edit.state.status).toBe('unsupported')
   })
 
-  it('saves a new file, keeping the pitch, mapping the trim and leaving the old file', async () => {
-    const { result, store, device } = await renderEditor()
-    const before = await store.read(CONGA)
+  it('saves a new sample, keeping the pitch, mapping the trim and leaving the old one', async () => {
+    const { result, read, device } = await renderEditor()
+    const before = await read(CONGA)
     act(() => result.current.slots.actions.trim(SLOT, 100, 0))
     act(() => {
       result.current.edit.actions.apply({ kind: 'delete', range: { start: 0, end: 40 } })
@@ -118,23 +112,25 @@ describe('useSampleEdit', () => {
     })
     expect(saved).toEqual({ path: 'kits/perc/CONGA_HI-edit.wav', trimReset: [] })
 
-    const record = result.current.card.state.info.slots.find((item) => item.slot === SLOT)
+    const record = result.current.set.state.info.slots.find((item) => item.slot === SLOT)
     expect(record).toMatchObject({
       file: 'kits/perc/CONGA_HI-edit.wav',
       start: 60,
       end: 0,
       pitch: { base_note: 55, fine_cents: -12 },
     })
-    expect(await store.read(CONGA)).toEqual(before)
-    const written = readWavInfo(await store.read('kits/perc/CONGA_HI-edit.wav'))
+    expect(await read(CONGA)).toEqual(before)
+    const written = readWavInfo(await read('kits/perc/CONGA_HI-edit.wav'))
     expect(written.status === 'ok' && written.info.frames).toBe(record!.frames)
 
-    const [sample] = await device.library.list()
+    const sample = await device.library.get(
+      result.current.set.state.files['kits/perc/conga_hi-edit.wav'],
+    )
     expect(sample).toMatchObject({
       name: 'CONGA_HI-edit',
       derivedFrom: { name: 'CONGA_HI', edits: [{ kind: 'delete', range: { start: 0, end: 40 } }] },
     })
-    expect(await device.library.readOriginal(sample.id)).toEqual(before)
+    expect(await device.library.readOriginal(sample!.id)).toEqual(before)
   })
 
   it('points only the chosen slots at the edit', async () => {
@@ -146,7 +142,7 @@ describe('useSampleEdit', () => {
     })
     await act(() => result.current.edit.actions.save([SLOT, 281]))
     const fileOf = (slot: number) =>
-      result.current.card.state.info.slots.find((item) => item.slot === slot)?.file
+      result.current.set.state.info.slots.find((item) => item.slot === slot)?.file
     expect(fileOf(SLOT)).toBe('kits/perc/CONGA_HI-edit.wav')
     expect(fileOf(280)).toBe(CONGA)
     expect(fileOf(281)).toBe('kits/perc/CONGA_HI-edit.wav')
@@ -163,7 +159,7 @@ describe('useSampleEdit', () => {
       saved = await result.current.edit.actions.save([SLOT])
     })
     expect(saved).toMatchObject({ trimReset: [SLOT] })
-    expect(result.current.card.state.info.slots.find((item) => item.slot === SLOT)).toMatchObject({
+    expect(result.current.set.state.info.slots.find((item) => item.slot === SLOT)).toMatchObject({
       start: 0,
       end: 0,
     })

@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
+import type { SetController } from '@/hooks/use-set'
+import { serialiseLoadInfo } from '@/lib/card/serialise'
 import { KIT_EMPTY, KIT_KEYS, SLOT_COUNT } from '@/lib/card/types'
 import { useDevice } from '@/lib/device/device-provider'
 import { cn } from '@/lib/utils'
@@ -60,12 +62,24 @@ function Hero({ className, children }: { className: string; children: ReactNode 
   )
 }
 
-export function CardScreen({ card }: { card: CardController }) {
+export function CardScreen({ card, set }: { card: CardController; set: SetController }) {
   const { t } = useTranslation()
   const device = useDevice()
   const time = useTimeFormat()
-  const { status, label, writable, entries, info, issues, probing, dirty, saving, backupZip } =
-    card.state
+  const { status, label, writable, entries, info, issues, probing, backupZip, busy } = card.state
+  // SET4 replaces this with the apply plan dialog. Until then Save applies the active Set as it
+  // stands, keeping files it no longer uses, and counts as dirty when its manifest differs.
+  const record = set.state.record
+  const dirty =
+    record !== null &&
+    (card.state.manifestText === null || serialiseLoadInfo(record.info) !== serialiseLoadInfo(info))
+  const saving = busy !== null
+  const save = async () => {
+    await set.actions.flush()
+    if (!record) return
+    const plan = await card.actions.plan(record)
+    if (plan) await card.actions.apply(plan, { removeUnused: false })
+  }
 
   if (status !== 'ready') {
     return (
@@ -151,7 +165,7 @@ export function CardScreen({ card }: { card: CardController }) {
               variant="primary"
               icon={<Save size={16} aria-hidden />}
               disabled={!dirty || saving || !writable}
-              onClick={() => void card.actions.save()}
+              onClick={() => void save()}
             >
               {saving ? t('card.saving') : t('card.save')}
             </Button>
@@ -173,7 +187,7 @@ export function CardScreen({ card }: { card: CardController }) {
       </Hero>
       {issues.length > 0 && (
         <Panel title={t('card.issues.title')} labelledBy="issues-heading">
-          <IssueList card={card} />
+          <IssueList card={card} set={set} />
         </Panel>
       )}
     </div>

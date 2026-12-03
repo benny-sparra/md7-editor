@@ -164,8 +164,14 @@ export function LibraryPanel({
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [removing, setRemoving] = useState<LibrarySample | null>(null)
   const count = state.samples.length
-  // The picked sample, or the first one shown when the pick was removed or filtered out.
-  const picked = state.samples.find((sample) => sample.id === pickedId) ?? state.samples[0]
+  // The newest import still in the queue, so a sample just imported is ready to place.
+  const importedId = state.items.findLast((item) => item.status === 'done')?.sample?.id
+  // The picked sample, else the newest import, else the first one shown when the pick was removed
+  // or filtered out.
+  const picked =
+    state.samples.find((sample) => sample.id === pickedId) ??
+    state.samples.find((sample) => sample.id === importedId) ??
+    state.samples[0]
 
   /** Exports the samples shown, so a search narrows the export. */
   const exportAll = async () => {

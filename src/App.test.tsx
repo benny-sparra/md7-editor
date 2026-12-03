@@ -25,12 +25,14 @@ async function renderApp(device: FakeDevice, route = 'card') {
   return rendered
 }
 
-/** Waits for the emulator's demo card, which the app opens on load, to finish loading. */
+/** Waits for the emulator's demo card, which the app opens on load, and its Set to load. */
 async function cardOpened() {
   await waitFor(() => {
     expect(screen.queryByText('Opening…')).toBeNull()
     expect(screen.queryByText('Open the MD-7’s SD card to use this screen.')).toBeNull()
     expect(screen.queryByText(/Reading \d+ WAV/)).toBeNull()
+    // The Samples and Kit screens wait for the card's Set, which the app imports on open.
+    expect(screen.queryByText('Loading…')).toBeNull()
   })
 }
 
@@ -110,15 +112,15 @@ describe('Card screen', () => {
     await user.click(screen.getByRole('button', { name: 'Remove the leftover file' }))
     await waitFor(async () => expect(await store.exists(MANIFEST_TMP_PATH)).toBe(false))
 
-    await user.click(screen.getByRole('button', { name: 'Clear slot 259' }))
-    expect(screen.queryByText('The file missing/GONE.wav isn’t on the card.')).toBeNull()
-
+    // The fix edits the active Set; the card's issue goes once the Set is saved to it.
+    await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
     await user.click(screen.getByRole('button', { name: 'Save to card' }))
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Save to card' }).hasAttribute('disabled')).toBe(
         true,
       ),
     )
+    expect(screen.queryByText('The file missing/GONE.wav isn’t on the card.')).toBeNull()
     const saved = JSON.parse(new TextDecoder().decode(await store.read(MANIFEST_PATH)))
     expect(saved.slots.map((record: { slot: number }) => record.slot)).not.toContain(259)
   })
@@ -130,7 +132,7 @@ describe('Card screen', () => {
     await cardOpened()
     expect(screen.queryByText('Manifests kept in this browser')).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Clear slot 259' }))
+    await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
     await user.click(screen.getByRole('button', { name: 'Save to card' }))
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Save to card' }).hasAttribute('disabled')).toBe(
