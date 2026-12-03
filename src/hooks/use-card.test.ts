@@ -244,6 +244,25 @@ describe('useCard', () => {
       expect(result.current.state.entries.map((entry) => entry.path)).toContain('samples/NEW.wav')
     })
 
+    it('keeps the hashes the plan worked out for samples stored without one', async () => {
+      const { result, device } = await openCard(memoryCard(typicalCard()))
+      const set = await storedSet(device, typicalCard())
+      const get = device.library.get.bind(device.library)
+      // Samples from before `md7.sha256` existed, which the plan hashes itself.
+      vi.spyOn(device.library, 'get').mockImplementation(async (id) => {
+        const sample = await get(id)
+        if (sample) delete sample.md7.sha256
+        return sample
+      })
+      const fill = vi.spyOn(device.library, 'fillMd7Hash')
+      const { plan } = await planAndApply(result, set)
+      expect(Object.keys(plan?.filledHashes ?? {})).toHaveLength(9)
+      expect(fill).toHaveBeenCalledTimes(9)
+      for (const [id, hash] of Object.entries(plan!.filledHashes)) {
+        expect(fill).toHaveBeenCalledWith(id, hash)
+      }
+    })
+
     it('plans nothing more once applied', async () => {
       const store = memoryCard(typicalCard())
       const { result, device } = await openCard(store)
