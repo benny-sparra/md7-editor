@@ -41,10 +41,8 @@
   --color-chrome: #1b1b1d;
   --color-chrome-ink: #f4f1ea;
   --color-chrome-ink-muted: #97938a;
-  /* The faint horizontal rules ruled across the header and footer (`chrome-lines`). */
-  --color-chrome-line: #232326;
-  /* The platter grooves behind the header (`chrome-grooves`): a step brighter than the rules,
-     since thin rings read fainter than ruled lines. Decoration, well below 3:1. */
+  /* The platter grooves behind the header and footer (`chrome-grooves`). Decoration, well below
+     3:1, but the chrome's ink sits on it. */
   --color-chrome-groove: #2c2c30;
 
   /* Key caps: soft white keys and smoked accidentals. */
@@ -235,24 +233,8 @@
 }
 
 /*
- * Chrome ruled with faint horizontal lines, for the header and footer. Tune the rhythm with
- * `--chrome-line` (thickness) and `--chrome-gap` (space between), on the element or here.
- */
-@utility chrome-lines {
-  --chrome-line: 5px;
-  --chrome-gap: 5px;
-  color: var(--color-chrome-ink);
-  background-color: var(--color-chrome);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    var(--color-chrome-line) 0 var(--chrome-line),
-    transparent var(--chrome-line) calc(var(--chrome-line) + var(--chrome-gap))
-  );
-}
-
-/*
- * A platter's grooves on the header: rings from a clear label in the middle, fading out towards
- * the edge. Set it on a square; it is decoration only.
+ * A platter's grooves on the header and footer: rings from a clear label in the middle, fading out
+ * towards the edge. Set it on a square; it is decoration only.
  */
 @utility chrome-grooves {
   background-image: repeating-radial-gradient(
