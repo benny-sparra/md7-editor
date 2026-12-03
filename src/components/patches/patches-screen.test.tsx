@@ -123,6 +123,6 @@ describe('PatchesScreen', () => {
     await userEvent.setup().click(userTab())
     const panel = await screen.findByRole('tabpanel', { name: /^User/ })
     expect(within(panel).getByText(/^Choose or make a Set to use this screen/)).toBeTruthy()
-    expect(within(panel).getByRole('link', { name: 'Go to Sets' })).toBeTruthy()
+    expect(within(panel).getByRole('link', { name: 'Go to Home' })).toBeTruthy()
   })
 })

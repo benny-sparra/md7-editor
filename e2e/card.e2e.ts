@@ -132,7 +132,7 @@ test('opens a broken card, shows its issues, fixes some in its Set and applies',
   // The card becomes a Set, whose checks fix the Set; the card's catch up once it's applied.
   await page.getByRole('button', { name: 'Import as new Set' }).click()
   await expect(page.getByText(/^Imported the card as a new Set\./)).toBeVisible()
-  await page.getByRole('link', { name: 'Sets' }).click()
+  await page.getByRole('link', { name: 'Home' }).click()
   const checks = page.getByRole('region', { name: 'Set checks' })
   await checks.getByRole('button', { name: 'Clear slot 259' }).click()
   await expect(checks.getByRole('button', { name: 'Clear slot 259' })).toBeHidden()

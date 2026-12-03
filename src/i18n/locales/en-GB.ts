@@ -30,7 +30,7 @@ const enGB = {
   nav: {
     label: 'Screens',
     gated: 'Coming soon',
-    sets: 'Sets',
+    sets: 'Home',
     card: 'Card',
     samples: 'Samples',
     kit: 'Kit',
@@ -88,8 +88,9 @@ const enGB = {
   sets: {
     title: 'Sets',
     hero: {
-      tagline: 'Build a card here, then put it on the MD-7.',
-      body: 'A Set is everything one SD card holds: the samples in its slots, its kit and the Library audio behind each file. It’s saved in this browser as you go, so you can keep several and switch between them from the header.',
+      welcome: 'Welcome to the MD-7 Editor',
+      lead: 'Shape the sounds on your Mach Devices MD-7 here, then carry them over on its SD card.',
+      body: 'Your work lives in Sets. A Set is everything one SD card holds: the samples in its slots, its kit and the audio behind each file. Sets are saved in this browser as you go, so keep as many as you like and switch between them from the header.',
       steps: 'How Sets work',
       build: 'Build',
       buildBody: 'The Samples, Kit and Patches screens edit the active Set.',
@@ -169,7 +170,7 @@ const enGB = {
       changed: 'Changed since last applied',
     },
     needed: 'Choose or make a Set to use this screen. A Set holds the slots and kit you edit here.',
-    goToSets: 'Go to Sets',
+    goToSets: 'Go to Home',
   },
   card: {
     title: 'SD card',

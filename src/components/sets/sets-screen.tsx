@@ -57,15 +57,10 @@ function SetsHero() {
       </div>
       <div className="flex min-w-0 flex-col gap-5 p-6">
         <div>
-          <h2
-            id="sets-title"
-            className="font-display text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase"
-          >
-            {t('sets.title')}
+          <h2 id="sets-title" className="font-display text-2xl font-bold text-heading sm:text-3xl">
+            {t('sets.hero.welcome')}
           </h2>
-          <p className="mt-1 font-display text-2xl font-bold text-heading sm:text-3xl">
-            {t('sets.hero.tagline')}
-          </p>
+          <p className="mt-2 max-w-prose text-base text-heading">{t('sets.hero.lead')}</p>
           <p className="mt-3 max-w-prose text-sm">{t('sets.hero.body')}</p>
         </div>
         <ol aria-label={t('sets.hero.steps')} className="grid gap-4 sm:grid-cols-3">
@@ -100,7 +95,7 @@ function SetTable({ sets, set }: { sets: SetsController; set: SetController }) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[36rem] border-collapse text-sm">
+      <table className="w-full min-w-[30rem] border-collapse text-sm">
         <caption className="sr-only">{t('sets.list')}</caption>
         <thead>
           <tr className="border-b border-border text-left text-xs text-muted-foreground">
@@ -144,10 +139,10 @@ function SetTable({ sets, set }: { sets: SetsController; set: SetController }) {
                     </span>
                   </label>
                 </th>
-                <td className="px-2 py-1.5">
+                <td className="px-2 py-1.5 whitespace-nowrap">
                   {t('sets.samples', { count: Object.keys(item.files).length })}
                 </td>
-                <td className="px-2 py-1.5">{time(item.updatedAt)}</td>
+                <td className="px-2 py-1.5 whitespace-nowrap">{time(item.updatedAt)}</td>
                 <td className="px-2 py-1.5">
                   {item.applied
                     ? t('sets.appliedTo', {
@@ -243,10 +238,6 @@ export function SetsScreen({
   const actionsId = useId()
   const { status, error } = sets.state
   const active = set.state.record
-  const aside =
-    active !== null &&
-    set.state.status === 'ready' &&
-    (set.state.issues.length > 0 || set.state.versions.length > 1)
 
   const saveName = async (name: string) => {
     const current = naming
@@ -288,120 +279,123 @@ export function SetsScreen({
   return (
     <div className="flex flex-col gap-4">
       <SetsHero />
-      <Panel
-        title={t('sets.list')}
-        labelledBy="sets-heading"
-        actions={
-          <Button
-            variant="primary"
-            icon={<Plus size={16} aria-hidden />}
-            onClick={() => setNaming({ kind: 'create' })}
+      {/* The Sets with the active one's problems and earlier versions on the left, the card the
+          Set goes to or comes from on the right. */}
+      {/* Side by side, the left column stretches to the card's height and Your Sets fills it. */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Panel
+            title={t('sets.list')}
+            labelledBy="sets-heading"
+            className="lg:flex-1"
+            actions={
+              <Button
+                variant="primary"
+                icon={<Plus size={16} aria-hidden />}
+                onClick={() => setNaming({ kind: 'create' })}
+              >
+                {t('sets.create')}
+              </Button>
+            }
           >
-            {t('sets.create')}
-          </Button>
-        }
-      >
-        {error && (
-          <Notice tone="error" role="alert" className="mb-4">
-            <p>
-              {t(`sets.errorAction.${error.action}`)} {errorMessage(t, error.code)}
-            </p>
-            <Button variant="quiet" className="mt-1" onClick={sets.actions.clearError}>
-              {t('common.dismiss')}
-            </Button>
-          </Notice>
-        )}
-        {set.state.error && (
-          <Notice tone="error" role="alert" className="mb-4">
-            <p>
-              {t(`sets.errorAction.${set.state.error.action}`)}{' '}
-              {errorMessage(t, set.state.error.code)}
-            </p>
-            <Button variant="quiet" className="mt-1" onClick={set.actions.clearError}>
-              {t('common.dismiss')}
-            </Button>
-          </Notice>
-        )}
-        {status === 'loading' ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t('sets.loading')}
-          </p>
-        ) : sets.state.sets.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('sets.empty')}</p>
-        ) : (
-          <>
-            <SetTable sets={sets} set={set} />
-            <div
-              role="group"
-              id={actionsId}
-              aria-label={t('sets.actions')}
-              className="mt-4 flex flex-wrap gap-2"
-            >
-              <Button
-                icon={<Pencil size={14} aria-hidden />}
-                disabled={!active}
-                aria-describedby={active ? undefined : `${actionsId}-why`}
-                onClick={() => active && setNaming({ kind: 'rename', set: active })}
-              >
-                {t('sets.rename')}
-              </Button>
-              <Button
-                icon={<Copy size={14} aria-hidden />}
-                disabled={!active}
-                aria-describedby={active ? undefined : `${actionsId}-why`}
-                onClick={() => active && setNaming({ kind: 'duplicate', set: active })}
-              >
-                {t('sets.duplicate')}
-              </Button>
-              <Button
-                icon={exporting ? <DiscIcon turning /> : <Download size={14} aria-hidden />}
-                disabled={!active || exporting}
-                aria-describedby={active ? undefined : `${actionsId}-why`}
-                onClick={() => active && void exportZip(active.id)}
-              >
-                {exporting ? t('sets.exporting') : t('sets.export')}
-              </Button>
-              <Button
-                icon={<Trash2 size={14} aria-hidden />}
-                disabled={!active}
-                aria-describedby={active ? undefined : `${actionsId}-why`}
-                onClick={() => active && setRemoving(active)}
-              >
-                {t('sets.remove')}
-              </Button>
-              {!active && (
-                <p id={`${actionsId}-why`} className="self-center text-sm text-muted-foreground">
-                  {t('sets.noneActive')}
+            {error && (
+              <Notice tone="error" role="alert" className="mb-4">
+                <p>
+                  {t(`sets.errorAction.${error.action}`)} {errorMessage(t, error.code)}
                 </p>
-              )}
-            </div>
-          </>
-        )}
-      </Panel>
+                <Button variant="quiet" className="mt-1" onClick={sets.actions.clearError}>
+                  {t('common.dismiss')}
+                </Button>
+              </Notice>
+            )}
+            {set.state.error && (
+              <Notice tone="error" role="alert" className="mb-4">
+                <p>
+                  {t(`sets.errorAction.${set.state.error.action}`)}{' '}
+                  {errorMessage(t, set.state.error.code)}
+                </p>
+                <Button variant="quiet" className="mt-1" onClick={set.actions.clearError}>
+                  {t('common.dismiss')}
+                </Button>
+              </Notice>
+            )}
+            {status === 'loading' ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                {t('sets.loading')}
+              </p>
+            ) : sets.state.sets.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('sets.empty')}</p>
+            ) : (
+              <>
+                <SetTable sets={sets} set={set} />
+                <div
+                  role="group"
+                  id={actionsId}
+                  aria-label={t('sets.actions')}
+                  className="mt-4 flex flex-wrap gap-2"
+                >
+                  <Button
+                    icon={<Pencil size={14} aria-hidden />}
+                    disabled={!active}
+                    aria-describedby={active ? undefined : `${actionsId}-why`}
+                    onClick={() => active && setNaming({ kind: 'rename', set: active })}
+                  >
+                    {t('sets.rename')}
+                  </Button>
+                  <Button
+                    icon={<Copy size={14} aria-hidden />}
+                    disabled={!active}
+                    aria-describedby={active ? undefined : `${actionsId}-why`}
+                    onClick={() => active && setNaming({ kind: 'duplicate', set: active })}
+                  >
+                    {t('sets.duplicate')}
+                  </Button>
+                  <Button
+                    icon={exporting ? <DiscIcon turning /> : <Download size={14} aria-hidden />}
+                    disabled={!active || exporting}
+                    aria-describedby={active ? undefined : `${actionsId}-why`}
+                    onClick={() => active && void exportZip(active.id)}
+                  >
+                    {exporting ? t('sets.exporting') : t('sets.export')}
+                  </Button>
+                  <Button
+                    icon={<Trash2 size={14} aria-hidden />}
+                    disabled={!active}
+                    aria-describedby={active ? undefined : `${actionsId}-why`}
+                    onClick={() => active && setRemoving(active)}
+                  >
+                    {t('sets.remove')}
+                  </Button>
+                  {!active && (
+                    <p
+                      id={`${actionsId}-why`}
+                      className="self-center text-sm text-muted-foreground"
+                    >
+                      {t('sets.noneActive')}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+          </Panel>
 
-      {/* The Set's problems and earlier versions show only when there's something to act on;
-          the card it goes to or comes from sits beside them, or alone. */}
-      <div className={cn('grid items-start gap-4', aside && 'md:grid-cols-2')}>
-        {aside && (
-          <div className="flex min-w-0 flex-col gap-4">
-            {set.state.issues.length > 0 && (
-              <Panel title={t('sets.checks.title')} labelledBy="set-checks-heading">
-                <IssueList
-                  idBase="set-issues"
-                  issues={set.state.issues}
-                  fixFor={setFixes(set)}
-                  none={t('sets.checks.none')}
-                />
-              </Panel>
-            )}
-            {set.state.versions.length > 1 && active && (
-              <Panel title={t('sets.versions.title')} labelledBy="set-versions-heading">
-                <Versions key={active.id} set={set} />
-              </Panel>
-            )}
-          </div>
-        )}
-        <div className="min-w-0">
+          {set.state.issues.length > 0 && active && set.state.status === 'ready' && (
+            <Panel title={t('sets.checks.title')} labelledBy="set-checks-heading">
+              <IssueList
+                idBase="set-issues"
+                issues={set.state.issues}
+                fixFor={setFixes(set)}
+                none={t('sets.checks.none')}
+              />
+            </Panel>
+          )}
+          {set.state.versions.length > 1 && active && set.state.status === 'ready' && (
+            <Panel title={t('sets.versions.title')} labelledBy="set-versions-heading">
+              <Versions key={active.id} set={set} />
+            </Panel>
+          )}
+        </div>
+        <div className="min-w-0 self-start">
           <CardSection card={card} set={set} />
         </div>
       </div>
