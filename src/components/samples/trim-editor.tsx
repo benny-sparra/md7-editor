@@ -314,7 +314,6 @@ export function TrimEditor({
             icon={playing ? <Square size={16} aria-hidden /> : <Play size={16} aria-hidden />}
             onClick={playTrim}
           />
-          <LoopToggle loop={loop} onChange={changeLoop} />
           <Button
             variant="quiet"
             size="icon"
@@ -335,9 +334,10 @@ export function TrimEditor({
             onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])}
             icon={<ZoomIn size={16} aria-hidden />}
           />
-          <InfoTip label={t('trim.keyboardHelp')} className="ml-auto">
-            {t('trim.keyboardHint')}
-          </InfoTip>
+          <div className="ml-auto flex items-center gap-2">
+            <LoopToggle loop={loop} onChange={changeLoop} />
+            <InfoTip label={t('trim.keyboardHelp')}>{t('trim.keyboardHint')}</InfoTip>
+          </div>
         </div>
         <div className="overflow-x-auto border border-border bg-background">
           <div ref={track} className="relative h-40" style={{ width: `${zoom * 100}%` }}>
