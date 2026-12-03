@@ -371,79 +371,79 @@ export function TrimEditor({
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-start gap-x-10 gap-y-4">
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm text-heading">{t('trim.trimLegend')}</legend>
-            <div className="flex flex-wrap gap-3">
-              {(['start', 'end'] as const).map((which) => (
-                <label key={which} className={cn(labelClass, 'w-28')}>
-                  {t(`trim.${which}Ms`)}
-                  <input
-                    type="number"
-                    className={inputClass}
-                    min={0}
-                    max={toMs(frames)}
-                    step={0.1}
-                    value={toMs(which === 'start' ? shownStart : shownEnd)}
-                    onChange={(event) => {
-                      const value = event.target.valueAsNumber
-                      if (Number.isFinite(value)) commit(which, toFrames(value))
-                    }}
-                  />
-                </label>
-              ))}
-            </div>
+        {/* Four controls across the full width: trim times, then the two tuning discs. */}
+        <div className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          <fieldset className="grid grid-cols-2 gap-3">
+            <legend className="sr-only">{t('trim.trimLegend')}</legend>
+            {(['start', 'end'] as const).map((which) => (
+              <label key={which} className={labelClass}>
+                {t(`trim.${which}Ms`)}
+                <input
+                  type="number"
+                  className={inputClass}
+                  min={0}
+                  max={toMs(frames)}
+                  step={0.1}
+                  value={toMs(which === 'start' ? shownStart : shownEnd)}
+                  onChange={(event) => {
+                    const value = event.target.valueAsNumber
+                    if (Number.isFinite(value)) commit(which, toFrames(value))
+                  }}
+                />
+              </label>
+            ))}
             {trimmedFrames > LIMITS.patchSamplerMaxFrames && (
-              <p className="text-sm text-info">{t('trim.tooLongForPatchSampler')}</p>
+              <p className="col-span-2 text-sm text-info">{t('trim.tooLongForPatchSampler')}</p>
             )}
           </fieldset>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm text-heading">{t('trim.tuneLegend')}</legend>
-            <div className="flex gap-6">
-              {(
+          <fieldset className="grid grid-cols-2 gap-3">
+            <legend className="sr-only">{t('trim.tuneLegend')}</legend>
+            {(
+              [
                 [
-                  [
-                    'semitones',
-                    semitones,
-                    LIMITS.tuneSemitones,
-                    (value: number) =>
-                      actions.tune(record.slot, clampSemitones(value), clampCents(cents)),
-                  ],
-                  [
-                    'cents',
-                    cents,
-                    LIMITS.tuneCents,
-                    (value: number) =>
-                      actions.tune(record.slot, clampSemitones(semitones), clampCents(value)),
-                  ],
-                ] as const
-              ).map(([which, value, limit, change]) => (
-                <div key={which} className="flex flex-col items-center gap-1">
+                  'semitones',
+                  semitones,
+                  LIMITS.tuneSemitones,
+                  (value: number) =>
+                    actions.tune(record.slot, clampSemitones(value), clampCents(cents)),
+                ],
+                [
+                  'cents',
+                  cents,
+                  LIMITS.tuneCents,
+                  (value: number) =>
+                    actions.tune(record.slot, clampSemitones(semitones), clampCents(value)),
+                ],
+              ] as const
+            ).map(([which, value, limit, change]) => (
+              <div key={which} className="flex items-center gap-3">
+                <Knob
+                  id={`${headingId}-${which}`}
+                  size={48}
+                  min={-limit}
+                  max={limit}
+                  value={value}
+                  onValueChange={change}
+                  aria-valuetext={t(`trim.${which}Value`, { count: value, value: signed(value) })}
+                  aria-describedby={`${headingId}-tune`}
+                />
+                <div className="flex flex-col">
                   <label
                     htmlFor={`${headingId}-${which}`}
                     className="text-sm text-muted-foreground"
                   >
                     {t(which === 'semitones' ? 'trim.transpose' : 'trim.cents')}
                   </label>
-                  <Knob
-                    id={`${headingId}-${which}`}
-                    min={-limit}
-                    max={limit}
-                    value={value}
-                    onValueChange={change}
-                    aria-valuetext={t(`trim.${which}Value`, { count: value, value: signed(value) })}
-                    aria-describedby={`${headingId}-tune`}
-                  />
                   <output
                     htmlFor={`${headingId}-${which}`}
                     aria-hidden
-                    className="font-mono text-sm tabular-nums"
+                    className="font-mono text-base tabular-nums"
                   >
                     {signed(value)}
                   </output>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
             <span id={`${headingId}-tune`} hidden>
               {t('trim.transposeHint')}
             </span>
