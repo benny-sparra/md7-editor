@@ -480,7 +480,7 @@ const enGB = {
     noSlots: 'No slots in use yet. Assign samples on the Samples screen.',
   },
   patches: {
-    title: 'Factory patches',
+    title: 'Patches',
     tabs: 'Patch banks',
     search: 'Search patches',
     allBanks: 'All',
@@ -495,7 +495,12 @@ const enGB = {
     previewNote: 'Playing a patch needs firmware that accepts notes and patch changes over MIDI.',
     noteFor: 'Note for {{name}}',
     menu: 'Actions for {{name}}',
+    editSample: '{{name}}: edit user patch {{index}}',
+    userNeedsCard: 'Open the MD-7’s SD card to list your user patches, 258 to 359, after these.',
+    noUserPatches: 'No user patches yet. Assign a sample to a slot on the Samples screen.',
+    noMatch: 'No patches match.',
     action: {
+      editSample: 'Edit sample…',
       addNote: 'Add note',
       editNote: 'Edit note',
       clearNote: 'Clear note',
@@ -518,6 +523,7 @@ const enGB = {
       dx7: 'DX7',
       piano: 'Piano',
       amyboard: 'AMYboard',
+      user: 'User',
     },
   },
   monitor: {

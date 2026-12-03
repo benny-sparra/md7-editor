@@ -1,19 +1,40 @@
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import App from '@/App'
 import { fakeDevice } from '@/hooks/test/fake-device'
+import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
-import { PatchesScreen } from './patches-screen'
+import { typicalCard } from '@/test/fixtures/cards'
 
-afterEach(cleanup)
+async function renderPatches({ withCard = true } = {}) {
+  window.history.replaceState(null, '', '/patches')
+  render(
+    <DeviceProvider
+      device={fakeDevice({ card: withCard ? new MemoryCardStore(typicalCard().files) : null })}
+    >
+      <App />
+    </DeviceProvider>,
+  )
+  return screen.findByRole('tablist', { name: 'Patch banks' })
+}
+
+const userTab = () => screen.getByRole('tab', { name: /^User/ })
+
+beforeEach(() => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  window.history.replaceState(null, '', '/')
+})
 
 describe('PatchesScreen', () => {
-  it('gives each patch a play button, disabled with the firmware reason', async () => {
-    render(
-      <DeviceProvider device={fakeDevice()}>
-        <PatchesScreen />
-      </DeviceProvider>,
-    )
+  it('gives each factory patch a play button, disabled with the firmware reason', async () => {
+    await renderPatches()
     const play = await screen.findByRole<HTMLButtonElement>('button', {
       name: 'Play Juno A11 Brass Set 1',
     })
@@ -22,5 +43,85 @@ describe('PatchesScreen', () => {
     expect(why?.textContent).toBe(
       'Playing a patch needs firmware that accepts notes and patch changes over MIDI.',
     )
+  })
+
+  it('lists the card’s user patches after the factory ones, as the MD-7 does', async () => {
+    const tabs = await renderPatches()
+    await waitFor(() => expect(userTab().textContent).toBe('User9'))
+    expect(
+      within(tabs)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual(['All267', 'Juno-6128', 'DX7128', 'Piano1', 'AMYboard1', 'User9'])
+    const numbers = screen.getAllByRole('rowheader').map((cell) => cell.textContent)
+    expect(numbers.slice(256, 260)).toEqual([
+      expect.stringMatching(/^256/),
+      expect.stringMatching(/^257/),
+      expect.stringMatching(/^258/),
+      expect.stringMatching(/^259/),
+    ])
+    const kick = screen.getByRole('row', { name: /KICK\.wav/ })
+    expect(within(kick).getByText('User')).toBeTruthy()
+    // Unlike a factory patch, a user patch plays in the browser.
+    expect(
+      within(kick).getByRole<HTMLButtonElement>('button', { name: 'Play KICK.wav' }).disabled,
+    ).toBe(false)
+  })
+
+  it('shows only user patches on the User tab, and searches their file names', async () => {
+    await renderPatches()
+    await waitFor(() => expect(userTab().textContent).toBe('User9'))
+    const user = userEvent.setup()
+    await user.click(userTab())
+    const panel = await screen.findByRole('tabpanel', { name: /^User/ })
+    expect(within(panel).getAllByRole('rowheader')).toHaveLength(9)
+    await user.type(within(panel).getByRole('searchbox', { name: 'Search patches' }), 'perc')
+    expect(within(panel).getAllByRole('rowheader')).toHaveLength(3)
+    expect(within(panel).getByRole('status').textContent).toBe('3 patches')
+  })
+
+  it('opens the sample editor from a user patch, by its name or its menu', async () => {
+    await renderPatches()
+    await waitFor(() => expect(userTab().textContent).toBe('User9'))
+    const user = userEvent.setup()
+    const name = screen.getByRole('button', { name: 'KICK.wav: edit user patch 258' })
+    expect(name.getAttribute('aria-expanded')).toBe('false')
+    await user.click(name)
+    expect(name.getAttribute('aria-expanded')).toBe('true')
+    const editor = document.getElementById(name.getAttribute('aria-controls') ?? '')
+    expect(within(editor!).getByRole('tab', { name: 'Trim and tune' })).toBeTruthy()
+    expect(within(editor!).getByRole('tab', { name: 'Edit audio' })).toBeTruthy()
+    await user.click(name)
+    expect(name.getAttribute('aria-expanded')).toBe('false')
+
+    await user.click(screen.getByRole('button', { name: 'Actions for SNARE.wav' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit sample…' }))
+    expect(
+      screen
+        .getByRole('button', { name: 'SNARE.wav: edit user patch 259' })
+        .getAttribute('aria-expanded'),
+    ).toBe('true')
+  })
+
+  it('stars a user patch’s sample, the same star as on the Samples screen', async () => {
+    await renderPatches()
+    await waitFor(() => expect(userTab().textContent).toBe('User9'))
+    const user = userEvent.setup()
+    const star = screen.getByRole('button', { name: 'Favourite KICK.wav' })
+    await user.click(star)
+    await waitFor(() => expect(star.getAttribute('aria-pressed')).toBe('true'))
+    await user.click(screen.getByRole('switch', { name: 'Favourites only' }))
+    expect(screen.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual([
+      expect.stringMatching(/^258/),
+    ])
+  })
+
+  it('asks for the card on the User tab when none is open', async () => {
+    await renderPatches({ withCard: false })
+    expect(screen.getByText(/Open the MD-7’s SD card to list your user patches/)).toBeTruthy()
+    expect(userTab().textContent).toBe('User')
+    await userEvent.setup().click(userTab())
+    const panel = await screen.findByRole('tabpanel', { name: /^User/ })
+    expect(within(panel).getByText('Open the MD-7’s SD card to use this screen.')).toBeTruthy()
   })
 })
