@@ -16,7 +16,7 @@ async function screenLoaded() {
   await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull())
 }
 
-async function renderApp(device: FakeDevice, route = 'card') {
+async function renderApp(device: FakeDevice, route = 'sets') {
   window.history.replaceState(null, '', `/${route}`)
   const rendered = render(
     <DeviceProvider device={device}>
@@ -38,10 +38,10 @@ async function cardOpened() {
   })
 }
 
-/** Goes to the Card screen, applies the active Set through the plan dialog and waits for it. */
+/** Goes to the Sets screen, applies the active Set through the plan dialog and waits for it. */
 async function applyToCard(user: ReturnType<typeof userEvent.setup>) {
-  if (window.location.pathname !== '/card') {
-    await user.click(screen.getByRole('link', { name: 'Card' }))
+  if (window.location.pathname !== '/sets') {
+    await user.click(screen.getByRole('link', { name: 'Sets' }))
   }
   const button = await screen.findByRole('button', { name: 'Apply to card' })
   await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false), { timeout: 5_000 })
@@ -121,10 +121,11 @@ describe('Card screen', () => {
     await renderApp(fakeDevice({ card: store }))
     await cardOpened()
 
-    const errors = screen.getByRole('region', { name: /Errors: won’t work/ })
+    const checks = screen.getByRole('region', { name: 'Card checks' })
+    const errors = within(checks).getByRole('group', { name: /Errors: won’t work/ })
     expect(within(errors).getByText('The file missing/GONE.wav isn’t on the card.')).toBeTruthy()
-    expect(screen.getByRole('region', { name: /Warnings/ })).toBeTruthy()
-    expect(screen.getByRole('region', { name: /Notes/ })).toBeTruthy()
+    expect(within(checks).getByRole('group', { name: /Warnings/ })).toBeTruthy()
+    expect(within(checks).getByRole('group', { name: /Notes/ })).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: 'Remove the leftover file' }))
     await waitFor(async () => expect(await store.exists(MANIFEST_TMP_PATH)).toBe(false))
@@ -172,7 +173,7 @@ describe('Card screen', () => {
     const user = userEvent.setup()
     await renderApp(fakeDevice({ card: new MemoryCardStore(typicalCard().files) }))
     await cardOpened()
-    expect(screen.queryByRole('heading', { name: 'Checks' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Card checks' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Card actions' }))
     const menu = screen.getByRole('menu', { name: 'Card actions' })
     expect(
@@ -320,7 +321,7 @@ describe('Samples screen', () => {
     start.focus()
     await user.keyboard('{ArrowRight}')
     expect(Number(start.getAttribute('aria-valuenow'))).toBeGreaterThan(0)
-    await user.click(screen.getByRole('link', { name: 'Card' }))
+    await user.click(screen.getByRole('link', { name: 'Sets' }))
     expect(await screen.findByText('The manifest changes')).toBeTruthy()
   })
 })

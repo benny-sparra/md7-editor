@@ -19,9 +19,6 @@ import { useDevice } from '@/lib/device/device-provider'
 const SetsScreen = lazy(() =>
   import('@/components/sets/sets-screen').then((m) => ({ default: m.SetsScreen })),
 )
-const CardScreen = lazy(() =>
-  import('@/components/card/card-screen').then((m) => ({ default: m.CardScreen })),
-)
 const SamplesScreen = lazy(() =>
   import('@/components/samples/samples-screen').then((m) => ({ default: m.SamplesScreen })),
 )
@@ -82,8 +79,10 @@ export default function App() {
   }, [demoReady, noSets, importAsSet])
 
   // The monitor screen is gone (its link is in the editor settings); old `/monitor` links go to Kit.
+  // The card lives on the Sets screen now, so old `/card` links go there.
   useEffect(() => {
     if (route === 'monitor') navigate('kit', { replace: true })
+    if (route === 'card') navigate('sets', { replace: true })
   }, [route, navigate])
   // The virtual MD-7 floats over the screen, so it starts closed; the header button opens it.
   const [deviceOpen, setDeviceOpen] = useState(false)
@@ -130,8 +129,7 @@ export default function App() {
           className="flex min-w-0 flex-1 flex-col pb-(--device-pad,0px) motion-safe:animate-enter"
         >
           <Suspense fallback={<ScreenLoading />}>
-            {route === 'sets' && <SetsScreen sets={sets} set={set} />}
-            {route === 'card' && <CardScreen card={card} set={set} />}
+            {route === 'sets' && <SetsScreen sets={sets} set={set} card={card} />}
             {route === 'samples' && <SamplesScreen card={card} sets={sets} set={set} />}
             {route === 'kit' && (
               <KitScreen

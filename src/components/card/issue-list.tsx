@@ -107,7 +107,8 @@ export function IssueList({
         const Icon = ICONS[severity]
         const headingId = `${idBase}-${severity}`
         return (
-          <section key={severity} aria-labelledby={headingId}>
+          // A group, not a region: the Sets screen shows the Set's list and the card's together.
+          <div key={severity} role="group" aria-labelledby={headingId}>
             <h3 id={headingId} className="mb-2 flex items-center gap-2 text-base">
               <Icon size={16} aria-hidden />
               {t(`card.issues.heading.${severity}`, { count: list.length })}
@@ -144,7 +145,7 @@ export function IssueList({
                 )
               })}
             </ul>
-          </section>
+          </div>
         )
       })}
     </div>

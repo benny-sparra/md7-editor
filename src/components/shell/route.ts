@@ -18,7 +18,7 @@ export const ROUTES = [
 ] as const
 export type Route = (typeof ROUTES)[number]
 
-const DEFAULT_ROUTE: Route = 'card'
+const DEFAULT_ROUTE: Route = 'sets'
 const BASE = import.meta.env.BASE_URL
 const CHANGE = 'md7:route'
 

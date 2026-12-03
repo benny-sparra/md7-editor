@@ -1,4 +1,4 @@
-/** What the card screens share: the card's last error and the open button. */
+/** The card's last error and the open button, shared by the card section and its panels. */
 import { FolderOpen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
