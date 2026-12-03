@@ -29,8 +29,17 @@ export function IconButton({
   // `force` makes these no-ops when the tooltip is already in that state. jsdom has no popover API.
   const show = () => {
     window.clearTimeout(hideTimer.current)
-    tip.current?.togglePopover?.(true)
     open.current = true
+    try {
+      tip.current?.togglePopover?.(true)
+    } catch {
+      // Focus can land here while another popover is still hiding, such as a row menu handing
+      // focus back to its trigger; the browser refuses to show one mid-toggle, so retry once that
+      // has finished, unless the tooltip was dismissed meanwhile.
+      queueMicrotask(() => {
+        if (open.current) tip.current?.togglePopover?.(true)
+      })
+    }
   }
   const hide = () => {
     window.clearTimeout(hideTimer.current)
