@@ -34,7 +34,7 @@ test('creates a set, adds a sample, applies it to a card and finds it up to date
   await page.goto('/?emulator=0')
   await expect(page.getByText(/^No sets yet\. Make a new one/)).toBeVisible()
 
-  await page.getByRole('button', { name: 'New set' }).click()
+  await page.getByRole('button', { name: 'New set', exact: true }).click()
   const naming = page.getByRole('dialog', { name: 'New set' })
   await naming.getByRole('textbox', { name: 'Name' }).fill('Snares')
   await naming.getByRole('textbox', { name: 'Name' }).press('Enter')

@@ -113,7 +113,7 @@ describe('App shell', () => {
     const device = { ...fakeDevice(), cardSupport: { picker: false, opfs: true, move: false } }
     await renderApp(device as FakeDevice)
     expect(screen.getByRole('alert').textContent).toMatch(/Use Chrome or Edge/)
-    const open = screen.getByRole('button', { name: 'Import card' })
+    const open = screen.getByRole('button', { name: 'New set from card' })
     expect(open).toHaveProperty('disabled', true)
     expect(open.getAttribute('aria-describedby')).toBe('card-unsupported')
   })
@@ -187,7 +187,9 @@ describe('Card screen', () => {
         .map((item) => item.textContent),
     ).toEqual(['Apply to card', 'Versions…', 'Rename', 'Duplicate', 'Export (.zip)', 'Delete'])
     await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('button', { name: 'Import card' }))
+    await user.click(screen.getByRole('button', { name: 'New set from card' }))
+    const dialog = screen.getByRole('dialog', { name: 'New set from card' })
+    await user.click(within(dialog).getByRole('button', { name: 'Choose card…' }))
     expect(await screen.findByText(/^Imported the card as a new set\./)).toBeTruthy()
     expect(screen.getByRole('button', { name: /^Set: / }).getAttribute('aria-label')).not.toBe(
       'Set: Empty',

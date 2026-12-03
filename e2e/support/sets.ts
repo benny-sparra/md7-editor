@@ -14,7 +14,11 @@ async function activeSetMenu(page: Page, item: string): Promise<void> {
 
 /** Imports the seeded card from Home as a new set, which becomes active. */
 export async function openCardAsSet(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Import card' }).click()
+  await page.getByRole('button', { name: 'New set from card' }).click()
+  await page
+    .getByRole('dialog', { name: 'New set from card' })
+    .getByRole('button', { name: 'Choose card…' })
+    .click()
   await expect(page.getByText(/^Imported the card as a new set\./)).toBeVisible()
 }
 

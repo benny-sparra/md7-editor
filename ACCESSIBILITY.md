@@ -42,7 +42,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   Close button, so `Enter` never writes by accident, and its footer holds only Apply. Remove files
   no longer used is an unticked checkbox listing those files. While it writes, progress is
   announced as a status and the dialog can't be closed; a failure is an alert that says what the
-  card still holds. Import card, beside New set, asks for a card and keeps it as a new set; what
+  card still holds. New set from card, beside New set, first says in a dialog what will happen (the card's
+  folder is asked for, its WAVs are copied into the Library, a set named after the card is made
+  active, and the card isn't changed); its footer holds only Choose card…, which takes the first
+  focus, and Close and `Esc` leave without asking for a card. What
   was applied or imported is announced as a status in a toast. Each unused mic take's Add to Library is a
   plain button.
 - **Editing.** A filled slot's name is a button that opens its
@@ -91,7 +94,7 @@ Every change runs `npm run check`, which includes:
 - Oxlint's JSX accessibility rules for roles, names, labels, and keyboard patterns.
 - [axe-core](https://github.com/dequelabs/axe-core) against representative rendered states:
   every screen with a card open, a broken card's issues, no card, the Home screen with its
-  versions and name dialogs, the open set switcher, the card panel's import offer, the apply
+  versions, name and new-set-from-card dialogs, the open set switcher, the card panel's import offer, the apply
   dialog, the slot editor's Edit audio
   tab with its Effects menu and an effect dialog, the clear-slot question, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text

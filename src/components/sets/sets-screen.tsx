@@ -1,6 +1,6 @@
 /**
  * Home (docs/plan/sets-build.md §2): a welcome, then every set as one item with its size, how full
- * it is and a menu to apply it to a card, rename, copy, export or delete it; Import card brings a
+ * it is and a menu to apply it to a card, rename, copy, export or delete it; New set from card brings a
  * card in as a new set; the active set's menu also opens its saved versions. Below, the active
  * set's problems and the open card's, when there are any.
  */
@@ -27,6 +27,7 @@ import { Toast } from '@/components/ui/toast'
 import { DiscIcon, SweepGauge } from '@/components/ui/disc'
 import { RowMenu, type RowMenuItem } from '@/components/ui/row-menu'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
+import { ImportCardDialog } from './import-card-dialog'
 import { NameDialog } from './name-dialog'
 import { VersionsDialog } from './versions-dialog'
 import { useRelativeTime } from './relative-time'
@@ -209,6 +210,7 @@ export function SetsScreen({
   const [removing, setRemoving] = useState<SetRecord | null>(null)
   const [exporting, setExporting] = useState(false)
   const [viewingVersions, setViewingVersions] = useState(false)
+  const [askingImport, setAskingImport] = useState(false)
   const { status, error } = sets.state
   const active = set.state.record
   const onCard = useSetOnCard(card, set)
@@ -263,7 +265,7 @@ export function SetsScreen({
               icon={<FolderInput size={16} aria-hidden />}
               disabled={!onCard.importCard || !device.cardSupport.picker}
               aria-describedby={device.cardSupport.picker ? undefined : 'card-unsupported'}
-              onClick={() => onCard.importCard?.()}
+              onClick={() => setAskingImport(true)}
             >
               {t('sets.importCard')}
             </Button>
@@ -339,6 +341,15 @@ export function SetsScreen({
       </div>
 
       {onCard.dialog}
+      {askingImport && (
+        <ImportCardDialog
+          onChoose={() => {
+            setAskingImport(false)
+            onCard.importCard?.()
+          }}
+          onClose={() => setAskingImport(false)}
+        />
+      )}
       {viewingVersions && active && (
         <VersionsDialog name={active.name} set={set} onClose={() => setViewingVersions(false)} />
       )}
