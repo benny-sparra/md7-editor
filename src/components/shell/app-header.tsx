@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
 import { SettingsMenu } from '@/components/shell/settings-menu'
+import { followLink, routeHref } from '@/components/shell/route'
 import { SetSwitcher } from '@/components/sets/set-switcher'
 
 /**
@@ -54,11 +55,17 @@ export function AppHeader({
         <div className="flex items-center gap-3">
           <Md7Wireframe className="h-20 w-44 shrink-0" />
           <div className="flex flex-col gap-2">
-            <h1 className="flex flex-col text-chrome-ink">
-              <span className="text-[2.2rem] leading-none text-accent">
-                {t('app.headingDevice')}
-              </span>{' '}
-              <span className="text-2xl leading-none">{t('app.headingProduct')}</span>
+            <h1 className="text-chrome-ink">
+              <a
+                href={routeHref('home')}
+                onClick={(event) => followLink(event, 'home')}
+                className="flex flex-col"
+              >
+                <span className="text-[2.2rem] leading-none text-accent">
+                  {t('app.headingDevice')}
+                </span>{' '}
+                <span className="text-2xl leading-none">{t('app.headingProduct')}</span>
+              </a>
             </h1>
             <p className="flex items-center gap-2 text-sm" aria-live="polite">
               <DiscIcon
