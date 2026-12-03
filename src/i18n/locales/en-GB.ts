@@ -137,7 +137,8 @@ const enGB = {
       none: 'No problems found. The MD-7 should load this set once it’s applied to a card.',
     },
     versions: {
-      title: 'Versions',
+      open: 'Versions…',
+      dialogTitle: 'Versions of {{name}}',
       body: 'Each save keeps a version, up to 20. Restoring one makes it the set as it stands.',
       list: 'Saved versions, newest first',
       current: 'Current',

@@ -8,6 +8,7 @@ import { MidiLogDialog } from '@/components/shell/midi-log-dialog'
 import { useRoute } from '@/components/shell/route'
 import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
 import { VirtualMd7Panel } from '@/components/shell/virtual-md7-panel'
+import { ToastRegion } from '@/components/ui/toast'
 import { useCard } from '@/hooks/use-card'
 import { useSet } from '@/hooks/use-set'
 import { useSets } from '@/hooks/use-sets'
@@ -94,66 +95,68 @@ export default function App() {
   }, [route])
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <a
-        href="#main"
-        // Move focus without adding `#main` to the address.
-        onClick={(event) => {
-          event.preventDefault()
-          document.getElementById('main')?.focus()
-        }}
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-surface focus:p-2"
-      >
-        {t('app.skip')}
-      </a>
-      <AppHeader
-        monitor={monitor}
-        deviceOpen={deviceOpen}
-        onToggleDevice={() => setDeviceOpen(!deviceOpen)}
-        settingsOpen={settingsOpen}
-        onSettingsOpenChange={setSettingsOpen}
-        card={card}
-        sets={sets}
-        set={set}
-      />
-      <AppNav route={route} />
-      <UnsupportedNotice />
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-10">
-        <main
-          id="main"
-          tabIndex={-1}
-          // Keyed on the screen so each arrival plays the enter animation.
-          key={route}
-          // Tints the screen's accent to match its bar in the nav (see `data-tone` in index.css).
-          data-tone={route}
-          className="flex min-w-0 flex-1 flex-col pb-(--device-pad,0px) motion-safe:animate-enter"
+    <ToastRegion>
+      <div className="flex min-h-screen flex-col">
+        <a
+          href="#main"
+          // Move focus without adding `#main` to the address.
+          onClick={(event) => {
+            event.preventDefault()
+            document.getElementById('main')?.focus()
+          }}
+          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-surface focus:p-2"
         >
-          <Suspense fallback={<ScreenLoading />}>
-            {route === 'home' && <SetsScreen sets={sets} set={set} card={card} />}
-            {route === 'samples' && <SamplesScreen card={card} sets={sets} set={set} />}
-            {route === 'kit' && (
-              <KitScreen
-                set={set}
-                monitor={monitor.state}
-                onOpenSettings={() => setSettingsOpen(true)}
-              />
-            )}
-            {route === 'patches' && <PatchesScreen card={card} set={set} />}
-            {(route === 'sound' || route === 'effects' || route === 'settings') && (
-              <GatedScreen group={route} />
-            )}
-          </Suspense>
-        </main>
+          {t('app.skip')}
+        </a>
+        <AppHeader
+          monitor={monitor}
+          deviceOpen={deviceOpen}
+          onToggleDevice={() => setDeviceOpen(!deviceOpen)}
+          settingsOpen={settingsOpen}
+          onSettingsOpenChange={setSettingsOpen}
+          card={card}
+          sets={sets}
+          set={set}
+        />
+        <AppNav route={route} />
+        <UnsupportedNotice />
+        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-10">
+          <main
+            id="main"
+            tabIndex={-1}
+            // Keyed on the screen so each arrival plays the enter animation.
+            key={route}
+            // Tints the screen's accent to match its bar in the nav (see `data-tone` in index.css).
+            data-tone={route}
+            className="flex min-w-0 flex-1 flex-col pb-(--device-pad,0px) motion-safe:animate-enter"
+          >
+            <Suspense fallback={<ScreenLoading />}>
+              {route === 'home' && <SetsScreen sets={sets} set={set} card={card} />}
+              {route === 'samples' && <SamplesScreen card={card} sets={sets} set={set} />}
+              {route === 'kit' && (
+                <KitScreen
+                  set={set}
+                  monitor={monitor.state}
+                  onOpenSettings={() => setSettingsOpen(true)}
+                />
+              )}
+              {route === 'patches' && <PatchesScreen card={card} set={set} />}
+              {(route === 'sound' || route === 'effects' || route === 'settings') && (
+                <GatedScreen group={route} />
+              )}
+            </Suspense>
+          </main>
+        </div>
+        <AppFooter onOpenLog={() => setLogOpen(true)} />
+        <MidiLogDialog
+          open={logOpen}
+          log={monitor.state.monitor.log}
+          onClose={() => setLogOpen(false)}
+        />
+        {device.emulator && deviceOpen && (
+          <VirtualMd7Panel md7={device.emulator.md7} onClose={() => setDeviceOpen(false)} />
+        )}
       </div>
-      <AppFooter onOpenLog={() => setLogOpen(true)} />
-      <MidiLogDialog
-        open={logOpen}
-        log={monitor.state.monitor.log}
-        onClose={() => setLogOpen(false)}
-      />
-      {device.emulator && deviceOpen && (
-        <VirtualMd7Panel md7={device.emulator.md7} onClose={() => setDeviceOpen(false)} />
-      )}
-    </div>
+    </ToastRegion>
   )
 }

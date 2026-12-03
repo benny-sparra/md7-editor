@@ -169,13 +169,18 @@ describe('SetsScreen', () => {
     })
     await renderSets(device)
     const user = userEvent.setup()
-    const versions = await screen.findByRole('list', { name: 'Saved versions, newest first' })
+    await user.click(await screen.findByRole('button', { name: 'Actions for typical' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Versions…' }))
+    const dialog = screen.getByRole('dialog', { name: 'Versions of typical' })
+    // Only the close button: each version has its own Restore.
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }))
+    const versions = within(dialog).getByRole('list', { name: 'Saved versions, newest first' })
     const items = within(versions).getAllByRole('listitem')
     expect(items).toHaveLength(2)
     expect(within(items[0]!).getByText('Current')).toBeTruthy()
     const restore = within(items[1]!).getByRole('button', { name: /^Restore the version from / })
     await user.click(restore)
-    expect(await screen.findByText(/^Restored the version from /)).toBeTruthy()
+    expect(await within(dialog).findByText(/^Restored the version from /)).toBeTruthy()
     await waitFor(async () =>
       expect((await device.sets.get(set.id))?.info.slots.some((slot) => slot.slot === 258)).toBe(
         true,

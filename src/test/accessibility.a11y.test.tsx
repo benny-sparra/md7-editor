@@ -174,13 +174,21 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on the sets screen with a version list and the name dialog', async () => {
+  it('has no axe violations on the sets screen with the versions and name dialogs', async () => {
     await renderApp(withCard(brokenCard().files), 'home')
     const user = userEvent.setup()
     // A fix saves a second version, so the list has one to restore.
     await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
-    await screen.findByRole('list', { name: 'Saved versions, newest first' }, { timeout: 5_000 })
+    await user.click(screen.getByRole('button', { name: /^Actions for / }))
+    await user.click(screen.getByRole('menuitem', { name: 'Versions…' }))
+    const versions = await screen.findByRole('dialog', { name: /^Versions of / })
+    await within(versions).findByRole(
+      'button',
+      { name: /^Restore the version from / },
+      { timeout: 5_000 },
+    )
     await expectNoAxeViolations()
+    await user.click(within(versions).getByRole('button', { name: 'Close' }))
     await user.click(screen.getByRole('button', { name: /^Actions for / }))
     await user.click(screen.getByRole('menuitem', { name: 'Rename' }))
     await screen.findByRole('dialog', { name: /^Rename / })

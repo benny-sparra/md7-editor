@@ -1,9 +1,9 @@
-/** The card's last error, shown wherever the card is used. */
+/** The card's last error, as a toast wherever the card is used. */
 import { useTranslation } from 'react-i18next'
 
 import type { CardAction, CardController } from '@/hooks/use-card'
 import { errorMessage } from '@/components/messages'
-import { Button, Notice } from '@/components/ui/controls'
+import { Toast } from '@/components/ui/toast'
 
 /** What the app was doing when the card failed, by action. */
 const ACTION_KEYS: Record<CardAction, `card.errorAction.${CardAction}`> = {
@@ -26,15 +26,12 @@ export function CardError({ card }: { card: CardController }) {
   const { error } = card.state
   if (!error) return null
   return (
-    <Notice tone="error" role="alert" className="mb-4">
+    <Toast tone="error" onDismiss={card.actions.clearError}>
       <p>
         {t(ACTION_KEYS[error.action])} {errorMessage(t, error.code)}
       </p>
       {error.step && <p>{t(`card.applyStopped.${error.step}`)}</p>}
       {error.path && <p className="font-mono text-xs break-all">{error.path}</p>}
-      <Button variant="quiet" className="mt-1" onClick={card.actions.clearError}>
-        {t('common.dismiss')}
-      </Button>
-    </Notice>
+    </Toast>
   )
 }
