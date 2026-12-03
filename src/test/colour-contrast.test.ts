@@ -79,7 +79,7 @@ const pairings: Pairing[] = [
   ),
   // The header, footer, nav and title bars.
   ...['chrome-ink', 'chrome-ink-muted'].flatMap((foreground) =>
-    ['chrome', 'chrome-line'].map((background) => ({ foreground, background, minimum: TEXT })),
+    ['chrome', 'chrome-groove'].map((background) => ({ foreground, background, minimum: TEXT })),
   ),
   // The primary action's label in each of its states, in signal orange and each screen tone.
   ...[
