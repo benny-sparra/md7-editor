@@ -34,7 +34,14 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   Delete asks first, says the set's audio stays in the Library, and focuses the dialog's Close
   button so `Enter` never deletes by accident. Each save keeps a version; Versions opens a dialog
   that lists them as text, each with a Restore button named by its time. The Library says how many sets use each sample, and Remove
-  unused samples names every sample it would delete before it does.
+  unused samples names every sample it would delete before it does. Each Library sample has a tick
+  box; the tick boxes are one tab stop moved with the arrow keys, `Home` and `End`, and `Space`
+  ticks one. Tick all shown reads as mixed when only some are ticked. Add to free slots, Export,
+  Tag and Untag act on the ticked samples, or on every one shown when none are; Remove is disabled
+  until something is ticked and says why, then asks first, naming the samples and any a set uses.
+  A tag select beside the search shows one tag's samples. The import tray says when a file was
+  already in the Library and lists the tags each file got, from the Tags field and, unless
+  unticked, the folders it came from.
 - **Applying to a card.** Apply to card, in the active set's menu, asks for the card if none is
   open, then compares it with the set in a dialog that lists every file to write with its size and
   reason, the manifest change, the total, a warning if the card changed since the last apply, any
