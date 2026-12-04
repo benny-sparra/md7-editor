@@ -22,7 +22,7 @@ Only one product is listed in the store (the MD-7).
 
 ### Marketing claims worth knowing for an editor
 
-- "258 patches" built in (AMY: 128 Juno-6 + 128 DX7 + piano + "amyboard"), plus user WAVs as
+- "258 patches" built in (AMY: 128 Juno-106 + 128 DX7 + piano + "amyboard"), plus user WAVs as
   playable 8-voice samples. M0 steps through the whole bank one patch per detent; scrolling past
   the factory bank goes into user WAV slots. Selected patch survives power-off.
 - Free Play: M1 expression disc can drive "any of twelve parameters from bend and filter to a
