@@ -202,6 +202,22 @@ describe('useSlots', () => {
     expect(new Set(files).size).toBe(2)
   })
 
+  it('spills over into samples-2/ once samples/ holds the 32 entries the device lists', async () => {
+    const device = fakeDevice()
+    const { result } = await renderSlots(typicalCard(), device)
+    const samples: Awaited<ReturnType<typeof addSample>>[] = []
+    for (let n = 0; n < 34; n++) samples.push(await addSample(device, `Hit ${n}`, md7Wav(100 + n)))
+    const { assignSample } = result.current.slots.actions
+    await act(async () => {
+      for (const [index, sample] of samples.entries()) await assignSample(280 + index, sample.id)
+    })
+    // The typical card has nothing in samples/, so the first 32 fill it and the last two spill.
+    const folders = samples.map(
+      (_, index) => result.current.slots.state.rows[280 + index - 258].record?.file.split('/')[0],
+    )
+    expect(folders).toEqual([...Array(32).fill('samples'), 'samples-2', 'samples-2'])
+  })
+
   it('reports a library sample that is gone', async () => {
     const { result } = await renderSlots(typicalCard())
     await act(() => result.current.slots.actions.assignSample(280, 'missing'))

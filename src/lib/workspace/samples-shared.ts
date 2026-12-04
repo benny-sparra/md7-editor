@@ -28,13 +28,15 @@ export function normaliseTags(tags: readonly string[] = []): string[] {
   return result
 }
 
-/** `text` matches, ignoring case, part of the name or the original file name. */
+/** `text` matches, ignoring case, part of the name, the original file name or a tag. */
 export function matchesQuery(sample: LibrarySample, query: SampleQuery = {}): boolean {
   if (query.tag !== undefined && !sample.tags.includes(query.tag)) return false
   const text = query.text?.trim().toLowerCase()
   if (!text) return true
   return (
-    sample.name.toLowerCase().includes(text) || sample.source.fileName.toLowerCase().includes(text)
+    sample.name.toLowerCase().includes(text) ||
+    sample.source.fileName.toLowerCase().includes(text) ||
+    sample.tags.some((tag) => tag.toLowerCase().includes(text))
   )
 }
 
