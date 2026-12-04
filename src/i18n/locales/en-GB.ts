@@ -118,6 +118,8 @@ const enGB = {
       slots: 'Slots used',
       keys: 'Kit keys',
       of: 'of {{max}}',
+      /** The total as it shows beside the count, read aloud as `of` instead. */
+      fraction: '/{{max}}',
     },
     issues: {
       title: 'Checks',
