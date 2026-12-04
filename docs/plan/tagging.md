@@ -2,6 +2,7 @@
 
 Status: proposal, 2026-12-04. Follows batch import (PR #54, [batch-import.md](batch-import.md)),
 which made tags visible. Nothing here needs the device or new firmware. Decisions are open (§11).
+Suggestions from sound (§5.1, phase 2b) added the same day.
 
 ## 1. Problem
 
@@ -108,6 +109,70 @@ match means no suggestion. The table is the whole rule, so it is tested as a tab
 suggestions only if "Suggest roles" is ticked (decision 6). In the Library, a Role column and a
 bulk **Set role** action; samples with a suggestion but no role offer it with one action.
 
+### 5.1 Suggestions from sound (phase 2b)
+
+Names miss a lot: `hit_014.wav`, `Untitled 3.wav`, a pack that names files by number. So a
+one-shot with no role from its name can get one from how it **sounds**, by comparing it with
+samples whose role the user has already confirmed. This is what Ableton, Loopcloud, Sononym, XO
+and Atlas do by analysis ([tagging-comparison.md](tagging-comparison.md)); here it learns from the
+user's own Library rather than a model shipped with the app.
+
+**Measuring a sample.** A pure `soundFeatures(channels, sampleRate)` in
+`src/lib/wav/features.ts` reads the first 500 ms (or the whole sample, if shorter) and reuses the
+FFT in `fft.ts` and the log-spaced bands in `onsets.ts`:
+
+| Feature             | Tells apart                                           |
+| ------------------- | ----------------------------------------------------- |
+| Spectral centroid   | Bright hats and cymbals from kicks and toms           |
+| Spectral flatness   | Noisy hats, snares and claps from tonal toms and 808s |
+| Energy below 150 Hz | Kicks and bass from everything else                   |
+| Band profile        | The overall shape, from the onset bands, normalised   |
+| Attack time         | Hits from swells and pads                             |
+| Decay time          | Closed from open hats; rims from toms                 |
+| Hits in 30 ms       | Claps, which are several quick hits                   |
+
+Features are scaled across the Library before comparing, so no one feature dominates. They're
+computed once per sample, when it's added or first needed, and stored in IndexedDB as a field of
+the database record only (not a shared type), so comparing against the whole Library stays quick.
+
+**Comparing.** The nearest five samples with a **confirmed** role vote, weighted by closeness.
+Suggested roles never vote, so a mistake can't spread. A role is suggested only when the vote and
+the distance both pass thresholds set by the accuracy test below; otherwise there's no suggestion.
+Only one-shots (the 2-second facet, decision 7) are compared; loops get none.
+
+**Starting from nothing.** While a role has fewer than five confirmed samples, simple rules over
+the same features stand in (for example: most energy below 150 Hz and short means kick; bright,
+noisy and decaying in under 150 ms means closed hat). Their thresholds also come from the
+accuracy test.
+
+**Name and sound.** A role from the name wins; sound only fills gaps (decision 11). Sound
+suggestions look and behave like name suggestions (§5): offered, applied in bulk if the user
+chooses, and easy to undo.
+
+**Sounds like this.** The same features order samples by closeness, so **Swap** (§7) offers the
+closest-sounding samples of the role first, and the Library gets a **More like this** action, as
+XO's Kit Similarity does.
+
+**Accuracy test first.** Before any UI, measure it:
+
+- A script in `scripts/` runs the features and the comparison over a labelled folder of drum hits
+  kept **outside the repo** (AGENTS.md allows no binary files), where each sample's folder is its
+  role. It reports, for each role and each threshold, how often a suggestion is right (precision),
+  how often it suggests at all (coverage), and what gets confused with what.
+- Two sets: a free CC0 drum pack, for numbers anyone can repeat, and the user's own Library with
+  its confirmed roles (decision 12).
+- The bar: suggestions for kick, snare, clap, closed hat and open hat right at least 90 % of the
+  time, holding back rather than guessing (decision 13). If it isn't met, it doesn't ship; the
+  thresholds that meet it are written into this plan.
+- Unit tests use the generated drums in `src/test/fixtures/drums.ts` to test the features and the
+  plumbing, not the accuracy.
+
+**Not now: a trained sound classifier.** A model such as Google's YAMNet, which knows bass drum,
+snare, hi-hat and cymbal, would be a new dependency (WP0) and a download of several megabytes. It
+needs WebAssembly or a worker, which `public/_headers` blocks today (`script-src 'self'` without
+`'wasm-unsafe-eval'`, and `worker-src 'none'`). It was also trained on everyday recordings rather
+than electronic drums. Revisit it only if the accuracy test falls short.
+
 ## 6. C. Facets
 
 Computed from what a sample already stores, shown as filters beside the tags:
@@ -181,6 +246,8 @@ Everything is a Set edit, so it autosaves, validates and can be undone through S
 | `SampleQuery.role?` and facet filters                                              | WP0   | 2     |
 | Database: a `role` index, through a new entry in `MIGRATIONS`                      | WP6   | 2     |
 | Kit templates and per-key placement in `src/lib/card/`                             | WP1   | 2     |
+| `soundFeatures` and the comparison in `src/lib/wav/`                               | WP3   | 2b    |
+| Database: stored features per sample, through a new entry in `MIGRATIONS`          | WP6   | 2b    |
 
 No new packages.
 
@@ -188,7 +255,9 @@ No new packages.
    tags. Small, useful at once, and needed before roles.
 2. **Phase 2, roles and kit fill** (§5–7): roles, suggestions, facets, templates, fill and swap.
    One feature: roles are only worth adding once something builds kits from them.
-3. **Phase 3, Kit screen and Sets** (§8): tag crates and a Set's tags, after phase 2.
+3. **Phase 2b, suggestions from sound** (§5.1): the accuracy test first, then features,
+   suggestions and More like this. After phase 2, because it learns from confirmed roles.
+4. **Phase 3, Kit screen and Sets** (§8): tag crates and a Set's tags, after phase 2.
 
 Each phase is one session and one PR. The Set zip import (item 8 of
 [unblocked-work.md](unblocked-work.md)) may tag imported samples with the Set's name; that's its
@@ -205,7 +274,9 @@ own decision and doesn't depend on this plan.
   fill a kit from the folder tag with the General MIDI template, swap one key).
 - Unit tests: `suggestRole` as a table, `matchesQuery` with required and excluded tags, case
   folding, the duplicate-tag finder, template fill (missing roles, more candidates than keys,
-  shuffle with a seeded random), per-key placement.
+  shuffle with a seeded random), per-key placement; for phase 2b, `soundFeatures` on the
+  generated drums, the nearest-neighbour vote, the fallback rules, and that suggested roles never
+  vote.
 
 ## 11. Open decisions
 
@@ -228,3 +299,9 @@ Recommendations first.
    **Recommended: the two built-in ones**; saving templates later is a WP0 store change.
 9. **One source per fill, or per role?** **Recommended: one per fill** in v1.
 10. **Favourites and tags:** keep separate? **Recommended: yes** (§8).
+11. **When the name and the sound disagree:** which wins? **Recommended: the name**; sound only
+    suggests where the name gives no role.
+12. **Labelled sets for the accuracy test:** a CC0 pack, your own Library, or both?
+    **Recommended: both**: the pack for repeatable numbers, your Library for real material.
+13. **The accuracy bar:** 90 % right on kick, snare, clap, closed hat and open hat, holding back
+    otherwise? **Recommended: yes.**
