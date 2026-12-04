@@ -13,6 +13,7 @@ facts come from `docs/reference/`.
 | [sets.md](sets.md)                     | Proposal: many editable Sets, a shared sample Library, and syncing to the device   |
 | [sets-build.md](sets-build.md)         | Build plan for Sets on card folders: decisions, shared types, SET0–SET4            |
 | [unblocked-work.md](unblocked-work.md) | Work that needs neither a device nor new firmware                                  |
+| [sound-library.md](sound-library.md)   | Proposal: a library of other people's DX7 voices, LIB0–LIB4                        |
 
 ## 1. Approach: headless first, look later
 
