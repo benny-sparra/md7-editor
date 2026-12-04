@@ -1,0 +1,233 @@
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import App from '@/App'
+import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
+import { setFromCard } from '@/hooks/test/set-harness'
+import { DeviceProvider } from '@/lib/device/device-provider'
+import { typicalCard } from '@/test/fixtures/cards'
+import { emptySet, SET_FIXTURE_TIME } from '@/test/fixtures/sets'
+
+async function renderSets(device: FakeDevice) {
+  window.history.replaceState(null, '', '/')
+  render(
+    <DeviceProvider device={device}>
+      <App />
+    </DeviceProvider>,
+  )
+  return screen.findByRole('list', { name: 'Your sets' })
+}
+
+/** A device with the typical card's Set and an empty one, the typical Set the newer. */
+async function twoSets() {
+  const device = fakeDevice()
+  await device.sets.put(emptySet())
+  await setFromCard(device, typicalCard(), { updatedAt: SET_FIXTURE_TIME + 1 })
+  return device
+}
+
+const radio = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name })
+
+beforeEach(() => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  localStorage.clear()
+})
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  window.history.replaceState(null, '', '/')
+})
+
+describe('SetsScreen', () => {
+  it('explains sets under its heading, with the three steps as a list', async () => {
+    await renderSets(await twoSets())
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Welcome to the MD-7 Editor' }),
+    ).toBeTruthy()
+    const steps = screen.getByRole('list', { name: 'How sets work' })
+    expect(
+      within(steps)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent?.match(/[A-Z][a-z]+/)?.[0]),
+    ).toEqual(['Build', 'Apply', 'Import'])
+  })
+
+  it('lists each set as an item with its samples, last update, slots and kit keys', async () => {
+    const list = await renderSets(await twoSets())
+    const items = within(list).getAllByRole('listitem')
+    expect(
+      items.map((item) => within(item).getByRole('radio').getAttribute('aria-labelledby')),
+    ).toHaveLength(2)
+    expect(items.map((item) => item.querySelector('label')?.textContent)).toEqual([
+      'typical',
+      'Empty',
+    ])
+    expect(within(items[0]!).getByText(/^\d+ samples$/)).toBeTruthy()
+    const empty = items[1]!
+    expect(within(empty).getByText('0 samples')).toBeTruthy()
+    expect(within(empty).getByText('Last updated:')).toBeTruthy()
+    expect(
+      within(empty)
+        .getAllByRole('definition')
+        .map((gauge) => gauge.textContent),
+    ).toEqual(['0of 102', '0of 13'])
+    expect(
+      within(empty)
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual(['Slots used', 'Kit keys'])
+    expect(within(empty).getByRole('button', { name: 'Actions for Empty' })).toBeTruthy()
+  })
+
+  it('makes a set active from the radio group, moved with the arrow keys', async () => {
+    await renderSets(await twoSets())
+    const user = userEvent.setup()
+    await waitFor(() => expect(radio('typical').checked).toBe(true))
+    radio('typical').focus()
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(radio('Empty').checked).toBe(true))
+    expect(document.activeElement).toBe(radio('Empty'))
+    expect(screen.getByRole('button', { name: 'Set: Empty' })).toBeTruthy()
+  })
+
+  it('makes a new set from the name dialog, which takes focus and saves on Enter', async () => {
+    await renderSets(await twoSets())
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'New set' }))
+    const dialog = screen.getByRole('dialog', { name: 'New set' })
+    const field = within(dialog).getByRole<HTMLInputElement>('textbox', { name: 'Name' })
+    expect(document.activeElement).toBe(field)
+    expect(field.value).toBe('New set')
+    // Only the action sits in the footer; the header's Close and Escape dismiss it.
+    expect(within(dialog).queryByRole('button', { name: 'Cancel' })).toBeNull()
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeTruthy()
+    await user.clear(field)
+    expect(within(dialog).getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
+    await user.type(field, 'Drums{Enter}')
+    await waitFor(() => expect(radio('Drums').checked).toBe(true))
+    expect(screen.queryByRole('dialog', { name: 'New set' })).toBeNull()
+  })
+
+  it('renames, duplicates and exports the active set', async () => {
+    const device = await twoSets()
+    await renderSets(device)
+    const user = userEvent.setup()
+    await waitFor(() => expect(radio('typical').checked).toBe(true))
+
+    await user.click(screen.getByRole('button', { name: 'Actions for typical' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Rename' }))
+    const rename = screen.getByRole('dialog', { name: 'Rename typical' })
+    const field = within(rename).getByRole('textbox', { name: 'Name' })
+    await user.clear(field)
+    await user.type(field, 'Live kit')
+    await user.click(within(rename).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(radio('Live kit').checked).toBe(true))
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Live kit' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Duplicate' }))
+    const copy = screen.getByRole('dialog', { name: 'Duplicate Live kit' })
+    expect(within(copy).getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe(
+      'Live kit copy',
+    )
+    await user.click(within(copy).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(radio('Live kit copy').checked).toBe(true))
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Live kit copy' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Export (.zip)' }))
+    await waitFor(() =>
+      expect(device.downloads.map((download) => download.fileName)).toEqual(['Live kit copy.zip']),
+    )
+  })
+
+  it('asks before deleting a set, saying its audio is kept', async () => {
+    const device = await twoSets()
+    await renderSets(device)
+    const user = userEvent.setup()
+    await waitFor(() => expect(radio('typical').checked).toBe(true))
+    await user.click(screen.getByRole('button', { name: 'Actions for typical' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    const dialog = screen.getByRole('dialog', { name: 'Delete typical?' })
+    expect(dialog.textContent).toMatch(/Its audio stays in the Library/)
+    // The close button takes the first focus, so Enter never deletes by accident.
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Delete set' }))
+    await waitFor(() => expect(screen.queryByRole('radio', { name: 'typical' })).toBeNull())
+    expect(radio('Empty').checked).toBe(true)
+    expect(await device.library.list()).not.toHaveLength(0)
+  })
+
+  it('says what New set from card will do before asking for a card', async () => {
+    const device = await twoSets()
+    const open = vi.spyOn(device, 'openCard')
+    await renderSets(device)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'New set from card' }))
+    // The emulated device opens its own card on start; only that call is allowed.
+    const opened = open.mock.calls.length
+    const dialog = screen.getByRole('dialog', { name: 'New set from card' })
+    expect(dialog.getAttribute('aria-describedby')).toBeTruthy()
+    const steps = within(dialog).getByRole('list', { name: 'What happens' })
+    expect(
+      within(steps)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      '01You’ll be asked for the card’s folder.',
+      '02Each WAV its load_info.json uses is copied into the Library.',
+      '03A new set named after the card is made with the same slots and kit, then made active.',
+      '04Nothing on the card is changed.',
+    ])
+    // The action takes the first focus; the footer has no Cancel, and Close leaves.
+    const choose = within(dialog).getByRole('button', { name: 'Choose card…' })
+    expect(document.activeElement).toBe(choose)
+    expect(within(dialog).queryByRole('button', { name: 'Cancel' })).toBeNull()
+    await user.tab({ shift: true })
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }))
+    await user.keyboard('{Enter}')
+    expect(screen.queryByRole('dialog', { name: 'New set from card' })).toBeNull()
+    expect(open).toHaveBeenCalledTimes(opened)
+  })
+
+  it('restores an earlier version of the active set', async () => {
+    const device = fakeDevice()
+    const set = await setFromCard(device, typicalCard())
+    // A second save, without slot 258, so the first is the version to restore.
+    await device.sets.put({
+      ...set,
+      info: { ...set.info, slots: set.info.slots.filter((slot) => slot.slot !== 258) },
+      updatedAt: SET_FIXTURE_TIME + 1,
+    })
+    await renderSets(device)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Actions for typical' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Versions…' }))
+    const dialog = screen.getByRole('dialog', { name: 'Versions of typical' })
+    // Only the close button: each version has its own Restore.
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }))
+    const versions = within(dialog).getByRole('list', { name: 'Saved versions, newest first' })
+    const items = within(versions).getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(within(items[0]!).getByText('Current')).toBeTruthy()
+    const restore = within(items[1]!).getByRole('button', { name: /^Restore the version from / })
+    await user.click(restore)
+    expect(await within(dialog).findByText(/^Restored the version from /)).toBeTruthy()
+    await waitFor(async () =>
+      expect((await device.sets.get(set.id))?.info.slots.some((slot) => slot.slot === 258)).toBe(
+        true,
+      ),
+    )
+  })
+
+  it('says what to do when there are no sets', async () => {
+    window.history.replaceState(null, '', '/')
+    render(
+      <DeviceProvider device={fakeDevice()}>
+        <App />
+      </DeviceProvider>,
+    )
+    expect(await screen.findByText(/^No sets yet\. Make a new one/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Set: No set' })).toBeTruthy()
+  })
+})

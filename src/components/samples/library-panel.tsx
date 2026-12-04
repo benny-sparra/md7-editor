@@ -3,7 +3,7 @@
  * the left to search and pick from, and on the right the picked sample's waveform, details and
  * actions, the actions for every sample shown, and how much browser storage the library uses.
  */
-import { Check, Download, ListPlus, Trash2 } from 'lucide-react'
+import { Check, Download, ListPlus, Trash2, Eraser } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -33,6 +33,11 @@ interface LibraryPanelProps {
   slotActions: SlotsActions
   audition: AuditionController
   workspace: WorkspaceState
+  /**
+   * How many Sets use each sample, by id; a sample not listed is used by none. Without it the
+   * panel shows no usage and offers no "Remove unused samples".
+   */
+  usedIn?: ReadonlyMap<string, number>
 }
 
 const box = 'flex min-w-0 flex-col rounded-sm border border-border bg-surface p-4'
@@ -151,6 +156,7 @@ export function LibraryPanel({
   slotActions,
   audition,
   workspace,
+  usedIn,
 }: LibraryPanelProps) {
   const { t, i18n } = useTranslation()
   const headingId = useId()
@@ -163,6 +169,9 @@ export function LibraryPanel({
   const [added, setAdded] = useState<{ added: number; left: number } | null>(null)
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [removing, setRemoving] = useState<LibrarySample | null>(null)
+  // The unused samples the confirm dialog asks about, and how many the last run removed.
+  const [unused, setUnused] = useState<LibrarySample[] | null>(null)
+  const [removedUnused, setRemovedUnused] = useState<number | null>(null)
   const count = state.samples.length
   // The newest import still in the queue, so a sample just imported is ready to place.
   const importedId = state.items.findLast((item) => item.status === 'done')?.sample?.id
@@ -172,6 +181,27 @@ export function LibraryPanel({
     state.samples.find((sample) => sample.id === pickedId) ??
     state.samples.find((sample) => sample.id === importedId) ??
     state.samples[0]
+
+  /** Asks before removing every sample in the library, shown or not, that no Set uses. */
+  const askRemoveUnused = async () => {
+    setRemovedUnused(null)
+    setBulkError(null)
+    try {
+      const all = await device.library.list()
+      setUnused(all.filter((sample) => !usedIn?.get(sample.id)))
+    } catch (failure) {
+      setBulkError(toDeviceErrorCode(failure))
+    }
+  }
+
+  const removeUnused = async (samples: readonly LibrarySample[]) => {
+    let removed = 0
+    for (const sample of samples) {
+      if (audition.state.playing === `sample:${sample.id}`) audition.actions.stop()
+      if (await actions.removeSample(sample.id)) removed++
+    }
+    setRemovedUnused(removed)
+  }
 
   /** Exports the samples shown, so a search narrows the export. */
   const exportAll = async () => {
@@ -260,6 +290,8 @@ export function LibraryPanel({
                       <span className="text-xs text-muted-foreground">
                         {formatSeconds(t, info.frames, info.sampleRate, i18n.language)} ·{' '}
                         {formatRate(t, info.sampleRate, info.channels, i18n.language)}
+                        {usedIn &&
+                          ` · ${t('library.usedIn', { count: usedIn.get(sample.id) ?? 0 })}`}
                       </span>
                     </span>
                     {isPicked && (
@@ -385,6 +417,28 @@ export function LibraryPanel({
           </div>
         )}
 
+        {usedIn && (
+          <div className="mt-4 flex flex-col items-start gap-2 border-t border-border pt-4">
+            {removedUnused !== null && (
+              <Notice tone="info" role="status">
+                {t('library.removedUnused', { count: removedUnused })}
+              </Notice>
+            )}
+            <Button
+              icon={<Eraser size={16} aria-hidden />}
+              disabled={busy !== null}
+              onClick={() => void askRemoveUnused()}
+            >
+              {t('library.removeUnused')}
+            </Button>
+            {unused?.length === 0 && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {t('library.removeUnusedNone')}
+              </p>
+            )}
+          </div>
+        )}
+
         {usage && (
           <p className="mt-auto pt-4 text-xs text-muted-foreground">
             {t('library.usage', {
@@ -410,6 +464,25 @@ export function LibraryPanel({
         }}
       >
         {t('library.removeBody', { name: removing?.name ?? '' })}
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={Boolean(unused?.length)}
+        title={t('library.removeUnusedTitle')}
+        confirmLabel={t('library.removeUnusedConfirm')}
+        closeLabel={t('common.close')}
+        onCancel={() => setUnused(null)}
+        onConfirm={() => {
+          const samples = unused ?? []
+          setUnused(null)
+          void removeUnused(samples)
+        }}
+      >
+        {t('library.removeUnusedBody', {
+          count: unused?.length ?? 0,
+          names: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
+            (unused ?? []).map((sample) => sample.name),
+          ),
+        })}
       </ConfirmDialog>
     </section>
   )

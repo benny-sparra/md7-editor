@@ -140,4 +140,5 @@ npx wrangler dev
 
 ## Licence
 
-MIT, as declared in `package.json`.
+MIT, as declared in `package.json`. The factory patch data comes from AMY under its MIT licence;
+see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

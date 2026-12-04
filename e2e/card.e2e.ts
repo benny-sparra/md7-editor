@@ -9,6 +9,7 @@ import { brokenCard, typicalCard } from '../src/test/fixtures/cards.ts'
 import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { readCardFile } from './support/opfs.ts'
+import { applyToCard, expectUpToDate, openCardAsSet } from './support/sets.ts'
 
 interface SavedSlot {
   slot: number
@@ -19,12 +20,14 @@ interface SavedSlot {
   duration_ms: number
 }
 
-test('opens a card, imports a WAV, assigns it to a slot and a key, and saves', async ({ page }) => {
+test('opens a card as a set, imports a WAV, assigns it to a slot and a key, and applies', async ({
+  page,
+}) => {
   await seedCard(page, typicalCard())
-  await page.goto('/card?emulator=0')
-
-  await page.getByRole('button', { name: 'Open card' }).click()
-  await expect(page.getByText(/No problems found/)).toBeVisible()
+  await page.goto('/?emulator=0')
+  await openCardAsSet(page)
+  await expectUpToDate(page)
+  await expect(page.getByRole('region', { name: 'Card checks' })).toBeHidden()
 
   await page.getByRole('link', { name: 'Samples' }).click()
   await page.getByRole('tab', { name: 'Import' }).click()
@@ -49,10 +52,7 @@ test('opens a card, imports a WAV, assigns it to a slot and a key, and saves', a
   await page.getByRole('button', { name: 'Put slot 267, Snare Hit.wav, on G4' }).click()
   await expect(page.getByRole('button', { name: 'G4: Snare Hit.wav' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Card' }).click()
-  await expect(page.getByRole('button', { name: 'Save to card' })).toBeEnabled()
-  await page.getByRole('button', { name: 'Save to card' }).click()
-  await expect(page.getByRole('button', { name: 'Save to card' })).toBeDisabled()
+  await applyToCard(page)
 
   const manifest = await readCardFile(page, 'typical', 'load_info.json')
   const saved = JSON.parse(manifest ?? '{}') as {
@@ -76,15 +76,19 @@ test('opens a card, imports a WAV, assigns it to a slot and a key, and saves', a
   expect(await readCardFile(page, 'typical', 'samples/Snare Hit.wav')).not.toBeNull()
 })
 
-test('opens a broken card, shows its issues, fixes some and saves', async ({ page }) => {
+test('opens a broken card, shows its issues, fixes some in its set and applies', async ({
+  page,
+}) => {
   await seedCard(page, brokenCard())
   await page.goto('/?emulator=0')
 
-  await page.getByRole('button', { name: 'Open card' }).click()
-  const errors = page.getByRole('region', { name: /Errors: won’t work on the MD-7/ })
+  // Importing the card opens it; its problems show beneath the sets.
+  await openCardAsSet(page)
+  const cardChecks = page.getByRole('region', { name: 'Card checks' })
+  const errors = cardChecks.getByRole('group', { name: /Errors: won’t work on the MD-7/ })
   await expect(errors).toBeVisible()
-  await expect(page.getByRole('region', { name: /Warnings/ })).toBeVisible()
-  await expect(page.getByRole('region', { name: /^Notes/ })).toBeVisible()
+  await expect(cardChecks.getByRole('group', { name: /Warnings/ })).toBeVisible()
+  await expect(cardChecks.getByRole('group', { name: /^Notes/ })).toBeVisible()
   await expect(errors.getByText('The file missing/GONE.wav isn’t on the card.')).toBeVisible()
   await expect(
     errors.getByText(/extensible header\. The MD-7 shows it as valid, but it plays silent/),
@@ -127,13 +131,14 @@ test('opens a broken card, shows its issues, fixes some and saves', async ({ pag
   await expect(page.getByText(/the card was backed up to broken-backup-/)).toBeVisible()
   expect(await readCardFile(page, 'broken', 'load_info.json.tmp')).toBeNull()
 
-  // The fixes edit the active Set; the card's checks catch up once Save applies it.
-  await page.getByRole('button', { name: 'Clear slot 259' }).click()
-  await expect(page.getByRole('button', { name: 'Clear slot 259' })).toBeHidden()
-  await page.getByRole('button', { name: 'Reset trim' }).first().click()
+  // The card's set has checks of its own that fix the set; the card's catch up once it's applied.
+  await page.getByRole('link', { name: 'Home' }).click()
+  const checks = page.getByRole('region', { name: 'Set checks' })
+  await checks.getByRole('button', { name: 'Clear slot 259' }).click()
+  await expect(checks.getByRole('button', { name: 'Clear slot 259' })).toBeHidden()
+  await checks.getByRole('button', { name: 'Reset trim' }).first().click()
 
-  await page.getByRole('button', { name: 'Save to card' }).click()
-  await expect(page.getByRole('button', { name: 'Save to card' })).toBeDisabled()
+  await applyToCard(page)
   await expect(errors.getByText('The file missing/GONE.wav isn’t on the card.')).toBeHidden()
 
   const saved = JSON.parse((await readCardFile(page, 'broken', 'load_info.json')) ?? '{}') as {
@@ -142,7 +147,7 @@ test('opens a broken card, shows its issues, fixes some and saves', async ({ pag
   expect(saved.slots.map((slot) => slot.slot)).not.toContain(259)
   expect(saved.slots.find((slot) => slot.slot === 260)).toMatchObject({ start: 0, end: 0 })
 
-  // The manifest kept in the browser before the first save can be restored from the settings.
+  // The manifest kept in the browser before the first apply can be restored from the settings.
   await page.getByRole('button', { name: 'Editor settings' }).click()
   const settings = page.getByRole('dialog', { name: 'Editor settings' })
   await expect(settings.getByRole('button', { name: 'Restore' })).toBeVisible()
@@ -150,9 +155,8 @@ test('opens a broken card, shows its issues, fixes some and saves', async ({ pag
 
 test('imports WAVs and puts them in free slots from the tray', async ({ page }) => {
   await seedCard(page, typicalCard())
-  await page.goto('/card?emulator=0')
-  await page.getByRole('button', { name: 'Open card' }).click()
-  await expect(page.getByText(/No problems found/)).toBeVisible()
+  await page.goto('/?emulator=0')
+  await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Samples' }).click()
   await page.getByRole('tab', { name: 'Import' }).click()
@@ -165,7 +169,7 @@ test('imports WAVs and puts them in free slots from the tray', async ({ page }) 
   const tray = page.getByRole('list', { name: 'Import queue' })
   await expect(tray.getByText('Ready as-is')).toHaveCount(2)
   await page.getByRole('button', { name: 'Add 2 to free slots' }).click()
-  await expect(page.getByText('Added 2 samples to the card.')).toBeVisible()
+  await expect(page.getByText('Added 2 samples to the set.')).toBeVisible()
 
   await page.getByRole('tab', { name: 'Slots' }).click()
   await page.getByRole('button', { name: 'Slot 267 actions' }).click()
@@ -181,9 +185,8 @@ test('choosing a row menu item hands focus back to its trigger without a page er
   const errors: Error[] = []
   page.on('pageerror', (error) => errors.push(error))
   await seedCard(page, typicalCard())
-  await page.goto('/card?emulator=0')
-  await page.getByRole('button', { name: 'Open card' }).click()
-  await expect(page.getByText(/No problems found/)).toBeVisible()
+  await page.goto('/?emulator=0')
+  await openCardAsSet(page)
   await page.getByRole('link', { name: 'Samples' }).click()
 
   // Hiding the menu returns focus to the kebab while the menu is mid-toggle.

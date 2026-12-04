@@ -3,7 +3,7 @@ import { FACTORY_PATCHES, type FactoryPatch, type PatchBank } from './factory'
 
 /** i18n label keys for the factory banks. */
 export const PATCH_BANK_LABEL_KEYS: Readonly<Record<PatchBank, string>> = {
-  juno6: 'patches.bank.juno6',
+  juno106: 'patches.bank.juno106',
   dx7: 'patches.bank.dx7',
   piano: 'patches.bank.piano',
   amyboard: 'patches.bank.amyboard',

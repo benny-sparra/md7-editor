@@ -1,40 +1,43 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 import { DetentKnob } from '@/components/ui/disc'
-import { isPlainClick, navigate, routeHref, type Route } from './route'
+import { followLink, routeHref, type Route } from './route'
 
 /*
  * The screen index: the MD-7's screens as big words across the top, each led by the left disc as a
- * selector knob turned to that screen's detent (Card at 12 o'clock, then clockwise), and the
+ * selector knob turned to that screen's detent (Sets at 12 o'clock, then clockwise), and the
  * screens that wait on firmware set small at the end. A bar slides under the current
- * one, taking that screen's tone so Card, Samples, Kit and Patches tell apart at a glance.
+ * one, taking that screen's tone so Samples, Kit and Patches tell apart at a glance.
  */
 
-const LIVE: Route[] = ['card', 'samples', 'kit', 'patches']
+const LIVE: Route[] = ['home', 'samples', 'kit', 'patches']
 const GATED: Route[] = ['sound', 'effects', 'settings']
 
 // Literal class names so Tailwind finds them. Gated screens keep signal orange.
 const TONE: Partial<Record<Route, { bar: string; text: string }>> = {
-  card: { bar: 'bg-tone-card', text: 'text-tone-card' },
+  // Sets keeps signal orange.
   samples: { bar: 'bg-tone-samples', text: 'text-tone-samples' },
   kit: { bar: 'bg-tone-kit', text: 'text-tone-kit' },
   patches: { bar: 'bg-tone-patches', text: 'text-tone-patches' },
-}
-
-function follow(event: MouseEvent<HTMLAnchorElement>, route: Route) {
-  if (!isPlainClick(event)) return
-  event.preventDefault()
-  navigate(route)
 }
 
 export function AppNav({ route }: { route: Route }) {
   const { t } = useTranslation()
   const listRef = useRef<HTMLDivElement>(null)
   const [bar, setBar] = useState<{ left: number; width: number } | null>(null)
-  // The last clicked screen and a click count: the count keys its knob so each click spins it again.
+  // The screen whose knob last spun and a count: the count keys its knob so each spin starts afresh.
   const [spin, setSpin] = useState<{ name: Route; count: number } | null>(null)
+  const turn = (name: Route) => setSpin((last) => ({ name, count: (last?.count ?? 0) + 1 }))
+
+  // Spin the new screen's knob however the screen changed: this index, the name in the header, or
+  // the browser's back and forward. Not on first load.
+  const [shown, setShown] = useState(route)
+  if (route !== shown) {
+    setShown(route)
+    if (LIVE.includes(route)) turn(route)
+  }
 
   // Measure the current link so the bar can slide to it; re-measure when fonts or the width change.
   useLayoutEffect(() => {
@@ -60,8 +63,9 @@ export function AppNav({ route }: { route: Route }) {
       key={name}
       href={routeHref(name)}
       onClick={(event) => {
-        if (index !== undefined) setSpin((last) => ({ name, count: (last?.count ?? 0) + 1 }))
-        follow(event, name)
+        // A click on the current screen changes no route, so spin its knob here.
+        if (index !== undefined && name === route) turn(name)
+        followLink(event, name)
       }}
       aria-current={name === route ? 'page' : undefined}
       className={cn(
