@@ -1098,3 +1098,8 @@ const enGB = {
 
 export default enGB
 export type TranslationResource = typeof enGB
+
+type Overrides<T> = { [K in keyof T]?: T[K] extends string ? string : Overrides<T[K]> }
+
+/** A locale that holds only some strings and reads the rest from British English. */
+export type TranslationOverrides = Overrides<TranslationResource>
