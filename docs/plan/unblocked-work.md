@@ -6,15 +6,22 @@ is open with no reply, so everything behind it stays gated: the Sound, Effects, 
 Settings and Patterns screens (`docs/v1-spec.md` §9). This page lists what can still be built
 and tested with the fakes, fixtures and the emulated device alone (`testing.md`).
 
-| #   | Work                             | Kind                         | State                                  |
-| --- | -------------------------------- | ---------------------------- | -------------------------------------- |
-| 1   | Slice a loop into a kit          | Feature                      | Session started 2026-12-04             |
-| 2   | Batch import, the missing parts  | Feature                      | Session started 2026-12-04             |
-| 3   | Mic takes into the Library       | Decision, then a small build | Open question in `sets.md` §9          |
-| 4   | Keep or convert 44.1 kHz imports | Decision                     | Open question in `v1-spec.md` §12 Q3   |
-| 5   | Playwright journey backlog       | Tests                        | Owed since WP9                         |
-| 6   | Works offline, installable       | Feature                      | Not started                            |
-| 7   | Firefox card fallback            | Feature                      | Deferred past v1 by the browser policy |
+| #   | Work                                             | Kind                          | State                                  |
+| --- | ------------------------------------------------ | ----------------------------- | -------------------------------------- |
+| 1   | Slice a loop into a kit                          | Feature                       | Session started 2026-12-04             |
+| 2   | Batch import, the missing parts                  | Feature                       | Session started 2026-12-04             |
+| 3   | Mic takes into the Library                       | Decision, then a small build  | Open question in `sets.md` §9          |
+| 4   | Keep or convert 44.1 kHz imports                 | Decision                      | Open question in `v1-spec.md` §12 Q3   |
+| 5   | Playwright journey backlog                       | Tests                         | Owed since WP9                         |
+| 6   | Works offline, installable                       | Feature                       | Not started                            |
+| 7   | Firefox card fallback                            | Feature                       | Deferred past v1 by the browser policy |
+| 8   | Import a Set from a zip                          | Feature                       | Not started                            |
+| 9   | Record a sample in the browser                   | Feature                       | Not started                            |
+| 10  | Printable kit sheet                              | Feature                       | Not started                            |
+| 11  | More languages                                   | Translation                   | Not started                            |
+| 12  | Hear patches without the device                  | Spike, then a feature         | Not started                            |
+| 13  | Record what you play to a MIDI file              | Feature, useful with the unit | Not started                            |
+| 14  | Play the kit in the browser from the MD-7's keys | Feature, useful with the unit | Not started                            |
 
 ## 1. Slice a loop into a kit
 
@@ -83,6 +90,56 @@ Read the card through `<input webkitdirectory>` and download a zip of the change
 (`v1-spec.md` §3, acceptance criterion 6). `CardStore` leaves room for it, and `backup-zip.ts`
 already builds zips. The browser policy (`README.md` §2) defers it past v1, so it waits for a
 decision to do it.
+
+## 8. Import a Set from a zip
+
+A Set exports as a zip (`src/lib/sets/export-zip.ts`), but nothing reads one back. Importing it
+would let people share a kit and move Sets between computers or browsers. The zip reader for
+sample bundles (`src/lib/workspace/sample-bundle.ts`) and the Library's skip-by-hash cover most of
+it. Decide what happens when the zip's name matches an existing Set, and validate the manifest as
+the card import does (`src/lib/sets/import-card.ts`).
+
+## 9. Record a sample in the browser
+
+Nothing in `src/` records audio yet. A record button would capture the microphone (`getUserMedia`
+with `MediaRecorder`, or an `AudioWorklet` for raw PCM), convert the take like any import, and open
+it in the sample editor to trim. `sample-editing.md` §3 left recording out of v1, so it needs its
+own short plan: input choice, level meter, a count-in, and the permission prompt's wording.
+`public/_headers` sets `microphone=()` in `Permissions-Policy`, which blocks the microphone, so it
+needs to allow `self` (and `src/test/security-headers.test.ts` with it).
+
+## 10. Printable kit sheet
+
+A print view of a Set: each kit key with its sample's name, slot, tuning and trim, plus the user
+patches. The device's screen shows one key at a time, so a sheet beside it helps. It needs print
+styles and a layout, no new data.
+
+## 11. More languages
+
+Only `en-GB` and `en-US` exist. Lazy loading (`src/i18n/index.ts`) and the check that every locale
+has every key (PR 49) are in place, so a language is mostly translation and a review by a fluent
+speaker. Check the layout with longer strings, and the device's own terms where the manual has a
+translation.
+
+## 12. Hear patches without the device
+
+The MD-7's sound engine is AMY (ref 04). If AMY can run in the browser, the Patches screen could
+play factory patches with no MD-7 attached, using the AMY strings the Juno-106 conversion already
+makes. A browser build of AMY hasn't been confirmed, so this starts as a spike: find one, check its
+licence and size, and play one patch. Adopting it is a new dependency, which is WP0's call.
+
+## 13. Record what you play to a MIDI file
+
+The device already sends its notes over USB-MIDI, and the monitor parses them (`src/lib/midi/`).
+Record that stream and save it as a Standard MIDI File for a DAW. The virtual MD-7 is enough to
+build and test it; it's only useful once the unit is connected.
+
+## 14. Play the kit in the browser from the MD-7's keys
+
+Use the device as a controller: incoming notes play the current Set's samples from the Library,
+with their trim and tuning, through the existing audition path (`useAudition`). That lets a user
+check a Set before copying it to the card. Like item 13, it's built and tested with the virtual
+MD-7 but needs the unit to be useful.
 
 ## Not on this list
 
