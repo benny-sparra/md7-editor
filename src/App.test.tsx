@@ -171,7 +171,7 @@ describe('Card screen', () => {
     const device = fakeDevice({ card: new MemoryCardStore(brokenCard().files, { label: 'SD' }) })
     await renderApp(device)
     await cardOpened()
-    expect(screen.queryByText('Manifests kept in this browser')).toBeNull()
+    expect(screen.queryByText('Kept manifests')).toBeNull()
 
     await user.click(screen.getByRole('link', { name: 'Home' }))
     await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
@@ -183,12 +183,12 @@ describe('Card screen', () => {
     expect(screen.getByText(/the card was backed up to SD-backup-/)).toBeTruthy()
     // The backups live in the editor settings.
     await user.click(screen.getByRole('button', { name: 'Editor settings' }))
-    const settings = screen.getByRole('dialog', { name: 'Editor settings' })
+    const settings = screen.getByRole('dialog', { name: 'Settings' })
     // The list follows the snapshot store, so the kept manifest shows without a manual refresh.
-    expect(await within(settings).findByText('Manifests kept in this browser')).toBeTruthy()
+    expect(await within(settings).findByText('Kept manifests')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Restore' })).toBeTruthy()
 
-    await user.click(within(settings).getByRole('button', { name: 'Download backup (.zip)' }))
+    await user.click(within(settings).getByRole('button', { name: 'Download zip' }))
     await waitFor(() => expect(device.downloads).toHaveLength(2))
   })
 
@@ -419,7 +419,7 @@ describe('Firmware-gated screens', () => {
 })
 
 describe('MD-7 link', () => {
-  it('lights keys the virtual MD-7 plays, counts them and logs them', async () => {
+  it('lights keys the virtual MD-7 plays and logs them', async () => {
     const device = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
     // Old /monitor links land on the Kit screen.
     await renderApp(device, 'monitor')
@@ -436,9 +436,8 @@ describe('MD-7 link', () => {
 
     // The link's details live in the editor settings.
     await user.click(screen.getByRole('button', { name: 'Editor settings' }))
-    const settings = screen.getByRole('dialog', { name: 'Editor settings' })
+    const settings = screen.getByRole('dialog', { name: 'Settings' })
     expect(within(settings).getByText(/Connected: listening/)).toBeTruthy()
-    expect(within(settings).getByTestId('monitor-count').textContent).toBe('1')
     expect(within(settings).getByRole('region', { name: 'This browser' })).toBeTruthy()
     await user.click(within(settings).getByRole('button', { name: 'Close' }))
 

@@ -149,7 +149,7 @@ test('opens a broken card, shows its issues, fixes some in its set and applies',
 
   // The manifest kept in the browser before the first apply can be restored from the settings.
   await page.getByRole('button', { name: 'Editor settings' }).click()
-  const settings = page.getByRole('dialog', { name: 'Editor settings' })
+  const settings = page.getByRole('dialog', { name: 'Settings' })
   await expect(settings.getByRole('button', { name: 'Restore' })).toBeVisible()
 })
 
