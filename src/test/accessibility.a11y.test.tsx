@@ -141,6 +141,14 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the Patches screen with a DX7 patch’s settings open', async () => {
+    await renderApp(withCard(), 'patches')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'DX7 BRASS 1: settings' }))
+    await user.click(await screen.findByText('Not played by the MD-7'))
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations on the Edit audio tab with a selection and the Effects menu open', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
