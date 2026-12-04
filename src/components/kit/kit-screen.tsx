@@ -246,110 +246,117 @@ function KitEditor({ set, monitor, onOpenSettings }: KitScreenProps) {
             <InfoTip className="-my-1 shrink-0">{t('kit.bootNote')}</InfoTip>
           </div>
 
-          <Md7Device
-            navigable
-            controls={false}
-            label={t('kit.pads')}
-            screen={
-              <>
-                <span>{kitKeyName(selected)}</span>
-                <span className="truncate text-glow/70">{selectedName}</span>
-              </>
-            }
-            renderKey={(key, black) => {
-              const item = pads[key]
-              const held =
-                monitor.monitor.heldNotes.includes(item.note) || typing.held.includes(key)
-              const letter = typing.label(key)
-              const target = selected === key || dropTarget === key
-              const note = kitKeyName(key)
-              return (
-                <div className="relative flex w-full min-w-0">
-                  <button
-                    type="button"
-                    data-key={key}
-                    aria-pressed={selected === key}
-                    aria-label={t('kit.pad', {
-                      note,
-                      name:
-                        item.displayName ??
-                        (item.slot === null
-                          ? t('kit.empty')
-                          : t('kit.missing', { slot: item.slot })),
-                    })}
-                    aria-keyshortcuts={`${letter} Delete`}
-                    onClick={() => {
-                      setSelected(key)
-                      play(key)
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Delete' && event.key !== 'Backspace') return
-                      event.preventDefault()
-                      kit.actions.clear(key)
-                    }}
-                    onDragOver={(event) => {
-                      if (!event.dataTransfer.types.includes(SLOT_MIME)) return
-                      event.preventDefault()
-                      setDropTarget(key)
-                    }}
-                    onDragLeave={() => setDropTarget(null)}
-                    onDrop={(event) => onDrop(key, event)}
-                    className={cn(
-                      'relative flex w-full min-w-0 flex-col items-start justify-between p-1.5 text-left text-[11px] leading-tight outline-offset-2',
-                      black ? 'h-20' : 'h-28',
-                      keyCapClass(black, held, item.slot === null),
-                      target && 'outline-2 outline-glow outline-solid',
-                      !target && dragging && 'outline-1 outline-glow/60 outline-dashed',
-                    )}
-                  >
-                    {landed?.key === key && (
-                      <span
-                        key={landed.count}
-                        aria-hidden
-                        className="pointer-events-none absolute inset-0 rounded-[inherit] bg-glow/40 opacity-0 motion-safe:animate-land"
-                      />
-                    )}
-                    <span className="font-mono opacity-70">{note}</span>
-                    <span
+          {/* Below `sm` the keys would be too narrow for their names: the bed keeps its width and scrolls. */}
+          <div className="overflow-x-auto">
+            <Md7Device
+              className="min-w-[34rem]"
+              navigable
+              controls={false}
+              label={t('kit.pads')}
+              screen={
+                <>
+                  <span>{kitKeyName(selected)}</span>
+                  <span className="truncate text-glow/70">{selectedName}</span>
+                </>
+              }
+              renderKey={(key, black) => {
+                const item = pads[key]
+                const held =
+                  monitor.monitor.heldNotes.includes(item.note) || typing.held.includes(key)
+                const letter = typing.label(key)
+                const target = selected === key || dropTarget === key
+                const note = kitKeyName(key)
+                return (
+                  <div className="relative flex w-full min-w-0">
+                    <button
+                      type="button"
+                      data-key={key}
+                      aria-pressed={selected === key}
+                      aria-label={t('kit.pad', {
+                        note,
+                        name:
+                          item.displayName ??
+                          (item.slot === null
+                            ? t('kit.empty')
+                            : t('kit.missing', { slot: item.slot })),
+                      })}
+                      aria-keyshortcuts={`${letter} Delete`}
+                      onClick={() => {
+                        setSelected(key)
+                        play(key)
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key !== 'Delete' && event.key !== 'Backspace') return
+                        event.preventDefault()
+                        kit.actions.clear(key)
+                      }}
+                      onDragOver={(event) => {
+                        if (!event.dataTransfer.types.includes(SLOT_MIME)) return
+                        event.preventDefault()
+                        setDropTarget(key)
+                      }}
+                      onDragLeave={() => setDropTarget(null)}
+                      onDrop={(event) => onDrop(key, event)}
                       className={cn(
-                        'line-clamp-3 w-full break-words',
-                        item.slot === null ? 'font-normal' : 'font-medium',
+                        'relative flex w-full min-w-0 flex-col items-start justify-between p-1.5 text-left text-[11px] leading-tight outline-offset-2',
+                        black ? 'h-20' : 'h-28',
+                        keyCapClass(black, held, item.slot === null),
+                        target && 'outline-2 outline-glow outline-solid',
+                        !target && dragging && 'outline-1 outline-glow/60 outline-dashed',
                       )}
                     >
-                      {keyLabel(item.displayName) ??
-                        (item.slot === null
-                          ? t('kit.empty')
-                          : t('kit.missing', { slot: item.slot }))}
-                    </span>
+                      {landed?.key === key && (
+                        <span
+                          key={landed.count}
+                          aria-hidden
+                          className="pointer-events-none absolute inset-0 rounded-[inherit] bg-glow/40 opacity-0 motion-safe:animate-land"
+                        />
+                      )}
+                      <span className="font-mono opacity-70">{note}</span>
+                      <span
+                        className={cn(
+                          'line-clamp-3 w-full break-words',
+                          item.slot === null ? 'font-normal' : 'font-medium',
+                        )}
+                      >
+                        {keyLabel(item.displayName) ??
+                          (item.slot === null
+                            ? t('kit.empty')
+                            : t('kit.missing', { slot: item.slot }))}
+                      </span>
+                      {item.slot !== null && (
+                        <span className="font-mono opacity-70">{item.slot}</span>
+                      )}
+                      <kbd
+                        aria-hidden
+                        className="absolute right-1.5 bottom-1.5 font-mono opacity-70"
+                      >
+                        {letter}
+                      </kbd>
+                    </button>
                     {item.slot !== null && (
-                      <span className="font-mono opacity-70">{item.slot}</span>
+                      <div className="absolute top-0.5 right-0.5 z-10">
+                        <RowMenu
+                          label={t('kit.keyMenu', { note })}
+                          variant="onKey"
+                          size="icon"
+                          className=""
+                          // Only the chosen key's menu is a tab stop; the others open by pointer.
+                          tabIndex={selected === key ? 0 : -1}
+                          items={[
+                            ...(item.record
+                              ? [{ label: t('kit.audition'), onSelect: () => play(key) }]
+                              : []),
+                            { label: t('kit.clear'), onSelect: () => kit.actions.clear(key) },
+                          ]}
+                        />
+                      </div>
                     )}
-                    <kbd aria-hidden className="absolute right-1.5 bottom-1.5 font-mono opacity-70">
-                      {letter}
-                    </kbd>
-                  </button>
-                  {item.slot !== null && (
-                    <div className="absolute top-0.5 right-0.5 z-10">
-                      <RowMenu
-                        label={t('kit.keyMenu', { note })}
-                        variant="onKey"
-                        size="icon"
-                        className=""
-                        // Only the chosen key's menu is a tab stop; the others open by pointer.
-                        tabIndex={selected === key ? 0 : -1}
-                        items={[
-                          ...(item.record
-                            ? [{ label: t('kit.audition'), onSelect: () => play(key) }]
-                            : []),
-                          { label: t('kit.clear'), onSelect: () => kit.actions.clear(key) },
-                        ]}
-                      />
-                    </div>
-                  )}
-                </div>
-              )
-            }}
-          />
+                  </div>
+                )
+              }}
+            />
+          </div>
 
           <section
             role="tabpanel"
