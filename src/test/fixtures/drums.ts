@@ -201,6 +201,70 @@ export function drum(voice: DrumVoice, rate = 48_000): Float32Array {
   return fadeOut(normalise(render[voice]()), rate)
 }
 
+// One row per voice, two bars of sixteenths: digits are levels out of 9, dots are rests.
+const BREAKBEAT: [DrumVoice, number, string][] = [
+  ['kick', 0, '9.....7..6......9.....7...8.....'],
+  ['snare', 0.1, '....9..3.3..9..4....9..3.3..9.5.'],
+  ['closedHat', 0.35, '6.4.6.4.6.4.6...6.4.6.4.6.4.6...'],
+  ['openHat', 0.35, '..............5...............5.'],
+  ['shaker', -0.4, '.3.3.3.3.3.3.3.3.3.3.3.3.3.3.3.3'],
+]
+
+const swungStep = (index: number, bpm: number, rate: number) => {
+  const step = 60 / bpm / 4
+  return Math.round((index * step + (index % 2 === 1 ? step * 0.12 : 0)) * rate)
+}
+
+/**
+ * Where `breakbeat` starts each hit of `voices`, in frames, sorted and without repeats: the
+ * answers onset detection is tested against.
+ */
+export function breakbeatHits(voices: readonly DrumVoice[], bpm = 96, rate = 44_100): number[] {
+  const frames = new Set<number>()
+  for (const [name, , row] of BREAKBEAT) {
+    if (!voices.includes(name)) continue
+    for (let index = 0; index < row.length; index++) {
+      if (row[index] !== '.') frames.add(swungStep(index, bpm, rate))
+    }
+  }
+  return [...frames].sort((a, b) => a - b)
+}
+
+/** A hit for `drumHits`: a voice at a time in seconds, with a level (1 = the voice's peak). */
+export interface DrumHit {
+  voice: DrumVoice
+  at: number
+  level?: number
+}
+
+/**
+ * Mono audio `seconds` long with `hits` placed at known frames, for testing onset detection.
+ * `noise` adds a seeded noise floor at that peak level; `tone` adds a held sine under everything.
+ */
+export function drumHits(
+  hits: readonly DrumHit[],
+  seconds: number,
+  rate = 48_000,
+  options: { noise?: number; tone?: { hz: number; level: number } } = {},
+): Float32Array {
+  const out = new Float32Array(Math.round(seconds * rate))
+  for (const hit of hits) {
+    const sound = drum(hit.voice, rate)
+    const start = Math.round(hit.at * rate)
+    const level = hit.level ?? 1
+    for (let i = 0; i < sound.length && start + i < out.length; i++) {
+      out[start + i] += sound[i] * level * 0.5
+    }
+  }
+  const random = noise(99)
+  for (let i = 0; i < out.length; i++) {
+    if (options.noise) out[i] += random() * options.noise
+    if (options.tone)
+      out[i] += Math.sin((2 * Math.PI * options.tone.hz * i) / rate) * options.tone.level
+  }
+  return out
+}
+
 /**
  * A two-bar stereo breakbeat at `bpm`, built from the voices above. Steps are sixteenths with a
  * little swing; each hit carries a level and a pan from -1 (left) to 1 (right).
@@ -216,23 +280,13 @@ export function breakbeat(bpm = 96, rate = 44_100): [left: Float32Array, right: 
     return voices.get(name)!
   }
 
-  // One row per voice, two bars of sixteenths: digits are levels out of 9, dots are rests.
-  const pattern: [DrumVoice, number, string][] = [
-    ['kick', 0, '9.....7..6......9.....7...8.....'],
-    ['snare', 0.1, '....9..3.3..9..4....9..3.3..9.5.'],
-    ['closedHat', 0.35, '6.4.6.4.6.4.6...6.4.6.4.6.4.6...'],
-    ['openHat', 0.35, '..............5...............5.'],
-    ['shaker', -0.4, '.3.3.3.3.3.3.3.3.3.3.3.3.3.3.3.3'],
-  ]
-
-  for (const [name, pan, row] of pattern) {
+  for (const [name, pan, row] of BREAKBEAT) {
     const sound = voiceOf(name)
     const gainLeft = Math.cos(((pan + 1) * Math.PI) / 4)
     const gainRight = Math.sin(((pan + 1) * Math.PI) / 4)
     for (let index = 0; index < row.length; index++) {
       if (row[index] === '.') continue
-      const swing = index % 2 === 1 ? step * 0.12 : 0
-      const start = Math.round((index * step + swing) * rate)
+      const start = swungStep(index, bpm, rate)
       const level = Number(row[index]) / 9
       // An open hat chokes when the next closed hat plays, as on the hardware.
       const length = name === 'openHat' ? Math.round(step * 2 * rate) : sound.length

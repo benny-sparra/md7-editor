@@ -216,6 +216,20 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations slicing a loop into a kit', async () => {
+    const device = withCard()
+    // Seed the Library before the Samples screen lists it.
+    await device.openCard()
+    await renderApp(device, 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await user.click(await screen.findByRole('radio', { name: /^BREAK_96/ }))
+    await user.click(screen.getByRole('button', { name: 'Slice BREAK_96 into a kit' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Slice BREAK_96 into a kit' })
+    await within(dialog).findByRole('slider', { name: 'Start of piece 1' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations asking before a slot is cleared', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()

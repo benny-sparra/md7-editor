@@ -166,3 +166,30 @@ export function firstFreeSlot(info: LoadInfo): SlotNumber | undefined {
   for (let slot = SLOT_MIN; slot <= SLOT_MAX; slot++) if (!used.has(slot)) return slot
   return undefined
 }
+
+/** Why samples can't be placed on the kit. */
+export type PlaceIssueCode =
+  /** Fewer free slots than samples. */
+  | 'kit.not-enough-slots'
+  /** Fewer keys from the first key to the top than samples. */
+  | 'kit.not-enough-keys'
+
+/**
+ * Where `count` samples go when placed on the kit from `firstKey` (0 = C4) upwards
+ * (docs/plan/loop-slicing.md §6.4): the lowest free slots and consecutive keys, all or none.
+ */
+export function planKitPlacement(
+  info: LoadInfo,
+  count: number,
+  firstKey = 0,
+): { slots: SlotNumber[]; keys: number[] } | PlaceIssueCode {
+  assertInt('key', firstKey, 0, KIT_KEYS - 1)
+  if (firstKey + count > KIT_KEYS) return 'kit.not-enough-keys'
+  const used = new Set(info.slots.map((item) => item.slot))
+  const slots: SlotNumber[] = []
+  for (let slot = SLOT_MIN; slot <= SLOT_MAX && slots.length < count; slot++) {
+    if (!used.has(slot)) slots.push(slot)
+  }
+  if (slots.length < count) return 'kit.not-enough-slots'
+  return { slots, keys: Array.from({ length: count }, (_, index) => firstKey + index) }
+}

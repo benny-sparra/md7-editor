@@ -5,6 +5,7 @@ import {
   clearKitKey,
   clearSlot,
   firstFreeSlot,
+  planKitPlacement,
   setKitKey,
   setTrim,
   setTune,
@@ -216,5 +217,30 @@ describe('firstFreeSlot', () => {
       info = assignSlot(info, SLOT_MIN + index, `${index}.wav`, wav(1))
     }
     expect(firstFreeSlot(info)).toBeUndefined()
+  })
+})
+
+describe('planKitPlacement', () => {
+  it('takes the lowest free slots and consecutive keys from the first key', () => {
+    // The firmware example uses slots 258 and 259.
+    expect(planKitPlacement(load(firmwareExampleCard()), 3)).toEqual({
+      slots: [260, 261, 262],
+      keys: [0, 1, 2],
+    })
+    expect(planKitPlacement(emptyLoadInfo(), 2, 11)).toEqual({
+      slots: [SLOT_MIN, SLOT_MIN + 1],
+      keys: [11, 12],
+    })
+  })
+
+  it('places nothing when keys or slots run out', () => {
+    expect(planKitPlacement(emptyLoadInfo(), 14)).toBe('kit.not-enough-keys')
+    expect(planKitPlacement(emptyLoadInfo(), 3, 11)).toBe('kit.not-enough-keys')
+    let info = emptyLoadInfo()
+    for (let index = 0; index < SLOT_COUNT - 2; index++) {
+      info = assignSlot(info, SLOT_MIN + index, `${index}.wav`, wav(1))
+    }
+    expect(planKitPlacement(info, 2)).toEqual({ slots: [358, 359], keys: [0, 1] })
+    expect(planKitPlacement(info, 3)).toBe('kit.not-enough-slots')
   })
 })

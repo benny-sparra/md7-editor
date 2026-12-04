@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { cardFileName, editedName, sampleFolder, sanitiseStem } from '@/lib/device/card-file-name'
+import {
+  cardFileName,
+  editedName,
+  sampleFolder,
+  sanitiseStem,
+  sliceFolder,
+  sliceName,
+} from '@/lib/device/card-file-name'
 
 describe('editedName', () => {
   it('adds -edit to the stem', () => {
@@ -11,6 +18,29 @@ describe('editedName', () => {
     expect(editedName('DRUM_LOOP_FUNKY_GROOVE.wav')).toBe('DRUM_LOOP_F-edit')
     expect(cardFileName(editedName('DRUM_LOOP_FUNKY_GROOVE'), 'loops', [])).toBe(
       'loops/DRUM_LOOP_F-edit.wav',
+    )
+  })
+})
+
+describe('sliceName', () => {
+  it('numbers pieces from 01 by key order', () => {
+    expect(sliceName('BREAK_96.wav', 0)).toBe('BREAK_96-01')
+    expect(sliceName('BREAK_96', 12)).toBe('BREAK_96-13')
+  })
+
+  it('keeps the number inside the characters the device shows', () => {
+    const names = Array.from({ length: 13 }, (_, index) =>
+      sliceName('A very long drum break name', index),
+    )
+    expect(names[0]).toBe('A very long d-01')
+    for (const name of names) expect(`${name}.wav`.length).toBeLessThanOrEqual(20)
+    expect(new Set(names).size).toBe(13)
+  })
+  it('keeps a loop’s own trailing number, so two loops’ pieces stay told apart', () => {
+    expect(sliceName('Funky Groove Loop 01', 0)).toBe('Funky Groo 01-01')
+    expect(sliceName('Funky Groove Loop 02', 0)).toBe('Funky Groo 02-01')
+    expect(cardFileName(sliceName('Funky Groove Loop 01', 12), 'samples', [])).toBe(
+      'samples/Funky Groo 01-13.wav',
     )
   })
 })
@@ -70,5 +100,28 @@ describe('sampleFolder', () => {
     const paths = [...files('Samples', 31), 'samples/808/a.wav', 'SAMPLES/808/b.wav']
     expect(sampleFolder(paths)).toBe('samples-2')
     expect(sampleFolder([...files('samples', 30), 'samples/808/a.wav'])).toBe('samples')
+  })
+})
+
+describe('sliceFolder', () => {
+  const files = (folder: string, count: number) =>
+    Array.from({ length: count }, (_, i) => `${folder}/S${i}.wav`)
+
+  it('puts a loop’s pieces in a folder of their own under samples', () => {
+    expect(sliceFolder('BREAK_96.wav', [], 13)).toBe('samples/BREAK_96')
+  })
+
+  it('moves to the next numbered folder once samples holds 32 entries', () => {
+    expect(sliceFolder('BREAK_96', files('samples', 32), 13)).toBe('samples-2/BREAK_96')
+    expect(sliceFolder('BREAK_96', [...files('samples', 32), ...files('samples-2', 32)], 13)).toBe(
+      'samples-3/BREAK_96',
+    )
+  })
+
+  it('reuses the loop’s folder while the pieces fit, even when samples is full', () => {
+    const full = [...files('samples', 31), ...files('samples/BREAK_96', 13)]
+    expect(sliceFolder('BREAK_96', full, 13)).toBe('samples/BREAK_96')
+    const crowded = [...files('samples', 31), ...files('samples/break_96', 26)]
+    expect(sliceFolder('BREAK_96', crowded, 13)).toBe('samples-2/BREAK_96')
   })
 })
