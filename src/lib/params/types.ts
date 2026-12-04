@@ -29,7 +29,7 @@ type ParamWire =
   | { readonly kind: 'boardA' }
 
 /** Display units as codes; the UI turns them into text. */
-export type ParamUnit = 'hz' | 'ms' | 'q' | 'octaves' | 'percent' | 'midiChannel'
+export type ParamUnit = 'hz' | 'ms' | 'seconds' | 'q' | 'octaves' | 'percent' | 'midiChannel'
 
 /**
  * A formatted value, as data. `number` values are already scaled to `unit` and rounded to
