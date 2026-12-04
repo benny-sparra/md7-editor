@@ -50,7 +50,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   plain button.
 - **Editing.** A filled slot's name is a button that opens its
   editor in a row beneath it, like Edit… in its menu. On the Patches screen, a user patch's
-  name (and Edit sample… in its menu) opens the same editor beneath it. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
+  name (and Edit sample… in its menu) opens the same editor beneath it, and a Juno-106 patch's
+  name (and Show settings in its menu) opens its settings beneath it, read only: each panel
+  section is a named group listing its sliders as label and value in real units, and its switches
+  as label and the selected position. The faders and switch drawings are decoration. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
   the editor is open, `Space` plays and stops its audio unless focus is on a control that uses
   `Space` itself. In a slot's Edit audio tab, Select all (or `Ctrl` or `Command` + `A`; `Escape` clears) and the
   two selection edges replace dragging across the waveform: the edges take the same keys as the

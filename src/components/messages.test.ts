@@ -93,6 +93,7 @@ const DEVICE_ERRORS: DeviceErrorCode[] = [
 const UNITS: Record<ParamUnit, true> = {
   hz: true,
   ms: true,
+  seconds: true,
   q: true,
   octaves: true,
   percent: true,

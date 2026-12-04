@@ -1,0 +1,255 @@
+/**
+ * A Juno-106 patch laid out as the synth's front panel: sections in panel order, each slider with
+ * its value in the units the MD-7's engine turns it into (ref 08 §1.2), each switch with its
+ * positions. Labels are i18n keys; the UI turns them and the values into text.
+ */
+import type { ParamDisplay } from '@/lib/params/types'
+import type { JunoPatch } from './juno'
+
+/** Sliders are 0..127 in the tone data. */
+export const JUNO_SLIDER_MAX = 127
+
+/** LFO rate in Hz: `0.6 × 2^(0.04 × v) − 0.1`. */
+export function junoLfoRateHz(v: number): number {
+  return 0.6 * 2 ** (0.04 * v) - 0.1
+}
+
+/** LFO delay in ms, the ramp of the LFO oscillator's envelope: `18 × 2^(0.066 × v) − 13`. */
+export function junoLfoDelayMs(v: number): number {
+  return 18 * 2 ** (0.066 * v) - 13
+}
+
+/** VCF cutoff in Hz before key follow: `13 × 2^(0.0938 × v)`. */
+export function junoCutoffHz(v: number): number {
+  return 13 * 2 ** (0.0938 * v)
+}
+
+/** VCF resonance as Q: `0.7 × 2^(4v / 127)`. */
+export function junoResonanceQ(v: number): number {
+  return 0.7 * 2 ** ((4 * v) / JUNO_SLIDER_MAX)
+}
+
+/** Envelope attack in ms: `6 + 8v`. */
+export function junoAttackMs(v: number): number {
+  return 6 + 8 * v
+}
+
+/** Envelope decay in ms: `80 × 2^(0.085 × v) − 80`. */
+export function junoDecayMs(v: number): number {
+  return 80 * 2 ** (0.085 * v) - 80
+}
+
+/** Envelope release in ms: `70 × 2^(0.066 × v) − 70`. */
+export function junoReleaseMs(v: number): number {
+  return 70 * 2 ** (0.066 * v) - 70
+}
+
+const round = (value: number, fractionDigits: number) =>
+  Math.round(value * 10 ** fractionDigits) / 10 ** fractionDigits
+
+const percent = (v: number): ParamDisplay => ({
+  kind: 'number',
+  value: Math.round((v * 100) / JUNO_SLIDER_MAX),
+  unit: 'percent',
+  fractionDigits: 0,
+})
+
+const hz = (value: number): ParamDisplay =>
+  value < 100
+    ? { kind: 'number', value: round(value, 2), unit: 'hz', fractionDigits: 2 }
+    : { kind: 'number', value: Math.round(value), unit: 'hz', fractionDigits: 0 }
+
+/** Times under a second in ms, longer ones in seconds. */
+const time = (ms: number): ParamDisplay =>
+  ms < 1000
+    ? { kind: 'number', value: Math.round(ms), unit: 'ms', fractionDigits: 0 }
+    : { kind: 'number', value: round(ms / 1000, 1), unit: 'seconds', fractionDigits: 1 }
+
+type SliderName = Exclude<
+  keyof JunoPatch,
+  | 'range'
+  | 'pulse'
+  | 'saw'
+  | 'chorus'
+  | 'pwmSource'
+  | 'vcfEnvPolarity'
+  | 'vcaMode'
+  | 'hpf'
+  | 'lowPass12'
+>
+
+export interface JunoSliderView {
+  readonly kind: 'slider'
+  readonly id: SliderName
+  readonly labelKey: string
+  /** 0..127. */
+  readonly raw: number
+  readonly display: ParamDisplay
+}
+
+export interface JunoSwitchView {
+  readonly kind: 'switch'
+  readonly id:
+    'range' | 'pulse' | 'saw' | 'pwmSource' | 'vcfEnvPolarity' | 'vcaMode' | 'hpf' | 'chorus'
+  readonly labelKey: string
+  /** i18n keys for the positions, in panel order. */
+  readonly options: readonly string[]
+  /** Index of the selected position in `options`. */
+  readonly position: number
+}
+
+type JunoControlView = JunoSliderView | JunoSwitchView
+
+type JunoSectionId = 'lfo' | 'dco' | 'hpf' | 'vcf' | 'vca' | 'env' | 'chorus'
+
+export interface JunoSectionView {
+  readonly id: JunoSectionId
+  readonly labelKey: string
+  readonly controls: readonly JunoControlView[]
+}
+
+const KEY = 'patches.juno'
+const OPTION = `${KEY}.option`
+const OFF_ON = [`${OPTION}.off`, `${OPTION}.on`] as const
+
+/** Switch positions in panel order, with the patch field's value at each. */
+const RANGES = [16, 8, 4] as const
+const PWM_SOURCES = ['lfo', 'manual'] as const
+const POLARITIES = ['positive', 'negative'] as const
+const VCA_MODES = ['env', 'gate'] as const
+const HPF_POSITIONS = [0, 1, 2, 3] as const
+const CHORUS_POSITIONS = ['off', 'I', 'II'] as const
+
+function slider(
+  patch: JunoPatch,
+  id: SliderName,
+  format: (v: number) => ParamDisplay = percent,
+): JunoSliderView {
+  const raw = patch[id]
+  return { kind: 'slider', id, labelKey: `${KEY}.${id}`, raw, display: format(raw) }
+}
+
+function choice<T>(
+  id: JunoSwitchView['id'],
+  positions: readonly T[],
+  value: T,
+  optionKeys: readonly string[],
+): JunoSwitchView {
+  return {
+    kind: 'switch',
+    id,
+    labelKey: `${KEY}.${id}`,
+    options: optionKeys,
+    position: positions.indexOf(value),
+  }
+}
+
+/**
+ * The patch as the Juno-106 panel shows it. `lowPass12`, AMY's extension bit, is left out: no
+ * Juno-106 has it and no factory patch sets it (ref 08 §1.1).
+ */
+export function junoPanel(patch: JunoPatch): readonly JunoSectionView[] {
+  return [
+    {
+      id: 'lfo',
+      labelKey: `${KEY}.section.lfo`,
+      controls: [
+        slider(patch, 'lfoRate', (v) => hz(junoLfoRateHz(v))),
+        slider(patch, 'lfoDelay', (v) => time(junoLfoDelayMs(v))),
+      ],
+    },
+    {
+      id: 'dco',
+      labelKey: `${KEY}.section.dco`,
+      controls: [
+        choice(
+          'range',
+          RANGES,
+          patch.range,
+          RANGES.map((feet) => `${OPTION}.range${feet}`),
+        ),
+        slider(patch, 'dcoLfo'),
+        slider(patch, 'dcoPwm'),
+        choice(
+          'pwmSource',
+          PWM_SOURCES,
+          patch.pwmSource,
+          PWM_SOURCES.map((source) => `${OPTION}.${source}`),
+        ),
+        choice('pulse', [false, true], patch.pulse, OFF_ON),
+        choice('saw', [false, true], patch.saw, OFF_ON),
+        slider(patch, 'dcoSub'),
+        slider(patch, 'dcoNoise'),
+      ],
+    },
+    {
+      id: 'hpf',
+      labelKey: `${KEY}.section.hpf`,
+      controls: [
+        choice(
+          'hpf',
+          HPF_POSITIONS,
+          patch.hpf,
+          HPF_POSITIONS.map((position) => `${OPTION}.hpf${position}`),
+        ),
+      ],
+    },
+    {
+      id: 'vcf',
+      labelKey: `${KEY}.section.vcf`,
+      controls: [
+        slider(patch, 'vcfFreq', (v) => hz(junoCutoffHz(v))),
+        slider(patch, 'vcfRes', (v) => ({
+          kind: 'number',
+          value: round(junoResonanceQ(v), 2),
+          unit: 'q',
+          fractionDigits: 2,
+        })),
+        choice(
+          'vcfEnvPolarity',
+          POLARITIES,
+          patch.vcfEnvPolarity,
+          POLARITIES.map((polarity) => `${OPTION}.${polarity}`),
+        ),
+        slider(patch, 'vcfEnv'),
+        slider(patch, 'vcfLfo'),
+        slider(patch, 'vcfKbd'),
+      ],
+    },
+    {
+      id: 'vca',
+      labelKey: `${KEY}.section.vca`,
+      controls: [
+        choice(
+          'vcaMode',
+          VCA_MODES,
+          patch.vcaMode,
+          VCA_MODES.map((mode) => `${OPTION}.${mode}`),
+        ),
+        slider(patch, 'vcaLevel'),
+      ],
+    },
+    {
+      id: 'env',
+      labelKey: `${KEY}.section.env`,
+      controls: [
+        slider(patch, 'envAttack', (v) => time(junoAttackMs(v))),
+        slider(patch, 'envDecay', (v) => time(junoDecayMs(v))),
+        slider(patch, 'envSustain'),
+        slider(patch, 'envRelease', (v) => time(junoReleaseMs(v))),
+      ],
+    },
+    {
+      id: 'chorus',
+      labelKey: `${KEY}.section.chorus`,
+      controls: [
+        choice(
+          'chorus',
+          CHORUS_POSITIONS,
+          patch.chorus,
+          CHORUS_POSITIONS.map((position) => `${OPTION}.chorus${position}`),
+        ),
+      ],
+    },
+  ]
+}
