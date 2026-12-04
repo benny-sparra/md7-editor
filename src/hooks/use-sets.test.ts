@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { unzipSync } from 'fflate'
+import { unzipSync, zipSync } from 'fflate'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MANIFEST_PATH } from '@/lib/card/types'
@@ -117,10 +117,42 @@ describe('useSets', () => {
     })
     expect(ok).toBe(true)
     const [download] = device.downloads
-    expect(download).toMatchObject({ fileName: 'Live_ Set _1.zip', type: 'application/zip' })
+    expect(download).toMatchObject({ fileName: 'Live_ Set #1.zip', type: 'application/zip' })
     const files = Object.keys(unzipSync(download.bytes))
     expect(files).toContain(MANIFEST_PATH)
     expect(files).toContain('kits/808/KICK.wav')
+  })
+
+  it('imports an exported zip as a new Set named after the file', async () => {
+    const device = fakeDevice()
+    const { set } = await typicalSet(device.library)
+    await device.sets.put({ ...set, name: 'Live' })
+    const { result } = await renderSets(device)
+    await act(() => result.current.actions.exportZip(set.id))
+    const [{ bytes }] = device.downloads
+    const file = new File([bytes.slice().buffer], 'live.zip', { type: 'application/zip' })
+    let imported: Awaited<ReturnType<typeof result.current.actions.importZip>> = null
+    await act(async () => {
+      imported = await result.current.actions.importZip(file, 'New set')
+    })
+    // `Live` is taken, ignoring case.
+    expect(imported).toMatchObject({ name: 'live (2)', issues: [] })
+    await waitFor(() => expect(result.current.state.active?.name).toBe('live (2)'))
+    expect(result.current.state.active).toMatchObject({
+      info: set.info,
+      files: set.files,
+      origin: { kind: 'zip', fileName: 'live.zip' },
+    })
+  })
+
+  it('reports a refused zip and makes no Set', async () => {
+    const { result } = await renderSets()
+    const zip = zipSync({ 'kick.wav': new Uint8Array(4) })
+    await act(() =>
+      result.current.actions.importZip(new File([zip.slice().buffer], 'samples.zip'), 'New set'),
+    )
+    expect(result.current.state.error).toEqual({ action: 'import', code: 'sets.zip-no-manifest' })
+    expect(result.current.state.sets).toEqual([])
   })
 
   it('reports an export the Library cannot supply', async () => {

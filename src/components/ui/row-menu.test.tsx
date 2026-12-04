@@ -71,4 +71,36 @@ describe('RowMenu', () => {
     await user.keyboard('{Enter}')
     expect(clear).toHaveBeenCalledOnce()
   })
+
+  it('keeps a disabled item in reach, saying why, and does nothing when it is chosen', async () => {
+    const user = userEvent.setup()
+    const fromCard = vi.fn()
+    render(
+      <RowMenu
+        label="More ways to make a set"
+        icon={<span aria-hidden>v</span>}
+        items={[
+          {
+            label: 'New set from card',
+            onSelect: fromCard,
+            disabled: true,
+            description: 'Use Chrome or Edge to edit a card',
+          },
+          { label: 'New set from zip', onSelect: vi.fn() },
+        ]}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'More ways to make a set' }))
+    const item = screen.getByRole('menuitem', { name: 'New set from card' })
+    expect(item.getAttribute('aria-disabled')).toBe('true')
+    expect(document.getElementById(item.getAttribute('aria-describedby')!)?.textContent).toBe(
+      'Use Chrome or Edge to edit a card',
+    )
+    item.focus()
+    await user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'New set from zip' }))
+    await user.click(item)
+    expect(fromCard).not.toHaveBeenCalled()
+    expect(screen.getByRole('menu')).toBeTruthy()
+  })
 })

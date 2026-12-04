@@ -1,4 +1,5 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { zipSync } from 'fflate'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -7,7 +8,8 @@ import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { setFromCard } from '@/hooks/test/set-harness'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { typicalCard } from '@/test/fixtures/cards'
-import { emptySet, SET_FIXTURE_TIME } from '@/test/fixtures/sets'
+import { exportSetZip } from '@/lib/sets/export-zip'
+import { emptySet, SET_FIXTURE_TIME, typicalSet } from '@/test/fixtures/sets'
 
 async function renderSets(device: FakeDevice) {
   window.history.replaceState(null, '', '/')
@@ -164,7 +166,8 @@ describe('SetsScreen', () => {
     const open = vi.spyOn(device, 'openCard')
     await renderSets(device)
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'New set from card' }))
+    await user.click(screen.getByRole('button', { name: 'More ways to make a set' }))
+    await user.click(screen.getByRole('menuitem', { name: 'New set from card' }))
     // The emulated device opens its own card on start; only that call is allowed.
     const opened = open.mock.calls.length
     const dialog = screen.getByRole('dialog', { name: 'New set from card' })
@@ -189,6 +192,103 @@ describe('SetsScreen', () => {
     await user.keyboard('{Enter}')
     expect(screen.queryByRole('dialog', { name: 'New set from card' })).toBeNull()
     expect(open).toHaveBeenCalledTimes(opened)
+  })
+
+  it('imports a zip as a new set from the keyboard, announcing what it did', async () => {
+    const device = await twoSets()
+    const { set, library } = await typicalSet()
+    const zip = await exportSetZip(set, library)
+    await renderSets(device)
+    const user = userEvent.setup()
+    const pick = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    // The file input is hidden and out of the tab order: New set's menu is the one route to it.
+    const input = screen.getByLabelText<HTMLInputElement>('Zip file to import as a new set')
+    expect(input.hidden).toBe(true)
+    expect(input.accept).toBe('.zip,application/zip')
+    screen.getByRole('button', { name: 'More ways to make a set' }).focus()
+    await user.keyboard('{Enter}')
+    screen.getAllByRole('menuitem')[0]!.focus()
+    await user.keyboard('{End}')
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'New set from zip' }))
+    await user.keyboard('{Enter}')
+    expect(pick).toHaveBeenCalledTimes(1)
+    expect(pick.mock.contexts[0]).toBe(input)
+
+    fireEvent.change(input, {
+      target: { files: [new File([zip.slice().buffer], 'typical.zip')] },
+    })
+    // `typical` is taken, so the new set is numbered; it becomes active.
+    expect(screen.getByRole('status').textContent).toBe('Importing the zip…')
+    const done = await screen.findByText('Imported typical (2) as a new set.')
+    expect(done.closest('[role="status"]')).toBeTruthy()
+    await waitFor(() => expect(radio('typical (2)').checked).toBe(true))
+  })
+
+  it('makes a set from New set, or another way from the arrow beside it', async () => {
+    await renderSets(await twoSets())
+    const user = userEvent.setup()
+    const main = screen.getByRole('button', { name: 'New set' })
+    const arrow = screen.getByRole('button', { name: 'More ways to make a set' })
+    // The two halves are next to each other in the tab order, the arrow a menu button.
+    main.focus()
+    await user.tab()
+    expect(document.activeElement).toBe(arrow)
+    expect(arrow.getAttribute('aria-haspopup')).toBe('menu')
+    expect(arrow.getAttribute('aria-expanded')).toBe('false')
+    await user.keyboard('{Enter}')
+    expect(arrow.getAttribute('aria-expanded')).toBe('true')
+    const menu = screen.getByRole('menu', { name: 'More ways to make a set' })
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['New set from card', 'New set from zip'])
+    // The browser's popover focuses the first item on open; jsdom has no popover.
+    within(menu).getAllByRole('menuitem')[0]!.focus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(document.activeElement).toBe(arrow)
+  })
+
+  it('keeps New set from zip in the menu while a zip comes in, saying why it waits', async () => {
+    const device = await twoSets()
+    // The import waits on this until the test lets it go.
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await renderSets(device)
+    const user = userEvent.setup()
+    const pick = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    const file = new File([new Uint8Array(4)], 'slow.zip')
+    vi.spyOn(file, 'arrayBuffer').mockImplementation(async () => {
+      await held
+      return new ArrayBuffer(4)
+    })
+    fireEvent.change(screen.getByLabelText('Zip file to import as a new set'), {
+      target: { files: [file] },
+    })
+    await user.click(screen.getByRole('button', { name: 'More ways to make a set' }))
+    const fromZip = screen.getByRole('menuitem', { name: 'New set from zip' })
+    expect(fromZip.getAttribute('aria-disabled')).toBe('true')
+    const why = document.getElementById(fromZip.getAttribute('aria-describedby')!)
+    expect(why?.textContent).toBe('A zip is being imported. Wait for it to finish.')
+    const picks = pick.mock.calls.length
+    await user.click(fromZip)
+    expect(pick.mock.calls.length).toBe(picks)
+    release()
+    await screen.findByRole('alert')
+  })
+
+  it('says why a zip was refused', async () => {
+    await renderSets(await twoSets())
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    const zip = zipSync({ 'kick.wav': new Uint8Array(4) })
+    fireEvent.change(screen.getByLabelText('Zip file to import as a new set'), {
+      target: { files: [new File([zip.slice().buffer], 'samples.zip')] },
+    })
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Couldn’t import the zip. The zip has no load_info.json, so it isn’t a set.',
+    )
+    expect(screen.queryByRole('radio', { name: 'samples' })).toBeNull()
   })
 
   it('restores an earlier version of the active set', async () => {
