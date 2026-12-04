@@ -24,14 +24,17 @@ unchanged. A Set zip, a card backup and a zip of a card folder are all "a card i
 
 ## 2. Entry point
 
-A **New set from zip** button on Home, beside **New set from card** (decision 1). It opens the
-browser's file picker for one `.zip` straight away, through a hidden `<input type="file">`, as
+**New set** on Home is a split button (decision 1, changed on review): its main part makes an
+empty Set as before, and the attached arrow, **More ways to make a set**, opens a menu (the
+`RowMenu` popover) with **New set from card** and **New set from zip**. New set from zip opens
+the browser's file picker for one `.zip` straight away, through a hidden `<input type="file">`, as
 the Library's import does. No explaining dialog first: unlike the card, picking a file grants
 nothing and changes nothing.
 
-Unlike **New set from card**, it works in every browser, since it needs no directory picker.
-While a zip is coming in it is `aria-disabled` (not `disabled`, so focus stays on it), with the
-reason as its description.
+Unlike **New set from card**, it works in every browser, since it needs no directory picker. A
+menu item that can't run stays in the menu with `aria-disabled` and says why in its description:
+New set from card without a directory picker or while the card is busy, New set from zip while a
+zip is coming in.
 
 While it runs, a toast with the turning disc says **Importing the zip…**, as the card import does.
 When it's done the new Set is active and a toast says **Imported name as a new set.**, plus
@@ -142,7 +145,8 @@ All six decided as recommended on 2026-12-04.
 1. Entry point: a **New set from zip** button on Home, beside New set from card, opening the file
    picker straight away? Or also accept a `.zip` dropped on Home, or put it inside the New set
    from card dialog? **Recommend the button alone**: one keyboard route, works without the
-   directory picker, and dropping can come later.
+   directory picker, and dropping can come later. _On review, both moved into a menu on New set's
+   split button (§2)._
 2. Name: the zip's file name, with `(2)`, `(3)` on a clash, never replacing a Set; and the export's
    file name keeps the whole Set name so the round trip keeps it? **Recommend yes to both.**
 3. `SetOrigin`: add `{ kind: 'zip'; fileName: string }` (a SET0 change), or record zip imports as

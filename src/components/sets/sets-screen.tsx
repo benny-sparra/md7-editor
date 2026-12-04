@@ -1,18 +1,11 @@
 /**
  * Home (docs/plan/sets-build.md §2): a welcome, then every set as one item with its size, how full
  * it is and a menu to apply it to a card, rename, copy, export or delete it; New set from card brings a
- * card in as a new set and New set from zip a shared or exported one (docs/plan/set-zip-import.md);
+ * card in as a new set and New set from zip a shared or exported one, both in New set's menu (docs/plan/set-zip-import.md);
  * the active set's menu also opens its saved versions. Below, the active
  * set's problems and the open card's, when there are any.
  */
-import {
-  FileArchive,
-  FolderInput,
-  HardDriveUpload,
-  Import,
-  Plus,
-  SlidersHorizontal,
-} from 'lucide-react'
+import { ChevronDown, HardDriveUpload, Import, Plus, SlidersHorizontal } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -228,7 +221,6 @@ export function SetsScreen({
   const [viewingVersions, setViewingVersions] = useState(false)
   const [askingImport, setAskingImport] = useState(false)
   const zipInput = useRef<HTMLInputElement>(null)
-  const zipBusyNote = useId()
   const [importingZip, setImportingZip] = useState(false)
   const [importedZip, setImportedZip] = useState<ImportedZip | null>(null)
   const { status, error } = sets.state
@@ -290,30 +282,41 @@ export function SetsScreen({
         title={t('sets.list')}
         labelledBy="sets-heading"
         actions={
-          <>
+          // A split button: New set, and an attached arrow with the other ways to make one.
+          <div className="inline-flex items-stretch">
             <Button
-              icon={<FolderInput size={16} aria-hidden />}
-              disabled={!onCard.importCard || !device.cardSupport.picker}
-              aria-describedby={device.cardSupport.picker ? undefined : 'card-unsupported'}
-              onClick={() => setAskingImport(true)}
+              variant="primary"
+              icon={<Plus size={16} aria-hidden />}
+              className="relative rounded-r-none focus-visible:z-10"
+              onClick={() => setNaming({ kind: 'create' })}
             >
-              {t('sets.importCard')}
+              {t('sets.create')}
             </Button>
-            {/* aria-disabled rather than disabled, so focus stays on it while the zip comes in. */}
-            <Button
-              icon={<FileArchive size={16} aria-hidden />}
-              aria-disabled={importingZip || undefined}
-              aria-describedby={importingZip ? zipBusyNote : undefined}
-              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
-              onClick={() => {
-                if (!importingZip) zipInput.current?.click()
-              }}
-            >
-              {t('sets.importZip.button')}
-            </Button>
-            <span id={zipBusyNote} hidden>
-              {t('sets.importZip.busy')}
-            </span>
+            <span aria-hidden className="w-px bg-on-accent/50" />
+            <RowMenu
+              label={t('sets.newMenu')}
+              variant="primary"
+              icon={<ChevronDown size={16} aria-hidden />}
+              className="relative rounded-l-none px-1.5 focus-visible:z-10"
+              items={[
+                {
+                  label: t('sets.importCard'),
+                  onSelect: () => setAskingImport(true),
+                  disabled: !onCard.importCard || !device.cardSupport.picker,
+                  description: !device.cardSupport.picker
+                    ? t('unsupported.title')
+                    : !onCard.importCard
+                      ? t('errors.card.busy')
+                      : undefined,
+                },
+                {
+                  label: t('sets.importZip.button'),
+                  onSelect: () => zipInput.current?.click(),
+                  disabled: importingZip,
+                  description: importingZip ? t('sets.importZip.busy') : undefined,
+                },
+              ]}
+            />
             <input
               ref={zipInput}
               type="file"
@@ -327,14 +330,7 @@ export function SetsScreen({
                 if (file) void importZip(file)
               }}
             />
-            <Button
-              variant="primary"
-              icon={<Plus size={16} aria-hidden />}
-              onClick={() => setNaming({ kind: 'create' })}
-            >
-              {t('sets.create')}
-            </Button>
-          </>
+          </div>
         }
       >
         {/* Toasts: they float over the page rather than sit in it. */}

@@ -116,6 +116,7 @@ const enGB = {
     actions: 'Actions for {{name}}',
     create: 'New set',
     importCard: 'New set from card',
+    newMenu: 'More ways to make a set',
     importDialog: {
       title: 'New set from card',
       intro: 'This makes a new set from an SD card you already have.',

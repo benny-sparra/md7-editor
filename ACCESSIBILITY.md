@@ -49,13 +49,17 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   Close button, so `Enter` never writes by accident, and its footer holds only Apply. Remove files
   no longer used is an unticked checkbox listing those files. While it writes, progress is
   announced as a status and the dialog can't be closed; a failure is an alert that says what the
-  card still holds. New set from card, beside New set, first says in a dialog what will happen (the card's
+  card still holds. New set is a split button: its main part makes an empty set, and the arrow
+  beside it, More ways to make a set, is a menu button whose menu holds New set from card and New
+  set from zip. The menu opens on its first item; the arrow keys, `Home` and `End` move, and `Esc`
+  closes it and returns focus to the arrow. An item that can't run stays in the menu, marked
+  unavailable, and says why. New set from card first says in a dialog what will happen (the card's
   folder is asked for, its WAVs are copied into the Library, a set named after the card is made
   active, and the card isn't changed); its footer holds only Choose card…, which takes the first
-  focus, and Close and `Esc` leave without asking for a card. New set from zip, beside it, opens
-  the browser's file picker for a zip straight away; the file input itself is hidden and out of the
-  tab order. While the zip comes in, the button stays focused and says why it's unavailable, a
-  refused zip is an alert that says why, and the new set becomes active. What
+  focus, and Close and `Esc` leave without asking for a card. New set from zip opens the browser's
+  file picker for a zip straight away; the file input itself is hidden and out of the tab order.
+  While the zip comes in, the item says why it's unavailable, a refused zip is an alert that says
+  why, and the new set becomes active. What
   was applied or imported is announced as a status in a toast. Each unused mic take's Add to Library is a
   plain button.
 - **Editing.** A filled slot's name is a button that opens its
