@@ -2,7 +2,7 @@
  * A Juno-106 factory patch's settings, laid out like the synth's front panel (ref 08 §1). Read
  * only for now: the values are the patch's source data, shown in the units the MD-7 plays.
  */
-import { useId, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { junoFactoryPatch } from '@/lib/patches/juno'
@@ -15,6 +15,7 @@ import {
 } from '@/lib/patches/juno-view'
 import { cn } from '@/lib/utils'
 import { paramValue, tKey } from '@/components/messages'
+import { PanelGroup } from './panel-group'
 
 const itemClass = 'flex w-16 flex-col items-center gap-1 text-center'
 const controlHeight = 'h-20'
@@ -81,19 +82,8 @@ function Switch({ control }: { control: JunoSwitchView }) {
 
 function Section({ section }: { section: JunoSectionView }) {
   const { t } = useTranslation()
-  const headingId = useId()
   return (
-    <div
-      role="group"
-      aria-labelledby={headingId}
-      className="flex flex-col gap-2 border border-border bg-background p-2"
-    >
-      <h3
-        id={headingId}
-        className="font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase"
-      >
-        {tKey(t, section.labelKey)}
-      </h3>
+    <PanelGroup title={tKey(t, section.labelKey)}>
       <ul className="flex gap-1">
         {section.controls.map((control) =>
           control.kind === 'slider' ? (
@@ -103,7 +93,7 @@ function Section({ section }: { section: JunoSectionView }) {
           ),
         )}
       </ul>
-    </div>
+    </PanelGroup>
   )
 }
 
@@ -111,7 +101,7 @@ export function JunoPanel({ index, name }: { index: number; name: string }) {
   const { t } = useTranslation()
   const sections = useMemo(() => junoPanel(junoFactoryPatch(index)), [index])
   return (
-    <section aria-label={t('patches.juno.panel', { name })} className="flex flex-col gap-2">
+    <section aria-label={t('patches.settingsOf', { name })} className="flex flex-col gap-2">
       <p className="text-xs text-muted-foreground">{t('patches.juno.readOnly')}</p>
       <div className="flex flex-wrap gap-2">
         {sections.map((section) => (

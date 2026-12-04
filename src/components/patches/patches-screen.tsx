@@ -27,6 +27,7 @@ import { InfoTip } from '@/components/ui/info-tip'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
+import { Dx7Panel } from './dx7-panel'
 import { JunoPanel } from './juno-panel'
 import { UserPatchRow } from './user-patch-row'
 
@@ -87,7 +88,7 @@ function NoteField({
 
 /**
  * One patch: favourite star, number, name with its note, bank (on the All tab) and its menu. A
- * Juno-106 patch's name opens its settings, folded out beneath the row.
+ * Juno-106 or DX7 patch's name opens its settings, folded out beneath the row.
  */
 function PatchRow({
   index,
@@ -235,7 +236,11 @@ function PatchRow({
       {settingsOpen && (
         <tr id={settingsId} className="bg-surface">
           <td colSpan={columns} className="px-2 pt-1 pb-3">
-            <JunoPanel index={index} name={name} />
+            {bank === 'dx7' ? (
+              <Dx7Panel index={index} name={name} />
+            ) : (
+              <JunoPanel index={index} name={name} />
+            )}
           </td>
         </tr>
       )}
@@ -440,7 +445,7 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                       foldId={foldId}
                       settingsOpen={inspecting === patch.index}
                       onToggleSettings={
-                        patch.bank === 'juno106'
+                        patch.bank === 'juno106' || patch.bank === 'dx7'
                           ? () => setInspecting(inspecting === patch.index ? null : patch.index)
                           : undefined
                       }
