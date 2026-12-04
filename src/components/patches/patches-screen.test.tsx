@@ -150,10 +150,54 @@ describe('PatchesScreen', () => {
     expect(screen.queryByRole('region', { name: /^Settings of/ })).toBeNull()
   })
 
-  it('has no settings view for patches outside the Juno bank yet', async () => {
+  it('lays out a DX7 patch’s algorithm, LFO, pitch envelope and operators', async () => {
     await renderPatches()
-    expect(screen.queryByRole('button', { name: /^DX7 .*: settings$/ })).toBeNull()
-    expect(screen.getByRole('rowheader', { name: /^128/ })).toBeTruthy()
+    const user = userEvent.setup()
+    const name = screen.getByRole('button', { name: 'DX7 BRASS 1: settings' })
+    name.focus()
+    await user.keyboard('{Enter}')
+    const panel = screen.getByRole('region', { name: 'Settings of DX7 BRASS 1' })
+    expect(
+      within(panel)
+        .getAllByRole('group')
+        .map((group) => group.textContent?.slice(0, 5)),
+    ).toEqual(['Algor', 'LFOWa', 'Pitch', 'Opera', 'Not p'])
+    // The diagram says in words what it draws.
+    expect(
+      within(panel).getByRole('img', {
+        name:
+          'Algorithm 22. Operators 1, 3, 4 and 5 are heard. Operator 2 modulates 1. ' +
+          'Operator 6 modulates 3, 4 and 5. Operator 6 feeds back into itself.',
+      }),
+    ).toBeTruthy()
+    const operators = within(panel).getByRole('table', { name: 'Operators' })
+    const first = within(operators).getByRole('row', { name: /^Operator 1 Carrier/ })
+    expect(
+      within(first)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      '98',
+      '0.50×',
+      '+7',
+      '0',
+      expect.stringMatching(/Rates \d+, \d+, \d+, \d+; levels 99, 88, 96, 0$/),
+    ])
+    expect(within(operators).getByRole('row', { name: /^Operator 2 Modulator/ })).toBeTruthy()
+
+    // What the MD-7 leaves out waits behind its own disclosure.
+    const unused = within(panel).getByText('Not played by the MD-7')
+    expect(unused.closest('details')?.open).toBe(false)
+    await user.click(unused)
+    expect(
+      within(panel).getByRole('table', { name: 'Operator settings the MD-7 doesn’t play' }),
+    ).toBeTruthy()
+  })
+
+  it('has no settings view for the piano and AMYboard patches', async () => {
+    await renderPatches()
+    expect(screen.queryByRole('button', { name: 'dpwe piano: settings' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'amyboard default: settings' })).toBeNull()
   })
 
   it('stars a user patch’s sample, the same star as on the Samples screen', async () => {
