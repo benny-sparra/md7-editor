@@ -23,15 +23,19 @@ function Gauge({ label, value, max }: { label: string; value: number; max: numbe
   return (
     <div className="flex flex-col items-center gap-1">
       <dt className="order-last text-sm text-muted-foreground">{label}</dt>
-      <dd className="relative grid size-20 place-items-center text-center">
+      {/* The arc's open foot leaves the box's last 12px empty: the negative margin brings the label up to it. */}
+      <dd className="relative -mb-3 grid size-20 place-items-center text-center">
         <SweepGauge
           value={value / max}
           size={80}
           className="absolute inset-0 text-accent motion-safe:animate-enter"
         />
-        <span className="flex flex-col leading-none">
+        <span className="leading-none">
           <span className="font-display text-2xl font-bold text-heading">{value}</span>
-          <span className="text-xs text-muted-foreground">{t('card.summary.of', { max })}</span>
+          <span aria-hidden className="text-xs text-muted-foreground">
+            {t('card.summary.fraction', { max })}
+          </span>{' '}
+          <span className="sr-only">{t('card.summary.of', { max })}</span>
         </span>
       </dd>
     </div>
