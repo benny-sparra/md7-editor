@@ -72,7 +72,8 @@ describe('SetsScreen', () => {
       within(empty)
         .getAllByRole('definition')
         .map((gauge) => gauge.textContent),
-    ).toEqual(['0of 102', '0of 13'])
+      // The `/102` shown is hidden from screen readers, which hear `0 of 102` instead.
+    ).toEqual(['0/102 of 102', '0/13 of 13'])
     expect(
       within(empty)
         .getAllByRole('term')
