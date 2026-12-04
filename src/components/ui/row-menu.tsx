@@ -1,5 +1,5 @@
 import { EllipsisVertical } from 'lucide-react'
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 import type { ButtonSize, ButtonVariant } from './controls'
@@ -10,6 +10,13 @@ export interface RowMenuItem {
   onSelect: () => void
   /** A destructive action, shown in the error colour. */
   danger?: boolean
+  /**
+   * Shown but not usable: it stays in the arrow-key order, as menus keep unavailable items, and
+   * `description` says why.
+   */
+  disabled?: boolean
+  /** Read after the label, such as why the item is disabled. */
+  description?: string
 }
 
 /** The native popover gives light dismiss, Escape and focus return; jsdom lacks it. */
@@ -29,9 +36,12 @@ export function RowMenu({
   size,
   className = 'px-1.5 text-muted-foreground hover:text-foreground',
   tabIndex,
+  icon = <EllipsisVertical size={16} aria-hidden />,
 }: {
   label: string
   items: RowMenuItem[]
+  /** The trigger's icon, a kebab unless given. */
+  icon?: ReactNode
   variant?: ButtonVariant
   size?: ButtonSize
   /** Replaces the trigger's default padding and colours. */
@@ -77,7 +87,7 @@ export function RowMenu({
         tabIndex={tabIndex}
         label={label}
         tooltip={false}
-        icon={<EllipsisVertical size={16} aria-hidden />}
+        icon={icon}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
@@ -104,22 +114,31 @@ export function RowMenu({
         }}
         className="row-menu m-0 min-w-40 rounded-sm border border-border-strong bg-raised p-1 text-sm text-foreground"
       >
-        {items.map((item) => (
+        {items.map((item, index) => (
           <button
             key={item.label}
             type="button"
             role="menuitem"
             tabIndex={-1}
+            aria-disabled={item.disabled || undefined}
+            aria-describedby={item.description ? `${id}-${index}-why` : undefined}
             onClick={() => {
+              if (item.disabled) return
               close()
               item.onSelect()
             }}
             className={cn(
-              'block w-full rounded-xs px-3 py-1.5 text-left whitespace-nowrap hover:bg-raised-hover focus-visible:-outline-offset-2',
-              item.danger ? 'text-error' : 'text-foreground',
+              'block w-full rounded-xs px-3 py-1.5 text-left whitespace-nowrap focus-visible:-outline-offset-2',
+              item.disabled ? 'cursor-not-allowed text-muted-foreground' : 'hover:bg-raised-hover',
+              !item.disabled && (item.danger ? 'text-error' : 'text-foreground'),
             )}
           >
             {item.label}
+            {item.description && (
+              <span id={`${id}-${index}-why`} hidden>
+                {item.description}
+              </span>
+            )}
           </button>
         ))}
       </div>

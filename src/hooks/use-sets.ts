@@ -6,16 +6,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { emptyLoadInfo } from '@/lib/card/parse'
-import { sanitiseStem } from '@/lib/device/card-file-name'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { exportSetZip } from '@/lib/sets/export-zip'
+import { importSetZip, type SetZipSource } from '@/lib/sets/read-set-zip'
+import { setNameFromFile, setZipFileName, uniqueSetName } from '@/lib/sets/set-names'
+import type { Issue } from '@/lib/card/types'
 import type { SetId, SetRecord } from '@/lib/sets/types'
 
 /** Where the active Set's id is kept between visits. */
 export const ACTIVE_SET_KEY = 'md7-editor.active-set'
 
-type SetsAction = 'load' | 'create' | 'duplicate' | 'rename' | 'remove' | 'export' | 'add'
+type SetsAction =
+  'load' | 'create' | 'duplicate' | 'rename' | 'remove' | 'export' | 'add' | 'import'
+
+/** A zip kept as a new Set: its id and name, and the files that couldn't be added. */
+export interface ImportedZip {
+  setId: SetId
+  name: string
+  issues: Issue[]
+}
 
 export interface SetsState {
   status: 'loading' | 'ready'
@@ -41,6 +51,11 @@ export interface SetsActions {
   exportZip: (id: SetId) => Promise<boolean>
   /** Saves a Set made elsewhere, such as an imported card, and selects it. */
   add: (set: SetRecord) => Promise<boolean>
+  /**
+   * Keeps a zip laid out like a card as a new Set named after the file (or `fallbackName`), with
+   * `(2)`, `(3)`… on a clash, and selects it. Resolves null when the zip is refused.
+   */
+  importZip: (file: SetZipSource, fallbackName: string) => Promise<ImportedZip | null>
   /** Ids of the Sets that use a Library sample. */
   usedBy: (sampleId: string) => Promise<SetId[]>
   clearError: () => void
@@ -222,7 +237,7 @@ export function useSets(): { state: SetsState; actions: SetsActions } {
           return false
         }
         const bytes = await exportSetZip(set, library)
-        device.download(bytes, `${sanitiseStem(set.name)}.zip`, 'application/zip')
+        device.download(bytes, setZipFileName(set.name), 'application/zip')
         return true
       } catch (failure) {
         setError({ action: 'export', code: toDeviceErrorCode(failure) })
@@ -234,14 +249,45 @@ export function useSets(): { state: SetsState; actions: SetsActions } {
 
   const add = useCallback((set: SetRecord) => save(set, 'add'), [save])
 
+  const importZip = useCallback(
+    async (file: SetZipSource, fallbackName: string) => {
+      setError(null)
+      const name = uniqueSetName(
+        setNameFromFile(file.name) || fallbackName,
+        latest.current.map((set) => set.name),
+      )
+      let imported: Awaited<ReturnType<typeof importSetZip>>
+      try {
+        imported = await importSetZip(file, library, { name })
+      } catch (failure) {
+        setError({ action: 'import', code: toDeviceErrorCode(failure) })
+        return null
+      }
+      if (!(await save(imported.set, 'import'))) return null
+      return { setId: imported.set.id, name, issues: imported.issues }
+    },
+    [library, save],
+  )
+
   const usedBy = useCallback((sampleId: string) => store.usedBy(sampleId), [store])
 
   const clearError = useCallback(() => setError(null), [])
 
   const active = useMemo(() => sets.find((set) => set.id === activeId) ?? null, [sets, activeId])
   const actions = useMemo<SetsActions>(
-    () => ({ select, create, duplicate, rename, remove, exportZip, add, usedBy, clearError }),
-    [select, create, duplicate, rename, remove, exportZip, add, usedBy, clearError],
+    () => ({
+      select,
+      create,
+      duplicate,
+      rename,
+      remove,
+      exportZip,
+      add,
+      importZip,
+      usedBy,
+      clearError,
+    }),
+    [select, create, duplicate, rename, remove, exportZip, add, importZip, usedBy, clearError],
   )
   return { state: { status, sets, activeId, active, error }, actions }
 }
