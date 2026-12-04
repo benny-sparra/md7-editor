@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 
 import type { CardStore } from '@/lib/card/card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { seedSetFromCard } from '@/lib/device/emulated-device'
 import type { AudioContextLike, AudioSourceLike, Device } from '@/lib/device/types'
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
 import { MemorySetStore } from '@/lib/sets/memory-set-store'
@@ -166,7 +167,17 @@ export interface FakeDevice extends Device {
   webAudio: boolean
 }
 
-export function fakeDevice(options: { card?: CardStore | null; quota?: number } = {}): FakeDevice {
+interface FakeDeviceOptions {
+  card?: CardStore | null
+  quota?: number
+  /**
+   * Before the card is first handed out, import it as a Set when there are none, as the emulator
+   * seeds its demo Set, so the whole app has a Set to edit.
+   */
+  seedSet?: boolean
+}
+
+export function fakeDevice(options: FakeDeviceOptions = {}): FakeDevice {
   const md7 = createVirtualMd7()
   const midi = new VirtualMidiAccess([md7])
   const device: FakeDevice = {
@@ -186,6 +197,9 @@ export function fakeDevice(options: { card?: CardStore | null; quota?: number } 
     sets: new MemorySetStore({ now: () => 1_700_000_000_000 }),
     async openCard() {
       if (device.card instanceof Error) throw device.card
+      if (options.seedSet && device.card) {
+        await seedSetFromCard(device.sets, device.library, device.card)
+      }
       return device.card
     },
     async requestMidi() {

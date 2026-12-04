@@ -25,7 +25,7 @@ async function renderApp(device: FakeDevice, route: string) {
     </DeviceProvider>,
   )
   await waitFor(() => {
-    // With a card, the emulator imports it as the first Set; until then Set screens ask for one.
+    // With a card, the fake device seeds a Set from it; until then Set screens ask for one.
     const waits = [/^Loading…$/, /^Opening…$/, /Reading \d+ WAV/]
     if (device.card) waits.push(/^Choose or make a set to use this screen/)
     for (const busy of waits) {
@@ -34,7 +34,8 @@ async function renderApp(device: FakeDevice, route: string) {
   })
 }
 
-const withCard = (files = typicalCard().files) => fakeDevice({ card: new MemoryCardStore(files) })
+const withCard = (files = typicalCard().files) =>
+  fakeDevice({ seedSet: true, card: new MemoryCardStore(files) })
 
 beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})

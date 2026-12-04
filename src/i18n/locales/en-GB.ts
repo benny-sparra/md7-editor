@@ -1052,6 +1052,8 @@ const enGB = {
       'not-a-file': 'That’s a folder, not a file.',
       'not-a-folder': 'That’s a file, not a folder.',
       unknown: 'The card couldn’t be read or written.',
+      busy: 'The card is busy. Wait for it to finish and try again.',
+      changed: 'A different card is open now. Compare it with the set again.',
     },
     workspace: {
       'not-found': 'That sample is no longer in the library.',
