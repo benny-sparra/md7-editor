@@ -88,7 +88,7 @@ const enGB = {
     title: 'Sets',
     hero: {
       welcome: 'Welcome to the MD-7 Editor',
-      lead: 'Shape the sounds on your Mach Devices MD-7 here, then carry them over on its SD card.',
+      lead: 'Shape the sounds on your Mach Devices MD-7 here, then carry them over on an SD card.',
       steps: 'How sets work',
       build: 'Build',
       buildBody:
