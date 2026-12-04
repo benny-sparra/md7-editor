@@ -10,12 +10,16 @@ import { convertToMd7, type ConvertOptions } from '@/lib/wav/convert'
 import { md7Playable } from '@/lib/wav/md7-compat'
 import { readWavInfo } from '@/lib/wav/read'
 import type { WavInfo } from '@/lib/wav/types'
+import { folderTags } from '@/lib/workspace/sample-bundle'
+import { normaliseTags, sha256Hex } from '@/lib/workspace/samples-shared'
 import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
 
 /** A `File`, or anything shaped like one. */
 export interface ImportSource {
   readonly name: string
   readonly type?: string
+  /** Where the file sat in a picked or dropped folder (`Kits/808/kick.wav`). */
+  readonly path?: string
   arrayBuffer(): Promise<ArrayBuffer>
 }
 
@@ -25,15 +29,21 @@ interface ImportOptions extends ConvertOptions {
    * (v1-spec §5.2).
    */
   convertPlayable?: boolean
+  /** Tags for every file in the batch. */
   tags?: string[]
+  /** Also tag each file with the folders it sat in (`folderTags`). */
+  folderTags?: boolean
 }
 
 interface ImportItem {
   id: number
   fileName: string
-  status: 'queued' | 'converting' | 'storing' | 'done' | 'error'
+  /** `duplicate`: the file was already in the library, so that sample was kept as it was. */
+  status: 'queued' | 'converting' | 'storing' | 'done' | 'duplicate' | 'error'
   /** The original was stored as is, without converting. */
   copied?: boolean
+  /** The tags this import gave the file. */
+  tags: string[]
   sample?: LibrarySample
   error?: DeviceErrorCode
 }
@@ -43,8 +53,10 @@ export interface ImportState {
   /** Finished (done or failed) and total items in the queue. */
   progress: { finished: number; total: number }
   busy: boolean
-  /** Library samples matching `query`, newest first. */
+  /** Library samples matching `query`, in the library's order. */
   samples: LibrarySample[]
+  /** Every tag in the library, shown or not, sorted. */
+  tags: string[]
   query: SampleQuery
   /** A failure listing or removing library samples. */
   error: DeviceErrorCode | null
@@ -57,6 +69,13 @@ export interface ImportActions {
   setQuery: (query: SampleQuery) => void
   refresh: () => Promise<void>
   removeSample: (id: string) => Promise<boolean>
+  /** Removes each sample. Resolves to how many went; a failure stops there and sets `error`. */
+  removeSamples: (ids: readonly string[]) => Promise<number>
+  /**
+   * Adds `tag` to each sample, or takes it off with `on` false. Resolves to how many changed; a
+   * failure stops there and sets `error`.
+   */
+  tagSamples: (ids: readonly string[], tag: string, on: boolean) => Promise<number>
 }
 
 interface Job {
@@ -66,6 +85,15 @@ interface Job {
 }
 
 const stem = (fileName: string) => fileName.replace(/\.[^./]*$/, '') || fileName
+
+const isFinished = (status: ImportItem['status']) =>
+  status === 'done' || status === 'duplicate' || status === 'error'
+
+const tagCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+
+/** The tags a file gets: the batch's, then the folders it sat in. */
+const tagsFor = (source: ImportSource, options: ImportOptions) =>
+  normaliseTags([...(options.tags ?? []), ...(options.folderTags ? folderTags(source.path) : [])])
 
 type Prepared =
   | { ok: true; md7: Uint8Array; md7Info: WavInfo; originalInfo: WavInfo | null; copied: boolean }
@@ -86,6 +114,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
   const { library } = useDevice()
   const [items, setItems] = useState<ImportItem[]>([])
   const [samples, setSamples] = useState<LibrarySample[]>([])
+  const [tags, setTags] = useState<string[]>([])
   const [query, setQuery] = useState<SampleQuery>({})
   const [error, setError] = useState<DeviceErrorCode | null>(null)
   const queue = useRef<Job[]>([])
@@ -95,8 +124,10 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
 
   const refresh = useCallback(async () => {
     try {
-      const list = await library.list(query)
-      if (mounted.current) setSamples(list)
+      const [list, all] = await Promise.all([library.list(query), library.list()])
+      if (!mounted.current) return
+      setSamples(list)
+      setTags([...new Set(all.flatMap((sample) => sample.tags))].sort(tagCollator.compare))
     } catch (failure) {
       if (mounted.current) setError(toDeviceErrorCode(failure))
     }
@@ -123,9 +154,22 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
     running.current = true
     for (let job = queue.current.shift(); job; job = queue.current.shift()) {
       const { id, source, options } = job
+      const tags = tagsFor(source, options)
       patch(id, { status: 'converting' })
       try {
         const original = new Uint8Array(await source.arrayBuffer())
+        // An imported sample's id is its original's hash (`SampleLibrary.add`), so a file already
+        // in the library is found before spending time converting it.
+        const existing = await library.get(await sha256Hex(original))
+        if (existing) {
+          const merged = normaliseTags([...existing.tags, ...tags])
+          const sample =
+            merged.length > existing.tags.length
+              ? await library.update(existing.id, { tags: merged })
+              : existing
+          patch(id, { status: 'duplicate', sample })
+          continue
+        }
         const prepared = await prepare(original, options)
         if (!prepared.ok) {
           patch(id, { status: 'error', error: prepared.code })
@@ -140,7 +184,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
           ...(source.type ? { mimeType: source.type } : {}),
           md7: prepared.md7,
           md7Info: prepared.md7Info,
-          ...(options.tags ? { tags: options.tags } : {}),
+          tags,
         })
         patch(id, { status: 'done', sample })
       } catch (failure) {
@@ -158,10 +202,11 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       queue.current.push(...jobs)
       setItems((current) => [
         ...current,
-        ...jobs.map(({ id, source }): ImportItem => ({
+        ...jobs.map(({ id, source, options }): ImportItem => ({
           id,
           fileName: source.name,
           status: 'queued',
+          tags: tagsFor(source, options),
         })),
       ])
       void run()
@@ -183,22 +228,61 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
     [library, refresh],
   )
 
-  const finished = items.filter((item) => item.status === 'done' || item.status === 'error').length
+  const removeSamples = useCallback(
+    async (ids: readonly string[]) => {
+      let removed = 0
+      try {
+        for (const id of ids) {
+          await library.remove(id)
+          removed++
+        }
+      } catch (failure) {
+        setError(toDeviceErrorCode(failure))
+      }
+      await refresh()
+      return removed
+    },
+    [library, refresh],
+  )
+
+  const tagSamples = useCallback(
+    async (ids: readonly string[], tag: string, on: boolean) => {
+      const [name] = normaliseTags([tag])
+      if (name === undefined) return 0
+      let changed = 0
+      try {
+        for (const id of ids) {
+          const sample = await library.get(id)
+          if (!sample || sample.tags.includes(name) === on) continue
+          const next = on ? [...sample.tags, name] : sample.tags.filter((t) => t !== name)
+          await library.update(id, { tags: next })
+          changed++
+        }
+      } catch (failure) {
+        setError(toDeviceErrorCode(failure))
+      }
+      await refresh()
+      return changed
+    },
+    [library, refresh],
+  )
+
+  const finished = items.filter((item) => isFinished(item.status)).length
   const actions = useMemo<ImportActions>(
     () => ({
       add,
       clearFinished: () =>
-        setItems((current) =>
-          current.filter((item) => item.status !== 'done' && item.status !== 'error'),
-        ),
+        setItems((current) => current.filter((item) => !isFinished(item.status))),
       setQuery: (next) => {
         setError(null)
         setQuery(next)
       },
       refresh,
       removeSample,
+      removeSamples,
+      tagSamples,
     }),
-    [add, refresh, removeSample],
+    [add, refresh, removeSample, removeSamples, tagSamples],
   )
   return {
     state: {
@@ -206,6 +290,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       progress: { finished, total: items.length },
       busy: finished < items.length,
       samples,
+      tags,
       query,
       error,
     },

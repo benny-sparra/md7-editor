@@ -16,7 +16,7 @@ import {
   type SlotNumber,
   type SlotRecord,
 } from '@/lib/card/types'
-import { cardFileName } from '@/lib/device/card-file-name'
+import { cardFileName, sampleFolder } from '@/lib/device/card-file-name'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import type { FrameRange, WavInfo } from '@/lib/wav/types'
@@ -48,8 +48,9 @@ export interface SlotsActions {
   /** Assigns a different file; trim and tuning reset, as `CMD_SLOT_SET` does (ref 06 §6). */
   replace: (slot: SlotNumber, path: string) => Promise<boolean>
   /**
-   * Gives a Library sample a card path (in `samples/` by default) in the Set and assigns it. Apply
-   * copies it to the card.
+   * Gives a Library sample a card path in the Set and assigns it. Apply copies it to the card. With
+   * no folder it goes in `samples/`, or once that holds the 32 entries the device lists, the first
+   * of `samples-2/`, `samples-3/`… with room.
    */
   assignSample: (slot: SlotNumber, sampleId: string, folder?: string) => Promise<boolean>
   /**
@@ -133,7 +134,7 @@ export function useSlots(set: SetController): { state: SlotsState; actions: Slot
   )
 
   const assignSample = useCallback(
-    async (slot: SlotNumber, sampleId: string, folder = DEFAULT_SAMPLE_FOLDER) => {
+    async (slot: SlotNumber, sampleId: string, chosenFolder?: string) => {
       setError(null)
       let sample
       try {
@@ -146,7 +147,9 @@ export function useSlots(set: SetController): { state: SlotsState; actions: Slot
         setError({ code: 'workspace.not-found', slot })
         return false
       }
-      const taken = [...setPaths, ...written.current]
+      const paths = [...setPaths, ...written.current]
+      const folder = chosenFolder ?? sampleFolder(paths, DEFAULT_SAMPLE_FOLDER)
+      const taken = paths
         .filter((path) => parentPath(path) === folder)
         .map(baseName)
       const path = cardFileName(sample.name, folder, taken)
