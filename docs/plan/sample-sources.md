@@ -98,10 +98,10 @@ short length, with no key. Results are noisier than Freesound's own search (§3)
 
 ### 4.4 Our own starter pack
 
-Hand-pick a few hundred good MD-7 sounds licensed CC0 or CC-BY from the Freesound website (by hand,
-not by scripting the API), convert them to MD-7 WAV, and host them ourselves (for example as a GitHub
-release) with a credits file. Users get full-quality files with no account and no dependence on
-Freesound. The costs are curation time and hosting.
+Hand-pick a few hundred good MD-7 sounds licensed CC0 or CC-BY from the Freesound website (by
+hand, not by scripting the API), convert them to MD-7 WAV, and host them ourselves (for example as
+a GitHub release) with a credits file. Users get full-quality files with no account and no
+dependence on Freesound. The costs are curation time and hosting.
 
 ### 4.5 Not possible: a proxy or a shared account
 
