@@ -22,11 +22,12 @@ import { FIRMWARE_ISSUE_URL } from '@/components/gated/firmware-note'
 import { AuditionButton } from '@/components/samples/audition-button'
 import { TrimEditor } from '@/components/samples/trim-editor'
 import { errorMessage, tKey } from '@/components/messages'
-import { Button, Notice, inputClass } from '@/components/ui/controls'
+import { Button, inputClass } from '@/components/ui/controls'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
+import { Toast, useDismissable } from '@/components/ui/toast'
 import { Dx7Panel } from './dx7-panel'
 import { JunoPanel } from './juno-panel'
 import { UserPatchRow } from './user-patch-row'
@@ -282,7 +283,8 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   const tabsId = useId()
   const previewWhyId = useId()
   const foldId = useId()
-  const error = state.error ?? preview.error
+  const [error, dismissError] = useDismissable(state.error ?? preview.error)
+  const [slotError, dismissSlotError] = useDismissable(slots.state.error)
   const tab: Tab = userTab ? 'user' : (state.bank ?? 'all')
   const showBank = tab === 'all'
   const columns = showBank ? 6 : 5
@@ -378,16 +380,15 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
             </p>
           )}
           {error && (
-            <Notice tone="error" role="alert">
+            <Toast tone="error" onDismiss={dismissError}>
               {errorMessage(t, error)}
-            </Notice>
+            </Toast>
           )}
-          {slots.state.error && (
-            <Notice tone="error" role="alert">
-              {slots.state.error.slot !== null &&
-                `${t('slots.errorFor', { slot: slots.state.error.slot })} `}
-              {errorMessage(t, slots.state.error.code)}
-            </Notice>
+          {slotError && (
+            <Toast tone="error" onDismiss={dismissSlotError}>
+              {slotError.slot !== null && `${t('slots.errorFor', { slot: slotError.slot })} `}
+              {errorMessage(t, slotError.code)}
+            </Toast>
           )}
           {ready && <CardError card={card} />}
           {tab === 'user' && !ready ? (

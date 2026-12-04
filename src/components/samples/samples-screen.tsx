@@ -14,8 +14,8 @@ import type { SlotNumber } from '@/lib/card/types'
 import { CardError } from '@/components/card/card-gate'
 import { NeedsSet } from '@/components/sets/needs-set'
 import { errorMessage } from '@/components/messages'
-import { Notice } from '@/components/ui/controls'
 import { Rocker } from '@/components/ui/rocker'
+import { Toast, useDismissable } from '@/components/ui/toast'
 import { ImportPanel } from './import-panel'
 import { LibraryPanel } from './library-panel'
 import { SlotPicker } from './slot-picker'
@@ -36,6 +36,7 @@ export function SamplesScreen({
 }) {
   const { t } = useTranslation()
   const slots = useSlots(set)
+  const [slotError, dismissSlotError] = useDismissable(slots.state.error)
   const imports = useImport()
   const audition = useAudition()
   const workspace = useWorkspace()
@@ -108,12 +109,12 @@ export function SamplesScreen({
               {ready ? (
                 <>
                   <CardError card={card} />
-                  {slots.state.error && (
-                    <Notice tone="error" role="alert">
-                      {slots.state.error.slot !== null &&
-                        `${t('slots.errorFor', { slot: slots.state.error.slot })} `}
-                      {errorMessage(t, slots.state.error.code)}
-                    </Notice>
+                  {slotError && (
+                    <Toast tone="error" onDismiss={dismissSlotError}>
+                      {slotError.slot !== null &&
+                        `${t('slots.errorFor', { slot: slotError.slot })} `}
+                      {errorMessage(t, slotError.code)}
+                    </Toast>
                   )}
                   {pickRow && (
                     <SlotPicker
