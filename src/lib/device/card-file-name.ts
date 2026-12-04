@@ -52,3 +52,13 @@ export const editedName = (name: string) =>
   `${sanitiseStem(name)
     .slice(0, STEM_MAX - EDIT_SUFFIX.length)
     .trim()}${EDIT_SUFFIX}`
+
+/**
+ * The name for piece `index` (from 0) of a loop called `name` (docs/plan/loop-slicing.md §6.2):
+ * its stem shortened to leave room for `-01` to `-13`, so every piece of a loop differs in the
+ * characters the device shows.
+ */
+export const sliceName = (name: string, index: number) =>
+  `${sanitiseStem(name)
+    .slice(0, STEM_MAX - 3)
+    .trim()}-${String(index + 1).padStart(2, '0')}`
