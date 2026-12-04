@@ -8,8 +8,8 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 
 | #   | Work                                             | Kind                          | State                                  |
 | --- | ------------------------------------------------ | ----------------------------- | -------------------------------------- |
-| 1   | Slice a loop into a kit                          | Feature                       | Session started 2026-12-04             |
-| 2   | Batch import, the missing parts                  | Feature                       | Session started 2026-12-04             |
+| 1   | Slice a loop into a kit                          | Feature                       | Built, PR #55                          |
+| 2   | Batch import, the missing parts                  | Feature                       | Built, PR #54                          |
 | 3   | Mic takes into the Library                       | Decision, then a small build  | Open question in `sets.md` §9          |
 | 4   | Keep or convert 44.1 kHz imports                 | Decision                      | Open question in `v1-spec.md` §12 Q3   |
 | 5   | Playwright journey backlog                       | Tests                         | Owed since WP9                         |
@@ -25,34 +25,26 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 
 ## 1. Slice a loop into a kit
 
-Import one loop (a drum break, a phrase), find its hits, cut it at those points and put the pieces
-in free slots and on consecutive kit keys, so the loop plays from the key bed. Nothing about it
-needs firmware: each piece is an ordinary 16-bit PCM WAV, and the kit is `load_info.json`.
+Built 2026-12-04 in [PR #55](https://github.com/benny-sparra/md7-editor/pull/55); plan and decisions
+in [loop-slicing.md](loop-slicing.md). Slice into kit in the Library finds a loop's hits, lets the
+user move, add and remove slice points, and places the pieces in free slots and on kit keys from C4.
+With more than 13 hits it keeps the 13 most salient. Each piece is an edited sample (a crop of the
+loop) in its own card folder, `samples/<stem>/`.
 
-Builds on what's there:
-
-- `src/lib/wav/edit.ts` (the recipe model) and `dsp.ts`, with zero-crossing snapping from
-  `sample-editing.md` §10.1. A slice is a crop of the source, so it fits `derivedFrom` with one
-  edit, like any other edited sample (`sample-editing.md` §10.4).
-- `useSlots` and `useKit` for the assignment. The kit has 13 keys (C4–C5), so a loop with more
-  hits needs a rule: merge the closest, keep the first 13, or let the user choose.
-- The device's limits still apply per piece (ref 06 §5–6, `cardFileName`).
+Left open: each piece stores the whole loop as its original. If that storage shows up in practice,
+a `parentId` in `derivedFrom` would let pieces share it, which is a WP0 type change
+(`loop-slicing.md` §10.2).
 
 ## 2. Batch import, the missing parts
 
-Already built: the import queue takes many files or a whole folder
-(`src/components/samples/import-panel.tsx`, `useImport`), converts each with per-file status,
-skips a file already in the Library by its content hash (`SampleLibrary.add`), accepts tags, and
-the Library can put the samples shown into free slots in order (`library-panel.tsx`).
+Built 2026-12-04 in [PR #54](https://github.com/benny-sparra/md7-editor/pull/54); plan and decisions
+in [batch-import.md](batch-import.md). Imports are tagged with the folders they came from, files
+already in the Library say so and gain the new tags, and the Library has a tag filter and bulk add
+to slots, export, tag, untag and remove. Shortened card names keep a trailing number, and a card
+folder past 32 entries spills into `samples-2/`, `samples-3/` and so on.
 
-Still missing, to be confirmed against the code first:
-
-- Tags from the folder a file came from (`webkitRelativePath`), so a folder of kits stays sorted.
-- Saying when a file was already in the Library instead of passing it silently as done.
-- Bulk actions in the Library: select several, tag, remove.
-- Card file names for a large batch: many files with the same first 20 characters, or more than
-  32 entries in one folder (`cardFileName`).
-- A report of slots on the card that no kit key uses, and samples in the Library that no Set uses.
+Dropped: the report of unused slots and samples. The Kit screen's Unused filter and the Library's
+Remove unused samples already cover it.
 
 ## 3. Mic takes into the Library
 
@@ -144,7 +136,7 @@ MD-7 but needs the unit to be useful.
 ## Not on this list
 
 - **Needs the unit:** the hardware checklist (`testing.md` §6) and the boot questions it settles
-  (`v1-spec.md` §12 Q1–Q2), and a Web Serial experiment with Board A's debug console (ref 02 §6),
-  which can dump state and the screen but has no stable reply format.
+  (`v1-spec.md` §12 Q1–Q2), and a Web Serial experiment with Board A's debug console
+  (ref 02 §6), which can dump state and the screen but has no stable reply format.
 - **Firmware work itself:** the changes in the upstream issue, which happen in the firmware
   repository rather than here.
