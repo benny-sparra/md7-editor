@@ -22,6 +22,7 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 12  | Hear patches without the device                  | Spike, then a feature         | Not started                            |
 | 13  | Record what you play to a MIDI file              | Feature, useful with the unit | Not started                            |
 | 14  | Play the kit in the browser from the MD-7's keys | Feature, useful with the unit | Not started                            |
+| 15  | Use tags to find samples and build kits          | Feature, three phases         | Proposed in `tagging.md`               |
 
 ## 1. Slice a loop into a kit
 
@@ -132,6 +133,13 @@ Use the device as a controller: incoming notes play the current Set's samples fr
 with their trim and tuning, through the existing audition path (`useAudition`). That lets a user
 check a Set before copying it to the card. Like item 13, it's built and tested with the virtual
 MD-7 but needs the unit to be useful.
+
+## 15. Use tags to find samples and build kits
+
+Batch import made tags visible, but nothing builds a kit from them. [tagging.md](tagging.md)
+proposes three phases: tidy tags and search with several at once; add roles (kick, snare, hat…)
+and fill the 13 kit keys from a tag and a layout; then tag crates on the Kit screen. Its
+decisions are open.
 
 ## Not on this list
 
