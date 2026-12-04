@@ -132,6 +132,15 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the Patches screen with a Juno patch’s settings open', async () => {
+    await renderApp(withCard(), 'patches')
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: 'Juno A11 Brass Set 1: settings' }))
+    await screen.findByRole('region', { name: 'Settings of Juno A11 Brass Set 1' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations on the Edit audio tab with a selection and the Effects menu open', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()

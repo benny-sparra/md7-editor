@@ -103,6 +103,59 @@ describe('PatchesScreen', () => {
     ).toBe('true')
   })
 
+  it('folds out a Juno patch’s settings from its name, panel by panel', async () => {
+    await renderPatches()
+    const user = userEvent.setup()
+    const name = screen.getByRole('button', { name: 'Juno A11 Brass Set 1: settings' })
+    expect(name.getAttribute('aria-expanded')).toBe('false')
+    name.focus()
+    await user.keyboard('{Enter}')
+    expect(name.getAttribute('aria-expanded')).toBe('true')
+    const panel = screen.getByRole('region', { name: 'Settings of Juno A11 Brass Set 1' })
+    expect(panel.closest('tr')?.id).toBe(name.getAttribute('aria-controls'))
+    expect(
+      within(panel)
+        .getAllByRole('group')
+        .map((group) => group.textContent?.slice(0, 3)),
+    ).toEqual(['LFO', 'DCO', 'HPF', 'VCF', 'VCA', 'ENV', 'Cho'])
+    const item = (group: string, label: string) =>
+      within(within(panel).getByRole('group', { name: group }))
+        .getAllByRole('listitem')
+        .find((li) => li.textContent?.includes(label))?.textContent
+    // Sliders read as label then value; switches as label then the selected position.
+    expect(item('ENV', 'Attack')).toBe('Attack30 ms')
+    expect(item('ENV', 'Decay')).toBe('Decay1.4 s')
+    expect(item('DCO', 'Range')).toMatch(/Range16′$/)
+    expect(item('Chorus', 'Chorus')).toMatch(/ChorusI$/)
+
+    await user.keyboard('{Enter}')
+    expect(name.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('region', { name: /^Settings of/ })).toBeNull()
+  })
+
+  it('shows a Juno patch’s settings from its menu, and only one at a time', async () => {
+    await renderPatches()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Actions for Juno A12 Brass Swell' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Show settings' }))
+    expect(screen.getByRole('region', { name: 'Settings of Juno A12 Brass Swell' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Juno A13 Trumpet: settings' }))
+    expect(
+      screen
+        .getAllByRole('region', { name: /^Settings of/ })
+        .map((r) => r.getAttribute('aria-label')),
+    ).toEqual(['Settings of Juno A13 Trumpet'])
+    await user.click(screen.getByRole('button', { name: 'Actions for Juno A13 Trumpet' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Hide settings' }))
+    expect(screen.queryByRole('region', { name: /^Settings of/ })).toBeNull()
+  })
+
+  it('has no settings view for patches outside the Juno bank yet', async () => {
+    await renderPatches()
+    expect(screen.queryByRole('button', { name: /^DX7 .*: settings$/ })).toBeNull()
+    expect(screen.getByRole('rowheader', { name: /^128/ })).toBeTruthy()
+  })
+
   it('stars a user patch’s sample, the same star as on the Samples screen', async () => {
     await renderPatches()
     await waitFor(() => expect(userTab().textContent).toBe('User9'))

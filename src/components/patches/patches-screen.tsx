@@ -3,7 +3,7 @@
  * the user patches 258–359 from the active Set, which open the sample editor.
  */
 import { ExternalLink, Star } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { Fragment, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
@@ -27,6 +27,7 @@ import { InfoTip } from '@/components/ui/info-tip'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
+import { JunoPanel } from './juno-panel'
 import { UserPatchRow } from './user-patch-row'
 
 const BANKS = Object.keys(PATCH_BANK_LABEL_KEYS) as PatchBank[]
@@ -84,7 +85,10 @@ function NoteField({
   )
 }
 
-/** One patch: favourite star, number, name with its note, bank (on the All tab) and its menu. */
+/**
+ * One patch: favourite star, number, name with its note, bank (on the All tab) and its menu. A
+ * Juno-106 patch's name opens its settings, folded out beneath the row.
+ */
 function PatchRow({
   index,
   name,
@@ -95,6 +99,10 @@ function PatchRow({
   discClicks,
   preview,
   previewWhyId,
+  columns,
+  foldId,
+  settingsOpen,
+  onToggleSettings,
   onFavourite,
   onSaveNote,
 }: {
@@ -107,87 +115,131 @@ function PatchRow({
   discClicks: number
   preview: PatchPreview
   previewWhyId: string
+  /** Columns in the table, so the settings can span them all. */
+  columns: number
+  foldId: string
+  settingsOpen: boolean
+  /** Shows or hides the settings; absent for patches without a settings view. */
+  onToggleSettings?: () => void
   onFavourite: () => void
   onSaveNote: (index: number, note: string) => Promise<boolean>
 }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
   const playing = preview.playing === index
+  const settingsId = `${foldId}-${index}`
   return (
-    <tr className={cn('transition-colors', playing ? 'bg-accent/10' : 'hover:bg-surface')}>
-      <td className="px-2 py-1">
-        <Button
-          variant="quiet"
-          className="px-1.5"
-          aria-pressed={favourite}
-          aria-label={t('patches.favourite', { name })}
-          icon={
-            <Star
-              size={16}
-              aria-hidden
-              className={favourite ? 'fill-glow text-glow' : 'text-muted-foreground'}
-            />
-          }
-          onClick={onFavourite}
-        />
-      </td>
-      <td className="px-2 py-1">
-        <AuditionButton
-          playing={playing}
-          label={t('patches.preview', { name })}
-          disabled={!preview.supported}
-          describedBy={preview.supported ? undefined : previewWhyId}
-          onPlay={() => void preview.play(index)}
-          onStop={preview.stop}
-        />
-      </td>
-      <th scope="row" className="px-2 py-1.5 font-mono text-base font-normal text-glow">
-        <span title={t('patches.discPosition', { count: discClicks })}>{index}</span>
-        <span className="sr-only">{t('patches.discPosition', { count: discClicks })}</span>
-      </th>
-      <td className="max-w-0 px-2 py-1.5">
-        <span className="block truncate text-heading">{name}</span>
-        {editing ? (
-          <NoteField
-            index={index}
-            name={name}
-            note={note}
-            onSave={onSaveNote}
-            onDone={() => setEditing(false)}
-          />
-        ) : (
-          note && <span className="block truncate text-xs text-muted-foreground">{note}</span>
+    <Fragment>
+      <tr
+        className={cn(
+          'transition-colors',
+          playing ? 'bg-accent/10' : settingsOpen ? 'bg-surface' : 'hover:bg-surface',
         )}
-      </td>
-      {showBank && (
-        <td className="px-2 py-1.5 text-xs whitespace-nowrap text-muted-foreground">
-          {tKey(t, PATCH_BANK_LABEL_KEYS[bank])}
+      >
+        <td className="px-2 py-1">
+          <Button
+            variant="quiet"
+            className="px-1.5"
+            aria-pressed={favourite}
+            aria-label={t('patches.favourite', { name })}
+            icon={
+              <Star
+                size={16}
+                aria-hidden
+                className={favourite ? 'fill-glow text-glow' : 'text-muted-foreground'}
+              />
+            }
+            onClick={onFavourite}
+          />
         </td>
+        <td className="px-2 py-1">
+          <AuditionButton
+            playing={playing}
+            label={t('patches.preview', { name })}
+            disabled={!preview.supported}
+            describedBy={preview.supported ? undefined : previewWhyId}
+            onPlay={() => void preview.play(index)}
+            onStop={preview.stop}
+          />
+        </td>
+        <th scope="row" className="px-2 py-1.5 font-mono text-base font-normal text-glow">
+          <span title={t('patches.discPosition', { count: discClicks })}>{index}</span>
+          <span className="sr-only">{t('patches.discPosition', { count: discClicks })}</span>
+        </th>
+        <td className="max-w-0 px-2 py-1.5">
+          {onToggleSettings ? (
+            <button
+              type="button"
+              aria-label={t('patches.showSettings', { name })}
+              aria-expanded={settingsOpen}
+              aria-controls={settingsOpen ? settingsId : undefined}
+              onClick={onToggleSettings}
+              className="block max-w-full cursor-pointer truncate rounded-xs text-left text-heading underline-offset-2 hover:underline"
+            >
+              {name}
+            </button>
+          ) : (
+            <span className="block truncate text-heading">{name}</span>
+          )}
+          {editing ? (
+            <NoteField
+              index={index}
+              name={name}
+              note={note}
+              onSave={onSaveNote}
+              onDone={() => setEditing(false)}
+            />
+          ) : (
+            note && <span className="block truncate text-xs text-muted-foreground">{note}</span>
+          )}
+        </td>
+        {showBank && (
+          <td className="px-2 py-1.5 text-xs whitespace-nowrap text-muted-foreground">
+            {tKey(t, PATCH_BANK_LABEL_KEYS[bank])}
+          </td>
+        )}
+        <td className="px-2 py-1 text-right">
+          <RowMenu
+            label={t('patches.menu', { name })}
+            items={[
+              ...(onToggleSettings
+                ? [
+                    {
+                      label: settingsOpen
+                        ? t('patches.action.hideSettings')
+                        : t('patches.action.showSettings'),
+                      onSelect: onToggleSettings,
+                    },
+                  ]
+                : []),
+              {
+                label: note ? t('patches.action.editNote') : t('patches.action.addNote'),
+                onSelect: () => setEditing(true),
+              },
+              ...(note
+                ? [
+                    {
+                      label: t('patches.action.clearNote'),
+                      onSelect: () => void onSaveNote(index, ''),
+                    },
+                  ]
+                : []),
+              {
+                label: favourite ? t('patches.action.unfavourite') : t('patches.action.favourite'),
+                onSelect: onFavourite,
+              },
+            ]}
+          />
+        </td>
+      </tr>
+      {settingsOpen && (
+        <tr id={settingsId} className="bg-surface">
+          <td colSpan={columns} className="px-2 pt-1 pb-3">
+            <JunoPanel index={index} name={name} />
+          </td>
+        </tr>
       )}
-      <td className="px-2 py-1 text-right">
-        <RowMenu
-          label={t('patches.menu', { name })}
-          items={[
-            {
-              label: note ? t('patches.action.editNote') : t('patches.action.addNote'),
-              onSelect: () => setEditing(true),
-            },
-            ...(note
-              ? [
-                  {
-                    label: t('patches.action.clearNote'),
-                    onSelect: () => void onSaveNote(index, ''),
-                  },
-                ]
-              : []),
-            {
-              label: favourite ? t('patches.action.unfavourite') : t('patches.action.favourite'),
-              onSelect: onFavourite,
-            },
-          ]}
-        />
-      </td>
-    </tr>
+    </Fragment>
   )
 }
 
@@ -220,6 +272,8 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   const audition = useAudition()
   const [userTab, setUserTab] = useState(false)
   const [editing, setEditing] = useState<SlotNumber | null>(null)
+  // The factory patch whose settings are folded out.
+  const [inspecting, setInspecting] = useState<number | null>(null)
   const tabsId = useId()
   const previewWhyId = useId()
   const foldId = useId()
@@ -382,6 +436,14 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                       discClicks={discClicks}
                       preview={preview}
                       previewWhyId={previewWhyId}
+                      columns={columns}
+                      foldId={foldId}
+                      settingsOpen={inspecting === patch.index}
+                      onToggleSettings={
+                        patch.bank === 'juno106'
+                          ? () => setInspecting(inspecting === patch.index ? null : patch.index)
+                          : undefined
+                      }
                       onFavourite={() => void actions.toggleFavourite(patch.index)}
                       onSaveNote={actions.setNote}
                     />
