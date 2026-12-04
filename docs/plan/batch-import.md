@@ -7,28 +7,28 @@ changes and no new packages (§8).
 
 Checked against the code on `main` (a3fcd76):
 
-| Piece                                         | Where                                                         | Notes                                                                                                                                         |
-| --------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Many files, zips, a picked or dropped folder  | `import-panel.tsx`, `expandSources` in `sample-bundle.ts`     | Folders are walked with the entry API on drop, `webkitdirectory` on pick. Zips are expanded; non-audio files are counted and skipped          |
-| Queue with per-file status                    | `useImport`                                                   | One file at a time: queued → converting → storing → done / error, with an error code per file and a progress bar                              |
-| Same file twice is stored once                | `SampleLibrary.add`                                           | Keyed by SHA-256 of the original. A repeat returns the existing sample, and the queue marks it **done**, the same as a new one                |
-| Tags                                          | `ImportOptions.tags`, `SampleLibrary.update`, `SampleQuery`   | **API only.** Nothing in the UI sets, shows or filters tags                                                                                   |
-| Fill free slots in order                      | "Add to slots" in the import tray, "Add all" in the Library   | Every new sample goes to `samples/` on the card via `useSlots.assignSample` and `cardFileName`                                                |
-| Unique card names                             | `cardFileName`                                                | Stem cut to 16 characters, then `_2`, `_3`… until the first 20 characters are unique in the folder                                           |
-| Card checks                                   | `validate.ts`                                                 | Warns `folder.over-limit` (> 32 entries) and `name.prefix-clash` after the fact                                                               |
-| Slots on no kit key                           | Kit screen, **Unused** crate                                  | Lists every filled slot with no kit key                                                                                                       |
-| Library samples no Set uses                   | Library, "Used in N sets" on each row, "Remove unused samples" | Lists them in a confirm dialog before removing                                                                                                |
+| Piece                                        | Where                                                          | Notes                                                                                                                                |
+| -------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Many files, zips, a picked or dropped folder | `import-panel.tsx`, `expandSources` in `sample-bundle.ts`      | Folders are walked with the entry API on drop, `webkitdirectory` on pick. Zips are expanded; non-audio files are counted and skipped |
+| Queue with per-file status                   | `useImport`                                                    | One file at a time: queued → converting → storing → done / error, with an error code per file and a progress bar                     |
+| Same file twice is stored once               | `SampleLibrary.add`                                            | Keyed by SHA-256 of the original. A repeat returns the existing sample, and the queue marks it **done**, the same as a new one       |
+| Tags                                         | `ImportOptions.tags`, `SampleLibrary.update`, `SampleQuery`    | **API only.** Nothing in the UI sets, shows or filters tags                                                                          |
+| Fill free slots in order                     | "Add to slots" in the import tray, "Add all" in the Library    | Every new sample goes to `samples/` on the card via `useSlots.assignSample` and `cardFileName`                                       |
+| Unique card names                            | `cardFileName`                                                 | Stem cut to 16 characters, then `_2`, `_3`… until the first 20 characters are unique in the folder                                   |
+| Card checks                                  | `validate.ts`                                                  | Warns `folder.over-limit` (> 32 entries) and `name.prefix-clash` after the fact                                                      |
+| Slots on no kit key                          | Kit screen, **Unused** crate                                   | Lists every filled slot with no kit key                                                                                              |
+| Library samples no Set uses                  | Library, "Used in N sets" on each row, "Remove unused samples" | Lists them in a confirm dialog before removing                                                                                       |
 
 ## 2. Which gaps are real
 
-| Gap                                         | Real? | Why                                                                                                                                                                                                                  |
-| ------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A. Tags from the folder a file came from    | Yes   | The folder path is thrown away (`expandSources` keeps the base name, the drop walker keeps `File`s, whose `webkitRelativePath` is empty). And with no tag UI, tags couldn't be seen or used anyway               |
-| B. Say when a file was already there        | Yes   | `add` returns the old sample and the tray says Done                                                                                                                                                                  |
-| C. Bulk actions in the Library              | Yes   | Only one sample can be picked; the only bulk actions are "all shown" (add to slots, export) and "remove unused"                                                                                                       |
-| D1. Many names sharing 20 characters        | Yes   | Uniqueness is handled, but the cut drops what told the files apart: `Funky Groove Kick 01`…`12` become `Funky Groove Kic`, `Funky Groove K_2`, … so the device shows names that no longer match the files     |
-| D2. More than 32 entries in one card folder | Yes   | Everything goes to `samples/`. Placing 40 samples makes a folder the device's browser cuts off at 32 (slots still load by path, but the loader can't see the rest) and the card check then warns about it       |
-| E. Unused slots and unused samples report   | **No** | Both exist (§1). Slots also serve freeplay, the sequencer and the looper (ref 05 §2), so "on no kit key" can't be called unused on the card; the Kit screen's crate is the right place and already there |
+| Gap                                         | Real?  | Why                                                                                                                                                                                                       |
+| ------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A. Tags from the folder a file came from    | Yes    | The folder path is thrown away (`expandSources` keeps the base name, the drop walker keeps `File`s, whose `webkitRelativePath` is empty). And with no tag UI, tags couldn't be seen or used anyway        |
+| B. Say when a file was already there        | Yes    | `add` returns the old sample and the tray says Done                                                                                                                                                       |
+| C. Bulk actions in the Library              | Yes    | Only one sample can be picked; the only bulk actions are "all shown" (add to slots, export) and "remove unused"                                                                                           |
+| D1. Many names sharing 20 characters        | Yes    | Uniqueness is handled, but the cut drops what told the files apart: `Funky Groove Kick 01`…`12` become `Funky Groove Kic`, `Funky Groove K_2`, … so the device shows names that no longer match the files |
+| D2. More than 32 entries in one card folder | Yes    | Everything goes to `samples/`. Placing 40 samples makes a folder the device's browser cuts off at 32 (slots still load by path, but the loader can't see the rest) and the card check then warns about it |
+| E. Unused slots and unused samples report   | **No** | Both exist (§1). Slots also serve freeplay, the sequencer and the looper (ref 05 §2), so "on no kit key" can't be called unused on the card; the Kit screen's crate is the right place and already there  |
 
 ## 3. A. Tags from folders, and tags in the UI
 
@@ -49,8 +49,9 @@ every file in the batch) and a **Tag with folder names** checkbox, on by default
 shows the tags a file got.
 
 **Library.** A **Tag** select beside the search ("All tags" and every tag in the library, sorted),
-which sets `SampleQuery.tag`. The picked sample shows its tags as removable chips and an add-tag
-field. Search text also matches tags (`matchesQuery`, WP6).
+which sets `SampleQuery.tag`. Each row and the picked sample's details list its tags; tags are
+changed with the bulk actions (§5), which act on a single ticked sample as well as many. Search
+text also matches tags (`matchesQuery`, WP6).
 
 ## 4. B. Already in the Library
 
@@ -62,7 +63,8 @@ asks `library.get(id)`. If the sample is there:
 - conversion is skipped, so re-importing a big folder is quick;
 - the batch's tags are added to the existing sample (`update` with the union), so importing a
   sorted folder again sorts samples already there (decision 2);
-- "Add to slots" in the tray places duplicates too, since they are part of the batch.
+- "Add to slots" in the tray places duplicates too, since they are part of the batch, but each
+  sample once, however many times its file appears in the tray.
 
 The progress count treats `duplicate` as finished. The status is the hook's own type, not WP0's.
 
@@ -72,7 +74,7 @@ The progress count treats `duplicate` as finished. The status is the hook's own 
 stop (roving `tabindex`): ↑/↓ move, `Home`/`End` jump, `Space` toggles. The picked-sample radios
 stay as they are. A header row has **Select all shown** (a tri-state checkbox) and the count.
 Selection survives search and tag changes but only counts samples still shown; removing a sample
-drops it from the selection.
+drops it from the selection. The actions live in `library-bulk.tsx`.
 
 **Actions.** The "All shown" box becomes "Selected (n)" when anything is selected, else stays
 "All shown (n)", so one set of buttons serves both:
@@ -88,8 +90,8 @@ Each finished action announces through a toast (`role="status"`), errors `role="
 ## 6. D. Card names and folders for a big batch
 
 **D1. Keep the part that tells names apart.** `sanitiseStem` keeps a trailing number when it has
-to cut: the number (with the space, `_` or `-` before it) stays and the head is shortened to make
-room. `Funky Groove Kick 01` → `Funky Groove 01`… `Funky Groove 12`. A name with no trailing number
+to cut: the number (with the space, `_` or `-` before it, which it needs, so `Piano C4` isn't read
+as a number) stays and the head is shortened to make room. `Funky Groove Kick 01` → `Funky Groove 01`… `Funky Groove 12`. A name with no trailing number
 is cut as now, and clashes still get `_2`, `_3`.
 
 **D2. Spill over at 32.** `assignSample` with no folder given puts a sample in `samples/` while it

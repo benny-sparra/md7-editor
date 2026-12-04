@@ -149,9 +149,7 @@ export function useSlots(set: SetController): { state: SlotsState; actions: Slot
       }
       const paths = [...setPaths, ...written.current]
       const folder = chosenFolder ?? sampleFolder(paths, DEFAULT_SAMPLE_FOLDER)
-      const taken = paths
-        .filter((path) => parentPath(path) === folder)
-        .map(baseName)
+      const taken = paths.filter((path) => parentPath(path) === folder).map(baseName)
       const path = cardFileName(sample.name, folder, taken)
       written.current.add(path)
       bindSample(path, sample.id)

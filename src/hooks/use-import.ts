@@ -154,7 +154,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
     running.current = true
     for (let job = queue.current.shift(); job; job = queue.current.shift()) {
       const { id, source, options } = job
-      const tags = tagsFor(source, options)
+      const fileTags = tagsFor(source, options)
       patch(id, { status: 'converting' })
       try {
         const original = new Uint8Array(await source.arrayBuffer())
@@ -162,7 +162,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
         // in the library is found before spending time converting it.
         const existing = await library.get(await sha256Hex(original))
         if (existing) {
-          const merged = normaliseTags([...existing.tags, ...tags])
+          const merged = normaliseTags([...existing.tags, ...fileTags])
           const sample =
             merged.length > existing.tags.length
               ? await library.update(existing.id, { tags: merged })
@@ -184,7 +184,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
           ...(source.type ? { mimeType: source.type } : {}),
           md7: prepared.md7,
           md7Info: prepared.md7Info,
-          tags,
+          tags: fileTags,
         })
         patch(id, { status: 'done', sample })
       } catch (failure) {
@@ -202,7 +202,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       queue.current.push(...jobs)
       setItems((current) => [
         ...current,
-        ...jobs.map(({ id, source, options }): ImportItem => ({
+        ...jobs.map(({ id, source }): ImportItem => ({
           id,
           fileName: source.name,
           status: 'queued',

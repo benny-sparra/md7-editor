@@ -1,10 +1,11 @@
 /**
  * The local sample library: samples kept in this browser, ready to put on any card (§3). A list on
  * the left to search and pick from, and on the right the picked sample's waveform, details and
- * actions, the actions for every sample shown, and how much browser storage the library uses.
+ * actions, the actions for the ticked samples (or every one shown), and how much browser storage
+ * the library uses.
  */
-import { Check, Download, ListPlus, Trash2, Eraser } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { Check, Trash2, Eraser } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ImportActions, ImportState } from '@/hooks/use-import'
@@ -13,16 +14,15 @@ import type { WorkspaceState } from '@/hooks/use-workspace'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { cn } from '@/lib/utils'
-import type { LibrarySample } from '@/lib/workspace/types'
-import { buildLibraryZip, libraryZipName } from '@/lib/workspace/sample-bundle'
+import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
 import { computePeaks, peaksPath, type Peaks } from '@/lib/wav/peaks'
 import { formatBytes, formatRate, formatSeconds } from '@/components/format'
 import { errorMessage } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, inputClass } from '@/components/ui/controls'
-import { DiscIcon } from '@/components/ui/disc'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { AuditionButton } from './audition-button'
+import { LibraryBulk } from './library-bulk'
 import { Playhead } from './playhead'
 import type { AuditionController } from './types'
 
@@ -165,9 +165,13 @@ export function LibraryPanel({
   const free = slots?.filter((row) => !row.record).map((row) => row.slot) ?? []
   const { usage } = workspace
   const device = useDevice()
-  const [busy, setBusy] = useState<'export' | 'add' | null>(null)
   const [bulkError, setBulkError] = useState<DeviceErrorCode | null>(null)
-  const [added, setAdded] = useState<{ added: number; left: number } | null>(null)
+  // Ticked samples, kept while a search hides them; only the ones shown count.
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
+  // The row whose checkbox is the list's one tab stop.
+  const [tickFocus, setTickFocus] = useState(0)
+  const tickBoxes = useRef<(HTMLInputElement | null)[]>([])
+  const selectAll = useRef<HTMLInputElement>(null)
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [removing, setRemoving] = useState<LibrarySample | null>(null)
   // The unused samples the confirm dialog asks about, and how many the last run removed.
@@ -175,6 +179,45 @@ export function LibraryPanel({
   const [removedUnused, setRemovedUnused] = useState<number | null>(null)
   const [listError, dismissListError] = useDismissable(state.error)
   const count = state.samples.length
+  const tickedShown = state.samples.filter((sample) => ticked.has(sample.id))
+  const targets = tickedShown.length > 0 ? tickedShown : state.samples
+  const tickStop = Math.min(tickFocus, count - 1)
+
+  useEffect(() => {
+    if (selectAll.current) {
+      selectAll.current.indeterminate = tickedShown.length > 0 && tickedShown.length < count
+    }
+  })
+
+  const tick = (ids: readonly string[], on: boolean) =>
+    setTicked((current) => {
+      const next = new Set(current)
+      for (const id of ids) {
+        if (on) next.add(id)
+        else next.delete(id)
+      }
+      return next
+    })
+
+  /** The tick boxes are one tab stop: the arrow keys, Home and End move along them. */
+  const moveTick = (event: KeyboardEvent, index: number) => {
+    const to = {
+      ArrowDown: Math.min(index + 1, count - 1),
+      ArrowUp: Math.max(index - 1, 0),
+      Home: 0,
+      End: count - 1,
+    }[event.key]
+    if (to === undefined) return
+    event.preventDefault()
+    setTickFocus(to)
+    tickBoxes.current[to]?.focus()
+  }
+
+  const setTag = (tag: string) => {
+    const { tag: _old, ...rest } = state.query
+    const next: SampleQuery = tag ? { ...rest, tag } : rest
+    actions.setQuery(next)
+  }
   // The newest import still in the queue, so a sample just imported is ready to place.
   const importedId = state.items.findLast((item) => item.status === 'done')?.sample?.id
   // The picked sample, else the newest import, else the first one shown when the pick was removed
@@ -207,35 +250,6 @@ export function LibraryPanel({
     setRemovedUnused(removed)
   }
 
-  /** Exports the samples shown, so a search narrows the export. */
-  const exportAll = async () => {
-    setBusy('export')
-    setBulkError(null)
-    try {
-      const zip = await buildLibraryZip(device.library, state.samples)
-      device.download(zip, libraryZipName(), 'application/zip')
-    } catch (failure) {
-      setBulkError(toDeviceErrorCode(failure))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  /** Puts the samples shown into free slots, in order, until the slots run out. */
-  const addAll = async () => {
-    setBusy('add')
-    setAdded(null)
-    let done = 0
-    const queue = [...free]
-    for (const sample of state.samples) {
-      const slot = queue.shift()
-      if (slot === undefined) break
-      if (await slotActions.assignSample(slot, sample.id)) done++
-    }
-    setAdded({ added: done, left: count - done })
-    setBusy(null)
-  }
-
   return (
     // Fills the tab panel, so both boxes run as far down as the tab rail's divider.
     <section
@@ -247,14 +261,37 @@ export function LibraryPanel({
       </h2>
 
       <div className={box}>
-        <input
-          type="search"
-          aria-label={t('library.search')}
-          placeholder={t('library.search')}
-          className={`${inputClass} mb-3 w-full`}
-          value={state.query.text ?? ''}
-          onChange={(event) => actions.setQuery({ ...state.query, text: event.target.value })}
-        />
+        <div className="mb-3 flex gap-2">
+          <input
+            type="search"
+            aria-label={t('library.search')}
+            placeholder={t('library.search')}
+            className={`${inputClass} min-w-0 flex-1`}
+            value={state.query.text ?? ''}
+            onChange={(event) => actions.setQuery({ ...state.query, text: event.target.value })}
+          />
+          {(state.tags.length > 0 || state.query.tag !== undefined) && (
+            <select
+              aria-label={t('library.tagFilter')}
+              className={`${inputClass} max-w-40`}
+              value={state.query.tag ?? ''}
+              onChange={(event) => setTag(event.target.value)}
+            >
+              <option value="">{t('library.allTags')}</option>
+              {/* A tag the last of its samples just lost stays chosen until another is. */}
+              {[
+                ...state.tags,
+                ...(state.query.tag && !state.tags.includes(state.query.tag)
+                  ? [state.query.tag]
+                  : []),
+              ].map((tag) => (
+                <option key={tag} value={tag}>
+                  {tag}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
         {listError && (
           <Toast tone="error" onDismiss={dismissListError}>
             {errorMessage(t, listError)}
@@ -265,11 +302,44 @@ export function LibraryPanel({
         ) : (
           <fieldset className="-mx-1 flex flex-col gap-0.5">
             <legend className="sr-only">{t('library.list')}</legend>
-            {state.samples.map((sample) => {
+            <label className="mb-1 flex items-center gap-2 pl-1 text-xs text-muted-foreground">
+              <input
+                ref={selectAll}
+                type="checkbox"
+                className="size-4 accent-accent"
+                checked={tickedShown.length === count}
+                onChange={(event) =>
+                  tick(
+                    state.samples.map((sample) => sample.id),
+                    event.target.checked,
+                  )
+                }
+              />
+              {t('library.tickAll')}
+              {tickedShown.length > 0 && (
+                <span className="ml-auto pr-1">
+                  {t('library.tickedCount', { count: tickedShown.length })}
+                </span>
+              )}
+            </label>
+            {state.samples.map((sample, index) => {
               const { info } = sample.md7
               const isPicked = sample.id === picked?.id
               return (
                 <div key={sample.id} className="flex items-center gap-2 pl-1">
+                  <input
+                    ref={(element) => {
+                      tickBoxes.current[index] = element
+                    }}
+                    type="checkbox"
+                    className="size-4 shrink-0 accent-accent"
+                    aria-label={t('library.tick', { name: sample.name })}
+                    tabIndex={index === tickStop ? 0 : -1}
+                    checked={ticked.has(sample.id)}
+                    onFocus={() => setTickFocus(index)}
+                    onKeyDown={(event) => moveTick(event, index)}
+                    onChange={(event) => tick([sample.id], event.target.checked)}
+                  />
                   <AuditionButton
                     playing={audition.state.playing === `sample:${sample.id}`}
                     label={t('library.audition', { name: sample.name })}
@@ -296,6 +366,7 @@ export function LibraryPanel({
                         {formatRate(t, info.sampleRate, info.channels, i18n.language)}
                         {usedIn &&
                           ` · ${t('library.usedIn', { count: usedIn.get(sample.id) ?? 0 })}`}
+                        {sample.tags.length > 0 && ` · ${sample.tags.join(', ')}`}
                       </span>
                     </span>
                     {isPicked && (
@@ -351,6 +422,10 @@ export function LibraryPanel({
               <dd>{formatBytes(t, picked.md7.bytes, i18n.language)}</dd>
               <dt className="text-muted-foreground">{t('library.original')}</dt>
               <dd className="truncate">{picked.source.fileName}</dd>
+              <dt className="text-muted-foreground">{t('library.tags')}</dt>
+              <dd className="truncate">
+                {picked.tags.length > 0 ? picked.tags.join(', ') : t('library.noTags')}
+              </dd>
               {picked.derivedFrom && (
                 <>
                   <dt className="text-muted-foreground">{t('library.madeFrom')}</dt>
@@ -386,39 +461,21 @@ export function LibraryPanel({
           <p className="text-sm text-muted-foreground">{t('library.nothingPicked')}</p>
         )}
 
-        {count > 0 && (
-          <div className="mt-4 border-t border-border pt-4">
-            <p className={sectionLabel}>{t('library.allShown', { count })}</p>
-            {bulkError && (
-              <Toast tone="error" onDismiss={() => setBulkError(null)}>
-                {errorMessage(t, bulkError)}
-              </Toast>
-            )}
-            {added && (
-              <Toast onDismiss={() => setAdded(null)} autoDismiss>
-                {t('library.addedAll', { count: added.added })}{' '}
-                {added.left > 0 && t('library.notAdded', { count: added.left })}
-              </Toast>
-            )}
-            <div className="flex flex-wrap gap-2">
-              {slots && (
-                <Button
-                  icon={<ListPlus size={16} aria-hidden />}
-                  disabled={busy !== null || free.length === 0}
-                  onClick={() => void addAll()}
-                >
-                  {t('library.addAll', { count })}
-                </Button>
-              )}
-              <Button
-                icon={busy === 'export' ? <DiscIcon turning /> : <Download size={16} aria-hidden />}
-                disabled={busy !== null}
-                onClick={() => void exportAll()}
-              >
-                {busy === 'export' ? t('library.exporting') : t('library.export', { count })}
-              </Button>
-            </div>
-          </div>
+        <LibraryBulk
+          targets={targets}
+          ticked={tickedShown.length > 0}
+          actions={actions}
+          free={slots ? free : null}
+          slotActions={slotActions}
+          audition={audition}
+          {...(usedIn ? { usedIn } : {})}
+          onRemoved={(ids) => tick(ids, false)}
+          sectionLabel={sectionLabel}
+        />
+        {bulkError && (
+          <Toast tone="error" onDismiss={() => setBulkError(null)}>
+            {errorMessage(t, bulkError)}
+          </Toast>
         )}
 
         {usedIn && (
@@ -428,11 +485,7 @@ export function LibraryPanel({
                 {t('library.removedUnused', { count: removedUnused })}
               </Toast>
             )}
-            <Button
-              icon={<Eraser size={16} aria-hidden />}
-              disabled={busy !== null}
-              onClick={() => void askRemoveUnused()}
-            >
+            <Button icon={<Eraser size={16} aria-hidden />} onClick={() => void askRemoveUnused()}>
               {t('library.removeUnused')}
             </Button>
             {unused?.length === 0 && (

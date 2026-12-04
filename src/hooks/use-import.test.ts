@@ -26,8 +26,10 @@ function renderImport(device: FakeDevice = fakeDevice()) {
   return { device, ...hook }
 }
 
+// Each file is hashed, looked up, converted and stored, which can outlast `waitFor`'s default
+// second when the whole suite shares the CPU.
 const settle = (result: { current: ReturnType<typeof useImport> }) =>
-  waitFor(() => expect(result.current.state.busy).toBe(false))
+  waitFor(() => expect(result.current.state.busy).toBe(false), { timeout: 5000 })
 
 beforeEach(() => {
   convert.mockReset()
@@ -192,7 +194,11 @@ describe('useImport', () => {
     await settle(result)
     const [first, again, fresh] = result.current.state.items
     expect(again).toMatchObject({ fileName: 'Pad copy.mp3', status: 'duplicate' })
-    expect(again.sample).toMatchObject({ id: first.sample?.id, name: 'pad', tags: ['pads', 'warm'] })
+    expect(again.sample).toMatchObject({
+      id: first.sample?.id,
+      name: 'pad',
+      tags: ['pads', 'warm'],
+    })
     expect(fresh.status).toBe('done')
     // The copy was neither converted nor stored again.
     expect(convert).toHaveBeenCalledTimes(2)
