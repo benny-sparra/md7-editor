@@ -52,7 +52,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   card still holds. New set from card, beside New set, first says in a dialog what will happen (the card's
   folder is asked for, its WAVs are copied into the Library, a set named after the card is made
   active, and the card isn't changed); its footer holds only Choose card…, which takes the first
-  focus, and Close and `Esc` leave without asking for a card. What
+  focus, and Close and `Esc` leave without asking for a card. New set from zip, beside it, opens
+  the browser's file picker for a zip straight away; the file input itself is hidden and out of the
+  tab order. While the zip comes in, the button stays focused and says why it's unavailable, a
+  refused zip is an alert that says why, and the new set becomes active. What
   was applied or imported is announced as a status in a toast. Each unused mic take's Add to Library is a
   plain button.
 - **Editing.** A filled slot's name is a button that opens its

@@ -1,7 +1,8 @@
 # Import a Set from a zip
 
-Status: proposed 2026-12-04, decisions open (§10). Item 8 of [unblocked-work.md](unblocked-work.md).
-One SET0 shared type change proposed (§8, decision 3); no new packages.
+Status: built 2026-12-04, all six decisions as recommended (§10). Item 8 of
+[unblocked-work.md](unblocked-work.md). One SET0 shared type change, approved (§8, decision 3); no
+new packages.
 
 ## 1. What already exists
 
@@ -28,12 +29,12 @@ browser's file picker for one `.zip` straight away, through a hidden `<input typ
 the Library's import does. No explaining dialog first: unlike the card, picking a file grants
 nothing and changes nothing.
 
-Unlike **New set from card**, it works in every browser, since it needs no directory picker. It is
-disabled (with the reason as its description) only while the Sets list is loading or another
-import is running.
+Unlike **New set from card**, it works in every browser, since it needs no directory picker.
+While a zip is coming in it is `aria-disabled` (not `disabled`, so focus stays on it), with the
+reason as its description.
 
-While it runs, a toast with the turning disc says **Importing set…**, as the card import does.
-When it's done the new Set is active and a toast says **Imported “name” as a new set.**, plus
+While it runs, a toast with the turning disc says **Importing the zip…**, as the card import does.
+When it's done the new Set is active and a toast says **Imported name as a new set.**, plus
 **N files skipped.** when some couldn't be added. Their reasons are in the Set's checks panel,
 which `validate()` fills as for any Set. A refused zip gives an error toast (`role="alert"`)
 saying why (§4).
@@ -135,6 +136,8 @@ No WP0 types change. `DeviceErrorCode` (WP8's `src/lib/device/errors.ts`) gains 
   with `fflate`) and see the alert.
 
 ## 10. Decisions
+
+All six decided as recommended on 2026-12-04.
 
 1. Entry point: a **New set from zip** button on Home, beside New set from card, opening the file
    picker straight away? Or also accept a `.zip` dropped on Home, or put it inside the New set

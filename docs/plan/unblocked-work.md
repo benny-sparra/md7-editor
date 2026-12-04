@@ -15,7 +15,7 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 5   | Playwright journey backlog                       | Tests                         | Owed since WP9                         |
 | 6   | Works offline, installable                       | Feature                       | Not started                            |
 | 7   | Firefox card fallback                            | Feature                       | Deferred past v1 by the browser policy |
-| 8   | Import a Set from a zip                          | Feature                       | Not started                            |
+| 8   | Import a Set from a zip                          | Feature                       | Built                                  |
 | 9   | Record a sample in the browser                   | Feature                       | Not started                            |
 | 10  | Printable kit sheet                              | Feature                       | Not started                            |
 | 11  | More languages                                   | Translation                   | Not started                            |
@@ -85,11 +85,13 @@ decision to do it.
 
 ## 8. Import a Set from a zip
 
-A Set exports as a zip (`src/lib/sets/export-zip.ts`), but nothing reads one back. Importing it
-would let people share a kit and move Sets between computers or browsers. The zip reader for
-sample bundles (`src/lib/workspace/sample-bundle.ts`) and the Library's skip-by-hash cover most of
-it. Decide what happens when the zip's name matches an existing Set, and validate the manifest as
-the card import does (`src/lib/sets/import-card.ts`).
+Built 2026-12-04; plan and decisions in [set-zip-import.md](set-zip-import.md). New set from zip,
+on Home, reads a Set export, a card backup or a zipped card folder into a read-only card and runs
+the card import on it, so people can share a kit or move Sets between browsers. The Set is named
+after the zip, numbered on a clash, and exports now keep the whole Set name in the file name. A zip
+with a path outside it, no manifest, a broken manifest, too many entries or over 512 MiB is
+refused before anything is inflated. Zip imports record `{ kind: 'zip', fileName }` as their
+origin, a SET0 change.
 
 ## 9. Record a sample in the browser
 

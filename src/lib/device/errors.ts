@@ -5,6 +5,7 @@
 import { CardStoreError, type CardStoreErrorCode } from '@/lib/card/card-store'
 import { MidiAccessError, type MidiAccessErrorCode } from '@/lib/midi/midi-access'
 import { SetSyncError } from '@/lib/sets/errors'
+import { SetZipError, type SetZipErrorCode } from '@/lib/sets/read-set-zip'
 import type { ConvertResult } from '@/lib/wav/convert'
 import { WorkspaceError, type WorkspaceErrorCode } from '@/lib/workspace/errors'
 
@@ -22,6 +23,8 @@ export type DeviceErrorCode =
   /** A Set uses a Library sample that is gone, or whose bytes changed since the plan was made. */
   | 'sets.sample-missing'
   | 'sets.sample-changed'
+  /** A zip refused as a Set (`readSetZip`). */
+  | `sets.zip-${SetZipErrorCode}`
   /** A file isn't a WAV the app can read. */
   | 'wav.unreadable'
   /** The browser has no Web Audio. */
@@ -38,6 +41,7 @@ export function toDeviceErrorCode(error: unknown): DeviceErrorCode {
     }
     return `card.${error.code}`
   }
+  if (error instanceof SetZipError) return `sets.zip-${error.code}`
   if (error instanceof CardStoreError) return `card.${error.code}`
   if (error instanceof WorkspaceError) return `workspace.${error.code}`
   if (error instanceof MidiAccessError) return `midi.${error.code}`
