@@ -87,6 +87,24 @@ describe('App shell', () => {
     expect(window.location.search).toBe('?emulator=1')
   })
 
+  it('goes back to the root page from the name in the header', async () => {
+    window.history.replaceState(null, '', '/kit?emulator=1')
+    render(
+      <DeviceProvider device={fakeDevice()}>
+        <App />
+      </DeviceProvider>,
+    )
+    const home = screen.getByRole('link', { name: 'MD-7 Editor' })
+    expect(home.getAttribute('href')).toBe('/')
+    home.focus()
+    await userEvent.setup().keyboard('{Enter}')
+    await waitFor(() => expect(window.location.pathname).toBe('/'))
+    expect(window.location.search).toBe('?emulator=1')
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: 'Card' }).getAttribute('aria-current')).toBe('page'),
+    )
+  })
+
   it('explains when the browser has no directory picker', async () => {
     const device = { ...fakeDevice(), cardSupport: { picker: false, opfs: true, move: false } }
     await renderApp(device as FakeDevice)

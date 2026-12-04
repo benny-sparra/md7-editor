@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
 import { SettingsMenu } from '@/components/shell/settings-menu'
+import { HOME_HREF, isPlainClick, navigateHome } from '@/components/shell/route'
 
 /**
  * The top bar: the name, a read-out in the style of the device's screen with the MIDI link, and
@@ -49,9 +50,21 @@ export function AppHeader({
       <div className="relative mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
         <div className="flex items-center gap-3">
           <Md7Wireframe className="h-20 w-44 shrink-0" />
-          <h1 className="flex flex-col text-chrome-ink">
-            <span className="text-[2.2rem] leading-none text-accent">{t('app.headingDevice')}</span>{' '}
-            <span className="text-2xl leading-none">{t('app.headingProduct')}</span>
+          <h1 className="text-chrome-ink">
+            <a
+              href={HOME_HREF}
+              onClick={(event) => {
+                if (!isPlainClick(event)) return
+                event.preventDefault()
+                navigateHome()
+              }}
+              className="flex flex-col"
+            >
+              <span className="text-[2.2rem] leading-none text-accent">
+                {t('app.headingDevice')}
+              </span>{' '}
+              <span className="text-2xl leading-none">{t('app.headingProduct')}</span>
+            </a>
           </h1>
         </div>
         <div className="flex w-full gap-2 sm:ml-auto sm:w-auto sm:flex-col">

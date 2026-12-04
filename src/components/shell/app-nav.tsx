@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 import { DetentKnob } from '@/components/ui/disc'
-import { navigate, routeHref, type Route } from './route'
+import { isPlainClick, navigate, routeHref, type Route } from './route'
 
 /*
  * The screen index: the MD-7's screens as big words across the top, each led by the left disc as a
@@ -24,9 +24,7 @@ const TONE: Partial<Record<Route, { bar: string; text: string }>> = {
 }
 
 function follow(event: MouseEvent<HTMLAnchorElement>, route: Route) {
-  // Let modified clicks open a new tab; plain clicks switch screens in place.
-  const { button, metaKey, ctrlKey, shiftKey, altKey } = event
-  if (button !== 0 || metaKey || ctrlKey || shiftKey || altKey) return
+  if (!isPlainClick(event)) return
   event.preventDefault()
   navigate(route)
 }

@@ -333,8 +333,8 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
           {tab === 'user' && !ready ? (
             <NeedsCard card={card} />
           ) : (
-            <div key={tab} className="overflow-x-auto motion-safe:animate-enter">
-              <table className="w-full table-fixed text-left text-sm">
+            <div key={tab} className="relative overflow-x-auto motion-safe:animate-enter">
+              <table className="w-full min-w-[30rem] table-fixed text-left text-sm">
                 <caption className="sr-only">{t('patches.list')}</caption>
                 <colgroup>
                   <col className="w-12" />
