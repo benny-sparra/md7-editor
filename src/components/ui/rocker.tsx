@@ -86,9 +86,9 @@ export function Rocker<T extends string>({
       tabIndex={-1}
       onKeyDown={onKey}
       className={cn(
-        'relative flex w-fit rounded-sm border border-raised bg-well p-0.5',
+        'relative flex w-fit max-w-full flex-wrap rounded-sm border border-raised bg-well p-0.5',
         vertical &&
-          'md:h-full md:w-full md:flex-col md:rounded-none md:border-0 md:border-r md:border-border-strong md:bg-transparent md:p-0',
+          'md:h-full md:w-full md:flex-col md:flex-nowrap md:rounded-none md:border-0 md:border-r md:border-border-strong md:bg-transparent md:p-0',
         className,
       )}
     >

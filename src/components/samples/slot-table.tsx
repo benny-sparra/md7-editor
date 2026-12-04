@@ -70,6 +70,13 @@ function IssueTip({ row }: { row: SlotRow }) {
   )
 }
 
+/*
+ * On a narrow table some columns give way so the row menu stays in view without scrolling:
+ * Format and Tuning first, then Length on a phone. The name then takes what is left and truncates.
+ */
+const WIDE_ONLY = '@max-3xl:hidden'
+const ROOMY_ONLY = '@max-lg:hidden'
+
 export function SlotTable({
   set,
   rows,
@@ -131,7 +138,7 @@ export function SlotTable({
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
-      <div className="@container overflow-x-auto">
+      <div className="@container relative overflow-x-auto">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">{t('slots.caption')}</caption>
           <thead className="border-b border-border-strong font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
@@ -148,13 +155,13 @@ export function SlotTable({
               <th scope="col" className="px-2 py-1.5">
                 {t('slots.col.name')}
               </th>
-              <th scope="col" className="px-2 py-1.5">
+              <th scope="col" className={cn('px-2 py-1.5', ROOMY_ONLY)}>
                 {t('slots.col.length')}
               </th>
-              <th scope="col" className="px-2 py-1.5">
+              <th scope="col" className={cn('px-2 py-1.5', WIDE_ONLY)}>
                 {t('slots.col.format')}
               </th>
-              <th scope="col" className="px-2 py-1.5">
+              <th scope="col" className={cn('px-2 py-1.5', WIDE_ONLY)}>
                 {t('slots.col.tune')}
               </th>
               <th scope="col" className="px-2 py-1.5">
@@ -239,7 +246,7 @@ export function SlotTable({
                     </th>
                     {record ? (
                       <>
-                        <td className="max-w-56 px-2 py-1.5">
+                        <td className="max-w-56 px-2 py-1.5 @max-3xl:w-full @max-3xl:max-w-0">
                           <span className="flex items-center gap-1 text-heading">
                             <button
                               type="button"
@@ -257,7 +264,7 @@ export function SlotTable({
                             {record.file}
                           </span>
                         </td>
-                        <td className="px-2 py-1.5 whitespace-nowrap">
+                        <td className={cn('px-2 py-1.5 whitespace-nowrap', ROOMY_ONLY)}>
                           <span className="inline-flex items-center gap-1.5">
                             {formatSeconds(
                               t,
@@ -277,10 +284,10 @@ export function SlotTable({
                             )}
                           </span>
                         </td>
-                        <td className="px-2 py-1.5 whitespace-nowrap">
+                        <td className={cn('px-2 py-1.5 whitespace-nowrap', WIDE_ONLY)}>
                           {formatRate(t, record.sample_rate_hz, record.channels, i18n.language)}
                         </td>
-                        <td className="px-2 py-1.5 text-xs whitespace-nowrap">
+                        <td className={cn('px-2 py-1.5 text-xs whitespace-nowrap', WIDE_ONLY)}>
                           {row.semitones === 0 && row.cents === 0 ? (
                             '—'
                           ) : (
@@ -308,9 +315,15 @@ export function SlotTable({
                         </td>
                       </>
                     ) : (
-                      <td colSpan={5} className="px-2 py-1.5">
-                        {t('slots.empty')}
-                      </td>
+                      // One cell per column rather than a span, so the columns a narrow table hides
+                      // hide here too and the menus stay lined up. The rest of the row stays blank.
+                      <>
+                        <td className="px-2 py-1.5">{t('slots.empty')}</td>
+                        {[ROOMY_ONLY, WIDE_ONLY, WIDE_ONLY, undefined].map((hide, index) => (
+                          // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- a blank cell, not a control
+                          <td key={index} className={hide} />
+                        ))}
+                      </>
                     )}
                     <td className="px-2 py-1 text-right">
                       <RowMenu
