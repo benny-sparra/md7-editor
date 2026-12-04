@@ -318,10 +318,10 @@ export function SlotTable({
                       // One cell per column, so hidden columns hide here too and the menus line up.
                       <>
                         <td className="px-2 py-1.5">{t('slots.empty')}</td>
-                        <td className={ROOMY_ONLY} />
-                        <td className={WIDE_ONLY} />
-                        <td className={WIDE_ONLY} />
-                        <td />
+                        <td className={cn('px-2 py-1.5', ROOMY_ONLY)}>—</td>
+                        <td className={cn('px-2 py-1.5', WIDE_ONLY)}>—</td>
+                        <td className={cn('px-2 py-1.5', WIDE_ONLY)}>—</td>
+                        <td className="px-2 py-1.5">—</td>
                       </>
                     )}
                     <td className="px-2 py-1 text-right">
