@@ -4,11 +4,13 @@
  * actions, the actions for the ticked samples (or every one shown), and how much browser storage
  * the library uses.
  */
-import { Check, Trash2, Eraser } from 'lucide-react'
+import { Check, Eraser, Scissors, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ImportActions, ImportState } from '@/hooks/use-import'
+import type { PlaceResult } from '@/hooks/use-place-on-kit'
+import type { SetController } from '@/hooks/use-set'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import type { WorkspaceState } from '@/hooks/use-workspace'
 import { useDevice } from '@/lib/device/device-provider'
@@ -17,12 +19,13 @@ import { cn } from '@/lib/utils'
 import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
 import { computePeaks, peaksPath, type Peaks } from '@/lib/wav/peaks'
 import { formatBytes, formatRate, formatSeconds } from '@/components/format'
-import { errorMessage } from '@/components/messages'
+import { errorMessage, kitKeyName } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, inputClass } from '@/components/ui/controls'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { AuditionButton } from './audition-button'
 import { LibraryBulk } from './library-bulk'
+import { LoopSlicer } from './loop-slicer'
 import { Playhead } from './playhead'
 import type { AuditionController } from './types'
 
@@ -32,6 +35,8 @@ interface LibraryPanelProps {
   /** Free slots to offer, or null when no card is open. */
   slots: SlotsState['rows'] | null
   slotActions: SlotsActions
+  /** The active Set, for slicing a loop onto its kit; null when none is ready. */
+  set?: SetController | null
   audition: AuditionController
   workspace: WorkspaceState
   /**
@@ -155,6 +160,7 @@ export function LibraryPanel({
   actions,
   slots,
   slotActions,
+  set = null,
   audition,
   workspace,
   usedIn,
@@ -174,6 +180,10 @@ export function LibraryPanel({
   const selectAll = useRef<HTMLInputElement>(null)
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [removing, setRemoving] = useState<LibrarySample | null>(null)
+  const [slicing, setSlicing] = useState<LibrarySample | null>(null)
+  const [made, setMade] = useState<{ name: string; count: number; result: PlaceResult } | null>(
+    null,
+  )
   // The unused samples the confirm dialog asks about, and how many the last run removed.
   const [unused, setUnused] = useState<LibrarySample[] | null>(null)
   const [removedUnused, setRemovedUnused] = useState<number | null>(null)
@@ -433,7 +443,39 @@ export function LibraryPanel({
                 </>
               )}
             </dl>
+            {made && (
+              <Toast onDismiss={() => setMade(null)} autoDismiss={made.result.complete}>
+                {made.result.complete
+                  ? t('library.made', {
+                      count: made.count,
+                      name: made.name,
+                      first: kitKeyName(made.result.placed[0]?.key ?? 0),
+                      last: kitKeyName(made.result.placed.at(-1)?.key ?? 0),
+                    })
+                  : t('library.madeIncomplete', {
+                      placed: made.result.placed.length,
+                      count: made.count,
+                    })}
+              </Toast>
+            )}
             <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                icon={<Scissors size={14} aria-hidden />}
+                aria-label={t('library.sliceLabel', { name: picked.name })}
+                aria-disabled={set ? undefined : true}
+                aria-describedby={set ? undefined : `${headingId}-slice-why`}
+                className={cn(!set && 'opacity-50')}
+                onClick={() => {
+                  if (!set) return
+                  setMade(null)
+                  setSlicing(picked)
+                }}
+              >
+                {t('library.slice')}
+              </Button>
+              <span id={`${headingId}-slice-why`} hidden>
+                {t('library.sliceNeedsSet')}
+              </span>
               <Button
                 icon={<Trash2 size={14} aria-hidden />}
                 aria-label={t('library.remove', { name: picked.name })}
@@ -507,6 +549,21 @@ export function LibraryPanel({
         )}
       </div>
 
+      {slicing && set && (
+        <LoopSlicer
+          key={slicing.id}
+          sample={slicing}
+          set={set}
+          slotActions={slotActions}
+          audition={audition}
+          onClose={() => setSlicing(null)}
+          onMade={(result) => {
+            setMade({ name: slicing.name, count: result.placed.length, result })
+            setSlicing(null)
+            void actions.refresh()
+          }}
+        />
+      )}
       <ConfirmDialog
         open={removing !== null}
         title={t('library.removeTitle', { name: removing?.name ?? '' })}

@@ -25,8 +25,11 @@ function cut(stem: string, max: number): string {
   return `${head.slice(0, max - tail.length).trimEnd()}${tail}`
 }
 
-/** `name` without its extension, cut down to the characters the spec allows. */
-export function sanitiseStem(name: string): string {
+/**
+ * `name` without its extension, cut down to the characters the spec allows, and to `max` (the
+ * characters the device shows before `.wav`, by default).
+ */
+export function sanitiseStem(name: string, max = STEM_MAX): string {
   const clean = name
     .replace(/\.[^./]*$/, '')
     .normalize('NFKD')
@@ -35,7 +38,7 @@ export function sanitiseStem(name: string): string {
     .replace(/[^A-Za-z0-9 _-]+/g, '_')
     .replace(/_+/g, '_')
     .trim()
-  const stem = cut(clean, STEM_MAX).trim()
+  const stem = cut(clean, max).trim()
   return stem === '' || stem === '_' ? 'SAMPLE' : stem
 }
 
@@ -88,3 +91,47 @@ export const editedName = (name: string) =>
   `${sanitiseStem(name)
     .slice(0, STEM_MAX - EDIT_SUFFIX.length)
     .trim()}${EDIT_SUFFIX}`
+
+/**
+ * The name for piece `index` (from 0) of a loop called `name` (docs/plan/loop-slicing.md §6.2):
+ * its stem shortened to leave room for `-01` to `-13`, so every piece of a loop differs in the
+ * characters the device shows.
+ */
+export const sliceName = (name: string, index: number) =>
+  `${sanitiseStem(name, STEM_MAX - 3)}-${String(index + 1).padStart(2, '0')}`
+
+/** The entries directly inside `folder` among the card paths `taken`, lower-cased. */
+function entriesIn(folder: string, taken: readonly string[]): Set<string> {
+  const prefix = `${folder.toLowerCase()}/`
+  const entries = new Set<string>()
+  for (const path of taken) {
+    const lower = path.toLowerCase()
+    if (lower.startsWith(prefix)) entries.add(lower.slice(prefix.length).split('/')[0])
+  }
+  return entries
+}
+
+/**
+ * The folder for `count` pieces of a loop called `name` (docs/plan/loop-slicing.md §6.3):
+ * `samples/<stem>`, or the same under `samples-2/`, `samples-3/`… once `samples/` holds the 32
+ * entries the device lists. A loop folder that already exists is reused while the pieces fit in
+ * it; a full one moves on to the next numbered folder.
+ */
+export function sliceFolder(
+  name: string,
+  taken: Iterable<string>,
+  count: number,
+  base = 'samples',
+): string {
+  const stem = sanitiseStem(name)
+  const paths = [...taken]
+  for (let n = 1; ; n++) {
+    const parent = n === 1 ? base : `${base}-${n}`
+    const siblings = entriesIn(parent, paths)
+    const folder = `${parent}/${stem}`
+    const fits = siblings.has(stem.toLowerCase())
+      ? entriesIn(folder, paths).size + count <= LIMITS.folderMaxEntries
+      : siblings.size < LIMITS.folderMaxEntries
+    if (fits) return folder
+  }
+}
