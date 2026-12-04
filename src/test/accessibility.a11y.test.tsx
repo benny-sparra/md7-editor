@@ -249,7 +249,7 @@ describe('accessibility', () => {
     const user = userEvent.setup()
 
     await user.click(screen.getByRole('button', { name: 'Editor settings' }))
-    const settings = screen.getByRole('dialog', { name: 'Editor settings' })
+    const settings = screen.getByRole('dialog', { name: 'Settings' })
     await expectNoAxeViolations()
     await user.click(within(settings).getByRole('button', { name: 'Close' }))
 
