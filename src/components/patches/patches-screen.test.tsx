@@ -12,7 +12,10 @@ async function renderPatches({ withCard = true } = {}) {
   window.history.replaceState(null, '', '/patches')
   render(
     <DeviceProvider
-      device={fakeDevice({ card: withCard ? new MemoryCardStore(typicalCard().files) : null })}
+      device={fakeDevice({
+        seedSet: true,
+        card: withCard ? new MemoryCardStore(typicalCard().files) : null,
+      })}
     >
       <App />
     </DeviceProvider>,

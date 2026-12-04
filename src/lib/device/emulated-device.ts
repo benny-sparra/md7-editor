@@ -57,9 +57,27 @@ async function openDemoCard(root: FsaDirectoryHandle | undefined): Promise<CardS
 }
 
 /**
- * Imports the demo card as the emulator's one Set, recorded as applied to it so that opening the
- * card selects it. The emulator keeps Sets in memory, so this runs on every page load; the
- * Library already holding the card's WAVs just hands them back.
+ * Imports `store` as a Set, recorded as applied to it so that opening the card selects it. Does
+ * nothing when there are Sets already or the card has no manifest. The emulator seeds its demo Set
+ * with this, and the test device its card's.
+ */
+export async function seedSetFromCard(
+  sets: SetStore,
+  library: SampleLibrary,
+  store: CardStore,
+): Promise<void> {
+  if ((await sets.list()).length > 0) return
+  const card = await readCardState(store)
+  if (card.manifestText === undefined) return
+  const { info } = parseLoadInfo(card.manifestText)
+  const { set } = await importCard(store, card.entries, info, library)
+  const manifestHash = await sha256Hex(card.manifestText)
+  await sets.put({ ...set, applied: { cardLabel: store.label, at: set.createdAt, manifestHash } })
+}
+
+/**
+ * Imports the demo card as the emulator's one Set. The emulator keeps Sets in memory, so this runs
+ * on every page load; the Library already holding the card's WAVs just hands them back.
  */
 async function seedDemoSet(
   sets: SetStore,
@@ -67,13 +85,7 @@ async function seedDemoSet(
   root: FsaDirectoryHandle | undefined,
 ): Promise<void> {
   if ((await sets.list()).length > 0) return
-  const store = await openDemoCard(root)
-  const card = await readCardState(store)
-  if (card.manifestText === undefined) return
-  const { info } = parseLoadInfo(card.manifestText)
-  const { set } = await importCard(store, card.entries, info, library)
-  const manifestHash = await sha256Hex(card.manifestText)
-  await sets.put({ ...set, applied: { cardLabel: store.label, at: set.createdAt, manifestHash } })
+  await seedSetFromCard(sets, library, await openDemoCard(root))
 }
 
 /** `store`, with every read waiting for `seed` first, so nothing sees the store half-seeded. */
