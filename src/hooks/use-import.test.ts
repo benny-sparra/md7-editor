@@ -116,6 +116,8 @@ describe('useImport', () => {
       progress: { finished: 0, total: 2 },
     })
     expect(result.current.state.items[1].status).toBe('queued')
+    // 'converting' is set before the file is read and hashed, so wait for the conversion itself.
+    await waitFor(() => expect(convert).toHaveBeenCalled())
     act(() => release())
     await settle(result)
     act(() => result.current.actions.clearFinished())
