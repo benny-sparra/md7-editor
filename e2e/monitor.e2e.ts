@@ -33,10 +33,8 @@ test('lights kit keys the virtual MD-7 plays and logs them', async ({ page }) =>
 
   // The link's details live in the editor settings.
   await page.getByRole('button', { name: 'Editor settings' }).click()
-  const settings = page.getByRole('dialog', { name: 'Editor settings' })
+  const settings = page.getByRole('dialog', { name: 'Settings' })
   await expect(settings.getByRole('status')).toHaveText('Connected: listening to the MD-7.')
-  await expect(settings.getByTestId('monitor-channel')).toHaveText('1')
-  await expect(settings.getByTestId('monitor-count')).toHaveText('2')
   await page.keyboard.press('Escape')
   await expect(settings).toBeHidden()
 

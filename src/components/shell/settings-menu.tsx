@@ -1,7 +1,7 @@
 /**
  * Editor settings, dropped down from the header: the nuts and bolts rather than the MD-7's own
  * settings (the Settings screen): the MD-7 link, language, emulator or hardware, the open card's
- * backups, what this browser can do, and the local workspace's storage.
+ * backups beside the local workspace's storage, and what this browser can do.
  */
 import { Archive, Check, Cog, Cpu, Globe, HardDrive, Languages, Minus, Usb, X } from 'lucide-react'
 import {
@@ -334,13 +334,15 @@ export function SettingsMenu({
               <LanguageSection />
               <ModeSection />
             </div>
-            {card.state.status === 'ready' && (
-              <Section icon={Archive} title={t('card.backup.title')}>
-                <CardBackup card={card} set={set} />
-              </Section>
-            )}
+            <div className={cn('grid gap-3', card.state.status === 'ready' && 'sm:grid-cols-2')}>
+              {card.state.status === 'ready' && (
+                <Section icon={Archive} title={t('card.backup.title')}>
+                  <CardBackup card={card} set={set} />
+                </Section>
+              )}
+              <StorageSection />
+            </div>
             <BrowserSection />
-            <StorageSection />
           </div>
         </div>
       )}
