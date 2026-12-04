@@ -143,7 +143,7 @@ describe('App shell', () => {
     ).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: 'Editor settings' }))
-    const settings = screen.getByRole('dialog', { name: 'Editor settings' })
+    const settings = screen.getByRole('dialog', { name: 'Settings' })
     const language = within(settings).getByRole('combobox', { name: 'Language' })
     expect(language).toHaveProperty('disabled', false)
     await user.selectOptions(language, 'American English')
