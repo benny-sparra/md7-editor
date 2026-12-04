@@ -1,17 +1,16 @@
 /**
  * The MD-7's MIDI link (docs/v1-spec.md §8), in the editor settings: asking for MIDI, the input,
- * whether the MD-7 is heard, and what it last sent. The kit's keys light as the MD-7 plays them.
+ * and whether the MD-7 is heard. The kit's keys light as the MD-7 plays them.
  */
-import { RotateCcw, Usb } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { Usb } from 'lucide-react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { cn } from '@/lib/utils'
-import { errorMessage, noteName } from '@/components/messages'
+import { errorMessage } from '@/components/messages'
 import { Button, Notice, inputClass } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
-import { IconButton } from '@/components/ui/icon-button'
 
 export function Md7Link({
   monitor,
@@ -21,13 +20,6 @@ export function Md7Link({
   const { t } = useTranslation()
   const { state, actions } = monitor
   const portId = useId()
-  const { outsideNotes, lastVelocity, channel, noteCount } = state.monitor
-  const readings: [string, ReactNode, string?][] = [
-    [t('monitor.channel'), channel ?? '—', 'monitor-channel'],
-    [t('monitor.velocity'), lastVelocity ?? '—'],
-    [t('monitor.notes'), noteCount, 'monitor-count'],
-    [t('monitor.outside'), outsideNotes.length ? outsideNotes.map(noteName).join(' ') : '—'],
-  ]
 
   return (
     <div className="flex flex-col gap-2.5 text-sm">
@@ -82,25 +74,6 @@ export function Md7Link({
           {state.connection !== 'connected' && <p>{t('monitor.help')}</p>}
         </div>
       )}
-      <div className="flex items-end gap-2">
-        <dl className="grid flex-1 grid-cols-4 gap-2">
-          {readings.map(([label, value, testId]) => (
-            <div key={label} className="min-w-0">
-              <dt className="truncate text-xs text-muted-foreground" title={label}>
-                {label}
-              </dt>
-              <dd className="truncate font-mono text-heading" data-testid={testId}>
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <IconButton
-          label={t('monitor.reset')}
-          icon={<RotateCcw size={16} aria-hidden />}
-          onClick={actions.reset}
-        />
-      </div>
     </div>
   )
 }
