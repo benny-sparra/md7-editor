@@ -79,7 +79,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
 - **Motion.** With reduced motion requested, the platter discs stand still, screens appear
   without sliding in, and the nav and mode-switch indicators snap into place.
 - **Language.** Every string comes from the locale files and the page's `lang` attribute follows
-  the chosen language. British English is the only language so far.
+  the chosen language. British and American English are available so far.
 
 ## Known barriers
 

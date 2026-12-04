@@ -1,6 +1,9 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+
+import { changeLocale } from '@/i18n'
+import { LANGUAGE_STORAGE_KEY } from '@/i18n/locale'
 
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
@@ -125,6 +128,31 @@ describe('App shell', () => {
     // Home's knob in the screen index turns, as it does when its own link is clicked.
     const knob = screen.getByRole('link', { name: 'Home' }).querySelector('svg')
     expect(knob?.getAttribute('class')).toContain('motion-safe:animate-knob-spin')
+  })
+
+  it('switches to American English from the editor settings and remembers the choice', async () => {
+    onTestFinished(async () => {
+      await changeLocale('en-GB')
+      localStorage.removeItem(LANGUAGE_STORAGE_KEY)
+    })
+    const user = userEvent.setup()
+    await renderApp(fakeDevice(), 'patches')
+    // The first visit imports the screen cold, which can outlast the default wait on CI.
+    expect(
+      await screen.findByRole('switch', { name: 'Favourites only' }, { timeout: 5000 }),
+    ).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Editor settings' }))
+    const settings = screen.getByRole('dialog', { name: 'Settings' })
+    const language = within(settings).getByRole('combobox', { name: 'Language' })
+    expect(language).toHaveProperty('disabled', false)
+    await user.selectOptions(language, 'American English')
+
+    // Spellings change; every other string reads from British English.
+    expect(await screen.findByRole('switch', { name: 'Favorites only' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Patches' })).toBeTruthy()
+    expect(document.documentElement.lang).toBe('en-US')
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en-US')
   })
 
   it('explains when the browser has no directory picker', async () => {

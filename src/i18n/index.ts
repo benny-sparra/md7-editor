@@ -5,10 +5,15 @@ import { fallbackLocale, LANGUAGE_STORAGE_KEY, resolveLocale, type SupportedLoca
 import enGB, { type TranslationResource } from './locales/en-GB'
 
 /**
- * British English ships with the page. Other locales load on demand: add each one's importer
- * here, e.g. `de: () => import('./locales/de')`.
+ * British English ships with the page. Other locales load on demand: every supported locale needs
+ * an importer here, e.g. `de: () => import('./locales/de')`.
  */
-const lazyLocales: Partial<Record<SupportedLocale, () => Promise<{ default: unknown }>>> = {}
+const lazyLocales: Record<
+  Exclude<SupportedLocale, 'en-GB'>,
+  () => Promise<{ default: Record<string, unknown> }>
+> = {
+  'en-US': () => import('./locales/en-US'),
+}
 
 function readStoredLocale() {
   try {
@@ -28,9 +33,8 @@ function applyDocumentLanguage(locale: string) {
 
 async function loadLocale(locale: SupportedLocale) {
   if (i18n.hasResourceBundle(locale, 'translation')) return
-  const importer = lazyLocales[locale]
-  if (!importer) return
-  const resources = (await importer()).default as Record<string, unknown>
+  if (locale === 'en-GB') return
+  const resources = (await lazyLocales[locale]()).default
   i18n.addResourceBundle(locale, 'translation', resources)
 }
 
