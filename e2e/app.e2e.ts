@@ -9,7 +9,8 @@ test('opens the editor shell', { tag: '@smoke' }, async ({ page, browserName }) 
   const notice = page.getByRole('alert').filter({ hasText: 'Use Chrome or Edge to edit a card' })
   if (browserName === 'firefox') {
     await expect(notice).toBeVisible()
-    await expect(page.getByRole('button', { name: 'New set from card' })).toBeDisabled()
+    await page.getByRole('button', { name: 'More ways to make a set' }).click()
+    await expect(page.getByRole('menuitem', { name: 'New set from card' })).toBeDisabled()
   } else {
     await expect(notice).toHaveCount(0)
   }

@@ -271,10 +271,14 @@ describe('accessibility', () => {
 
   it('has no axe violations with the New set from card dialog open', async () => {
     await renderApp(withCard(), 'home')
-    const button = await screen.findByRole('button', { name: 'New set from card' })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'More ways to make a set' }))
+    const item = screen.getByRole('menuitem', { name: 'New set from card' })
     // It waits while the card opens.
-    await waitFor(() => expect(button).toHaveProperty('disabled', false))
-    await userEvent.setup().click(button)
+    await waitFor(() => expect(item.getAttribute('aria-disabled')).toBeNull())
+    // New set's menu, open.
+    await expectNoAxeViolations()
+    await user.click(item)
     await screen.findByRole('dialog', { name: 'New set from card' })
     await expectNoAxeViolations()
   })
