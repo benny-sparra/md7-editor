@@ -23,7 +23,7 @@ export function useTimeFormat() {
 export function CardBackup({ card, set }: { card: CardController; set: SetController }) {
   const { t } = useTranslation()
   const device = useDevice()
-  const { store, entries, info, label, backup, backupZip } = card.state
+  const { store, entries, info, label, backupZip } = card.state
   const workspace = useWorkspace(label)
   const [zipping, setZipping] = useState(false)
   const [zipError, setZipError] = useState<DeviceErrorCode | null>(null)
@@ -44,7 +44,7 @@ export function CardBackup({ card, set }: { card: CardController; set: SetContro
 
   return (
     <div className="flex flex-col items-start gap-3 text-sm">
-      <p>{t('card.backup.body')}</p>
+      <p className="text-muted-foreground">{t('card.backup.body')}</p>
       <Button
         icon={<Archive size={16} aria-hidden />}
         disabled={zipping}
@@ -58,11 +58,10 @@ export function CardBackup({ card, set }: { card: CardController; set: SetContro
         </Notice>
       )}
       {backupZip && (
-        <p>
-          {t('card.backup.zipTaken', { file: backupZip.fileName, time: time(backupZip.takenAt) })}
+        <p className="text-xs break-all text-muted-foreground">
+          {t('card.backup.zipSaved', { file: backupZip.fileName, time: time(backupZip.takenAt) })}
         </p>
       )}
-      {backup && <p>{t('card.backup.taken', { time: time(backup.takenAt) })}</p>}
       {workspace.state.snapshots.length > 0 && (
         <div className="w-full">
           <h4 className="mb-2 flex items-center gap-2 text-sm text-heading">
