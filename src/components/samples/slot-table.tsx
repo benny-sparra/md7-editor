@@ -315,13 +315,14 @@ export function SlotTable({
                         </td>
                       </>
                     ) : (
-                      // One cell per column, so hidden columns hide here too and the menus line up.
+                      // One cell per column rather than a span, so the columns a narrow table hides
+                      // hide here too and the menus stay lined up. The rest of the row stays blank.
                       <>
                         <td className="px-2 py-1.5">{t('slots.empty')}</td>
-                        <td className={cn('px-2 py-1.5', ROOMY_ONLY)}>—</td>
-                        <td className={cn('px-2 py-1.5', WIDE_ONLY)}>—</td>
-                        <td className={cn('px-2 py-1.5', WIDE_ONLY)}>—</td>
-                        <td className="px-2 py-1.5">—</td>
+                        {[ROOMY_ONLY, WIDE_ONLY, WIDE_ONLY, undefined].map((hide, index) => (
+                          // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- a blank cell, not a control
+                          <td key={index} className={hide} />
+                        ))}
                       </>
                     )}
                     <td className="px-2 py-1 text-right">
