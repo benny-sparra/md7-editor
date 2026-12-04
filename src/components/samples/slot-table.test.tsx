@@ -165,6 +165,14 @@ describe('SlotTable', () => {
     expect(fold.querySelector('td')?.colSpan).toBe(9)
   })
 
+  it('gives empty slots one cell per column, so narrow tables can hide columns in every row', () => {
+    renderTable()
+    const cells = (row: HTMLElement) => row.querySelectorAll('th, td').length
+    const [header, ...body] = screen.getAllByRole('row')
+    const columns = cells(header)
+    expect(body.map(cells)).toEqual(body.map(() => columns))
+  })
+
   it('describes tuning in words', () => {
     renderTable()
     const snare = screen.getByRole('button', { name: 'SNARE.wav: edit slot 261' }).closest('tr')!
