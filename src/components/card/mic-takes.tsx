@@ -34,13 +34,8 @@ export function MicTakes({ card, takes }: { card: CardController; takes: readonl
   const { store } = card.state
 
   const add = (path: string) => {
-    if (!store) return
-    imports.actions.add([
-      {
-        name: baseName(path),
-        arrayBuffer: async () => (await store.read(path)).slice().buffer,
-      },
-    ])
+    const source = card.actions.fileSource(path)
+    if (source) imports.actions.add([source])
   }
 
   return (

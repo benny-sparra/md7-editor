@@ -11,7 +11,9 @@ import { typicalCard } from '@/test/fixtures/cards'
 async function renderKit() {
   window.history.replaceState(null, '', '/kit')
   render(
-    <DeviceProvider device={fakeDevice({ card: new MemoryCardStore(typicalCard().files) })}>
+    <DeviceProvider
+      device={fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })}
+    >
       <App />
     </DeviceProvider>,
   )

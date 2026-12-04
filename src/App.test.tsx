@@ -141,7 +141,7 @@ describe('Card screen', () => {
   it('groups the issues of a broken card and fixes some of them', async () => {
     const store = new MemoryCardStore(brokenCard().files)
     const user = userEvent.setup()
-    await renderApp(fakeDevice({ card: store }))
+    await renderApp(fakeDevice({ seedSet: true, card: store }))
     await cardOpened()
 
     const checks = screen.getByRole('region', { name: 'Card checks' })
@@ -168,7 +168,10 @@ describe('Card screen', () => {
 
   it('backs the card up before the first apply and lists the kept manifest', async () => {
     const user = userEvent.setup()
-    const device = fakeDevice({ card: new MemoryCardStore(brokenCard().files, { label: 'SD' }) })
+    const device = fakeDevice({
+      seedSet: true,
+      card: new MemoryCardStore(brokenCard().files, { label: 'SD' }),
+    })
     await renderApp(device)
     await cardOpened()
     expect(screen.queryByText('Kept manifests')).toBeNull()
@@ -193,7 +196,7 @@ describe('Card screen', () => {
   })
 
   it('puts Apply to card in the active set’s menu, and imports a card from the header', async () => {
-    const device = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
+    const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
     await device.sets.put(emptySet())
     const user = userEvent.setup()
     await renderApp(device)
@@ -220,7 +223,7 @@ describe('Card screen', () => {
       ...typicalCard().files,
       ['MIC_TAKE_07.WAV', md7Wav(4800)] as [string, Uint8Array],
     ]
-    const device = fakeDevice({ card: new MemoryCardStore(files) })
+    const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(files) })
     const user = userEvent.setup()
     await renderApp(device)
     await cardOpened()
@@ -252,7 +255,7 @@ describe('Card screen', () => {
   })
 
   it('shows no card checks or problem count on a good card', async () => {
-    await renderApp(fakeDevice({ card: new MemoryCardStore(typicalCard().files) }))
+    await renderApp(fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) }))
     await cardOpened()
     expect(screen.queryByRole('region', { name: 'Card checks' })).toBeNull()
     expect(screen.queryByText(/problems? to look at/)).toBeNull()
@@ -263,7 +266,7 @@ describe('Kit screen', () => {
   it('lays out 13 pads, moves with arrow keys and clears with Delete', async () => {
     const store = new MemoryCardStore(typicalCard().files)
     const user = userEvent.setup()
-    await renderApp(fakeDevice({ card: store }), 'kit')
+    await renderApp(fakeDevice({ seedSet: true, card: store }), 'kit')
     await cardOpened()
 
     const pads = within(screen.getByRole('toolbar', { name: 'Kit keys' }))
@@ -284,7 +287,7 @@ describe('Kit screen', () => {
   })
 
   it('lights the pad the MD-7 plays', async () => {
-    const device = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
+    const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
     await renderApp(device, 'kit')
     await cardOpened()
     await waitFor(() => expect(screen.getByText('MD-7 connected')).toBeTruthy())
@@ -302,7 +305,7 @@ describe('Samples screen', () => {
     files[0] = [MANIFEST_PATH, JSON.stringify(manifest, null, 2)]
     const store = new MemoryCardStore(files)
     const user = userEvent.setup()
-    await renderApp(fakeDevice({ card: store }), 'samples')
+    await renderApp(fakeDevice({ seedSet: true, card: store }), 'samples')
     await waitFor(() => screen.getByRole('button', { name: 'Slot 258 actions' }))
     await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
     await user.click(screen.getByRole('menuitem', { name: 'Clear slot' }))
@@ -317,7 +320,10 @@ describe('Samples screen', () => {
 
   it('shows end = 0 as end of file and edits the trim from the keyboard', async () => {
     const user = userEvent.setup()
-    await renderApp(fakeDevice({ card: new MemoryCardStore(typicalCard().files) }), 'samples')
+    await renderApp(
+      fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) }),
+      'samples',
+    )
     await cardOpened()
     await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
     await user.click(screen.getByRole('menuitem', { name: 'Edit…' }))
@@ -420,7 +426,7 @@ describe('Firmware-gated screens', () => {
 
 describe('MD-7 link', () => {
   it('lights keys the virtual MD-7 plays and logs them', async () => {
-    const device = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
+    const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
     // Old /monitor links land on the Kit screen.
     await renderApp(device, 'monitor')
     await waitFor(() => expect(window.location.pathname).toBe('/kit'))

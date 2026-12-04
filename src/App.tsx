@@ -65,22 +65,8 @@ export default function App() {
     void openCard()
   }, [device.kind, openCard])
 
-  // An emulated device with no Sets imports its card as the first Set, so every screen has
-  // something to edit. The emulator seeds its demo Set itself, so this only catches one that
-  // didn't. A real card is imported only when the user asks, from the Card screen.
-  const { importAsSet } = card.actions
-  const demoReady =
-    device.kind === 'emulated' && card.state.status === 'ready' && card.state.busy === null
-  const noSets = sets.state.status === 'ready' && sets.state.sets.length === 0
-  const imported = useRef(false)
-  useEffect(() => {
-    if (!demoReady || !noSets || imported.current) return
-    imported.current = true
-    void importAsSet()
-  }, [demoReady, noSets, importAsSet])
-
   // The monitor screen is gone (its link is in the editor settings); old `/monitor` links go to Kit.
-  // The card lives on the Sets screen now, so old `/card` links go there.
+  // The card lives on Home now, so old `/card` links go there.
   useEffect(() => {
     if (route === 'monitor') navigate('kit', { replace: true })
     if (route === 'card') navigate('home', { replace: true })

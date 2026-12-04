@@ -9,7 +9,10 @@ import { DeviceProvider } from '@/lib/device/device-provider'
 import { typicalCard } from '@/test/fixtures/cards'
 
 async function openEditAudio(slot = 258) {
-  const device: FakeDevice = fakeDevice({ card: new MemoryCardStore(typicalCard().files) })
+  const device: FakeDevice = fakeDevice({
+    seedSet: true,
+    card: new MemoryCardStore(typicalCard().files),
+  })
   window.history.replaceState(null, '', '/samples')
   render(
     <DeviceProvider device={device}>
