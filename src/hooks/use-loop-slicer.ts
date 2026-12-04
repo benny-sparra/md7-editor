@@ -30,7 +30,7 @@ import type { SetController } from './use-set'
 import type { SlotsActions } from './use-slots'
 
 /** Sensitivity the slicer opens at, 0–100. */
-export const DEFAULT_SENSITIVITY = 50
+const DEFAULT_SENSITIVITY = 50
 
 /** Where a loop's pieces go on the card (§6.3). */
 const SLICE_FOLDER = 'samples'
@@ -57,6 +57,8 @@ export interface LoopSlicerState {
   pieces: readonly FrameRange[]
   /** How many hits counted at this sensitivity, before the cut to one per key. */
   found: number
+  /** The points were changed by hand since they were detected. */
+  edited: boolean
   /** The shortest piece, in frames. */
   minGap: number
   /** Where the pieces would go, or why they can't. */
@@ -105,6 +107,7 @@ export function useLoopSlicer(
   snapOnLoad.current = snap
   const [points, setPoints] = useState<number[]>([0])
   const [found, setFound] = useState(0)
+  const [detected, setDetected] = useState<readonly number[]>([0])
   const [making, setMaking] = useState(false)
   const [error, setError] = useState<DeviceErrorCode | null>(null)
   const frames = loop?.channels[0]?.length ?? 0
@@ -127,9 +130,11 @@ export function useLoopSlicer(
 
   const detect = useCallback(
     (current: Loop, level: number, on: boolean) => {
-      const detected = detectedPoints(current.onsets, level)
-      setPoints(snapAll(current.channels, detected.points, on))
-      setFound(detected.found)
+      const result = detectedPoints(current.onsets, level)
+      const next = snapAll(current.channels, result.points, on)
+      setPoints(next)
+      setDetected(next)
+      setFound(result.found)
     },
     [snapAll],
   )
@@ -290,12 +295,14 @@ export function useLoopSlicer(
       points,
       pieces,
       found,
+      edited: points !== detected,
       minGap,
       placement,
       making,
       error,
     }),
     [
+      detected,
       error,
       found,
       frames,

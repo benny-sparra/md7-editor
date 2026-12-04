@@ -70,7 +70,16 @@ from vanishing next to a loud kick.
   waveform and with crops (`sample-editing.md` §4.1).
 - Hann window of 1 024 frames, hop 256 (21 ms and 5.3 ms at 48 kHz). A small radix-2 FFT in
   `src/lib/wav/fft.ts`, about 40 lines, so no new package.
-- `flux[t] = Σ_k max(0, log(1 + γ|X_t[k]|) − log(1 + γ|X_{t−1}[k]|))`, with γ = 100.
+- The magnitudes are summed into 24 bands spaced evenly in log frequency, so a kick's few low
+  bins weigh as much as a hat's many high ones (with a plain sum over bins, kicks scored well
+  below hats).
+- `flux[t] = Σ_b max(0, L_t[b] − max(L_{t−1}[b−1], L_{t−1}[b], L_{t−1}[b+1]))`, where
+  `L = log(1 + γ·level)` with γ = 1 000. Comparing each band with the loudest neighbouring band of
+  the hop before is SuperFlux's maximum filter (Böck and Widmer, 2013): without it, a kick's
+  falling pitch moving into the next band down counted as a second hit.
+- The first hop's window starts in silence before frame 0, so a loop that opens on a hit has a
+  point at 0. The last windows stop at the final frame rather than running past it, since cutting
+  off a held sound looks like a broadband hit.
 
 A 10 s loop is about 1 900 FFTs of 1 024 points, a few tens of milliseconds, so it runs on the main
 thread when the slicer opens, like the edit operations (`sample-editing.md` §8).
@@ -81,22 +90,29 @@ thread when the slicer opens, like the edit operations (`sample-editing.md` §8)
 2. A **local threshold**: the moving median of `flux` over ±12 hops (about ±64 ms). A hit's
    **salience** is how far it rises above that median. The median tracks a busy passage, so a
    steady shaker doesn't count as hits while a snare over it does.
-3. **Candidates** are local maxima over ±3 hops with salience above a small floor (0.02), which
-   drops noise in silence.
+3. **Candidates** are local maxima over ±3 hops with salience above a floor (0.045), which
+   drops the fluctuations of a noise floor.
 4. **Shortest slice, 50 ms.** Going from the most salient candidate down, any candidate within
    50 ms of one already kept is dropped. 50 ms is shorter than a sixteenth at 300 BPM, so no real
    hit in a loop is lost, and a flam stays one piece.
 5. **Place each candidate on its attack.** The flux peak only says which 5 ms hop the hit is in.
-   Within a window around it, take a 32-frame energy envelope, find its peak, and walk back to the
-   first block below 10 % of that peak. The point goes there, so the piece keeps its attack. With
-   snap on (§5.2), it then moves to the nearest zero crossing.
+   Around it, take the energy of the audio's first difference in 32-frame blocks (the difference
+   all but removes a kick's low tail, while every hit's broadband start stays). The block that
+   rises most above all of the 24 blocks before it is the hit; walking back from there, the attack
+   starts at the first block above the level of what came before plus 1 % of the rise, up to
+   21 ms back for a slow swell like a shaker. The point goes one block before that, so the piece
+   keeps its whole attack. On the fixtures this lands 0.5–1.5 ms before a drum's first frame. With
+   snap on (§5.2), the hook then moves it to the nearest zero crossing.
+   Steps 4 and 5 run the other way round in the code (place, then keep the most salient), so the
+   50 ms rule compares attack positions.
 
 This gives `findOnsets(channels, rate): Onset[]`, each `{ frame, salience }`, sorted by frame.
 
 ### 4.3 Sensitivity, every time the slider moves
 
-`pickOnsets(onsets, sensitivity)` keeps the candidates whose salience is above a level that falls as
-sensitivity (0–100, default 50) rises. Because the 50 ms rule ran in §4.2 and not here, the points
+`pickOnsets(onsets, sensitivity)` keeps the candidates whose salience is above
+`0.045 + 0.6 × (1 − sensitivity/100)³`, a level that falls as sensitivity (0–100, default 50)
+rises. On the two-bar fixture breakbeat that gives 1, 7, 20, 22 and 23 hits at 0, 25, 50, 75 and 100. Because the 50 ms rule ran in §4.2 and not here, the points
 at one sensitivity are always a subset of the points at a higher one: raising sensitivity only
 adds points and lowering it only merges pieces, as Simpler's greying-out does. It's a filter over a
 short sorted list, so the slider is instant.
@@ -105,7 +121,7 @@ short sorted list, so the slider is instant.
 
 `src/test/fixtures/drums.ts` already synthesises drum voices and a two-bar breakbeat
 (`breakbeat()`), seeded so they are byte-identical every run. A new helper there,
-`drumHits(hits, rate, options)`, places voices at known frames with known levels, an optional noise
+`drumHits(hits, seconds, rate, options)`, places voices at known frames with known levels, an optional noise
 floor and an optional held tone. Tests in `onsets.test.ts`:
 
 - **Found where they are.** Every hit of a kick–snare–hat pattern is found within 2 ms of where
@@ -114,8 +130,8 @@ floor and an optional held tone. Tests in `onsets.test.ts`:
   found, and nothing is found between hits that isn't a hit.
 - **Sensitivity is nested.** For every pair of sensitivities `a < b`, `pickOnsets(a)` ⊆
   `pickOnsets(b)`, and a −24 dB hat is found at high sensitivity but not at low.
-- **No false hits.** Silence, a noise floor alone and a held sine give no points. A hit over a held
-  bass tone is still found.
+- **No false hits.** Silence gives no points; a noise floor alone and a held sine give only the
+  point at frame 0 where they start. A hit over a held bass tone is still found.
 - **Shortest slice.** Two hits 20 ms apart give one point; 80 ms apart give two.
 - **The attack stays whole.** A point never lands after the first frame of its hit's attack.
 - Edge cases: a hit at frame 0, a hit in the last 50 ms, a loop shorter than one window.
@@ -140,9 +156,12 @@ Library code in `src/lib/wav/slice.ts`, all pure and returning codes:
 
 ```ts
 pieceRanges(points: readonly number[], frames: number): FrameRange[]
-addPoint(points, frame, frames): number[] | SliceIssueCode   // 'slice.too-close', 'slice.too-many'
-movePoint(points, index, frame, frames): number[]             // clamped between its neighbours ± 50 ms
-removePoint(points, index): number[]
+detectedPoints(onsets, sensitivity): { points: number[]; found: number } // §5.3; [0] when none
+addPoint(points, frame, frames, minGap): number[] | SliceIssueCode // 'slice.too-close', 'slice.too-many'
+pointLimits(points, index, frames, minGap): FrameRange // between its neighbours ± 50 ms
+movePoint(points, index, frame, frames, minGap): number[] // held inside pointLimits
+removePoint(points, index): number[] | SliceIssueCode // 'slice.last-piece'
+splitPoint(points, index, frames, onsets, minGap): number | SliceIssueCode // strongest hit, else middle
 ```
 
 ### 5.2 Zero-crossing snap
@@ -150,8 +169,10 @@ removePoint(points, index): number[]
 On by default, unlike the edit tab, since every piece starts and ends on a cut: a point that isn't
 on a zero crossing clicks at the start of one piece and the end of another. It uses
 `snapToZeroCrossing` from `edit.ts` as is, on the mono mix, when a point is detected, added or
-moved. The point's value text says where it landed (`sample-editing.md` §10.1). Same toggle and
-the same remembered setting as the edit tab.
+moved. The point's value text says where it landed (`sample-editing.md` §10.1). The toggle is
+remembered in this browser on its own key (`md7.slice.snap`), since its default differs from the
+edit tab's. A key press that would snap straight back to where the point was moves it by the raw
+step instead, as the edit tab's handles do.
 
 ### 5.3 More than 13 hits
 
@@ -160,7 +181,8 @@ at the chosen sensitivity are more than 13, keep the 13 most salient and say so 
 kept the 13 strongest"). Since points are nested by salience (§4.3), that is the same as lowering
 the sensitivity only as far as needed, and the dropped hits stay inside the piece before them, so
 the loop still plays whole from C4 upwards. Adding a 14th point by hand is refused with
-`'slice.too-many'`, and the Add control says why.
+`'slice.too-many'`, and Split piece says why. The status stops mentioning the kept 13 once the
+points are changed by hand.
 
 Alternatives in §10.1.
 
@@ -183,8 +205,9 @@ edited sample (`sample-editing.md` §7, §10.4):
 
 So a piece shows "Made from BREAK_96" in the Library, and opening it in Edit audio starts from the
 whole loop with the crop in the history: undoing the crop gets the loop back, to re-cut that one
-piece longer. If the loop is itself an edit, the piece's original is the loop's original and its
-edits are the loop's edits plus the crop, so nothing is rendered twice.
+piece longer. The original is always the loop's MD-7 copy, even when the loop is itself an edit:
+a crop of 16-bit audio is lossless, so chaining to the loop's own original would only let undo
+reach past the loop's edits, which isn't worth the extra code.
 
 The cost is storage: each piece keeps a copy of the whole loop as its original, so a 1 MB loop cut
 into 13 pieces stores about 14 MB. §10.2 has the alternatives.
@@ -200,9 +223,10 @@ so numbers stay true.
 
 ### 6.3 Where pieces go on the card
 
-**Recommended:** a folder per loop, `samples/<stem>/`, named by `sanitiseStem` like any file and
-made unique the same way. It keeps a loop's pieces together on the card, and keeps `samples/` well
-under the 32-entry limit. `assignSample` already takes a folder.
+A folder per loop, `samples/<stem>/`, named by `sanitiseStem` like any file. It keeps a loop's
+pieces together on the card, and keeps `samples/` well under the 32-entry limit. `assignSample`
+already takes a folder. Slicing the same loop twice shares the folder, and `cardFileName` gives
+the second set of names its usual `_2` suffix.
 
 ### 6.4 Slots and keys: `placeOnKit`
 
@@ -211,14 +235,17 @@ and onto consecutive kit keys.
 
 ```ts
 // src/hooks/use-place-on-kit.ts
-placeOnKit(sampleIds: readonly string[], options?: { firstKey?: number; folder?: string })
-  : Promise<{ placed: { sampleId: string; slot: SlotNumber; key: number }[] } | PlaceIssueCode>
+const place = usePlaceOnKit(set, slotActions)
+place(sampleIds: readonly string[], options?: { firstKey?: number; folder?: string })
+  : Promise<{ placed: { sampleId: string; slot: SlotNumber; key: number }[]; complete: boolean }
+           | PlaceIssueCode>
 ```
 
 - **All or nothing.** It checks first that there are enough free slots (lowest numbers first, as
   Add all does) and enough keys from `firstKey` (default 0, C4) to the top. If not, it places
   nothing and returns `'kit.not-enough-slots'` or `'kit.not-enough-keys'`. The slicer disables Make
-  kit with that reason as its description.
+  kit with that reason as its description. If the Library fails partway, the pieces before it
+  stay placed and `complete` is false; the Library's toast says how many went in.
 - **Keys from C4 upwards**, one per sample, replacing what those keys held. **Recommended:** keys
   above the last piece are left as they were (§10.3). Slots the replaced keys pointed at stay in
   the slot list; the key just stops playing them.
@@ -249,35 +276,43 @@ slicer as a native modal `<dialog>`. A loop just imported is already the picked 
 Library picks the newest import), so "freshly imported" needs no other way in. Without an active
 Set the button is disabled, and its description says so (as Put in slot does).
 
-The dialog, top to bottom:
+The dialog (`src/components/samples/loop-slicer.tsx`), top to bottom:
 
-- **Title** "Slice _BREAK_96_ into a kit", and × to close. Escape closes too. The footer holds only
-  **Make kit** (no Cancel, per the app's dialogs).
-- **Sensitivity**, a native range input 0–100 with the value as text, and the snap toggle.
-- **Waveform** with the points as markers and the pieces numbered. Lead-in before the first point
-  is shaded. Pointer: drag a marker to move it, double-click empty waveform to add a point,
-  double-click a marker to remove it (Simpler's gestures). Clicking a piece chooses it.
-- **Pieces**: a radio group, one tab stop, arrow keys, `Home` and `End` (AGENTS.md), one row per
-  piece: number, the key it will go on (C4, C♯4 …) and its length. Choosing a piece plays it.
-- **The chosen piece's start**: one `role="slider"` for the chosen piece's point, with the trim
-  marker's keys (arrows fine, Page Up/Down coarse, Shift × 10, Home/End to its neighbours). So the
-  whole set of markers is two tab stops: the pieces list picks which, the slider moves it.
-- **Split** (adds a point in the middle of the chosen piece, at its loudest attack if it has one)
-  and **Join with previous** (removes the chosen piece's point). Each disabled control says why:
-  13 pieces already, the first piece has no previous, a piece too short to split.
-- **Play piece** and **Play all** through `playBytes`, with the playhead.
-- **Status** (`role="status"`): "Found 9 hits · 9 pieces on C4–G♯4", updated as sensitivity and
-  points change, and "Kept the 13 strongest of 21 hits" when §5.3 applies. Errors are
-  `role="alert"`.
-- **Make kit**: renders, adds to the Library, places on the kit, closes, and the Library's toast
-  says "Made 9 samples on keys C4–G♯4." Its description says which keys it replaces and how many
-  free slots it needs.
+- **Title** "Slice BREAK_96 into a kit", and × to close. Escape closes too, and focus goes back to
+  Slice into kit. The footer holds only **Make kit** (no Cancel, per the app's dialogs).
+- **Sensitivity**, a native range input 0–100 with its value beside it, the snap toggle, and a help
+  tip with the pointer gestures and keys.
+- **Pieces**: a radio group, one tab stop, arrow keys, `Home` and `End` (AGENTS.md), one chip per
+  piece: number, the key it will go on (C4, C♯4 …) and its length. It sits above the waveform so
+  `Tab` goes from the chosen piece to its start. Choosing a piece doesn't play it: arrowing through
+  the list would set off a sound per key press. Play piece does.
+- **Waveform** with the points as numbered markers and the chosen piece shaded. Lead-in before the
+  first point is dimmed. Pointer: drag a marker to move it, double-click empty waveform to add a
+  point, double-click a marker to remove it (Simpler's gestures), click to choose a piece.
+- **The chosen piece's start**: the chosen marker is the one `role="slider"` (the others are
+  decoration), with the trim markers' keys at a finer scale for slicing: arrows 1 ms, Page Up/Down
+  10 ms, Shift × 10, Home/End to its neighbours ± 50 ms. Its value text is milliseconds and frames.
+  So the markers are two tab stops in all: the pieces pick which, the slider moves it.
+- **Play piece**, **Play loop**, **Split piece** (at the strongest hit inside it, else its middle)
+  and **Join with previous**. Disabled ones say why: 13 pieces already, a piece too short to split,
+  the first piece has no previous.
+- **Status** (`role="status"`), one region for the whole dialog: "Finding the hits…", then "Found
+  20 hits. Kept the 13 strongest. 13 pieces, on C4–C5.", updated as sensitivity and points change.
+  Errors are `role="alert"`.
+- **Make kit**: adds the pieces to the Library, places them on the kit, closes, refreshes the
+  Library and shows a toast: "Made 12 samples from BREAK_96 and put them on C4–B4." Its
+  description says which keys it replaces, or how many free slots it needs.
 
 Accessibility: the dialog's rendered state goes in `accessibility.a11y.test.tsx`; a rendered test
 covers names, the pieces list's keyboard route, moving a point by keyboard, and the disabled
 descriptions. Markers and piece shading use the selection tokens the edit tab already pairs in
 `colour-contrast.test.ts`; a new pairing is added only if a token lands on a new surface. Motion
 follows `reduced-motion.test.ts`. `ACCESSIBILITY.md` gets a line on slicing by keyboard.
+
+The Playwright journey (`e2e/loop-slicing.e2e.ts`) slices the typical card's breakbeat: Escape
+returns focus, a piece is chosen and its start moved by keyboard, two pieces are joined, Make kit
+puts 12 pieces on C4–B4 (C5 keeps what it had), and Apply writes the files under
+`samples/BREAK_96/` and the kit to `load_info.json`.
 
 ## 9. Out of scope for v1
 

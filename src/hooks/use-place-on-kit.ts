@@ -9,7 +9,7 @@ import type { SlotNumber } from '@/lib/card/types'
 import type { SetController } from './use-set'
 import type { SlotsActions } from './use-slots'
 
-export interface Placement {
+interface Placement {
   sampleId: string
   slot: SlotNumber
   /** 0 = C4 … 12 = C5. */

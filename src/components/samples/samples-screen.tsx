@@ -205,6 +205,7 @@ export function SamplesScreen({
               actions={imports.actions}
               slots={ready ? slots.state.rows : null}
               slotActions={slots.actions}
+              set={ready ? set : null}
               audition={audition}
               workspace={workspace.state}
               usedIn={sets.state.status === 'ready' ? usedIn : undefined}
