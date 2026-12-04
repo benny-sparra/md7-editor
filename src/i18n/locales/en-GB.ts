@@ -682,7 +682,7 @@ const enGB = {
     sendNote:
       'Sending a patch to the MD-7 needs firmware that accepts patch changes over MIDI. Until then, turn M0 from patch 0 by the patch number: one click per patch.',
     bank: {
-      juno6: 'Juno-6',
+      juno106: 'Juno-106',
       dx7: 'DX7',
       piano: 'Piano',
       amyboard: 'AMYboard',

@@ -13,7 +13,7 @@ describe('FACTORY_PATCHES', () => {
       FACTORY_PATCHES.filter((p) => p.bank === bank).map((p) => p.index)
     const range = (from: number, to: number) =>
       Array.from({ length: to - from + 1 }, (_, i) => from + i)
-    expect(indicesOf('juno6')).toEqual(range(0, 127))
+    expect(indicesOf('juno106')).toEqual(range(0, 127))
     expect(indicesOf('dx7')).toEqual(range(128, 255))
     expect(indicesOf('piano')).toEqual([256])
     expect(indicesOf('amyboard')).toEqual([257])

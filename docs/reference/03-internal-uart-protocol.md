@@ -101,7 +101,7 @@ in `07-board-b-motor-knobs.md`.
 | 0x89        | CMD_SET_DUAL_OUT                | enabled                  | speaker stays on with headphones                                                                         |
 | 0x5C / 0x5E | CMD_VU_STREAM / CMD_WAVE_STREAM | enabled                  | 30 Hz feeds                                                                                              |
 
-`NUM_PATCHES = 258`: 0–127 Juno-6, 128–255 DX7, 256 dpwe piano, 257 amyboard.
+`NUM_PATCHES = 258`: 0–127 Juno-106, 128–255 DX7, 256 dpwe piano, 257 amyboard.
 
 ### `param_id_t` (CMD_SET_PARAM): the closest thing to a "sound parameter map"
 
