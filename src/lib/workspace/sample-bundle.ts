@@ -10,6 +10,11 @@ import type { LibrarySample, SampleLibrary } from './types'
 export interface BundleSource {
   readonly name: string
   readonly type?: string
+  /**
+   * Where the file sat in what was picked or dropped, with `/` between folders and the file name
+   * last (`Kits/808/kick.wav`). Absent for a file picked or dropped on its own.
+   */
+  readonly path?: string
   arrayBuffer(): Promise<ArrayBuffer>
 }
 
@@ -32,11 +37,28 @@ function wanted(path: string): boolean {
   return AUDIO.test(name) && !name.startsWith('.') && !path.split('/').includes('__MACOSX')
 }
 
-function fromBytes(name: string, bytes: Uint8Array): BundleSource {
+function fromBytes(path: string, bytes: Uint8Array): BundleSource {
   return {
-    name,
+    name: baseName(path),
+    path,
     arrayBuffer: async () => bytes.slice().buffer,
   }
+}
+
+/** Folders that say nothing about the sound: macOS's zip leftovers and hidden folders. */
+const noiseFolder = (folder: string) => folder === '__MACOSX' || folder.startsWith('.')
+
+/**
+ * The folders a file sat in, outermost first, to tag it with: `Kits/808/kick.wav` gives `Kits` and
+ * `808`, so a folder of kits stays sorted in the Library.
+ */
+export function folderTags(path: string | undefined): string[] {
+  if (!path) return []
+  return path
+    .split('/')
+    .slice(0, -1)
+    .map((folder) => folder.trim())
+    .filter((folder) => folder !== '' && !noiseFolder(folder))
 }
 
 export interface ExpandedSources {
@@ -56,10 +78,12 @@ export async function expandSources(sources: Iterable<BundleSource>): Promise<Ex
         const members = unzipSync(new Uint8Array(await source.arrayBuffer()), {
           filter: (file) => wanted(file.name),
         })
+        // The zip stands for a folder of its own name, in the folder it came from.
+        const folder = (source.path ?? source.name).replace(/\.zip$/i, '')
         for (const [path, bytes] of Object.entries(members).toSorted(([a], [b]) =>
           a.localeCompare(b),
         )) {
-          result.files.push(fromBytes(baseName(path), bytes))
+          result.files.push(fromBytes(`${folder}/${path}`, bytes))
         }
       } catch {
         result.unreadable.push(source.name)

@@ -73,6 +73,47 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the import tray with tags and a file already in the Library', async () => {
+    await renderApp(withCard(), 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: 'Import' }))
+    await user.type(screen.getByRole('textbox', { name: 'Tags for this import' }), 'drums')
+    const wav = () => new File([md7Wav(4800).slice()], 'Kick.wav', { type: 'audio/wav' })
+    await user.upload(screen.getByLabelText('Choose files or zips'), wav())
+    await screen.findByText('Ready as-is')
+    await user.upload(screen.getByLabelText('Choose files or zips'), wav())
+    await screen.findByText('Already in Library')
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations on the library with samples ticked, asking before it removes them', async () => {
+    const device = withCard()
+    for (const [index, name] of ['Kick', 'Snare'].entries()) {
+      const bytes = md7Wav(4800 + index)
+      const info = readWavInfo(bytes)
+      if (info.status !== 'ok') throw new Error('bad fixture')
+      await device.library.add({
+        name,
+        fileName: `${name}.wav`,
+        original: bytes,
+        originalInfo: info.info,
+        md7: bytes,
+        md7Info: info.info,
+        tags: ['808'],
+      })
+    }
+    await renderApp(device, 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await user.click(await screen.findByRole('checkbox', { name: 'Tick Kick' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Tick Snare' }))
+    await screen.findByRole('combobox', { name: 'Show samples tagged' })
+    await expectNoAxeViolations()
+    await user.click(screen.getByRole('button', { name: 'Remove 2' }))
+    await screen.findByRole('dialog', { name: 'Remove 2 samples?' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations with the slot picker open', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
