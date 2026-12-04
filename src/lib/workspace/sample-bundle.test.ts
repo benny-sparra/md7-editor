@@ -1,7 +1,13 @@
 import { unzipSync, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 
-import { buildLibraryZip, expandSources, libraryZipName, type BundleSource } from './sample-bundle'
+import {
+  buildLibraryZip,
+  expandSources,
+  folderTags,
+  libraryZipName,
+  type BundleSource,
+} from './sample-bundle'
 import type { LibrarySample } from './types'
 
 const file = (
@@ -37,10 +43,43 @@ describe('expandSources', () => {
     expect(skipped).toEqual(['readme.md'])
   })
 
+  it('gives each zip member a path inside a folder named after the zip', async () => {
+    const zip = zipSync({ '808/KICK.wav': new Uint8Array([7]), 'HAT.wav': new Uint8Array([8]) })
+    const { files } = await expandSources([
+      file('drums.zip', zip),
+      { ...file('Kits.ZIP', zip), path: 'Packs/Kits.ZIP' },
+      { ...file('hat.wav'), path: 'Packs/hats/hat.wav' },
+    ])
+    expect(files.map((f) => f.path)).toEqual([
+      'drums/808/KICK.wav',
+      'drums/HAT.wav',
+      'Packs/Kits/808/KICK.wav',
+      'Packs/Kits/HAT.wav',
+      'Packs/hats/hat.wav',
+    ])
+  })
+
   it('reports a zip it cannot read', async () => {
     const { files, unreadable } = await expandSources([file('broken.zip', new Uint8Array([1]))])
     expect(files).toEqual([])
     expect(unreadable).toEqual(['broken.zip'])
+  })
+})
+
+describe('folderTags', () => {
+  it('tags a file with every folder it sat in, outermost first', () => {
+    expect(folderTags('Kits/808/kick.wav')).toEqual(['Kits', '808'])
+    expect(folderTags('Loops/break.wav')).toEqual(['Loops'])
+  })
+
+  it('gives no tags to a file with no folder', () => {
+    expect(folderTags('kick.wav')).toEqual([])
+    expect(folderTags(undefined)).toEqual([])
+    expect(folderTags('')).toEqual([])
+  })
+
+  it('leaves out hidden folders and macOS zip leftovers', () => {
+    expect(folderTags('__MACOSX/Kits/.cache/ kick /a.wav')).toEqual(['Kits', 'kick'])
   })
 })
 
