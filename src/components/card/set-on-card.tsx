@@ -4,7 +4,6 @@
  * card" asks for a card and keeps it as a new set. What they're doing and did shows as toasts,
  * and the apply dialog while it's open.
  */
-import { CircleCheck } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -77,11 +76,7 @@ export function useSetOnCard(
         <Toast icon={<DiscIcon turning />}>{t('card.importSet.importing')}</Toast>
       )}
       {done && (
-        <Toast
-          icon={<CircleCheck size={16} aria-hidden className="text-glow" />}
-          onDismiss={() => setDone(null)}
-          autoDismiss
-        >
+        <Toast onDismiss={() => setDone(null)} autoDismiss>
           {done === 'applied'
             ? t('card.apply.done', { set: record?.name ?? '' })
             : t('card.importSet.done')}

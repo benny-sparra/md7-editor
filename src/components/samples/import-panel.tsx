@@ -12,8 +12,9 @@ import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { cn } from '@/lib/utils'
 import { expandSources, type BundleSource } from '@/lib/workspace/sample-bundle'
 import { errorMessage } from '@/components/messages'
-import { Badge, Button, Notice } from '@/components/ui/controls'
+import { Badge, Button } from '@/components/ui/controls'
 import { DiscIcon, DiscProgress } from '@/components/ui/disc'
+import { Toast } from '@/components/ui/toast'
 
 const OPTIONS = ['keep44100', 'mono', 'normalise', 'trimSilence', 'convertPlayable'] as const
 type Option = (typeof OPTIONS)[number]
@@ -98,6 +99,8 @@ export function ImportPanel({
   const [added, setAdded] = useState<{ added: number; left: number } | null>(null)
 
   const add = async (sources: Iterable<BundleSource>) => {
+    // Cleared first, so skipping files again brings a fresh toast rather than leaving the old one.
+    setLeft(null)
     const { files, unreadable, skipped } = await expandSources(sources)
     setLeft(unreadable.length || skipped.length ? { unreadable, skipped: skipped.length } : null)
     if (files.length === 0) return
@@ -204,12 +207,12 @@ export function ImportPanel({
           </div>
         </div>
         {left && (
-          <Notice tone="warning" role="status">
+          <Toast tone="warning" onDismiss={() => setLeft(null)}>
             {left.unreadable.length > 0 && (
               <p>{t('import.unreadableZip', { names: left.unreadable.join(', ') })}</p>
             )}
             {left.skipped > 0 && <p>{t('import.skipped', { count: left.skipped })}</p>}
-          </Notice>
+          </Toast>
         )}
       </div>
 
@@ -289,10 +292,10 @@ export function ImportPanel({
           </fieldset>
         </div>
         {added && (
-          <Notice tone="info" role="status" className="mt-3">
+          <Toast onDismiss={() => setAdded(null)} autoDismiss>
             {t('library.addedAll', { count: added.added })}{' '}
             {added.left > 0 && t('library.notAdded', { count: added.left })}
-          </Notice>
+          </Toast>
         )}
 
         {ready.length > 0 && (
