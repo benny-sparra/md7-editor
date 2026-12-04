@@ -19,8 +19,9 @@ import { computePeaks, peaksPath, type Peaks } from '@/lib/wav/peaks'
 import { formatBytes, formatRate, formatSeconds } from '@/components/format'
 import { errorMessage } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { Button, Notice, inputClass } from '@/components/ui/controls'
+import { Button, inputClass } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
+import { Toast, useDismissable } from '@/components/ui/toast'
 import { AuditionButton } from './audition-button'
 import { Playhead } from './playhead'
 import type { AuditionController } from './types'
@@ -172,6 +173,7 @@ export function LibraryPanel({
   // The unused samples the confirm dialog asks about, and how many the last run removed.
   const [unused, setUnused] = useState<LibrarySample[] | null>(null)
   const [removedUnused, setRemovedUnused] = useState<number | null>(null)
+  const [listError, dismissListError] = useDismissable(state.error)
   const count = state.samples.length
   // The newest import still in the queue, so a sample just imported is ready to place.
   const importedId = state.items.findLast((item) => item.status === 'done')?.sample?.id
@@ -184,6 +186,8 @@ export function LibraryPanel({
 
   /** Asks before removing every sample in the library, shown or not, that no Set uses. */
   const askRemoveUnused = async () => {
+    // Cleared first, so asking again brings a fresh toast rather than leaving the old one.
+    setUnused(null)
     setRemovedUnused(null)
     setBulkError(null)
     try {
@@ -251,10 +255,10 @@ export function LibraryPanel({
           value={state.query.text ?? ''}
           onChange={(event) => actions.setQuery({ ...state.query, text: event.target.value })}
         />
-        {state.error && (
-          <Notice tone="error" role="alert" className="mb-2">
-            {errorMessage(t, state.error)}
-          </Notice>
+        {listError && (
+          <Toast tone="error" onDismiss={dismissListError}>
+            {errorMessage(t, listError)}
+          </Toast>
         )}
         {count === 0 ? (
           <p className="text-sm text-muted-foreground">{t('library.empty')}</p>
@@ -386,15 +390,15 @@ export function LibraryPanel({
           <div className="mt-4 border-t border-border pt-4">
             <p className={sectionLabel}>{t('library.allShown', { count })}</p>
             {bulkError && (
-              <Notice tone="error" role="alert" className="mb-2">
+              <Toast tone="error" onDismiss={() => setBulkError(null)}>
                 {errorMessage(t, bulkError)}
-              </Notice>
+              </Toast>
             )}
             {added && (
-              <Notice tone="info" role="status" className="mb-2">
+              <Toast onDismiss={() => setAdded(null)} autoDismiss>
                 {t('library.addedAll', { count: added.added })}{' '}
                 {added.left > 0 && t('library.notAdded', { count: added.left })}
-              </Notice>
+              </Toast>
             )}
             <div className="flex flex-wrap gap-2">
               {slots && (
@@ -420,9 +424,9 @@ export function LibraryPanel({
         {usedIn && (
           <div className="mt-4 flex flex-col items-start gap-2 border-t border-border pt-4">
             {removedUnused !== null && (
-              <Notice tone="info" role="status">
+              <Toast onDismiss={() => setRemovedUnused(null)} autoDismiss>
                 {t('library.removedUnused', { count: removedUnused })}
-              </Notice>
+              </Toast>
             )}
             <Button
               icon={<Eraser size={16} aria-hidden />}
@@ -432,9 +436,9 @@ export function LibraryPanel({
               {t('library.removeUnused')}
             </Button>
             {unused?.length === 0 && (
-              <p role="status" className="text-sm text-muted-foreground">
+              <Toast onDismiss={() => setUnused(null)} autoDismiss>
                 {t('library.removeUnusedNone')}
-              </p>
+              </Toast>
             )}
           </div>
         )}
