@@ -13,49 +13,81 @@ const SEVERITIES: Severity[] = ['error', 'warning', 'info']
 
 const ICONS = { error: CircleAlert, warning: TriangleAlert, info: Info } as const
 
-type Fix = { label: 'removeTemp' | 'clearSlot' | 'resetTrim' | 'clearKey'; run: () => void }
+type Fix = {
+  label: 'removeTemp' | 'clearSlot' | 'resetTrim' | 'clearKey'
+  run: () => void
+  disabled?: boolean
+}
 
-/** A one-click fix for `issue`, when there is an obvious one. */
-// SET4: the issues are the card's, but slot and kit fixes now edit the active Set.
-function fixFor(issue: Issue, card: CardController, set: SetController): Fix | null {
-  const { removeStaleTemp } = card.actions
+/** Picks the one-click fix for an issue, if there is an obvious one. */
+type FixFor = (issue: Issue) => Fix | null
+
+/** Fixes for the card's own issues: only the leftover temp file, which is the card's alone. */
+export function cardFixes(card: CardController): FixFor {
+  return (issue) =>
+    issue.code === 'manifest.tmp-present'
+      ? {
+          label: 'removeTemp',
+          run: () => void card.actions.removeStaleTemp(),
+          disabled: !card.state.writable,
+        }
+      : null
+}
+
+/** Fixes for the active Set's issues, which edit the Set. */
+export function setFixes(set: SetController): FixFor {
   const { edit } = set.actions
-  const { slot } = issue
-  const recorded =
-    slot !== undefined &&
-    slot >= SLOT_MIN &&
-    slot <= SLOT_MAX &&
-    set.state.info.slots.some((record) => record.slot === slot)
-  switch (issue.code) {
-    case 'manifest.tmp-present':
-      return { label: 'removeTemp', run: () => void removeStaleTemp() }
-    case 'slot.file-missing':
-      return recorded
-        ? { label: 'clearSlot', run: () => edit((info) => clearSlot(info, slot)) }
-        : null
-    case 'trim.start-after-end':
-    case 'trim.end-past-frames':
-      return recorded
-        ? { label: 'resetTrim', run: () => edit((info) => setTrim(info, slot, 0, 0)) }
-        : null
-    case 'kit.unknown-slot': {
-      const key = issue.data?.key
-      return typeof key === 'number'
-        ? { label: 'clearKey', run: () => edit((info) => clearKitKey(info, key)) }
-        : null
+  return (issue) => {
+    const { slot } = issue
+    const recorded =
+      slot !== undefined &&
+      slot >= SLOT_MIN &&
+      slot <= SLOT_MAX &&
+      set.state.info.slots.some((record) => record.slot === slot)
+    switch (issue.code) {
+      case 'slot.file-missing':
+        return recorded
+          ? { label: 'clearSlot', run: () => edit((info) => clearSlot(info, slot)) }
+          : null
+      case 'trim.start-after-end':
+      case 'trim.end-past-frames':
+        return recorded
+          ? { label: 'resetTrim', run: () => edit((info) => setTrim(info, slot, 0, 0)) }
+          : null
+      case 'kit.unknown-slot': {
+        const key = issue.data?.key
+        return typeof key === 'number'
+          ? { label: 'clearKey', run: () => edit((info) => clearKitKey(info, key)) }
+          : null
+      }
+      default:
+        return null
     }
-    default:
-      return null
   }
 }
 
-export function IssueList({ card, set }: { card: CardController; set: SetController }) {
+/**
+ * `issues` grouped by severity. The card's list offers only card fixes and the Set's only Set
+ * fixes, so a fix always changes the list it sits in.
+ */
+export function IssueList({
+  issues,
+  fixFor,
+  none,
+  idBase = 'issues',
+}: {
+  issues: readonly Issue[]
+  /** Prefix of the severity headings' ids, unique on the page. */
+  idBase?: string
+  fixFor: FixFor
+  /** What to say when there are no issues. */
+  none: string
+}) {
   const { t } = useTranslation()
-  const { issues } = card.state
   const bySeverity = (severity: Severity) => issues.filter((issue) => issue.severity === severity)
 
   if (issues.length === 0) {
-    return <p className="text-sm">{t('card.issues.none')}</p>
+    return <p className="text-sm">{none}</p>
   }
 
   return (
@@ -73,16 +105,17 @@ export function IssueList({ card, set }: { card: CardController; set: SetControl
         const list = bySeverity(severity)
         if (list.length === 0) return null
         const Icon = ICONS[severity]
-        const headingId = `issues-${severity}`
+        const headingId = `${idBase}-${severity}`
         return (
-          <section key={severity} aria-labelledby={headingId}>
+          // A group, not a region: the Sets screen shows the Set's list and the card's together.
+          <div key={severity} role="group" aria-labelledby={headingId}>
             <h3 id={headingId} className="mb-2 flex items-center gap-2 text-base">
               <Icon size={16} aria-hidden />
               {t(`card.issues.heading.${severity}`, { count: list.length })}
             </h3>
             <ul className="flex flex-col divide-y divide-border border border-border">
               {list.map((issue, index) => {
-                const fix = fixFor(issue, card, set)
+                const fix = fixFor(issue)
                 return (
                   <li
                     key={`${issue.code}-${issue.slot ?? ''}-${issue.path ?? ''}-${index}`}
@@ -103,7 +136,7 @@ export function IssueList({ card, set }: { card: CardController; set: SetControl
                       <Button
                         icon={<Wrench size={14} aria-hidden />}
                         onClick={fix.run}
-                        disabled={!card.state.writable && fix.label === 'removeTemp'}
+                        disabled={fix.disabled}
                       >
                         {t(`card.issues.fix.${fix.label}`, { slot: issue.slot })}
                       </Button>
@@ -112,7 +145,7 @@ export function IssueList({ card, set }: { card: CardController; set: SetControl
                 )
               })}
             </ul>
-          </section>
+          </div>
         )
       })}
     </div>

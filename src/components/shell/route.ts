@@ -1,11 +1,13 @@
 /**
- * Screens addressed by the URL path (`/samples`), so the query string keeps `?emulator=`. The host
- * must serve the editor at each screen's path: Vite's servers do, and on Cloudflare
- * `public/_redirects` lists them.
+ * Screens addressed by the URL path (`/samples`), so the query string keeps `?emulator=`. Home is
+ * the root (`/`), and any path that isn't a screen opens it. The host must serve the editor at each
+ * other screen's path: Vite's servers do, and on Cloudflare `public/_redirects` lists them.
  */
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore, type MouseEvent } from 'react'
 
-export const ROUTES = [
+const ROUTES = [
+  'home',
+  // The old Card screen's address, kept so links to it land on Home.
   'card',
   'samples',
   'kit',
@@ -17,18 +19,21 @@ export const ROUTES = [
 ] as const
 export type Route = (typeof ROUTES)[number]
 
-const DEFAULT_ROUTE: Route = 'card'
+const HOME: Route = 'home'
+
+/** The screens with a path of their own: all but Home, which is the root. */
+export const SCREEN_PATHS = ROUTES.filter((route) => route !== HOME)
 const BASE = import.meta.env.BASE_URL
 const CHANGE = 'md7:route'
 
 function parse(segment: string): Route | undefined {
   const name = segment.replace(/^\/+|\/+$/g, '')
-  return (ROUTES as readonly string[]).includes(name) ? (name as Route) : undefined
+  return (SCREEN_PATHS as readonly string[]).includes(name) ? (name as Route) : undefined
 }
 
 function read(): Route {
   const path = globalThis.location?.pathname ?? ''
-  return parse(path.startsWith(BASE) ? path.slice(BASE.length) : path) ?? DEFAULT_ROUTE
+  return parse(path.startsWith(BASE) ? path.slice(BASE.length) : path) ?? HOME
 }
 
 function subscribe(listener: () => void) {
@@ -41,42 +46,27 @@ function subscribe(listener: () => void) {
 }
 
 export function routeHref(route: Route): string {
-  return `${BASE}${route}`
+  return route === HOME ? BASE : `${BASE}${route}`
 }
 
-/** The root page, which shows the default screen. */
-export const HOME_HREF = BASE
-
-function go(path: string, replace: boolean) {
-  const url = `${path}${window.location.search}`
+/** Moves to a screen, keeping the query string. `replace` leaves no history entry behind. */
+export function navigate(route: Route, { replace = false } = {}) {
+  const url = `${routeHref(route)}${window.location.search}`
   if (replace) window.history.replaceState(null, '', url)
   else window.history.pushState(null, '', url)
   window.dispatchEvent(new Event(CHANGE))
 }
 
-/** Moves to a screen, keeping the query string. `replace` leaves no history entry behind. */
-export function navigate(route: Route, { replace = false } = {}) {
-  go(routeHref(route), replace)
-}
-
-/** Moves to the root page, keeping the query string. */
-export function navigateHome() {
-  go(HOME_HREF, false)
-}
-
-/** A plain left click, which switches screens in place; modified clicks may open a new tab. */
-export function isPlainClick(event: {
-  button: number
-  metaKey: boolean
-  ctrlKey: boolean
-  shiftKey: boolean
-  altKey: boolean
-}): boolean {
-  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+/** A link's click handler: plain clicks switch screens in place; modified clicks open a new tab. */
+export function followLink(event: MouseEvent<HTMLAnchorElement>, route: Route) {
+  const { button, metaKey, ctrlKey, shiftKey, altKey } = event
+  if (button !== 0 || metaKey || ctrlKey || shiftKey || altKey) return
+  event.preventDefault()
+  navigate(route)
 }
 
 export function useRoute(): [Route, typeof navigate] {
-  const route = useSyncExternalStore(subscribe, read, () => DEFAULT_ROUTE)
+  const route = useSyncExternalStore(subscribe, read, () => HOME)
   // Old `#patches` links still work: they move to `/patches`.
   useEffect(() => {
     const legacy = parse(window.location.hash.replace(/^#/, ''))

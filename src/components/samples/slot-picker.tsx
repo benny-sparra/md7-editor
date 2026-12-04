@@ -58,7 +58,7 @@ export function SlotPicker({
   }, [])
 
   const match = (text: string) => text.toLowerCase().includes(filter.toLowerCase())
-  // SET4: these are the Set's files now, still under the "On card" heading.
+  // The files the active Set already uses, which it can share with another slot.
   const wavs = set.state.entries.filter(
     (entry) =>
       entry.kind === 'file' &&

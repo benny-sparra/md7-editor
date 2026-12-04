@@ -9,7 +9,6 @@ import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
-import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import { useComputerKeys } from '@/hooks/use-computer-keys'
 import { useKit } from '@/hooks/use-kit'
@@ -19,7 +18,7 @@ import { useSlots, type SlotsState } from '@/hooks/use-slots'
 import { KIT_FIRST_NOTE, type SlotNumber } from '@/lib/card/types'
 import { peaksPath } from '@/lib/wav/peaks'
 import { cn } from '@/lib/utils'
-import { NeedsCard } from '@/components/card/card-gate'
+import { NeedsSet } from '@/components/sets/needs-set'
 import { errorMessage, kitKeyName } from '@/components/messages'
 import { AuditionButton } from '@/components/samples/audition-button'
 import { Button, Notice, inputClass } from '@/components/ui/controls'
@@ -47,7 +46,6 @@ function keyLabel(name: string | null | undefined) {
 }
 
 interface KitScreenProps {
-  card: CardController
   set: SetController
   monitor: MonitorState
   /** Opens the editor settings, where the MD-7 link lives. */
@@ -56,19 +54,19 @@ interface KitScreenProps {
 
 export function KitScreen(props: KitScreenProps) {
   const { t } = useTranslation()
-  // SET4 gates on the active Set alone. Until then the card must be open and its Set loaded.
-  if (props.card.state.status === 'ready' && props.set.state.status !== 'ready') {
+  // The Kit edits the active Set; the card only matters when it's applied.
+  if (props.set.state.status === 'loading') {
     return (
       <p role="status" className="text-sm text-muted-foreground">
         {t('app.loadingScreen')}
       </p>
     )
   }
-  if (props.card.state.status !== 'ready') {
+  if (props.set.state.status === 'none') {
     return (
       <div className="flex flex-col gap-4">
         <h2 className="sr-only">{t('kit.title')}</h2>
-        <NeedsCard card={props.card} />
+        <NeedsSet />
       </div>
     )
   }

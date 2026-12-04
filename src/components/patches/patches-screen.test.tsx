@@ -52,7 +52,7 @@ describe('PatchesScreen', () => {
       within(tabs)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['All267', 'Juno-6128', 'DX7128', 'Piano1', 'AMYboard1', 'User9'])
+    ).toEqual(['All267', 'Juno-106128', 'DX7128', 'Piano1', 'AMYboard1', 'User9'])
     const numbers = screen.getAllByRole('rowheader').map((cell) => cell.textContent)
     expect(numbers.slice(256, 260)).toEqual([
       expect.stringMatching(/^256/),
@@ -116,12 +116,13 @@ describe('PatchesScreen', () => {
     ])
   })
 
-  it('asks for the card on the User tab when none is open', async () => {
+  it('asks for a set on the User tab when none is active', async () => {
     await renderPatches({ withCard: false })
-    expect(screen.getByText(/Open the MD-7’s SD card to list your user patches/)).toBeTruthy()
+    expect(screen.getByText(/Choose a set to list your user patches/)).toBeTruthy()
     expect(userTab().textContent).toBe('User')
     await userEvent.setup().click(userTab())
     const panel = await screen.findByRole('tabpanel', { name: /^User/ })
-    expect(within(panel).getByText('Open the MD-7’s SD card to use this screen.')).toBeTruthy()
+    expect(within(panel).getByText(/^Choose or make a set to use this screen/)).toBeTruthy()
+    expect(within(panel).getByRole('link', { name: 'Go to Home' })).toBeTruthy()
   })
 })
