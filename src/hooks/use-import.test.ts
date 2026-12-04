@@ -26,8 +26,10 @@ function renderImport(device: FakeDevice = fakeDevice()) {
   return { device, ...hook }
 }
 
+// Each file is hashed, looked up, converted and stored, which can outlast `waitFor`'s default
+// second when the whole suite shares the CPU.
 const settle = (result: { current: ReturnType<typeof useImport> }) =>
-  waitFor(() => expect(result.current.state.busy).toBe(false))
+  waitFor(() => expect(result.current.state.busy).toBe(false), { timeout: 5000 })
 
 beforeEach(() => {
   convert.mockReset()
@@ -147,6 +149,117 @@ describe('useImport', () => {
     })
     expect(ok).toBe(false)
     expect(result.current.state.error).toBe('workspace.not-found')
+  })
+
+  it('tags each file with the batch tags and the folders it sat in', async () => {
+    const { result } = renderImport()
+    const inFolder = (path: string, bytes: Uint8Array): ImportSource => {
+      const source = file(path.slice(path.lastIndexOf('/') + 1), bytes)
+      return { name: source.name, path, arrayBuffer: () => source.arrayBuffer() }
+    }
+    act(() =>
+      result.current.actions.add(
+        [inFolder('Kits/808/Kick.wav', md7Wav(10)), inFolder('Kits/909/Kick.wav', md7Wav(20))],
+        { tags: ['drums', ' Kits'], folderTags: true },
+      ),
+    )
+    expect(result.current.state.items.map((item) => item.tags)).toEqual([
+      ['drums', 'Kits', '808'],
+      ['drums', 'Kits', '909'],
+    ])
+    await settle(result)
+    expect(result.current.state.items.map((item) => item.sample?.tags)).toEqual([
+      ['drums', 'Kits', '808'],
+      ['drums', 'Kits', '909'],
+    ])
+    expect(result.current.state.tags).toEqual(['808', '909', 'drums', 'Kits'])
+
+    act(() =>
+      result.current.actions.add([inFolder('Loops/a.wav', md7Wav(30))], { folderTags: false }),
+    )
+    await settle(result)
+    expect(result.current.state.items[2].sample?.tags).toEqual([])
+  })
+
+  it('says when a file is already in the library, and adds the new tags to it', async () => {
+    const { result, device } = renderImport()
+    const add = vi.spyOn(device.library, 'add')
+    act(() => result.current.actions.add([file('pad.mp3', 'PAD')], { tags: ['pads'] }))
+    await settle(result)
+    act(() =>
+      result.current.actions.add([file('Pad copy.mp3', 'PAD'), file('new.mp3', 'NEW')], {
+        tags: ['warm'],
+      }),
+    )
+    await settle(result)
+    const [first, again, fresh] = result.current.state.items
+    expect(again).toMatchObject({ fileName: 'Pad copy.mp3', status: 'duplicate' })
+    expect(again.sample).toMatchObject({
+      id: first.sample?.id,
+      name: 'pad',
+      tags: ['pads', 'warm'],
+    })
+    expect(fresh.status).toBe('done')
+    // The copy was neither converted nor stored again.
+    expect(convert).toHaveBeenCalledTimes(2)
+    expect(add).toHaveBeenCalledTimes(2)
+    expect(result.current.state.progress).toEqual({ finished: 3, total: 3 })
+    expect((await device.library.get(first.sample?.id ?? ''))?.tags).toEqual(['pads', 'warm'])
+  })
+
+  it('tags, untags and removes several samples at once', async () => {
+    const { result } = renderImport()
+    act(() =>
+      result.current.actions.add(
+        [file('a.wav', md7Wav(10)), file('b.wav', md7Wav(20)), file('c.wav', md7Wav(30))],
+        { tags: ['old'] },
+      ),
+    )
+    await settle(result)
+    await waitFor(() => expect(result.current.state.samples).toHaveLength(3))
+    const [a, b, c] = result.current.state.samples
+    let count = 0
+    await act(async () => {
+      count = await result.current.actions.tagSamples([a.id, b.id], ' kit ', true)
+    })
+    expect(count).toBe(2)
+    await act(async () => {
+      count = await result.current.actions.tagSamples([a.id, b.id, c.id], 'kit', true)
+    })
+    expect(count).toBe(1)
+    expect(result.current.state.tags).toEqual(['kit', 'old'])
+    await act(async () => {
+      count = await result.current.actions.tagSamples([a.id, b.id, c.id], 'old', false)
+    })
+    expect(count).toBe(3)
+    expect(result.current.state.samples.map((sample) => sample.tags)).toEqual([
+      ['kit'],
+      ['kit'],
+      ['kit'],
+    ])
+    await act(async () => {
+      count = await result.current.actions.removeSamples([a.id, c.id])
+    })
+    expect(count).toBe(2)
+    expect(result.current.state.samples.map((sample) => sample.id)).toEqual([b.id])
+  })
+
+  it('stops a bulk removal at the first failure and says why', async () => {
+    const { result, device } = renderImport()
+    act(() => result.current.actions.add([file('a.wav', md7Wav(10)), file('b.wav', md7Wav(20))]))
+    await settle(result)
+    await waitFor(() => expect(result.current.state.samples).toHaveLength(2))
+    const ids = result.current.state.samples.map((sample) => sample.id)
+    const remove = device.library.remove.bind(device.library)
+    vi.spyOn(device.library, 'remove')
+      .mockImplementationOnce(remove)
+      .mockRejectedValueOnce(new WorkspaceError('unavailable'))
+    let count = 0
+    await act(async () => {
+      count = await result.current.actions.removeSamples(ids)
+    })
+    expect(count).toBe(1)
+    expect(result.current.state.error).toBe('workspace.unavailable')
   })
 
   it('ignores an empty drop', () => {

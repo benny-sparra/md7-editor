@@ -214,19 +214,24 @@ into 13 pieces stores about 14 MB. §10.2 has the alternatives.
 
 ### 6.2 Names
 
-`sliceName(loopName, index)` in `card-file-name.ts`: the loop's sanitised stem cut to 13
-characters, then `-01` to `-13` by key order (C4 is `-01`). The suffix sits inside the 16
-characters before `.wav`, so all 13 differ in the first 20 characters the device shows. The
-Library name and the card file stem are the same, so a piece reads the same in both. Note names
-(`-C4`, `-Cs4`) were considered, but `#` isn't allowed on the card and keys can be reassigned later,
-so numbers stay true.
+`sliceName(loopName, index)` in `card-file-name.ts`: the loop's stem cut to 13 characters by
+`sanitiseStem` (which, since batch import, keeps a trailing number and shortens the text before
+it), then `-01` to `-13` by key order (C4 is `-01`). So `Funky Groove Loop 01` gives
+`Funky Groo 01-01` and loop `… 02` gives `Funky Groo 02-01`: two numbered loops' pieces stay told
+apart on the device. The suffix sits inside the 16 characters before `.wav`, so all 13 differ in
+the first 20 characters the device shows. The Library name and the card file stem are the same,
+so a piece reads the same in both. Note names (`-C4`, `-Cs4`) were considered, but `#` isn't
+allowed on the card and keys can be reassigned later, so numbers stay true.
 
 ### 6.3 Where pieces go on the card
 
-A folder per loop, `samples/<stem>/`, named by `sanitiseStem` like any file. It keeps a loop's
-pieces together on the card, and keeps `samples/` well under the 32-entry limit. `assignSample`
-already takes a folder. Slicing the same loop twice shares the folder, and `cardFileName` gives
-the second set of names its usual `_2` suffix.
+A folder per loop, `samples/<stem>/`, named by `sanitiseStem` like any file
+(`sliceFolder` in `card-file-name.ts`). It keeps a loop's pieces together on the card, and costs
+`samples/` one entry per loop. It follows batch import's spill-over rule: once `samples/` holds the
+32 entries the device lists, the loop's folder goes under `samples-2/`, then `samples-3/`, and so
+on. Slicing the same loop again reuses its folder while the new pieces fit in its 32 entries
+(`cardFileName` gives the second set of names its usual `_2` suffix); a full one moves on to the
+next numbered folder.
 
 ### 6.4 Slots and keys: `placeOnKit`
 

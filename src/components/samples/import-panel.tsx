@@ -3,7 +3,7 @@
  * and kept in the library (§5.2). A drop zone on the left, and a tray on the right that shows how
  * each file went and puts the new samples in free slots.
  */
-import { CheckCircle2, CircleAlert, FileAudio, FolderOpen, ListPlus } from 'lucide-react'
+import { CheckCircle2, CircleAlert, Copy, FileAudio, FolderOpen, ListPlus } from 'lucide-react'
 import { useId, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -12,7 +12,7 @@ import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { cn } from '@/lib/utils'
 import { expandSources, type BundleSource } from '@/lib/workspace/sample-bundle'
 import { errorMessage } from '@/components/messages'
-import { Badge, Button } from '@/components/ui/controls'
+import { Badge, Button, inputClass } from '@/components/ui/controls'
 import { DiscIcon, DiscProgress } from '@/components/ui/disc'
 import { Toast } from '@/components/ui/toast'
 
@@ -29,12 +29,19 @@ const FOLDER_PICKER = { webkitdirectory: '' } as Record<string, string>
 const pickButton =
   'button-secondary inline-flex cursor-pointer items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium has-focus-visible:outline-2 has-focus-visible:outline-glow'
 
+/** `file`, with where it sat in a picked or dropped folder, so it can be tagged by folder. */
+function withPath(file: File, path: string): BundleSource {
+  if (!path.includes('/')) return file
+  return { name: file.name, type: file.type, path, arrayBuffer: () => file.arrayBuffer() }
+}
+
 /** Every file under a dropped folder, read through the entry API. */
-async function filesIn(entry: FileSystemEntry): Promise<File[]> {
+async function filesIn(entry: FileSystemEntry): Promise<BundleSource[]> {
   if (entry.isFile) {
     return new Promise((resolve) =>
       (entry as FileSystemFileEntry).file(
-        (file) => resolve([file]),
+        // `fullPath` starts at the drop, with a leading slash: `/Kits/808/kick.wav`.
+        (file) => resolve([withPath(file, entry.fullPath.replace(/^\//, ''))]),
         () => resolve([]),
       ),
     )
@@ -84,6 +91,7 @@ export function ImportPanel({
   const folderId = useId()
   const headingId = useId()
   const placeHintId = useId()
+  const tagHintId = useId()
   const [left, setLeft] = useState<{ unreadable: string[]; skipped: number } | null>(null)
   const [over, setOver] = useState(false)
   const [options, setOptions] = useState<Record<Option, boolean>>({
@@ -94,6 +102,8 @@ export function ImportPanel({
     convertPlayable: false,
   })
   // Samples this tray has already put in slots, so the button doesn't offer them twice.
+  const [tagText, setTagText] = useState('')
+  const [tagFolders, setTagFolders] = useState(true)
   const [placed, setPlaced] = useState<ReadonlySet<string>>(new Set())
   const [placing, setPlacing] = useState(false)
   const [added, setAdded] = useState<{ added: number; left: number } | null>(null)
@@ -106,7 +116,7 @@ export function ImportPanel({
     if (files.length === 0) return
     onFirstImport()
     setAdded(null)
-    actions.add(files, options)
+    actions.add(files, { ...options, tags: tagText.split(','), folderTags: tagFolders })
   }
 
   const onDrop = (event: DragEvent) => {
@@ -118,9 +128,18 @@ export function ImportPanel({
   const { finished, total } = state.progress
 
   const free = slots?.filter((row) => !row.record).map((row) => row.slot) ?? []
-  const ready = state.items.flatMap((item) =>
-    item.status === 'done' && item.sample && !placed.has(item.sample.id) ? [item.sample.id] : [],
-  )
+  // Each sample once: a file imported twice in one tray is still one sample.
+  const ready = [
+    ...new Set(
+      state.items.flatMap((item) =>
+        (item.status === 'done' || item.status === 'duplicate') &&
+        item.sample &&
+        !placed.has(item.sample.id)
+          ? [item.sample.id]
+          : [],
+      ),
+    ),
+  ]
 
   /** Puts the tray's new samples into free slots, in order, until the slots run out. */
   const placeAll = async () => {
@@ -199,7 +218,11 @@ export function ImportPanel({
                 {...FOLDER_PICKER}
                 className="sr-only"
                 onChange={(event) => {
-                  void add([...(event.target.files ?? [])])
+                  void add(
+                    [...(event.target.files ?? [])].map((file) =>
+                      withPath(file, file.webkitRelativePath),
+                    ),
+                  )
                   event.target.value = ''
                 }}
               />
@@ -269,10 +292,47 @@ export function ImportPanel({
                     {errorMessage(t, item.error)}
                   </span>
                 )}
+                {item.status === 'duplicate' && item.sample && (
+                  <span className="text-xs text-muted-foreground">
+                    {t('import.duplicateOf', { name: item.sample.name })}
+                  </span>
+                )}
+                {item.tags.length > 0 && (
+                  <span className="truncate text-xs text-muted-foreground">
+                    {t('import.itemTags', { tags: item.tags.join(', ') })}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
         )}
+
+        <div className="mt-4 border-t border-border pt-4">
+          <fieldset className="flex flex-col gap-2 text-sm">
+            <legend className="mb-2 font-medium text-heading">{t('import.tagsTitle')}</legend>
+            <input
+              type="text"
+              aria-label={t('import.tags')}
+              aria-describedby={tagHintId}
+              placeholder={t('import.tagsPlaceholder')}
+              className={inputClass}
+              value={tagText}
+              onChange={(event) => setTagText(event.target.value)}
+            />
+            <p id={tagHintId} className="text-xs text-muted-foreground">
+              {t('import.tagsHint')}
+            </p>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="accent-accent"
+                checked={tagFolders}
+                onChange={(event) => setTagFolders(event.target.checked)}
+              />
+              {t('import.tagFolders')}
+            </label>
+          </fieldset>
+        </div>
 
         <div className="mt-4 border-t border-border pt-4">
           <fieldset className="flex flex-col gap-2 text-sm">
@@ -340,6 +400,14 @@ function ItemStatus({
       <Badge tone={copied ? 'accent' : 'info'} className="shrink-0">
         <CheckCircle2 size={12} aria-hidden />
         {t(copied ? 'import.status.copied' : 'import.status.done')}
+      </Badge>
+    )
+  }
+  if (status === 'duplicate') {
+    return (
+      <Badge tone="muted" className="shrink-0">
+        <Copy size={12} aria-hidden />
+        {t('import.status.duplicate')}
       </Badge>
     )
   }

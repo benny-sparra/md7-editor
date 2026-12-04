@@ -1,6 +1,7 @@
 import { act, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { assignSlot } from '@/lib/card/model'
 import { KIT_EMPTY, type SlotNumber } from '@/lib/card/types'
 import { decodePcm16, renderEdits } from '@/lib/wav/edit'
 import { readWavInfo } from '@/lib/wav/read'
@@ -14,9 +15,21 @@ import { useLoopSlicer } from './use-loop-slicer'
 import { usePlaceOnKit } from './use-place-on-kit'
 import { useSlots } from './use-slots'
 
-async function renderSlicer(options: { snap?: boolean } = {}) {
+async function renderSlicer(options: { snap?: boolean; samplesFull?: boolean } = {}) {
   const device = fakeDevice()
-  await setFromCard(device, typicalCard())
+  const record = await setFromCard(device, typicalCard())
+  if (options.samplesFull) {
+    // 32 files in slots from samples/, the most the device lists in one folder.
+    const kick = (await device.library.list()).find((item) => item.name === 'KICK')!
+    const files = { ...record.files }
+    let info = record.info
+    for (let n = 0; n < 32; n++) {
+      const path = `samples/s${n}.wav`
+      files[path] = kick.id
+      info = assignSlot(info, 300 + n, path, kick.md7.info)
+    }
+    await device.sets.put({ ...record, files, info })
+  }
   const loop = (await device.library.list()).find((item) => item.name === 'BREAK_96')!
   const hook = await renderWithSet(device, (set) => {
     const slots = useSlots(set)
@@ -131,6 +144,31 @@ describe('useLoopSlicer', () => {
       expect(record.file).toMatch(/^samples\/BREAK_96\/BREAK_96-\d\d\.wav$/)
       expect(record).toMatchObject({ start: 0, end: 0 })
     }
+  })
+})
+
+describe('useLoopSlicer with samples/ full', () => {
+  it('puts the pieces in samples-2/ and still on keys from C4', async () => {
+    const { result } = await renderSlicer({ samplesFull: true })
+    const { pieces } = result.current.slicer.state
+    let outcome: Awaited<ReturnType<typeof result.current.slicer.actions.make>> = null
+    await act(async () => {
+      outcome = await result.current.slicer.actions.make()
+    })
+    expect(outcome).toMatchObject({ complete: true })
+    const placed = (outcome as unknown as { placed: { slot: SlotNumber; key: number }[] }).placed
+    expect(placed.map((item) => item.key)).toEqual(pieces.map((_, index) => index))
+    await waitFor(() => {
+      const { info } = result.current.set.state
+      expect(info.kit.slice(0, placed.length)).toEqual(placed.map((item) => item.slot))
+    })
+    const { info, paths } = result.current.set.state
+    for (const item of placed) {
+      const record = info.slots.find((slot) => slot.slot === item.slot)!
+      expect(record.file).toMatch(/^samples-2\/BREAK_96\/BREAK_96-\d\d\.wav$/)
+    }
+    // samples/ itself gained no entry.
+    expect(paths.filter((path) => /^samples\/[^/]+$/i.test(path))).toHaveLength(32)
   })
 })
 
