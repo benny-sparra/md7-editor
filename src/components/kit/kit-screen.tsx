@@ -21,11 +21,12 @@ import { cn } from '@/lib/utils'
 import { NeedsSet } from '@/components/sets/needs-set'
 import { errorMessage, kitKeyName } from '@/components/messages'
 import { AuditionButton } from '@/components/samples/audition-button'
-import { Button, Notice, inputClass } from '@/components/ui/controls'
+import { Button, inputClass } from '@/components/ui/controls'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
+import { Toast, useDismissable } from '@/components/ui/toast'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
 
 const SLOT_MIME = 'application/x-md7-slot'
@@ -97,6 +98,8 @@ function KitEditor({ set, monitor, onOpenSettings }: KitScreenProps) {
   const kit = useKit(set)
   const slots = useSlots(set)
   const audition = useAudition()
+  const [auditionError, dismissAuditionError] = useDismissable(audition.state.error)
+  const [slotError, dismissSlotError] = useDismissable(slots.state.error)
   const [selected, setSelected] = useState(0)
   const [dropTarget, setDropTarget] = useState<number | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -179,15 +182,15 @@ function KitEditor({ set, monitor, onOpenSettings }: KitScreenProps) {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <h2 className="sr-only">{t('kit.title')}</h2>
-      {audition.state.error && (
-        <Notice tone="error" role="alert">
-          {errorMessage(t, audition.state.error)}
-        </Notice>
+      {auditionError && (
+        <Toast tone="error" onDismiss={dismissAuditionError}>
+          {errorMessage(t, auditionError)}
+        </Toast>
       )}
-      {slots.state.error && (
-        <Notice tone="error" role="alert">
-          {errorMessage(t, slots.state.error.code)}
-        </Notice>
+      {slotError && (
+        <Toast tone="error" onDismiss={dismissSlotError}>
+          {errorMessage(t, slotError.code)}
+        </Toast>
       )}
       <div className="grid gap-4 md:-mb-4 md:flex-1 md:grid-cols-[9rem_minmax(0,1fr)] md:gap-6">
         <div>

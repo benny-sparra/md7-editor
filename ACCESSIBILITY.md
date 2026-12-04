@@ -70,9 +70,11 @@ third party, so treat that as a goal the checks below enforce, not a certified c
 - **Screen readers.** Controls have translated accessible names. Firmware-gated controls are
   disabled and say why in their accessible description. Dialogs use the native `<dialog>`
   element and help tips the native popover, so both close with `Esc` and return focus to the
-  control that opened them. Progress is announced as a status, and errors as alerts. On Home these
-  show as toasts in the bottom corner, so the page never shifts under you: errors stay until
-  dismissed, and others that go by themselves wait while the pointer or focus is on them. Decorative
+  control that opened them. Progress is announced as a status, and errors as alerts. On Home,
+  Samples, Kit and Patches these show as toasts in the bottom corner, so the page never shifts
+  under you: errors and warnings stay until dismissed, and results that go by themselves wait while
+  the pointer or focus is on them. Inside a dialog, such as the sample editor, they stay in the
+  dialog, where they can be reached. Decorative
   discs and the MD-7 wireframe are hidden from assistive technology.
 - **Colour and contrast.** Text meets 4.5:1, and the focus ring, the edges of text fields and
   selects, and selected-state markers meet 3:1, against every surface they sit on.

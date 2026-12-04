@@ -88,6 +88,17 @@
   /* A nav knob turning once when its screen is picked: quick off the mark, settling at the end. */
   --animate-knob-spin: platter 0.6s cubic-bezier(0.3, 0.9, 0.4, 1);
 
+  /* A toast's knob turning once, after the toast has slid in (`--animate-enter`), so it is seen. */
+  --animate-toast-knob: platter 0.8s cubic-bezier(0.3, 0.9, 0.4, 1) 0.25s;
+
+  /* A toast's keyline running down while it waits to go: as long as TOAST_MS in toast.tsx. */
+  --animate-toast-countdown: toast-countdown 6s linear forwards;
+  @keyframes toast-countdown {
+    to {
+      transform: scaleX(0);
+    }
+  }
+
   /* The header grooves breathing: brightening and fading over the slow platter's turn. */
   --animate-groove-pulse: groove-pulse 5.4s ease-in-out infinite;
   @keyframes groove-pulse {
