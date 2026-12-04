@@ -12,7 +12,7 @@ import { readWavInfo } from '@/lib/wav/read'
 import type { WavInfo } from '@/lib/wav/types'
 import { folderTags } from '@/lib/workspace/sample-bundle'
 import { normaliseTags, sha256Hex, tagKey } from '@/lib/workspace/samples-shared'
-import { countTags, hasTag, removeTag, type TagCount } from '@/lib/workspace/tags'
+import { countTags, facetTags, hasTag, removeTag, type TagCount } from '@/lib/workspace/tags'
 import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
 
 /** A `File`, or anything shaped like one. */
@@ -58,6 +58,11 @@ export interface ImportState {
   samples: LibrarySample[]
   /** Every tag in the library, shown or not, with how many samples carry it, sorted. */
   tags: TagCount[]
+  /**
+   * The same tags, each counted against the rest of `query` (`facetTags`): how many samples the
+   * tag would leave if it alone changed.
+   */
+  facets: TagCount[]
   query: SampleQuery
   /** A failure listing or removing library samples. */
   error: DeviceErrorCode | null
@@ -114,6 +119,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
   const [items, setItems] = useState<ImportItem[]>([])
   const [samples, setSamples] = useState<LibrarySample[]>([])
   const [tags, setTags] = useState<TagCount[]>([])
+  const [facets, setFacets] = useState<TagCount[]>([])
   const [query, setQuery] = useState<SampleQuery>({})
   const [error, setError] = useState<DeviceErrorCode | null>(null)
   const queue = useRef<Job[]>([])
@@ -141,6 +147,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       spellings.current = new Map(counted.map(({ tag }) => [tagKey(tag), tag]))
       setSamples(list)
       setTags(counted)
+      setFacets(facetTags(all, query))
     } catch (failure) {
       if (mounted.current) setError(toDeviceErrorCode(failure))
     }
@@ -304,6 +311,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       busy: finished < items.length,
       samples,
       tags,
+      facets,
       query,
       error,
     },

@@ -180,6 +180,18 @@ describe('useImport', () => {
       { tag: 'drums', count: 2 },
       { tag: 'Kits', count: 2 },
     ])
+    // The faceted counts follow the query, each ignoring its own tag.
+    act(() => result.current.actions.setQuery({ tags: ['808'] }))
+    await waitFor(() =>
+      expect(result.current.state.facets).toEqual([
+        { tag: '808', count: 1 },
+        { tag: '909', count: 0 },
+        { tag: 'drums', count: 1 },
+        { tag: 'Kits', count: 1 },
+      ]),
+    )
+    expect(result.current.state.tags.map(({ count }) => count)).toEqual([1, 1, 2, 2])
+    act(() => result.current.actions.setQuery({}))
 
     act(() =>
       result.current.actions.add([inFolder('Loops/a.wav', md7Wav(30))], { folderTags: false }),

@@ -3,7 +3,7 @@
  * duplicates, and renaming or removing one on a sample's list. Tags compare without case
  * (`tagKey`), so `Kick` and `kick` are one tag.
  */
-import { normaliseTags, tagKey } from './samples-shared'
+import { matchesQuery, normaliseTags, tagKey } from './samples-shared'
 import type { LibrarySample, SampleQuery } from './types'
 
 export interface TagCount {
@@ -38,6 +38,37 @@ export function countTags(samples: readonly Pick<LibrarySample, 'tags'>[]): TagC
       return { tag, count }
     })
     .sort((a, b) => collator.compare(a.tag, b.tag) || (a.tag < b.tag ? -1 : 1))
+}
+
+/**
+ * Every tag the samples carry, counted the faceted way: a tag's count is how many samples carry it
+ * and match every other part of `query` (the text and the other tags), ignoring the tag's own
+ * state, so a chip says what turning it on would leave. Spellings and order are `countTags`'s.
+ */
+export function facetTags(samples: readonly LibrarySample[], query: SampleQuery): TagCount[] {
+  const required = new Set((query.tags ?? []).map(tagKey))
+  const excluded = new Set((query.notTags ?? []).map(tagKey))
+  const counts = new Map<string, number>()
+  const bump = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
+  for (const sample of samples) {
+    if (query.text && !matchesQuery(sample, { text: query.text })) continue
+    const keys = new Set(sample.tags.map(tagKey))
+    // A sample counts for one of its tags when, that tag's own state aside, it passes the filters:
+    // it can lack no required tag but that one, and carry no excluded tag but that one.
+    const missing = [...required].filter((key) => !keys.has(key))
+    if (missing.length > 0) continue
+    const blocking = [...excluded].filter((key) => keys.has(key))
+    if (blocking.length === 0) keys.forEach(bump)
+    else if (blocking.length === 1) bump(blocking[0])
+  }
+  return countTags(samples).map(({ tag }) => ({ tag, count: counts.get(tagKey(tag)) ?? 0 }))
+}
+
+/** The `limit` most used tags, most used first, ties in natural order. */
+export function topTags(tags: readonly TagCount[], limit: number): TagCount[] {
+  return [...tags]
+    .sort((a, b) => b.count - a.count || collator.compare(a.tag, b.tag))
+    .slice(0, limit)
 }
 
 /**

@@ -28,6 +28,7 @@ import { AuditionButton } from './audition-button'
 import { LibraryBulk } from './library-bulk'
 import { LoopSlicer } from './loop-slicer'
 import { Playhead } from './playhead'
+import { SampleTags } from './sample-tags'
 import { TagChips } from './tag-chips'
 import { TagManager } from './tag-manager'
 import type { AuditionController } from './types'
@@ -299,6 +300,7 @@ export function LibraryPanel({
           </div>
           <TagChips
             tags={state.tags}
+            facets={state.facets}
             required={required}
             excluded={excluded}
             onChange={setTagFilter}
@@ -320,7 +322,11 @@ export function LibraryPanel({
           </Toast>
         )}
         {count === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('library.empty')}</p>
+          <p className="text-sm text-muted-foreground">
+            {state.query.text?.trim() || required.length + excluded.length > 0
+              ? t('library.noMatch')
+              : t('library.empty')}
+          </p>
         ) : (
           <fieldset className="-mx-1 flex flex-col gap-0.5">
             <legend className="sr-only">{t('library.list')}</legend>
@@ -445,8 +451,12 @@ export function LibraryPanel({
               <dt className="text-muted-foreground">{t('library.original')}</dt>
               <dd className="truncate">{picked.source.fileName}</dd>
               <dt className="text-muted-foreground">{t('library.tags')}</dt>
-              <dd className="truncate">
-                {picked.tags.length > 0 ? picked.tags.join(', ') : t('library.noTags')}
+              <dd className="min-w-0">
+                <SampleTags
+                  key={picked.id}
+                  sample={picked}
+                  onRemove={(tag) => actions.tagSamples([picked.id], tag, false)}
+                />
               </dd>
               {picked.derivedFrom && (
                 <>
@@ -522,6 +532,7 @@ export function LibraryPanel({
           free={slots ? free : null}
           slotActions={slotActions}
           audition={audition}
+          tags={state.tags}
           {...(usedIn ? { usedIn } : {})}
           onRemoved={(ids) => tick(ids, false)}
           sectionLabel={sectionLabel}

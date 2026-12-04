@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { matchesQuery, normaliseTags, tagKey } from './samples-shared'
 import {
   countTags,
+  facetTags,
   findLikelyDuplicates,
   hasTag,
   looseTagKey,
   queryAfterTagChange,
   removeTag,
   renameTag,
+  topTags,
 } from './tags'
 import type { LibrarySample } from './types'
 
@@ -80,6 +82,58 @@ describe('countTags', () => {
       { tag: 'Hat', count: 2 },
       { tag: 'kit 2', count: 1 },
       { tag: 'kit 10', count: 1 },
+    ])
+  })
+})
+
+describe('facetTags', () => {
+  const library = [
+    sample(['808', 'kick'], 'Kick 1'),
+    sample(['808', 'kick', 'loud'], 'Kick 2'),
+    sample(['808', 'loop'], 'Break'),
+    sample(['909', 'kick'], 'Kick 3'),
+  ]
+  const counts = (query: Parameters<typeof facetTags>[1]) =>
+    Object.fromEntries(facetTags(library, query).map(({ tag, count }) => [tag, count]))
+
+  it('counts every sample with no filters', () => {
+    expect(counts({})).toEqual({ '808': 3, '909': 1, kick: 3, loop: 1, loud: 1 })
+  })
+
+  it('applies the other filters to each tag but ignores its own state', () => {
+    // 808 required: kick on two of the 808 samples; 808 itself still counts all three.
+    expect(counts({ tags: ['808'] })).toEqual({ '808': 3, '909': 0, kick: 2, loop: 1, loud: 1 })
+    // kick excluded too: 808 drops to the loop; kick counts what requiring it instead would leave.
+    expect(counts({ tags: ['808'], notTags: ['KICK'] })).toEqual({
+      '808': 1,
+      '909': 0,
+      kick: 2,
+      loop: 1,
+      loud: 0,
+    })
+  })
+
+  it('applies the search text', () => {
+    expect(counts({ text: 'kick 1' })).toEqual({ '808': 1, '909': 0, kick: 1, loop: 0, loud: 0 })
+  })
+})
+
+describe('topTags', () => {
+  it('takes the most used, ties in natural order', () => {
+    expect(
+      topTags(
+        [
+          { tag: 'b', count: 2 },
+          { tag: 'a', count: 2 },
+          { tag: 'c', count: 5 },
+          { tag: 'd', count: 1 },
+        ],
+        3,
+      ),
+    ).toEqual([
+      { tag: 'c', count: 5 },
+      { tag: 'a', count: 2 },
+      { tag: 'b', count: 2 },
     ])
   })
 })

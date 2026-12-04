@@ -82,8 +82,8 @@ test('imports a folder of kits tagged by folder, flags a repeat, and acts on sev
   await page.keyboard.press('Space')
   await expect(page.getByText('The 2 ticked samples')).toBeVisible()
 
-  await page.getByRole('textbox', { name: 'Tag to add' }).fill('kicks')
-  await page.getByRole('textbox', { name: 'Tag to add' }).press('Enter')
+  await page.getByRole('combobox', { name: 'Tag to add' }).fill('kicks')
+  await page.getByRole('combobox', { name: 'Tag to add' }).press('Enter')
   await expect(page.getByText('Tagged 2 samples kicks.')).toBeVisible()
   await page.getByRole('button', { name: 'Clear tag filters' }).click()
   await chips.getByRole('button', { name: /^kicks,/ }).click()

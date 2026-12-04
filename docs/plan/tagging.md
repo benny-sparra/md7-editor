@@ -51,7 +51,11 @@ user's. Facets are always right and would only clutter the tag list if stored.
 **Built** in phase 1 (2026-12-04), as described here.
 
 **Several tags at once.** The tag select becomes a set of chips: pick several tags to require all
-of them (`808` and `kick`), and mark one to exclude (`not loop`). The query changes from one `tag`
+of them (`808` and `kick`), and mark one to exclude (`not loop`). As built, after
+[tagging-comparison.md](tagging-comparison.md) §4: a click requires a tag and a separate − button
+excludes it; counts follow the other filters (`facetTags`) and a chip that would leave nothing is
+dimmed; the 12 most used tags are chips and More tags… holds the rest; the New tag field
+autocompletes; and a sample's tags are chips with remove buttons. The query changes from one `tag`
 to lists (§9). The database looks up the first required tag through the index and filters the
 rest in memory, as `list` already filters text.
 
@@ -209,7 +213,8 @@ own decision and doesn't depend on this plan.
 ## 10. Accessibility and tests
 
 - Tag chips are one tab stop moved with the arrow keys, `Home` and `End`; `Enter` or `Space`
-  cycles a chip through required, excluded and off, and the chip's accessible name says which.
+  toggles required and `-` or `Delete` toggles excluded (also the chip's own − button), and the
+  chip's accessible name says which state it is in.
 - The tag manager and fill dialogs are native `<dialog>`s with no Cancel in the footer; progress
   is `role="status"`, failures `role="alert"`.
 - Each new dialog gets an axe state; each interaction a rendered test of names and keyboard route;

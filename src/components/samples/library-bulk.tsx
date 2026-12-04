@@ -11,7 +11,8 @@ import type { ImportActions } from '@/hooks/use-import'
 import type { SlotsActions } from '@/hooks/use-slots'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
-import { countTags } from '@/lib/workspace/tags'
+import { cn } from '@/lib/utils'
+import { countTags, type TagCount } from '@/lib/workspace/tags'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { buildLibraryZip, libraryZipName } from '@/lib/workspace/sample-bundle'
 import { errorMessage } from '@/components/messages'
@@ -35,6 +36,8 @@ interface LibraryBulkProps {
   slotActions: SlotsActions
   audition: AuditionController
   usedIn?: ReadonlyMap<string, number>
+  /** Every tag in the library, offered as the New tag field types. */
+  tags: readonly TagCount[]
   /** Called with the ids removed, so the list can untick them. */
   onRemoved: (ids: string[]) => void
   sectionLabel: string
@@ -53,6 +56,7 @@ export function LibraryBulk({
   slotActions,
   audition,
   usedIn,
+  tags,
   onRemoved,
   sectionLabel,
 }: LibraryBulkProps) {
@@ -66,7 +70,9 @@ export function LibraryBulk({
   const [oldTag, setOldTag] = useState('')
   const [confirming, setConfirming] = useState(false)
   const count = targets.length
-  const targetTags = countTags(targets).map(({ tag }) => tag)
+  // Each tag on the samples, and whether every one of them carries it or only some do.
+  const targetCounts = countTags(targets)
+  const targetTags = targetCounts.map(({ tag }) => tag)
   const untag = targetTags.includes(oldTag) ? oldTag : (targetTags[0] ?? '')
   const list = (names: string[]) =>
     new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(names)
@@ -202,6 +208,8 @@ export function LibraryBulk({
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
+            list={`${id}-known-tags`}
+            autoComplete="off"
             aria-label={t('library.bulk.newTag')}
             placeholder={t('library.bulk.newTagPlaceholder')}
             className={`${inputClass} min-w-0 flex-1`}
@@ -222,7 +230,36 @@ export function LibraryBulk({
           <span id={`${id}-tag-hint`} hidden>
             {t('library.bulk.tagHint')}
           </span>
+          {/* Suggests the tags the library has, matched without case as the field is typed in. */}
+          <datalist id={`${id}-known-tags`}>
+            {tags.map(({ tag }) => (
+              <option key={tag} value={tag}>
+                {tag}
+              </option>
+            ))}
+          </datalist>
         </div>
+
+        {ticked && targetCounts.length > 0 && (
+          <div>
+            <p id={`${id}-shared`} className="mb-1 text-xs text-muted-foreground">
+              {t('library.bulk.shared')}
+            </p>
+            <ul aria-labelledby={`${id}-shared`} className="flex flex-wrap gap-1.5">
+              {targetCounts.map(({ tag, count: uses }) => (
+                <li
+                  key={tag}
+                  className={cn(
+                    'rounded-sm border border-field-edge bg-background px-2 py-0.5 text-xs',
+                    uses === count ? 'text-foreground' : 'border-dashed text-muted-foreground',
+                  )}
+                >
+                  {uses === count ? tag : t('library.bulk.some', { tag })}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {targetTags.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
@@ -232,9 +269,11 @@ export function LibraryBulk({
               value={untag}
               onChange={(event) => setOldTag(event.target.value)}
             >
-              {targetTags.map((tag) => (
+              {targetCounts.map(({ tag, count: uses }) => (
                 <option key={tag} value={tag}>
-                  {tag}
+                  {uses === count
+                    ? tag
+                    : t('library.bulk.someOption', { tag, count: uses, total: count })}
                 </option>
               ))}
             </select>

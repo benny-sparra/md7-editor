@@ -140,10 +140,17 @@ describe('accessibility', () => {
     const chips = await screen.findByRole('group', { name: 'Filter by tag' })
     // One chip required, one excluded.
     await user.click(within(chips).getByRole('button', { name: /^808,/ }))
-    const loop = within(chips).getByRole('button', { name: /^loop,/ })
-    await user.click(loop)
-    await user.click(loop)
-    await within(chips).findByRole('button', { name: 'loop, 1 sample, excluded' })
+    await user.click(within(chips).getByRole('button', { name: 'Exclude loop' }))
+    // Counts follow the other filters, so loop and the other 808 spellings are dimmed at 0.
+    await within(chips).findByRole('button', { name: 'loop, 0 samples, excluded' })
+    within(chips).getByRole('button', { name: 'tr808, 0 samples, not filtering' })
+    // The picked sample's tags as chips with remove buttons, and the ticked samples' tags.
+    await user.click(screen.getByRole('button', { name: 'Clear tag filters' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'Tick Kick' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Tick Snare' }))
+    await screen.findByRole('list', { name: 'Tags on the ticked samples' })
+    await user.click(screen.getByRole('radio', { name: /^Kick0/ }))
+    await screen.findByRole('button', { name: 'Remove tag 808 from Kick' })
     await expectNoAxeViolations()
 
     await user.click(screen.getByRole('button', { name: 'Manage tags…' }))
