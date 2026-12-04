@@ -1,4 +1,5 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { zipSync } from 'fflate'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -275,6 +276,19 @@ describe('accessibility', () => {
     await waitFor(() => expect(button).toHaveProperty('disabled', false))
     await userEvent.setup().click(button)
     await screen.findByRole('dialog', { name: 'New set from card' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations importing a zip as a set, and refusing one', async () => {
+    const device = fakeDevice()
+    await device.sets.put(emptySet())
+    await renderApp(device, 'home')
+    const input = screen.getByLabelText('Zip file to import as a new set')
+    const zip = zipSync({ 'kick.wav': md7Wav(10) })
+    fireEvent.change(input, { target: { files: [new File([zip.slice().buffer], 'kit.zip')] } })
+    expect(screen.getByText('Importing the zip…')).toBeTruthy()
+    await expectNoAxeViolations()
+    await screen.findByRole('alert')
     await expectNoAxeViolations()
   })
 

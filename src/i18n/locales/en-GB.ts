@@ -98,7 +98,7 @@ const enGB = {
         'Sets save in this browser as you go. When one’s ready, write it to an SD card; nothing reaches a card until you do.',
       import: 'Import',
       importBody:
-        'Bring a card you already have in as a new set. Keep as many as you like and switch between them from the header.',
+        'Bring in a card you already have, or a set someone shared as a zip. Keep as many as you like and switch between them from the header.',
     },
     list: 'Your sets',
     choose: 'Active set',
@@ -125,6 +125,13 @@ const enGB = {
       make: 'A new set named after the card is made with the same slots and kit, then made active.',
       safe: 'Nothing on the card is changed.',
       choose: 'Choose card…',
+    },
+    importZip: {
+      button: 'New set from zip',
+      input: 'Zip file to import as a new set',
+      busy: 'A zip is being imported. Wait for it to finish.',
+      importing: 'Importing the zip…',
+      done: 'Imported {{name}} as a new set.',
     },
     rename: 'Rename',
     duplicate: 'Duplicate',
@@ -165,6 +172,7 @@ const enGB = {
       remove: 'Couldn’t delete the set.',
       export: 'Couldn’t export the set.',
       add: 'Couldn’t save the imported set.',
+      import: 'Couldn’t import the zip.',
       save: 'Couldn’t save your last edit to the set.',
       versions: 'Couldn’t read the set’s versions.',
       samples: 'Couldn’t read the set’s samples.',
@@ -1177,6 +1185,13 @@ const enGB = {
     sets: {
       'sample-missing': 'The set uses a sample that is no longer in the library.',
       'sample-changed': 'A sample changed after the comparison was made. Compare again and retry.',
+      'zip-not-a-zip': 'The file isn’t a zip the app can read.',
+      'zip-too-large': 'The zip is too large: a set can bring in up to 512 MiB.',
+      'zip-too-many-files': 'The zip holds too many files: up to 4,096 are allowed.',
+      'zip-unsafe-path': 'The zip has a file whose path leads outside it, so it wasn’t opened.',
+      'zip-no-manifest':
+        'The zip has no load_info.json, so it isn’t a set. To add its samples, import it in the Library.',
+      'zip-invalid-manifest': 'The zip’s load_info.json isn’t one the MD-7 can read.',
     },
     wav: {
       unreadable: 'This isn’t a WAV file the app can read.',

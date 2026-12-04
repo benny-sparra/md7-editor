@@ -1,16 +1,24 @@
 /**
  * Home (docs/plan/sets-build.md §2): a welcome, then every set as one item with its size, how full
  * it is and a menu to apply it to a card, rename, copy, export or delete it; New set from card brings a
- * card in as a new set; the active set's menu also opens its saved versions. Below, the active
+ * card in as a new set and New set from zip a shared or exported one (docs/plan/set-zip-import.md);
+ * the active set's menu also opens its saved versions. Below, the active
  * set's problems and the open card's, when there are any.
  */
-import { FolderInput, HardDriveUpload, Import, Plus, SlidersHorizontal } from 'lucide-react'
-import { useId, useState } from 'react'
+import {
+  FileArchive,
+  FolderInput,
+  HardDriveUpload,
+  Import,
+  Plus,
+  SlidersHorizontal,
+} from 'lucide-react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
-import type { SetsController } from '@/hooks/use-sets'
+import type { ImportedZip, SetsController } from '@/hooks/use-sets'
 import { KIT_EMPTY, KIT_KEYS, SLOT_COUNT } from '@/lib/card/types'
 import type { SetRecord } from '@/lib/sets/types'
 import { useDevice } from '@/lib/device/device-provider'
@@ -31,6 +39,10 @@ import { ImportCardDialog } from './import-card-dialog'
 import { NameDialog } from './name-dialog'
 import { VersionsDialog } from './versions-dialog'
 import { useRelativeTime } from './relative-time'
+
+/** Files a zip's manifest uses that couldn't be added; its other issues are about the manifest. */
+const skippedFiles = (imported: ImportedZip) =>
+  imported.issues.filter((issue) => !issue.code.startsWith('manifest.')).length
 
 type Naming =
   { kind: 'create' } | { kind: 'rename'; set: SetRecord } | { kind: 'duplicate'; set: SetRecord }
@@ -215,6 +227,10 @@ export function SetsScreen({
   const [exporting, setExporting] = useState(false)
   const [viewingVersions, setViewingVersions] = useState(false)
   const [askingImport, setAskingImport] = useState(false)
+  const zipInput = useRef<HTMLInputElement>(null)
+  const zipBusyNote = useId()
+  const [importingZip, setImportingZip] = useState(false)
+  const [importedZip, setImportedZip] = useState<ImportedZip | null>(null)
   const { status, error } = sets.state
   const active = set.state.record
   const onCard = useSetOnCard(card, set)
@@ -240,6 +256,16 @@ export function SetsScreen({
     await set.actions.flush()
     await sets.actions.exportZip(id)
     setExporting(false)
+  }
+
+  const importZip = async (file: File) => {
+    setImportedZip(null)
+    setImportingZip(true)
+    // Edits not saved yet go first, since the new Set becomes active.
+    await set.actions.flush()
+    const imported = await sets.actions.importZip(file, t('sets.defaultName'))
+    setImportingZip(false)
+    if (imported) setImportedZip(imported)
   }
 
   const namingTitle = !naming
@@ -273,6 +299,34 @@ export function SetsScreen({
             >
               {t('sets.importCard')}
             </Button>
+            {/* aria-disabled rather than disabled, so focus stays on it while the zip comes in. */}
+            <Button
+              icon={<FileArchive size={16} aria-hidden />}
+              aria-disabled={importingZip || undefined}
+              aria-describedby={importingZip ? zipBusyNote : undefined}
+              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+              onClick={() => {
+                if (!importingZip) zipInput.current?.click()
+              }}
+            >
+              {t('sets.importZip.button')}
+            </Button>
+            <span id={zipBusyNote} hidden>
+              {t('sets.importZip.busy')}
+            </span>
+            <input
+              ref={zipInput}
+              type="file"
+              accept=".zip,application/zip"
+              aria-label={t('sets.importZip.input')}
+              tabIndex={-1}
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) void importZip(file)
+              }}
+            />
             <Button
               variant="primary"
               icon={<Plus size={16} aria-hidden />}
@@ -297,6 +351,14 @@ export function SetsScreen({
         )}
         {onCard.status}
         {exporting && <Toast icon={<DiscIcon turning />}>{t('sets.exporting')}</Toast>}
+        {importingZip && <Toast icon={<DiscIcon turning />}>{t('sets.importZip.importing')}</Toast>}
+        {importedZip && (
+          <Toast onDismiss={() => setImportedZip(null)} autoDismiss>
+            {t('sets.importZip.done', { name: importedZip.name })}
+            {skippedFiles(importedZip) > 0 &&
+              ` ${t('card.importSet.skipped', { count: skippedFiles(importedZip) })}`}
+          </Toast>
+        )}
         {status === 'loading' ? (
           <p role="status" className="text-sm text-muted-foreground">
             {t('sets.loading')}

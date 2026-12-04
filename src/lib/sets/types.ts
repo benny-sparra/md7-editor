@@ -10,7 +10,11 @@ export type SetId = string
 
 /** Where a Set came from, so the UI can say "Copy of …" or "Imported from …". */
 type SetOrigin =
-  { kind: 'new' } | { kind: 'copy'; setId: SetId } | { kind: 'card'; cardLabel: string }
+  | { kind: 'new' }
+  | { kind: 'copy'; setId: SetId }
+  | { kind: 'card'; cardLabel: string }
+  /** Imported from a zip laid out like a card (docs/plan/set-zip-import.md). */
+  | { kind: 'zip'; fileName: string }
 
 /** The last time a Set was applied to a card, for matching an opened card and spotting drift. */
 interface SetApplied {
