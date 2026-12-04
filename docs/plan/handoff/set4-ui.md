@@ -1,5 +1,8 @@
 # SET4: Sets UI
 
+> Built in PR #41, which put Sets on Home rather than a Sets screen and a Card screen. See the
+> decisions in `docs/plan/sets-build.md` §2 for what was built; this prompt is kept as written.
+
 Start this only after SET3 is merged into `main`.
 
 You're building the screens for Sets in the MD-7 editor on top of the SET3 hooks.

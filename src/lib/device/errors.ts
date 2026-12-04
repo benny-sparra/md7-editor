@@ -15,6 +15,10 @@ export type DeviceErrorCode =
   | `workspace.${WorkspaceErrorCode}`
   | `midi.${MidiAccessErrorCode}`
   | `convert.${ConvertErrorCode}`
+  /** The card is already planning, applying or importing. */
+  | 'card.busy'
+  /** The plan was made for a different card than the one open now. */
+  | 'card.changed'
   /** A Set uses a Library sample that is gone, or whose bytes changed since the plan was made. */
   | 'sets.sample-missing'
   | 'sets.sample-changed'

@@ -7,7 +7,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { backupFileName, buildBackupZip } from '@/lib/card/backup-zip'
-import type { CardEntry, CardStore } from '@/lib/card/card-store'
+import { baseName, type CardEntry, type CardStore } from '@/lib/card/card-store'
 import { emptyLoadInfo, parseLoadInfo } from '@/lib/card/parse'
 import { MANIFEST_PATH, MANIFEST_TMP_PATH, type Issue, type LoadInfo } from '@/lib/card/types'
 import { validate } from '@/lib/card/validate'
@@ -22,6 +22,7 @@ import type { SetId, SetRecord, SetStore } from '@/lib/sets/types'
 import type { WavInfo } from '@/lib/wav/types'
 import { sha256Hex } from '@/lib/workspace/samples-shared'
 import type { CardSnapshot } from '@/lib/workspace/types'
+import type { ImportSource } from './use-import'
 import type { SetsActions } from './use-sets'
 
 export type CardAction =
@@ -118,6 +119,11 @@ export interface CardActions {
   importAsSet: (name?: string) => Promise<ImportedSet | null>
   /** Deletes a stale `load_info.json.tmp` (ref 06 §8). */
   removeStaleTemp: () => Promise<boolean>
+  /**
+   * A file on the open card as something `useImport` can add to the Library, such as an unused
+   * mic take (sets-build.md §2). Null when no card is open. Reading happens when it's imported.
+   */
+  fileSource: (path: string) => ImportSource | null
   clearError: () => void
 }
 
@@ -388,10 +394,21 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
     await load(store)
   }, [load])
 
+  /** Says the card is busy, for an action asked for while another runs. */
+  const refuseBusy = useCallback(
+    (action: CardAction) =>
+      update((current) => ({ ...current, error: { action, code: 'card.busy' } })),
+    [update],
+  )
+
   const plan = useCallback(
     async (set: SetRecord): Promise<SetPlan | null> => {
       const { store, busy } = ref.current
-      if (!store || busy) return null
+      if (!store) return null
+      if (busy) {
+        refuseBusy('plan')
+        return null
+      }
       const gen = generation.current
       update((current) => ({ ...current, busy: 'planning', error: null }))
       try {
@@ -406,13 +423,21 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
         return null
       }
     },
-    [device, fail, update],
+    [device, fail, refuseBusy, update],
   )
 
   const apply = useCallback(
     async (planned: SetPlan, options: ApplyOptions) => {
       const { store, manifestText, backup, busy } = ref.current
-      if (!store || busy || store.label !== planned.cardLabel) return false
+      if (!store) return false
+      if (busy) {
+        refuseBusy('apply')
+        return false
+      }
+      if (store.label !== planned.cardLabel) {
+        update((current) => ({ ...current, error: { action: 'apply', code: 'card.changed' } }))
+        return false
+      }
       const gen = generation.current
       update((current) => ({ ...current, busy: 'applying', progress: null, error: null }))
       const done = (change: Partial<Core> = {}) =>
@@ -486,13 +511,17 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       )
       return true
     },
-    [backUpFirst, device, fail, load, update],
+    [backUpFirst, device, fail, load, refuseBusy, update],
   )
 
   const importAsSet = useCallback(
     async (name?: string): Promise<ImportedSet | null> => {
       const { store, busy } = ref.current
-      if (!store || busy) return null
+      if (!store) return null
+      if (busy) {
+        refuseBusy('import')
+        return null
+      }
       const gen = generation.current
       update((current) => ({ ...current, busy: 'importing', error: null }))
       try {
@@ -535,7 +564,7 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
         return null
       }
     },
-    [device, fail, update],
+    [device, fail, refuseBusy, update],
   )
   const removeStaleTemp = useCallback(async () => {
     const { store } = ref.current
@@ -558,6 +587,15 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
     }))
     return true
   }, [backUpFirst, fail, update])
+
+  const fileSource = useCallback((path: string): ImportSource | null => {
+    const { store } = ref.current
+    if (!store) return null
+    return {
+      name: baseName(path),
+      arrayBuffer: async () => (await store.read(path)).slice().buffer,
+    }
+  }, [])
 
   const clearError = useCallback(() => update((current) => ({ ...current, error: null })), [update])
 
@@ -594,9 +632,10 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       apply,
       importAsSet,
       removeStaleTemp,
+      fileSource,
       clearError,
     }),
-    [open, close, rescan, probe, plan, apply, importAsSet, removeStaleTemp, clearError],
+    [open, close, rescan, probe, plan, apply, importAsSet, removeStaleTemp, fileSource, clearError],
   )
   return { state, actions }
 }

@@ -302,6 +302,58 @@ describe('useCard', () => {
       })
       expect(applied).toBe(false)
       expect(device.snapshots.items).toEqual([])
+      expect(result.current.state.error).toEqual({ action: 'apply', code: 'card.changed' })
+    })
+
+    it('says the card is busy when asked to apply, plan or import during an apply', async () => {
+      const card = memoryCard(typicalCard())
+      const { result, device } = await openCard(card)
+      const set = await storedSet(device, typicalCard())
+      let plan: SetPlan | null = null
+      await act(async () => {
+        plan = await result.current.actions.plan(set)
+      })
+      // Hold the first write, so the apply stays running while the others are asked for.
+      let release = () => {}
+      const held = new Promise<void>((resolve) => (release = resolve))
+      const write = card.write.bind(card)
+      vi.spyOn(card, 'write').mockImplementation(async (...args) => {
+        await held
+        return write(...args)
+      })
+      let first: Promise<boolean> = Promise.resolve(false)
+      await act(async () => {
+        first = result.current.actions.apply(plan!, { removeUnused: false })
+      })
+      await waitFor(() => expect(result.current.state.busy).toBe('applying'))
+
+      const errors: unknown[] = []
+      let applied = true
+      await act(async () => {
+        applied = await result.current.actions.apply(plan!, { removeUnused: false })
+      })
+      errors.push(result.current.state.error)
+      let planned: SetPlan | null = plan
+      await act(async () => {
+        planned = await result.current.actions.plan(set)
+      })
+      errors.push(result.current.state.error)
+      let imported: unknown = {}
+      await act(async () => {
+        imported = await result.current.actions.importAsSet()
+      })
+      errors.push(result.current.state.error)
+
+      expect([applied, planned, imported]).toEqual([false, null, null])
+      expect(errors).toEqual([
+        { action: 'apply', code: 'card.busy' },
+        { action: 'plan', code: 'card.busy' },
+        { action: 'import', code: 'card.busy' },
+      ])
+      release()
+      await act(async () => {
+        expect(await first).toBe(true)
+      })
     })
   })
 
@@ -460,6 +512,19 @@ describe('useCard', () => {
       await act(() => result.current.actions.open())
       expect(link.select).toHaveBeenCalledWith(set!.id)
     })
+  })
+
+  it('hands a card file to the import queue, read only when it is imported', async () => {
+    const card = memoryCard(typicalCard())
+    expect(renderCard().result.current.actions.fileSource('MIC_TAKE_01.WAV')).toBeNull()
+    const { result } = await openCard(card)
+    const bytes = md7Wav(64)
+    await card.write('MIC_TAKE_01.WAV', bytes)
+    const read = vi.spyOn(card, 'read')
+    const source = result.current.actions.fileSource('MIC_TAKE_01.WAV')
+    expect(source?.name).toBe('MIC_TAKE_01.WAV')
+    expect(read).not.toHaveBeenCalled()
+    expect(new Uint8Array(await source!.arrayBuffer())).toEqual(bytes)
   })
 
   it('rescans the card', async () => {
