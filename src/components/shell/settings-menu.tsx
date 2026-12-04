@@ -94,7 +94,6 @@ function LanguageSection() {
         id={id}
         className={cn(inputClass, 'w-full')}
         value={i18n.language}
-        disabled={supportedLocales.length < 2}
         onChange={(event) => void changeLocale(event.target.value as SupportedLocale)}
       >
         {supportedLocales.map((locale) => (
