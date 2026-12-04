@@ -1,7 +1,14 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { DB_NAME, MIGRATIONS, openWorkspaceDb, type Migration, type SampleRecord } from './db'
+import {
+  DB_NAME,
+  MIGRATIONS,
+  openWorkspaceDb,
+  tagKeysOf,
+  type Migration,
+  type SampleRecord,
+} from './db'
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
@@ -28,7 +35,14 @@ const record = (id: string, tags: string[]): SampleRecord => ({
   tags,
   addedAt: 1,
   files: { original: 'original.wav', md7: 'md7.wav' },
+  tagKeys: tagKeysOf(tags),
 })
+
+/** A record as v1–v3 stored it, before `tagKeys`. */
+const oldRecord = (id: string, tags: string[]) => {
+  const { tagKeys: _tagKeys, ...rest } = record(id, tags)
+  return rest as SampleRecord
+}
 
 describe('openWorkspaceDb', () => {
   it(`creates ${DB_NAME} with the workspace and Sets stores`, async () => {
@@ -44,7 +58,8 @@ describe('openWorkspaceDb', () => {
       'sets',
     ])
     const tx = db.transaction('samples')
-    expect([...tx.store.indexNames].sort()).toEqual(['name', 'tag'])
+    expect([...tx.store.indexNames].sort()).toEqual(['name', 'tagKey'])
+    expect(tx.store.index('tagKey').multiEntry).toBe(true)
     expect(db.transaction('cardSnapshots').store.keyPath).toEqual(['cardLabel', 'manifestHash'])
     expect([...db.transaction('sets').store.indexNames].sort()).toEqual(['bySample', 'byUpdated'])
     expect(db.transaction('sets').store.index('bySample').multiEntry).toBe(true)
@@ -53,16 +68,37 @@ describe('openWorkspaceDb', () => {
     db.close()
   })
 
-  it('finds samples by any of their tags', async () => {
+  it('finds samples by any of their tags, without case', async () => {
     const db = await openWorkspaceDb()
-    await db.put('samples', record('a', ['drums', 'kick']))
+    await db.put('samples', record('a', ['Drums', 'kick']))
     await db.put('samples', record('b', ['drums']))
-    expect((await db.getAllFromIndex('samples', 'tag', 'drums')).map((r) => r.id)).toEqual([
+    expect((await db.getAllFromIndex('samples', 'tagKey', 'drums')).map((r) => r.id)).toEqual([
       'a',
       'b',
     ])
-    expect((await db.getAllFromIndex('samples', 'tag', 'kick')).map((r) => r.id)).toEqual(['a'])
+    expect((await db.getAllFromIndex('samples', 'tagKey', 'kick')).map((r) => r.id)).toEqual(['a'])
     db.close()
+  })
+
+  it('folds the case of tags stored by v3, keeping the first spelling on each sample', async () => {
+    const v3 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 3) })
+    await v3.put('samples', oldRecord('a', ['Kick', 'drums', 'kick', 'KICK']))
+    await v3.put('samples', oldRecord('b', ['kick']))
+    await v3.put('samples', oldRecord('c', []))
+    v3.close()
+
+    const v4 = await openWorkspaceDb()
+    expect(v4.version).toBe(4)
+    expect(await v4.get('samples', 'a')).toEqual(record('a', ['Kick', 'drums']))
+    // Each sample keeps its own spelling; they count as one tag.
+    expect(await v4.get('samples', 'b')).toEqual(record('b', ['kick']))
+    expect(await v4.get('samples', 'c')).toEqual(record('c', []))
+    expect((await v4.getAllFromIndex('samples', 'tagKey', 'kick')).map((r) => r.id)).toEqual([
+      'a',
+      'b',
+    ])
+    expect([...v4.transaction('samples').store.indexNames].sort()).toEqual(['name', 'tagKey'])
+    v4.close()
   })
 
   it('adds the sampleFavourites store to a v1 database', async () => {
@@ -79,7 +115,7 @@ describe('openWorkspaceDb', () => {
   it('adds the Sets stores to a v2 database, keeping its samples, snapshots and favourites', async () => {
     const v2 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 2) })
     expect(v2.version).toBe(2)
-    const sample = record('a', ['drums'])
+    const sample = oldRecord('a', ['drums'])
     const snapshot = {
       cardLabel: 'MD7',
       manifestHash: 'abc',
@@ -92,7 +128,7 @@ describe('openWorkspaceDb', () => {
     await v2.put('patchMeta', { index: 3, favourite: true, note: 'Bass' })
     v2.close()
 
-    const v3 = await openWorkspaceDb()
+    const v3 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 3) })
     expect(v3.version).toBe(3)
     expect(v3.objectStoreNames.contains('sets')).toBe(true)
     expect(v3.objectStoreNames.contains('setVersions')).toBe(true)
@@ -108,7 +144,7 @@ describe('openWorkspaceDb', () => {
   it('upgrades a v1 database, running only the newer migrations and keeping its data', async () => {
     const v1 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 1) })
     expect(v1.version).toBe(1)
-    await v1.put('samples', record('a', ['drums']))
+    await v1.put('samples', oldRecord('a', ['drums']))
     await v1.put('patchMeta', { index: 3, favourite: true, note: '' })
     v1.close()
 

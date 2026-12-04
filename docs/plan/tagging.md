@@ -1,7 +1,8 @@
 # Tags: finding samples and building kits from them
 
-Status: proposal, 2026-12-04. Follows batch import (PR #54, [batch-import.md](batch-import.md)),
-which made tags visible. Nothing here needs the device or new firmware. Decisions are open (§11).
+Status: phase 1 built, 2026-12-04; phases 2 and 3 to do. Follows batch import (PR #54,
+[batch-import.md](batch-import.md)), which made tags visible. Nothing here needs the device or new
+firmware. All ten decisions (§11) were taken as recommended on 2026-12-04.
 
 ## 1. Problem
 
@@ -19,7 +20,7 @@ snare, hat…), and fill the 13 kit keys from a tag and a layout.
 | Piece              | Where                                                          | Today                                                                             |
 | ------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | Sample tags        | `LibrarySample.tags`, `SampleLibrary.update`                   | Free text, trimmed and de-duplicated by `normaliseTags`, compared with case       |
-| Tag index          | `src/lib/workspace/db.ts`                                      | `samples.tag`, multi-entry, so one tag is a cheap lookup                          |
+| Tag index          | `src/lib/workspace/db.ts`                                      | `samples.tag`, multi-entry on tags **as spelled**, so one tag is a cheap lookup   |
 | Query              | `SampleQuery` (`text`, `tag`), `matchesQuery`                  | One tag at a time; text matches name, file name and tags                          |
 | Folder tags        | `folderTags` in `src/lib/workspace/sample-bundle.ts`           | Every folder in the path, skipping `__MACOSX` and dot folders                     |
 | Library UI         | `src/components/samples/library-panel.tsx`                     | Tag select beside the search, tags listed per row, bulk tag and untag             |
@@ -47,13 +48,23 @@ user's. Facets are always right and would only clutter the tag list if stored.
 
 ## 4. A. Tidy tags and search with several
 
+**Built** in phase 1 (2026-12-04), as described here.
+
 **Several tags at once.** The tag select becomes a set of chips: pick several tags to require all
 of them (`808` and `kick`), and mark one to exclude (`not loop`). The query changes from one `tag`
 to lists (§9). The database looks up the first required tag through the index and filters the
 rest in memory, as `list` already filters text.
 
 **Case.** Compare tags without case and keep the first spelling seen, so `Kick` added to a sample
-tagged `kick` changes nothing. `normaliseTags` folds with `toLocaleLowerCase('en')`.
+tagged `kick` changes nothing. `normaliseTags` folds with `toLocaleLowerCase('en')` (`tagKey`).
+Bulk tagging and import also take the spelling the Library already uses for a tag.
+
+**The index.** The old `tag` index matched tags as spelled, so it couldn't find `Kick` from `kick`.
+Each stored record now also keeps its tags without case (`tagKeys`, a `db.ts` field, not part of
+`LibrarySample`) under a multi-entry `tagKey` index. Migration v4 adds them to every sample,
+replaces the `tag` index, and drops tags on one sample that differ only in case, keeping the first.
+Spellings on different samples are left alone: they count as one tag, shown under the most used
+spelling, and a rename in the tag manager sets one spelling everywhere.
 
 **Tag manager.** A dialog listing every tag with how many samples carry it, to:
 
@@ -63,14 +74,15 @@ tagged `kick` changes nothing. `normaliseTags` folds with `toLocaleLowerCase('en
 - see **likely duplicates**: tags that match once case, spaces and punctuation are removed
   (`TR-808` and `tr808`), offered as merges, never made automatically.
 
-These run through `SampleLibrary.update` per sample, so no interface change is needed; a hook in
-`src/hooks/` batches them and reports progress with `role="status"`.
+These run through `SampleLibrary.update` per sample, so no interface change is needed;
+`useTagManager` runs them and the dialog reports progress with `role="status"`. The rules (counts,
+likely duplicates, renaming onto a tag a sample has) are in `src/lib/workspace/tags.ts`.
 
 **Slices inherit tags.** A piece from the loop slicer gets the loop's tags plus the loop's name as
 a tag, so a sliced break stays together and can be filtered back out.
 
 **Typed filters (optional).** `tag:808 kick` in the search box sets the tag and the text. Useful for
-keyboard users but easy to get wrong; see decision 4.
+keyboard users but easy to get wrong; not built (decision 4).
 
 ## 5. B. Roles
 
@@ -175,8 +187,8 @@ Everything is a Set edit, so it autosaves, validates and can be undone through S
 
 | Change                                                                             | Owner | Phase |
 | ---------------------------------------------------------------------------------- | ----- | ----- |
-| `SampleQuery`: `tags?: string[]` and `notTags?: string[]` replace `tag`            | WP0   | 1     |
-| `normaliseTags` folds case                                                         | WP6   | 1     |
+| `SampleQuery`: `tags?: string[]` and `notTags?: string[]` replace `tag` (done)     | WP0   | 1     |
+| `normaliseTags` folds case; `tagKeys` and the `tagKey` index, migration v4 (done)  | WP6   | 1     |
 | `LibrarySample.role?: SampleRole`, the `SampleRole` union, `update` accepts `role` | WP0   | 2     |
 | `SampleQuery.role?` and facet filters                                              | WP0   | 2     |
 | Database: a `role` index, through a new entry in `MIGRATIONS`                      | WP6   | 2     |
@@ -207,14 +219,15 @@ own decision and doesn't depend on this plan.
   folding, the duplicate-tag finder, template fill (missing roles, more candidates than keys,
   shuffle with a seeded random), per-key placement.
 
-## 11. Open decisions
+## 11. Decisions
 
-Recommendations first.
+All ten taken as recommended on 2026-12-04.
 
 1. **Tag case:** fold case and keep the first spelling? **Recommended: yes.** The alternative keeps
    `Kick` and `kick` apart, as today.
 2. **Existing tags:** fold the case of tags already stored, through a database migration, merging
-   any that collide? **Recommended: yes**, in phase 1's migration.
+   any that collide? **Recommended: yes**, in phase 1's migration: on each sample, not rewriting
+   spellings across samples (§4, The index).
 3. **Exclude tags in v1, or only require?** **Recommended: both**; excluding `loop` is the common
    case.
 4. **Typed `tag:` filters in the search box?** **Recommended: not yet**; the chips cover it.

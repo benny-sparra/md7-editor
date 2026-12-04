@@ -44,7 +44,10 @@ export interface LibrarySample {
 
 export interface SampleQuery {
   text?: string
-  tag?: string
+  /** Tags a sample must all carry. Tags compare without case. */
+  tags?: string[]
+  /** Tags a sample must carry none of. */
+  notTags?: string[]
 }
 
 export interface StorageUsage {

@@ -107,10 +107,51 @@ describe('accessibility', () => {
     await user.click(screen.getByRole('tab', { name: /^Library/ }))
     await user.click(await screen.findByRole('checkbox', { name: 'Tick Kick' }))
     await user.click(screen.getByRole('checkbox', { name: 'Tick Snare' }))
-    await screen.findByRole('combobox', { name: 'Show samples tagged' })
+    await screen.findByRole('group', { name: 'Filter by tag' })
     await expectNoAxeViolations()
     await user.click(screen.getByRole('button', { name: 'Remove 2' }))
     await screen.findByRole('dialog', { name: 'Remove 2 samples?' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations filtering by tag chips and in the tag manager', async () => {
+    const device = withCard()
+    for (const [index, [name, tags]] of [
+      ['Kick', ['808', 'kick']],
+      ['Snare', ['TR-808', 'loop']],
+      ['Hat', ['tr808']],
+    ].entries()) {
+      const bytes = md7Wav(4800 + index)
+      const info = readWavInfo(bytes)
+      if (info.status !== 'ok') throw new Error('bad fixture')
+      await device.library.add({
+        name: name as string,
+        fileName: `${name as string}.wav`,
+        original: bytes,
+        originalInfo: info.info,
+        md7: bytes,
+        md7Info: info.info,
+        tags: tags as string[],
+      })
+    }
+    await renderApp(device, 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    const chips = await screen.findByRole('group', { name: 'Filter by tag' })
+    // One chip required, one excluded.
+    await user.click(within(chips).getByRole('button', { name: /^808,/ }))
+    const loop = within(chips).getByRole('button', { name: /^loop,/ })
+    await user.click(loop)
+    await user.click(loop)
+    await within(chips).findByRole('button', { name: 'loop, 1 sample, excluded' })
+    await expectNoAxeViolations()
+
+    await user.click(screen.getByRole('button', { name: 'Manage tags…' }))
+    const manager = screen.getByRole('dialog', { name: 'Tags' })
+    within(manager).getByRole('region', { name: 'Likely duplicates' })
+    await expectNoAxeViolations()
+    await user.click(within(manager).getByRole('button', { name: 'Delete 808…' }))
+    await screen.findByRole('dialog', { name: 'Delete 808?' })
     await expectNoAxeViolations()
   })
 

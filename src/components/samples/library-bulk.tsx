@@ -11,6 +11,7 @@ import type { ImportActions } from '@/hooks/use-import'
 import type { SlotsActions } from '@/hooks/use-slots'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
+import { countTags } from '@/lib/workspace/tags'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { buildLibraryZip, libraryZipName } from '@/lib/workspace/sample-bundle'
 import { errorMessage } from '@/components/messages'
@@ -65,7 +66,7 @@ export function LibraryBulk({
   const [oldTag, setOldTag] = useState('')
   const [confirming, setConfirming] = useState(false)
   const count = targets.length
-  const targetTags = [...new Set(targets.flatMap((sample) => sample.tags))].sort()
+  const targetTags = countTags(targets).map(({ tag }) => tag)
   const untag = targetTags.includes(oldTag) ? oldTag : (targetTags[0] ?? '')
   const list = (names: string[]) =>
     new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(names)

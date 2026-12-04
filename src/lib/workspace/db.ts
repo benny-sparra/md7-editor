@@ -11,14 +11,22 @@ import {
   type StoreNames,
 } from 'idb'
 import type { SetRecord, SetVersion } from '@/lib/sets/types'
+import { normaliseTags, tagKey } from './samples-shared'
 import type { LibrarySample, PatchMeta } from './types'
 
 export const DB_NAME = 'md7-editor'
 
-/** A `LibrarySample` as stored, with the OPFS file names for its bytes. */
+/**
+ * A `LibrarySample` as stored, with the OPFS file names for its bytes and its tags without case
+ * (`tagKey`), which the `tagKey` index finds samples by.
+ */
 export interface SampleRecord extends LibrarySample {
   files: { original: string; md7: string }
+  tagKeys: string[]
 }
+
+/** The `tagKeys` a record stores for `tags`. */
+export const tagKeysOf = (tags: readonly string[]) => tags.map(tagKey)
 
 interface SnapshotRecord {
   cardLabel: string
@@ -37,7 +45,8 @@ interface WorkspaceSchema extends DBSchema {
   samples: {
     key: string
     value: SampleRecord
-    indexes: { name: string; tag: string }
+    /** `tag` is the v1 index on `tags` as spelled; v4 replaced it with `tagKey`. */
+    indexes: { name: string; tag: string; tagKey: string }
   }
   cardSnapshots: {
     key: [string, string]
@@ -101,6 +110,20 @@ export const MIGRATIONS: readonly Migration[] = [
     sets.createIndex('byUpdated', 'updatedAt')
     const versions = db.createObjectStore('setVersions', { keyPath: ['setId', 'savedAt'] })
     versions.createIndex('bySet', 'setId')
+  },
+  // v4: tags compare without case (docs/plan/tagging.md §4). Each sample drops tags that repeat
+  // another in a different case, keeping the first spelling, and stores its tags without case for
+  // the `tagKey` index, which replaces `tag`.
+  (_db, transaction) => {
+    const samples = transaction.objectStore('samples')
+    samples.deleteIndex('tag')
+    samples.createIndex('tagKey', 'tagKeys', { multiEntry: true })
+    void samples.openCursor().then(async function step(cursor): Promise<void> {
+      if (!cursor) return
+      const tags = normaliseTags(cursor.value.tags)
+      await cursor.update({ ...cursor.value, tags, tagKeys: tagKeysOf(tags) })
+      return step(await cursor.continue())
+    })
   },
 ]
 

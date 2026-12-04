@@ -6,7 +6,8 @@ import type { ImportActions, ImportState } from '@/hooks/use-import'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
-import type { LibrarySample } from '@/lib/workspace/types'
+import { countTags } from '@/lib/workspace/tags'
+import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
 import { LibraryPanel } from './library-panel'
 import type { AuditionController } from './types'
 
@@ -24,13 +25,17 @@ const sample = (id: string, name: string): LibrarySample => ({
 
 const samples = [sample('a', 'Kick'), sample('b', 'Snare'), sample('c', 'Hat')]
 
-const state = (list: LibrarySample[], items: ImportState['items'] = []): ImportState => ({
+const state = (
+  list: LibrarySample[],
+  items: ImportState['items'] = [],
+  query: SampleQuery = {},
+): ImportState => ({
   items,
   progress: { finished: 0, total: 0 },
   busy: false,
   samples: list,
-  tags: [...new Set(list.flatMap((s) => s.tags))],
-  query: {},
+  tags: countTags(list),
+  query,
   error: null,
 })
 
@@ -56,12 +61,13 @@ function renderPanel(
   list: LibrarySample[],
   slots: SlotsState['rows'] | null = rows([267]),
   items: ImportState['items'] = [],
+  query: SampleQuery = {},
 ) {
   const remove = actions()
   render(
     <DeviceProvider device={fakeDevice()}>
       <LibraryPanel
-        state={state(list, items)}
+        state={state(list, items, query)}
         actions={remove}
         slots={slots}
         slotActions={{ assignSample: vi.fn(async () => true) } as unknown as SlotsActions}
@@ -241,13 +247,78 @@ describe('LibraryPanel', () => {
     expect(remove.tagSamples).toHaveBeenLastCalledWith(['a', 'b'], '808', false)
   })
 
-  it('filters by tag and shows each sample’s tags', async () => {
-    const tagged = [{ ...sample('a', 'Kick'), tags: ['808', 'Kits'] }, sample('b', 'Snare')]
+  it('filters by tag chips, one tab stop moved with the arrow keys, Home and End', async () => {
+    const tagged = [
+      { ...sample('a', 'Kick'), tags: ['808', 'Kits'] },
+      { ...sample('b', 'Snare'), tags: ['909', 'kits'] },
+    ]
     const remove = renderPanel(tagged)
     expect(screen.getByText('Tags').nextElementSibling?.textContent).toBe('808, Kits')
-    const filter = screen.getByRole('combobox', { name: 'Show samples tagged' })
-    await userEvent.setup().selectOptions(filter, 'Kits')
-    expect(remove.setQuery).toHaveBeenCalledWith({ tag: 'Kits' })
+    const group = screen.getByRole('group', { name: 'Filter by tag' })
+    const chips = within(group).getAllByRole('button')
+    expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual([
+      '808, 1 sample, not filtering',
+      '909, 1 sample, not filtering',
+      'Kits, 2 samples, not filtering',
+    ])
+    expect(chips.map((chip) => chip.tabIndex)).toEqual([0, -1, -1])
+    expect(
+      document.getElementById(chips[0].getAttribute('aria-describedby') ?? '')?.textContent,
+    ).toBe('Enter or Space turns the tag to required, then excluded, then off.')
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('searchbox', { name: 'Search the library' }))
+    await user.tab()
+    await user.tab()
+    expect(document.activeElement).toBe(chips[0])
+    await user.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(chips[1])
+    await user.keyboard('{End}')
+    expect(document.activeElement).toBe(chips[2])
+    expect(chips.map((chip) => chip.tabIndex)).toEqual([-1, -1, 0])
+    await user.keyboard('{Home}')
+    expect(document.activeElement).toBe(chips[0])
+    await user.keyboard('{Enter}')
+    expect(remove.setQuery).toHaveBeenLastCalledWith({ tags: ['808'] })
+    await user.keyboard('{ArrowRight}{ }')
+    expect(remove.setQuery).toHaveBeenLastCalledWith({ tags: ['909'] })
+  })
+
+  it('names required and excluded chips and clears them', async () => {
+    const tagged = [
+      { ...sample('a', 'Kick'), tags: ['808'] },
+      { ...sample('b', 'Snare'), tags: ['909', 'loop'] },
+    ]
+    const remove = renderPanel(tagged, rows([267]), [], {
+      text: 'k',
+      tags: ['808'],
+      notTags: ['Loop', 'gone'],
+    })
+    const chips = within(screen.getByRole('group', { name: 'Filter by tag' })).getAllByRole(
+      'button',
+    )
+    // A tag no sample carries any more stays while it filters, so it can be turned off.
+    expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual([
+      '808, 1 sample, required',
+      '909, 1 sample, not filtering',
+      'loop, 1 sample, excluded',
+      'gone, 0 samples, excluded',
+    ])
+    const user = userEvent.setup()
+    // Required moves on to excluded, and excluded to off.
+    await user.click(chips[0])
+    expect(remove.setQuery).toHaveBeenLastCalledWith({
+      text: 'k',
+      notTags: ['Loop', 'gone', '808'],
+    })
+    await user.click(chips[2])
+    expect(remove.setQuery).toHaveBeenLastCalledWith({
+      text: 'k',
+      tags: ['808'],
+      notTags: ['gone'],
+    })
+    await user.click(screen.getByRole('button', { name: 'Clear tag filters' }))
+    expect(remove.setQuery).toHaveBeenLastCalledWith({ text: 'k' })
   })
 
   it('explains the empty library', () => {
