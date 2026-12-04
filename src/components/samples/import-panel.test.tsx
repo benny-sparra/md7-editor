@@ -10,12 +10,15 @@ import { ImportPanel } from './import-panel'
 const sample = (id: string) => ({ id }) as LibrarySample
 
 function state(items: ImportState['items']): ImportState {
-  const finished = items.filter((item) => item.status === 'done' || item.status === 'error').length
+  const finished = items.filter((item) =>
+    ['done', 'duplicate', 'error'].includes(item.status),
+  ).length
   return {
     items,
     progress: { finished, total: items.length },
     busy: finished < items.length,
     samples: [],
+    tags: [],
     query: {},
     error: null,
   }
@@ -27,6 +30,8 @@ const actions = (): ImportActions => ({
   setQuery: vi.fn(),
   refresh: vi.fn(async () => {}),
   removeSample: vi.fn(async () => true),
+  removeSamples: vi.fn(async () => 0),
+  tagSamples: vi.fn(async () => 0),
 })
 
 const slotActions = (): SlotsActions =>
@@ -39,9 +44,9 @@ const rows = (free: number[], used: number[] = []) =>
   ] as unknown as SlotsState['rows']
 
 const done: ImportState['items'] = [
-  { id: 0, fileName: 'kick.wav', status: 'done', copied: true, sample: sample('a') },
-  { id: 1, fileName: 'snare.aif', status: 'done', sample: sample('b') },
-  { id: 2, fileName: 'pad.flac', status: 'error', error: 'convert.decode' as never },
+  { id: 0, fileName: 'kick.wav', status: 'done', tags: [], copied: true, sample: sample('a') },
+  { id: 1, fileName: 'snare.aif', status: 'done', tags: [], sample: sample('b') },
+  { id: 2, fileName: 'pad.flac', status: 'error', tags: [], error: 'convert.decode' as never },
 ]
 
 describe('ImportPanel', () => {
@@ -100,6 +105,75 @@ describe('ImportPanel', () => {
     expect(slots.assignSample).toHaveBeenCalledWith(261, 'b')
     await screen.findByText(/Added 2 samples to the set/)
     expect(screen.queryByRole('button', { name: /to free slots?$/ })).toBeNull()
+  })
+
+  it('says when a file was already in the Library, and shows the tags each file got', async () => {
+    const slots = slotActions()
+    const kick = { id: 'a', name: 'Kick 808' } as LibrarySample
+    render(
+      <ImportPanel
+        state={state([
+          {
+            id: 0,
+            fileName: 'kick copy.wav',
+            status: 'duplicate',
+            tags: ['Kits', '808'],
+            sample: kick,
+          },
+          // The same file twice in one tray is one sample, placed once.
+          { id: 1, fileName: 'kick again.wav', status: 'duplicate', tags: [], sample: kick },
+        ])}
+        actions={actions()}
+        slots={rows([260])}
+        slotActions={slots}
+        onFirstImport={() => {}}
+      />,
+    )
+    const queue = screen.getByRole('list', { name: 'Import queue' })
+    expect(queue.textContent).toContain('Already in Library')
+    expect(queue.textContent).toContain('Already in the Library as Kick 808')
+    expect(queue.textContent).toContain('Tags: Kits, 808')
+    // It's part of the batch, so it goes in a slot with the rest.
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Add 1 to a free slot' }))
+    expect(slots.assignSample).toHaveBeenCalledWith(260, 'a')
+    expect(slots.assignSample).toHaveBeenCalledTimes(1)
+  })
+
+  it('tags a picked folder’s files with the batch tags and their folders', async () => {
+    const add = actions()
+    const onFirstImport = vi.fn()
+    render(
+      <ImportPanel
+        state={state([])}
+        actions={add}
+        slots={null}
+        slotActions={slotActions()}
+        onFirstImport={onFirstImport}
+      />,
+    )
+    const user = userEvent.setup()
+    screen.getByRole('group', { name: 'Tags' })
+    const folders = screen.getByRole('checkbox', {
+      name: 'Also tag each file with the folders it came from',
+    }) as HTMLInputElement
+    expect(folders.checked).toBe(true)
+    const field = screen.getByRole('textbox', { name: 'Tags for this import' })
+    expect(field.getAttribute('aria-describedby')).toBeTruthy()
+    await user.type(field, 'drums, 808')
+    const kick = new File(['x'], 'kick.wav', { type: 'audio/wav' })
+    Object.defineProperty(kick, 'webkitRelativePath', { value: 'Kits/808/kick.wav' })
+    await user.upload(screen.getByLabelText('Choose a folder'), kick)
+    await vi.waitFor(() => expect(add.add).toHaveBeenCalled())
+    const [files, options] = vi.mocked(add.add).mock.calls[0]!
+    expect([...files].map((file) => [file.name, file.path])).toEqual([
+      ['kick.wav', 'Kits/808/kick.wav'],
+    ])
+    expect(options).toMatchObject({ tags: ['drums', ' 808'], folderTags: true })
+
+    await user.click(folders)
+    await user.upload(screen.getByLabelText('Choose files or zips'), new File(['y'], 'hat.wav'))
+    await vi.waitFor(() => expect(add.add).toHaveBeenCalledTimes(2))
+    expect(vi.mocked(add.add).mock.calls[1]![1]).toMatchObject({ folderTags: false })
   })
 
   it('says why it can’t place samples when the card is full', () => {

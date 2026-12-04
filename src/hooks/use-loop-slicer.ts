@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { planKitPlacement, type PlaceIssueCode } from '@/lib/card/model'
-import { sanitiseStem, sliceName } from '@/lib/device/card-file-name'
+import { sliceFolder, sliceName } from '@/lib/device/card-file-name'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { applyEdit, decodePcm16, snapToZeroCrossing } from '@/lib/wav/edit'
@@ -31,9 +31,6 @@ import type { SlotsActions } from './use-slots'
 
 /** Sensitivity the slicer opens at, 0–100. */
 const DEFAULT_SENSITIVITY = 50
-
-/** Where a loop's pieces go on the card (§6.3). */
-const SLICE_FOLDER = 'samples'
 
 const cropOf = (range: FrameRange): EditOp => ({ kind: 'crop', range })
 
@@ -270,14 +267,14 @@ export function useLoopSlicer(
         })
         ids.push(piece.id)
       }
-      return await place(ids, { folder: `${SLICE_FOLDER}/${sanitiseStem(sample.name)}` })
+      return await place(ids, { folder: sliceFolder(sample.name, set.state.paths, ids.length) })
     } catch (failure) {
       setError(toDeviceErrorCode(failure))
       return null
     } finally {
       setMaking(false)
     }
-  }, [info, library, loop, making, pieces, place, sample.name, sampleRate])
+  }, [info, library, loop, making, pieces, place, sample.name, sampleRate, set.state.paths])
 
   const placement = useMemo(
     () => planKitPlacement(set.state.info, points.length),
