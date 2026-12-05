@@ -1,10 +1,11 @@
 /**
  * A DX7 factory patch's settings, as the FM1 Editor & Librarian lays out a DX7 voice: the
- * algorithm with its diagram, the LFO and pitch envelope, then the six operators side by side.
- * Read only for now. What the MD-7's engine leaves out is set apart under its own heading.
+ * algorithm with its diagram, the LFO and pitch envelope, then the six operators side by side,
+ * each setting on the site's rotaries. Read only for now. What the MD-7's engine leaves out is set
+ * apart under its own heading.
  */
 import type { TFunction } from 'i18next'
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { dx7FactoryVoice } from '@/lib/patches/dx7'
@@ -18,6 +19,7 @@ import {
   nodeY,
 } from '@/lib/patches/dx7-algorithm-layout'
 import {
+  DX7_LFO_WAVES,
   dx7EnvelopePath,
   dx7Panel,
   type Dx7EnvelopeView,
@@ -26,10 +28,10 @@ import {
 } from '@/lib/patches/dx7-view'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/components/format'
-import { PanelGroup } from './panel-group'
+import { Badge } from '@/components/ui/controls'
+import { PanelGroup, PanelKnob } from './panel-group'
 
 const KEY = 'patches.dx7'
-const MAX_LEVEL = 99
 const cellClass = 'px-2 py-1.5 align-middle'
 const headClass =
   'px-2 py-1 font-display text-[10px] font-normal tracking-[0.14em] text-muted-foreground uppercase'
@@ -87,7 +89,7 @@ function AlgorithmDiagram({
     <svg
       role="img"
       aria-label={label}
-      className="h-48 w-80 max-w-full shrink overflow-visible"
+      className="h-48 w-80 max-w-full self-center overflow-visible"
       viewBox={algorithmViewBox(operators)}
     >
       <g
@@ -229,50 +231,61 @@ function Values({ items }: { items: readonly (readonly [string, string])[] }) {
   )
 }
 
-function OperatorRow({ op }: { op: Dx7OperatorView }) {
+/** One operator as a card: its role, frequency, knobs and envelope. */
+function Operator({ op, describedBy }: { op: Dx7OperatorView; describedBy: string }) {
   const { t, i18n } = useTranslation()
   const carrier = op.role === 'carrier'
   const signed = new Intl.NumberFormat(i18n.language, { signDisplay: 'exceptZero' })
   return (
-    <tr>
-      <th scope="row" className={cn(cellClass, 'font-normal whitespace-nowrap')}>
-        <span className="sr-only">{t(`${KEY}.operator`, { number: op.id })}</span>{' '}
-        <span aria-hidden className="mr-2 font-mono text-base text-heading">
-          {op.id}
-        </span>
-        <span
-          className={cn(
-            'inline-block border px-1.5 py-0.5 text-[10px] leading-none tracking-[0.14em] uppercase',
-            carrier ? 'border-glow text-glow' : 'border-border-strong text-muted-foreground',
-          )}
-        >
-          {t(carrier ? `${KEY}.carrier` : `${KEY}.modulator`)}
-        </span>
-      </th>
-      <td className={cn(cellClass, 'font-mono text-xs whitespace-nowrap text-heading')}>
-        <span
-          aria-hidden
-          className="mr-2 inline-block h-1.5 w-14 rounded-full bg-well align-middle ring-1 ring-border-strong"
-        >
-          <span
-            className="block h-full rounded-full bg-glow"
-            style={{ width: `${(op.output / MAX_LEVEL) * 100}%` }}
+    <li className="flex">
+      <PanelGroup
+        title={t(`${KEY}.operator`, { number: op.id })}
+        aside={
+          <Badge tone={carrier ? 'accent' : 'muted'}>
+            {t(carrier ? `${KEY}.carrier` : `${KEY}.modulator`)}
+          </Badge>
+        }
+        className="flex-1"
+      >
+        <p className="flex items-baseline justify-between gap-2 text-xs">
+          <span className="text-muted-foreground">{t(`${KEY}.col.frequency`)}</span>
+          <span className="font-mono text-sm text-heading">
+            {frequencyText(t, op.frequency, i18n.language)}
+          </span>
+        </p>
+        <ul className="flex justify-between gap-2">
+          <PanelKnob
+            label={t(`${KEY}.col.output`)}
+            value={op.output}
+            min={0}
+            max={99}
+            valueText={String(op.output)}
+            describedBy={describedBy}
           />
-        </span>
-        {op.output}
-      </td>
-      <td className={cn(cellClass, 'font-mono text-xs text-heading')}>
-        {frequencyText(t, op.frequency, i18n.language)}
-      </td>
-      <td className={cn(cellClass, 'text-right font-mono text-xs')}>{signed.format(op.detune)}</td>
-      <td className={cn(cellClass, 'text-right font-mono text-xs')}>{op.ampModSensitivity}</td>
-      <td className={cellClass}>
-        <span className="flex flex-col items-start gap-1 xl:flex-row xl:items-center xl:gap-2">
-          <EnvelopeTrace envelope={op.envelope} className="h-7 w-24 shrink-0" />
+          <PanelKnob
+            label={t(`${KEY}.col.detune`)}
+            value={op.detune}
+            min={-7}
+            max={7}
+            valueText={signed.format(op.detune)}
+            describedBy={describedBy}
+          />
+          <PanelKnob
+            label={t(`${KEY}.col.ampMod`)}
+            value={op.ampModSensitivity}
+            min={0}
+            max={3}
+            valueText={String(op.ampModSensitivity)}
+            describedBy={describedBy}
+          />
+        </ul>
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-muted-foreground">{t(`${KEY}.col.envelope`)}</span>
+          <EnvelopeTrace envelope={op.envelope} className="h-12" />
           <EnvelopeValues envelope={op.envelope} />
-        </span>
-      </td>
-    </tr>
+        </div>
+      </PanelGroup>
+    </li>
   )
 }
 
@@ -291,11 +304,11 @@ function Unused({ operators, unused }: Pick<ReturnType<typeof dx7Panel>, 'operat
     'rightCurve',
   ] as const
   return (
-    <details className="group border border-border bg-background">
-      <summary className="cursor-pointer px-2 py-1.5 text-xs text-muted-foreground hover:text-heading">
+    <details className="group rounded-sm border border-border bg-background">
+      <summary className="cursor-pointer px-3 py-2 text-xs text-muted-foreground hover:text-heading">
         {t(`${KEY}.unused.title`)}
       </summary>
-      <div className="flex flex-col gap-3 border-t border-border p-2">
+      <div className="flex flex-col gap-3 border-t border-border p-3">
         <p className="text-xs text-muted-foreground">{t(`${KEY}.unused.intro`)}</p>
         <div className="overflow-x-auto">
           <table className="text-sm">
@@ -347,21 +360,47 @@ function Unused({ operators, unused }: Pick<ReturnType<typeof dx7Panel>, 'operat
 
 export function Dx7Panel({ index, name }: { index: number; name: string }) {
   const { t, i18n } = useTranslation()
+  const noteId = useId()
   const locale = i18n.language
   const panel = useMemo(() => dx7Panel(dx7FactoryVoice(index)), [index])
   const compact = panel.operators.map((op) => frequencyText(t, op.frequency, locale, true))
+  const knob = (
+    label: 'feedback' | 'wave' | 'speed' | 'pitchModDepth' | 'ampModDepth' | 'pitchModSensitivity',
+    value: number,
+    max: number,
+    valueText = String(value),
+  ) => (
+    <PanelKnob
+      label={t(`${KEY}.${label}`)}
+      value={value}
+      min={0}
+      max={max}
+      valueText={valueText}
+      describedBy={noteId}
+    />
+  )
   return (
-    <section aria-label={t('patches.settingsOf', { name })} className="flex flex-col gap-2">
-      <p className="text-xs text-muted-foreground">{t(`${KEY}.readOnly`)}</p>
+    <section
+      aria-label={t('patches.settingsOf', { name })}
+      className="@container flex flex-col gap-2"
+    >
+      <p id={noteId} className="text-xs text-muted-foreground">
+        {t(`${KEY}.readOnly`)}
+      </p>
       <div className="flex flex-wrap gap-2">
         <PanelGroup title={t(`${KEY}.algorithm`)} className="min-w-64 flex-1">
-          <div className="flex items-start gap-4">
-            <Values
-              items={[
-                [t(`${KEY}.algorithm`), String(panel.algorithm)],
-                [t(`${KEY}.feedback`), String(panel.feedback)],
-              ]}
-            />
+          <div className="flex flex-col gap-3">
+            <ul className="flex gap-2">
+              <PanelKnob
+                label={t(`${KEY}.algorithm`)}
+                value={panel.algorithm}
+                min={1}
+                max={32}
+                valueText={String(panel.algorithm)}
+                describedBy={noteId}
+              />
+              {knob('feedback', panel.feedback, 7)}
+            </ul>
             <AlgorithmDiagram
               algorithm={panel.algorithm}
               frequencies={compact}
@@ -370,55 +409,32 @@ export function Dx7Panel({ index, name }: { index: number; name: string }) {
           </div>
         </PanelGroup>
         <PanelGroup title={t(`${KEY}.lfo`)}>
-          <Values
-            items={[
-              [t(`${KEY}.wave`), t(`${KEY}.waves.${panel.lfo.wave}`)],
-              [t(`${KEY}.speed`), String(panel.lfo.speed)],
-              [t(`${KEY}.pitchModDepth`), String(panel.lfo.pitchModDepth)],
-              [t(`${KEY}.ampModDepth`), String(panel.lfo.ampModDepth)],
-              [t(`${KEY}.pitchModSensitivity`), String(panel.lfo.pitchModSensitivity)],
-            ]}
-          />
+          <ul className="flex gap-2">
+            {knob(
+              'wave',
+              DX7_LFO_WAVES.indexOf(panel.lfo.wave),
+              DX7_LFO_WAVES.length - 1,
+              t(`${KEY}.waves.${panel.lfo.wave}`),
+            )}
+            {knob('speed', panel.lfo.speed, 99)}
+            {knob('pitchModDepth', panel.lfo.pitchModDepth, 99)}
+            {knob('ampModDepth', panel.lfo.ampModDepth, 99)}
+            {knob('pitchModSensitivity', panel.lfo.pitchModSensitivity, 7)}
+          </ul>
         </PanelGroup>
         <PanelGroup title={t(`${KEY}.pitchEnvelope`)} className="w-48">
           <EnvelopeTrace envelope={panel.pitchEnvelope} pitch className="h-16" />
           <EnvelopeValues envelope={panel.pitchEnvelope} />
         </PanelGroup>
       </div>
-      <PanelGroup title={t(`${KEY}.operators`)}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <caption className="sr-only">{t(`${KEY}.operators`)}</caption>
-            <thead className="border-b border-border-strong">
-              <tr>
-                <th scope="col" className={cn(headClass, 'text-left')}>
-                  {t(`${KEY}.col.operator`)}
-                </th>
-                <th scope="col" className={cn(headClass, 'text-left')}>
-                  {t(`${KEY}.col.output`)}
-                </th>
-                <th scope="col" className={cn(headClass, 'text-left')}>
-                  {t(`${KEY}.col.frequency`)}
-                </th>
-                <th scope="col" className={cn(headClass, 'text-right')}>
-                  {t(`${KEY}.col.detune`)}
-                </th>
-                <th scope="col" className={cn(headClass, 'text-right')}>
-                  {t(`${KEY}.col.ampMod`)}
-                </th>
-                <th scope="col" className={cn(headClass, 'text-left')}>
-                  {t(`${KEY}.col.envelope`)}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {panel.operators.map((op) => (
-                <OperatorRow key={op.id} op={op} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </PanelGroup>
+      <ul
+        aria-label={t(`${KEY}.operators`)}
+        className="grid gap-2 @md:grid-cols-2 @4xl:grid-cols-3"
+      >
+        {panel.operators.map((op) => (
+          <Operator key={op.id} op={op} describedBy={noteId} />
+        ))}
+      </ul>
       <Unused operators={panel.operators} unused={panel.unused} />
     </section>
   )
