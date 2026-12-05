@@ -15,7 +15,9 @@ async function importZip(page: Page, name: string, buffer: Buffer) {
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'More ways to make a set' }).focus()
   await page.keyboard.press('Enter')
-  // The menu opens on New set from card; New set from zip is the last item.
+  // The menu opens on New set from card; New set from zip is the last item. Waiting for the
+  // first item's focus keeps End from arriving before the menu is ready for it.
+  await expect(page.getByRole('menuitem', { name: 'New set from card' })).toBeFocused()
   await page.keyboard.press('End')
   await expect(page.getByRole('menuitem', { name: 'New set from zip' })).toBeFocused()
   await page.keyboard.press('Enter')
