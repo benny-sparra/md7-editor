@@ -20,10 +20,23 @@ async function renderPatches({ withCard = true } = {}) {
       <App />
     </DeviceProvider>,
   )
-  return screen.findByRole('tablist', { name: 'Patch banks' })
+  // The screen loads lazily and renders every factory patch, which takes a while under full-suite load.
+  return screen.findByRole('tablist', { name: 'Patch banks' }, { timeout: 10_000 })
 }
 
 const userTab = () => screen.getByRole('tab', { name: /^User/ })
+
+/**
+ * Waits for the User tab to count the card's 9 user patches. They are the active Set's slots, which
+ * load only after the card opens and a Set is seeded from it: past `waitFor`'s 1 s default when the
+ * full suite shares the CPU. The query stays inside the tab list because each retry of a
+ * screen-wide role query walks the whole patch table, slowing the render it is waiting for.
+ */
+const userPatchesLoaded = (tabs: HTMLElement) =>
+  within(tabs).findByRole('tab', { name: 'User9' }, { timeout: 10_000 })
+
+// The waits above can each run to 10 s on a busy machine.
+vi.setConfig({ testTimeout: 20_000 })
 
 beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
@@ -50,7 +63,7 @@ describe('PatchesScreen', () => {
 
   it('lists the card’s user patches after the factory ones, as the MD-7 does', async () => {
     const tabs = await renderPatches()
-    await waitFor(() => expect(userTab().textContent).toBe('User9'))
+    await userPatchesLoaded(tabs)
     expect(
       within(tabs)
         .getAllByRole('tab')
@@ -72,10 +85,9 @@ describe('PatchesScreen', () => {
   })
 
   it('shows only user patches on the User tab, and searches their file names', async () => {
-    await renderPatches()
-    await waitFor(() => expect(userTab().textContent).toBe('User9'))
+    const tab = await userPatchesLoaded(await renderPatches())
     const user = userEvent.setup()
-    await user.click(userTab())
+    await user.click(tab)
     const panel = await screen.findByRole('tabpanel', { name: /^User/ })
     expect(within(panel).getAllByRole('rowheader')).toHaveLength(9)
     await user.type(within(panel).getByRole('searchbox', { name: 'Search patches' }), 'perc')
@@ -84,8 +96,7 @@ describe('PatchesScreen', () => {
   })
 
   it('opens the sample editor from a user patch, by its name or its menu', async () => {
-    await renderPatches()
-    await waitFor(() => expect(userTab().textContent).toBe('User9'))
+    await userPatchesLoaded(await renderPatches())
     const user = userEvent.setup()
     const name = screen.getByRole('button', { name: 'KICK.wav: edit user patch 258' })
     expect(name.getAttribute('aria-expanded')).toBe('false')
@@ -216,8 +227,7 @@ describe('PatchesScreen', () => {
   })
 
   it('stars a user patch’s sample, the same star as on the Samples screen', async () => {
-    await renderPatches()
-    await waitFor(() => expect(userTab().textContent).toBe('User9'))
+    await userPatchesLoaded(await renderPatches())
     const user = userEvent.setup()
     const star = screen.getByRole('button', { name: 'Favourite KICK.wav' })
     await user.click(star)

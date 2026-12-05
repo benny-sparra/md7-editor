@@ -101,7 +101,9 @@ describe('createEmulatedDevice', () => {
     const { fs, device } = emulator()
     fs.fail('createWritable', 'NotReadableError')
     const { result } = renderHook(() => useSets(), { wrapper: withDevice(device) })
-    await waitFor(() => expect(result.current.state.status).toBe('ready'))
+    // The seed is tried twice before list() fails, which can take past `waitFor`'s 1 s default
+    // when the full suite shares the CPU.
+    await waitFor(() => expect(result.current.state.status).toBe('ready'), { timeout: 5_000 })
     expect(result.current.state.error).toMatchObject({ action: 'load' })
     expect(result.current.state.sets).toEqual([])
 
