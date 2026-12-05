@@ -83,7 +83,8 @@ export interface SampleLibrary {
 export interface PatchMeta {
   index: number
   favourite: boolean
-  note: string
+  /** The user's own labels, trimmed, without empty or repeated ones. */
+  tags: string[]
 }
 
 export interface PatchMetaStore {
