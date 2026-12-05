@@ -10,6 +10,7 @@ import type { FsaDirectoryHandle } from '@/lib/card/adapters/fsa-card-store'
 import { OpfsCardStore } from '@/lib/card/adapters/opfs-card-store'
 import type { CardStore } from '@/lib/card/card-store'
 import { parseLoadInfo } from '@/lib/card/parse'
+import { MANIFEST_PATH } from '@/lib/card/types'
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
 import { importCard } from '@/lib/sets/import-card'
 import { MemorySetStore } from '@/lib/sets/memory-set-store'
@@ -47,13 +48,31 @@ export interface EmulatedDeviceOptions {
   >
 }
 
-/** Opens the demo card, writing `typicalCard()` into it if the folder is empty. */
-async function openDemoCard(root: FsaDirectoryHandle | undefined): Promise<CardStore> {
-  const store = await OpfsCardStore.openFolder(DEMO_CARD_FOLDER, root)
-  if ((await store.list()).length === 0) {
-    for (const [path, data] of typicalCard().files) await store.write(path, data)
+/**
+ * Opens the demo card, writing `typicalCard()` into it while it has no manifest. The app opens the
+ * card on arrival while the Set is still being seeded from it, so both callers share one write:
+ * two writers would rewrite the same files, and in Chromium a read of a file the other writer is
+ * closing fails with `NotFoundError`, which left the emulator with no Set.
+ */
+function demoCardOpener(root: FsaDirectoryHandle | undefined): () => Promise<CardStore> {
+  let written: Promise<void> | undefined
+  const write = async () => {
+    const store = await OpfsCardStore.openFolder(DEMO_CARD_FOLDER, root)
+    if (await store.exists(MANIFEST_PATH)) return
+    // The manifest goes last, so a write cut short is finished by the next one.
+    const files = typicalCard().files
+    files.sort(([a], [b]) => Number(a === MANIFEST_PATH) - Number(b === MANIFEST_PATH))
+    for (const [path, data] of files) await store.write(path, data)
   }
-  return store
+  return async () => {
+    // A failed write is tried again by the next open.
+    written ??= write().catch((error: unknown) => {
+      written = undefined
+      throw error
+    })
+    await written
+    return OpfsCardStore.openFolder(DEMO_CARD_FOLDER, root)
+  }
 }
 
 /**
@@ -82,39 +101,46 @@ export async function seedSetFromCard(
 async function seedDemoSet(
   sets: SetStore,
   library: SampleLibrary,
-  root: FsaDirectoryHandle | undefined,
+  openDemoCard: () => Promise<CardStore>,
 ): Promise<void> {
   if ((await sets.list()).length > 0) return
-  await seedSetFromCard(sets, library, await openDemoCard(root))
+  await seedSetFromCard(sets, library, await openDemoCard())
 }
 
-/** `store`, with every read waiting for `seed` first, so nothing sees the store half-seeded. */
-function afterSeed(store: SetStore, seed: Promise<void>): SetStore {
-  // A seed that fails leaves an empty store, which the app handles like a first visit.
-  const ready = seed.catch(() => undefined)
+/**
+ * `store`, with every call waiting for `seed` first, so nothing sees the store half-seeded. A failed
+ * seed is tried once more by the next call. `list` rejects with the error if that fails too, so the
+ * app reports it; the other calls go ahead on the store as it is, so new Sets can still be made.
+ */
+function afterSeed(store: SetStore, seed: () => Promise<void>): SetStore {
+  let ready = seed()
+  // Nothing may ask for a while; the failure waits for the next call rather than going unhandled.
+  ready.catch(() => undefined)
+  const seeded = () => (ready = ready.catch(seed))
+  const settled = () => seeded().catch(() => undefined)
   return {
     list: async () => {
-      await ready
+      await seeded()
       return store.list()
     },
     get: async (id) => {
-      await ready
+      await settled()
       return store.get(id)
     },
     put: async (set) => {
-      await ready
+      await settled()
       return store.put(set)
     },
     remove: async (id) => {
-      await ready
+      await settled()
       return store.remove(id)
     },
     versions: async (id) => {
-      await ready
+      await settled()
       return store.versions(id)
     },
     usedBy: async (sampleId) => {
-      await ready
+      await settled()
       return store.usedBy(sampleId)
     },
     subscribe: (listener) => store.subscribe(listener),
@@ -126,16 +152,17 @@ export function createEmulatedDevice(options: EmulatedDeviceOptions = {}): Devic
   const md7 = createVirtualMd7()
   const midi = new VirtualMidiAccess([md7])
   const library = overrides.library ?? new OpfsIdbSampleLibrary(opfsRoot ? { root: opfsRoot } : {})
+  const openDemoCard = demoCardOpener(opfsRoot)
   let sets = overrides.sets
   if (!sets) {
     const memory = new MemorySetStore()
-    sets = afterSeed(memory, seedDemoSet(memory, library, opfsRoot))
+    sets = afterSeed(memory, () => seedDemoSet(memory, library, openDemoCard))
   }
   return {
     kind: 'emulated',
     // The emulator opens its card without the picker.
     cardSupport: { ...cardSupport(), picker: true },
-    openCard: () => openDemoCard(opfsRoot),
+    openCard: openDemoCard,
     requestMidi: () => Promise.resolve(midi),
     library,
     patchMeta: overrides.patchMeta ?? new IdbPatchMetaStore(),
