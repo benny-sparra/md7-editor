@@ -96,7 +96,7 @@ export function AppNav({ route }: { route: Route }) {
   )
 
   return (
-    <nav aria-label={t('nav.label')} className="border-b border-border">
+    <nav aria-label={t('nav.label')} className="border-b border-border bg-chrome">
       <div
         ref={listRef}
         className="relative mx-auto flex max-w-6xl items-end gap-x-6 overflow-x-auto px-4"
