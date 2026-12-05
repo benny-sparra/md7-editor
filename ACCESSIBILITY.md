@@ -81,6 +81,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   `Ctrl` or `Command` + `Z` undoes (with `Shift`, redoes) anywhere in the editor except a text
   field. The edits made so far are listed as text under History, so the result can be checked
   without the waveform. The playhead line shown while audio plays is decoration.
+  In the Library, Edit opens the same editor in a dialog for the picked sample; saving adds the
+  result as a new sample and announces its name. Closing the dialog, or pressing `Escape`, with
+  edits not saved asks first, with Keep editing focused.
   In the Library, Slice into kit opens a dialog that replaces the waveform's markers: the pieces
   are one radio group moved with the arrow keys, `Home` and `End`, each named by its number, the
   kit key it will go on and its length; `Tab` then reaches the chosen piece's start, a slider with
@@ -125,7 +128,8 @@ Every change runs `npm run check`, which includes:
   every screen with a card open, a broken card's issues, no card, the Home screen with its
   versions, name and new-set-from-card dialogs, the open set switcher, the card panel's import offer, the apply
   dialog, the slot editor's Edit audio
-  tab with its Effects menu and an effect dialog, the loop slicer, the clear-slot question, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
+  tab with its Effects menu and an effect dialog, a Library sample's editor and its discard
+  question, the loop slicer, the clear-slot question, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text
   colour pairing from the theme tokens in `src/index.css`. jsdom has no layout, so axe cannot
   judge colour.

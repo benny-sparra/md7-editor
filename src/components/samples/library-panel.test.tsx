@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,7 +6,9 @@ import type { ImportActions, ImportState } from '@/hooks/use-import'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { readWavInfo } from '@/lib/wav/read'
 import type { LibrarySample } from '@/lib/workspace/types'
+import { md7Wav } from '@/test/fixtures/wav'
 import { LibraryPanel } from './library-panel'
 import type { AuditionController } from './types'
 
@@ -248,6 +250,71 @@ describe('LibraryPanel', () => {
     const filter = screen.getByRole('combobox', { name: 'Show samples tagged' })
     await userEvent.setup().selectOptions(filter, 'Kits')
     expect(remove.setQuery).toHaveBeenCalledWith({ tag: 'Kits' })
+  })
+
+  it('edits the picked sample in a dialog and saves the result as a new sample', async () => {
+    const device = fakeDevice()
+    const bytes = md7Wav(4800)
+    const header = readWavInfo(bytes, bytes.length)
+    if (header.status !== 'ok') throw new Error('bad fixture')
+    const kick = await device.library.add({
+      name: 'Kick',
+      fileName: 'Kick.wav',
+      original: bytes,
+      originalInfo: header.info,
+      md7: bytes,
+      md7Info: header.info,
+    })
+    const list = actions()
+    render(
+      <DeviceProvider device={device}>
+        <LibraryPanel
+          state={state([kick])}
+          actions={list}
+          slots={null}
+          slotActions={{} as SlotsActions}
+          audition={audition}
+          workspace={{ usage: null, snapshots: [], error: null }}
+        />
+      </DeviceProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Edit Kick' }))
+    const dialog = screen.getByRole('dialog', { name: 'Edit Kick' })
+    const editor = await within(dialog).findByRole('group', { name: 'Edit audio' })
+    const save = within(editor).getByRole('button', { name: 'Save' })
+    expect(save.getAttribute('aria-disabled')).toBe('true')
+
+    await user.click(within(editor).getByRole('button', { name: 'Effects' }))
+    await user.click(within(editor).getByRole('menuitem', { name: 'Reverse' }))
+    expect(save.getAttribute('aria-disabled')).toBeNull()
+
+    // Escape, or the close button, asks before losing the edit.
+    fireEvent(dialog, new Event('cancel', { cancelable: true }))
+    const confirm = screen.getByRole('dialog', { name: 'Discard unsaved edits?' })
+    await user.click(within(confirm).getByRole('button', { name: 'Keep editing' }))
+    expect(screen.queryByRole('dialog', { name: 'Discard unsaved edits?' })).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Edit Kick' })).toBe(dialog)
+
+    await user.click(save)
+    await screen.findByText('Saved the edit as Kick-edit.')
+    expect(screen.queryByRole('dialog', { name: 'Edit Kick' })).toBeNull()
+    expect(list.refresh).toHaveBeenCalled()
+    await waitFor(async () =>
+      expect((await device.library.list()).map((item) => item.name).sort()).toEqual([
+        'Kick',
+        'Kick-edit',
+      ]),
+    )
+  })
+
+  it('closes the editor straight away when nothing changed', async () => {
+    renderPanel(samples)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Edit Kick' }))
+    const dialog = screen.getByRole('dialog', { name: 'Edit Kick' })
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('explains the empty library', () => {
