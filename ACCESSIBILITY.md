@@ -66,12 +66,14 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   editor in a row beneath it, like Edit… in its menu. On the Patches screen, a user patch's
   name (and Edit sample… in its menu) opens the same editor beneath it, and a Juno-106 patch's
   name (and Show settings in its menu) opens its settings beneath it, read only: each panel
-  section is a named group listing its sliders as label and value in real units, and its switches
-  as label and the selected position. The faders and switch drawings are decoration. A DX7
-  patch's name opens its settings the same way: the algorithm diagram is an image whose name says
-  which operators are heard, which modulate which and where the feedback goes; the operators are
-  a table with a row header per operator; each envelope trace is decoration beside a sentence of
-  its rates and levels; and the settings the MD-7 doesn't play sit in a disclosure. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
+  section is a named group. Its sliders are knobs, native sliders that are disabled while the
+  settings are read only: each is named by its label, gives its value in real units and is
+  described by the note saying it's read only. Its switches read as label and the selected
+  position; the switch drawings are decoration. A DX7 patch's name opens its settings the same
+  way: the algorithm diagram is an image whose name says which operators are heard, which
+  modulate which and where the feedback goes; the algorithm, feedback, LFO and each operator's
+  output, detune and amp mod are read-only knobs as on the Juno-106; each operator is a named
+  group in a list; each envelope trace is decoration beside a sentence of its rates and levels; and the settings the MD-7 doesn't play sit in a disclosure. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
   the editor is open, `Space` plays and stops its audio unless focus is on a control that uses
   `Space` itself. In a slot's Edit audio tab, Select all (or `Ctrl` or `Command` + `A`; `Escape` clears) and the
   two selection edges replace dragging across the waveform: the edges take the same keys as the

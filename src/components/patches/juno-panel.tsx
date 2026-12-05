@@ -1,8 +1,9 @@
 /**
- * A Juno-106 factory patch's settings, laid out like the synth's front panel (ref 08 §1). Read
- * only for now: the values are the patch's source data, shown in the units the MD-7 plays.
+ * A Juno-106 factory patch's settings, laid out like the synth's front panel (ref 08 §1) with the
+ * site's rotaries for its sliders. Read only for now: the values are the patch's source data, shown
+ * in the units the MD-7 plays.
  */
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { junoFactoryPatch } from '@/lib/patches/juno'
@@ -15,64 +16,49 @@ import {
 } from '@/lib/patches/juno-view'
 import { cn } from '@/lib/utils'
 import { paramValue, tKey } from '@/components/messages'
-import { PanelGroup } from './panel-group'
+import { PanelGroup, PanelKnob, controlHeight, itemClass } from './panel-group'
 
-const itemClass = 'flex w-16 flex-col items-center gap-1 text-center'
-const controlHeight = 'h-20'
-
-/** A fader: the track with its cap at the slider's position. Decoration only. */
-function Fader({ raw }: { raw: number }) {
-  return (
-    <div aria-hidden className={cn('relative w-4', controlHeight)}>
-      <div className="absolute inset-y-0 left-1/2 w-1 -translate-x-1/2 rounded-full bg-well ring-1 ring-border-strong" />
-      <div
-        className="absolute left-0 h-1.5 w-4 translate-y-1/2 rounded-xs bg-glow"
-        style={{ bottom: `${(raw / JUNO_SLIDER_MAX) * 100}%` }}
-      />
-    </div>
-  )
-}
-
-function Slider({ control }: { control: JunoSliderView }) {
+/** A slider, turned to the site's rotary. */
+function Slider({ control, describedBy }: { control: JunoSliderView; describedBy: string }) {
   const { t, i18n } = useTranslation()
   return (
-    <li className={itemClass} data-control={control.id}>
-      <Fader raw={control.raw} />
-      <span className="text-xs leading-tight text-heading">{tKey(t, control.labelKey)}</span>
-      <span className="font-mono text-xs text-muted-foreground">
-        {paramValue(t, control.display, i18n.language)}
-      </span>
-    </li>
+    <PanelKnob
+      control={control.id}
+      label={tKey(t, control.labelKey)}
+      value={control.raw}
+      min={0}
+      max={JUNO_SLIDER_MAX}
+      valueText={paramValue(t, control.display, i18n.language)}
+      describedBy={describedBy}
+    />
   )
 }
 
-/** A switch: its positions, the selected one filled. Readers hear the selected one, by name. */
+/**
+ * A switch as a small rocker standing on end: its positions in a well, the selected one on a key
+ * cap. Readers hear the selected one, by name.
+ */
 function Switch({ control }: { control: JunoSwitchView }) {
   const { t } = useTranslation()
   const labels = control.options.map((key) => tKey(t, key))
   return (
     <li className={itemClass} data-control={control.id}>
-      <div aria-hidden className={cn('flex flex-col justify-center gap-1', controlHeight)}>
-        {labels.map((label, index) => {
-          const on = index === control.position
-          return (
-            <div
+      <div aria-hidden className={cn('flex items-center', controlHeight)}>
+        <div className="flex flex-col rounded-sm border border-raised bg-well p-0.5">
+          {labels.map((label, index) => (
+            <span
               key={label}
               className={cn(
-                'flex items-center gap-1.5 font-mono text-xs',
-                on ? 'text-heading' : 'text-muted-foreground',
+                'rounded-xs px-2 py-0.5 font-display text-[10px] leading-tight font-semibold tracking-[0.12em] whitespace-nowrap uppercase',
+                index === control.position
+                  ? 'bg-key text-key-ink shadow-[inset_0_-2px_0_var(--color-key-edge)]'
+                  : 'text-muted-foreground',
               )}
             >
-              <span
-                className={cn(
-                  'size-2 rounded-full border',
-                  on ? 'border-glow bg-glow' : 'border-field-edge',
-                )}
-              />
               {label}
-            </div>
-          )
-        })}
+            </span>
+          ))}
+        </div>
       </div>
       <span className="text-xs leading-tight text-heading">{tKey(t, control.labelKey)}</span>
       <span className="sr-only">{labels[control.position]}</span>
@@ -80,14 +66,14 @@ function Switch({ control }: { control: JunoSwitchView }) {
   )
 }
 
-function Section({ section }: { section: JunoSectionView }) {
+function Section({ section, describedBy }: { section: JunoSectionView; describedBy: string }) {
   const { t } = useTranslation()
   return (
     <PanelGroup title={tKey(t, section.labelKey)}>
-      <ul className="flex gap-1">
+      <ul className="flex gap-2">
         {section.controls.map((control) =>
           control.kind === 'slider' ? (
-            <Slider key={control.id} control={control} />
+            <Slider key={control.id} control={control} describedBy={describedBy} />
           ) : (
             <Switch key={control.id} control={control} />
           ),
@@ -99,13 +85,16 @@ function Section({ section }: { section: JunoSectionView }) {
 
 export function JunoPanel({ index, name }: { index: number; name: string }) {
   const { t } = useTranslation()
+  const noteId = useId()
   const sections = useMemo(() => junoPanel(junoFactoryPatch(index)), [index])
   return (
     <section aria-label={t('patches.settingsOf', { name })} className="flex flex-col gap-2">
-      <p className="text-xs text-muted-foreground">{t('patches.juno.readOnly')}</p>
+      <p id={noteId} className="text-xs text-muted-foreground">
+        {t('patches.juno.readOnly')}
+      </p>
       <div className="flex flex-wrap gap-2">
         {sections.map((section) => (
-          <Section key={section.id} section={section} />
+          <Section key={section.id} section={section} describedBy={noteId} />
         ))}
       </div>
     </section>
