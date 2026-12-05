@@ -73,6 +73,48 @@ the public statement; update it when a feature changes how the app is used.
   or window adds a rendered state to `src/test/accessibility.a11y.test.tsx`, which runs axe
   (`npm run test:a11y`).
 
+## Security and privacy
+
+The repository is public. Anything committed is published, history included, and a later
+deletion doesn't take it back.
+
+- Never commit secrets, tokens, `.env` files, certificates (`.cert/`), local paths, email
+  addresses or anyone's real samples and cards. Everything in the built bundle is public too.
+- Treat everything the user opens as untrusted: card folders, `load_info.json`, zips, WAV and AIFF
+  files, and MIDI input. Parse it in `src/lib/`, check lengths and offsets before reading, and
+  check sizes and entry counts before inflating or allocating. Refuse paths that are absolute,
+  contain `..`, a drive letter or NUL (`safePath` in `src/lib/sets/read-set-zip.ts`, and the
+  `invalid-path` cases in `src/lib/card/adapters/card-store-contract.ts`). Each parser gets a test with hostile input
+  as well as good input.
+- Render names from files as React text. No `dangerouslySetInnerHTML`, `innerHTML`, `eval` or
+  `new Function`. Links that open a new tab set `rel="noreferrer"`.
+- The app talks only to its own origin, and user data stays in this origin's IndexedDB, OPFS and
+  `localStorage`. A new remote origin, browser permission or header changes `public/_headers` and
+  `src/test/security-headers.test.ts` together, with the reason in the pull request.
+- Web MIDI is enabled with `sysex: false`. Turning SysEx on needs a stronger browser permission:
+  ask first.
+- Workflows keep `permissions: contents: read` and `persist-credentials: false`, pin actions to a
+  full commit SHA with the version in a comment, and run on `pull_request`, never
+  `pull_request_target`. A job that runs on pull requests gets no secrets.
+- Prefer the platform or code in `src/lib/` to a new dependency. When one is needed, say why, and
+  check it with `npm run deps:audit:prod`.
+
+## Licensing and third-party material
+
+The project is MIT licensed. Code or data from elsewhere needs a compatible licence and an entry
+in `THIRD_PARTY_NOTICES.md`, and generated files (such as `src/lib/patches/factory-sources.ts`)
+name their source.
+
+- The MD-7 firmware repositories are GPL-3.0 (sound engine) or carry no licence (display,
+  protocol). Read them to learn formats and behaviour, and cite them as `file:line`, but don't
+  copy or translate their code into this repository. `conformance/fetch.sh` fetches the parts the
+  harness needs into the git-ignored `conformance/vendor/` at test time. That code is never
+  committed.
+- Reference docs summarise in their own words. Don't paste long passages of firmware source, the
+  manual or Mach Devices' site.
+- This is an unofficial editor. Don't use Mach Devices' logos or wording that suggests they
+  endorse it.
+
 ## Code style
 
 - Prettier: two spaces, single quotes, no semicolons, trailing commas, 100 columns, LF.
