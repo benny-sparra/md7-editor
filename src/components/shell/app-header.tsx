@@ -14,6 +14,16 @@ import { followLink, routeHref } from '@/components/shell/route'
 import { SetSwitcher } from '@/components/sets/set-switcher'
 
 /**
+ * One of the two vertical slots on the MD-7's sides, cut into the chrome either side of the name:
+ * decoration, so it is hidden from assistive technology.
+ */
+function SideSlot() {
+  return (
+    <span aria-hidden className="w-1.5 shrink-0 rounded-xs border border-border-strong bg-well" />
+  )
+}
+
+/**
  * The top bar: the name with the MIDI link's state beneath it, and on the right the active Set's
  * switcher above the virtual MD-7 button and the editor settings drop-down.
  */
@@ -55,7 +65,8 @@ export function AppHeader({
         <div className="flex items-center gap-3">
           <Md7Wireframe className="h-20 w-44 shrink-0" />
           <div className="flex flex-col gap-2">
-            <h1 className="text-chrome-ink">
+            <h1 className="flex items-stretch gap-3 text-chrome-ink">
+              <SideSlot />
               <a
                 href={routeHref('home')}
                 onClick={(event) => followLink(event, 'home')}
@@ -66,6 +77,7 @@ export function AppHeader({
                 </span>{' '}
                 <span className="text-2xl leading-none">{t('app.headingProduct')}</span>
               </a>
+              <SideSlot />
             </h1>
             <p className="flex items-center gap-2 text-sm" aria-live="polite">
               <DiscIcon
