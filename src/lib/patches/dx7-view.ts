@@ -48,7 +48,14 @@ export interface Dx7OperatorView {
 }
 
 /** The LFO waves, in VCED order. */
-const DX7_LFO_WAVES = ['triangle', 'sawDown', 'sawUp', 'square', 'sine', 'sampleHold'] as const
+export const DX7_LFO_WAVES = [
+  'triangle',
+  'sawDown',
+  'sawUp',
+  'square',
+  'sine',
+  'sampleHold',
+] as const
 
 export interface Dx7PanelView {
   /** 1 to 32. */

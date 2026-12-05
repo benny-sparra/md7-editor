@@ -1,7 +1,7 @@
 /**
- * Edit audio (docs/plan/sample-editing.md §6): destructive edits to a slot's file, with a
- * selection on the waveform, a toolbar, undo and redo, the list of edits, audition, and saving the
- * result as a new file.
+ * Edit audio (docs/plan/sample-editing.md §6): destructive edits to a slot's file or a Library
+ * sample, with a selection on the waveform, a toolbar, undo and redo, the list of edits, audition,
+ * and saving the result as a new file.
  */
 import {
   ChevronDown,
@@ -35,7 +35,7 @@ import { LoopToggle } from '@/components/samples/loop-toggle'
 import { Playhead } from '@/components/samples/playhead'
 import type { AuditionController } from '@/components/samples/types'
 import type { SetController } from '@/hooks/use-set'
-import { useSampleEdit } from '@/hooks/use-sample-edit'
+import { useSampleEdit, type EditDraftActions, type SampleEditState } from '@/hooks/use-sample-edit'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { LIMITS, type SlotNumber, type SlotRecord } from '@/lib/card/types'
 import { snapToZeroCrossing, type EditIssueCode } from '@/lib/wav/edit'
@@ -98,11 +98,7 @@ function writeSnap(value: boolean) {
   }
 }
 
-interface SampleEditorProps {
-  set: SetController
-  record: SlotRecord
-  rows: SlotsState['rows']
-  actions: SlotsActions
+interface EditorShared {
   audition: AuditionController
   /** Whether Play loops; shared with the trim tab. */
   loop: boolean
@@ -110,19 +106,118 @@ interface SampleEditorProps {
   onDirtyChange: (dirty: boolean) => void
 }
 
+interface SampleEditorProps extends EditorShared {
+  set: SetController
+  record: SlotRecord
+  rows: SlotsState['rows']
+  actions: SlotsActions
+}
+
+/** Edit a slot's file, offering the other slots that use it when saving. */
 export function SampleEditor({
   set,
   record,
   rows,
   actions: slotActions,
+  ...shared
+}: SampleEditorProps) {
+  const { t } = useTranslation()
+  const edit = useSampleEdit(set, record, slotActions)
+  const [others, setOthers] = useState<SlotNumber[]>([])
+  const sharing = rows.filter(
+    (row) =>
+      row.slot !== record.slot && row.record?.file.toLowerCase() === record.file.toLowerCase(),
+  )
+  const trim = useMemo(
+    () => ({ start: record.start, end: record.end, frames: record.frames, key: record.file }),
+    [record.end, record.file, record.frames, record.start],
+  )
+
+  const save = async () => {
+    const result = await edit.actions.save([record.slot, ...others])
+    if (!result) return null
+    setOthers([])
+    const reset = result.trimReset.length
+      ? ` ${t('sampleEdit.trimReset', {
+          count: result.trimReset.length,
+          slots: result.trimReset.join(', '),
+        })}`
+      : ''
+    return `${t('sampleEdit.savedAs', { path: result.path })}${reset}`
+  }
+
+  return (
+    <AudioEditor
+      edit={edit}
+      kind="slot"
+      playKey={`edit:${record.slot}`}
+      trim={trim}
+      onSave={save}
+      {...shared}
+    >
+      {sharing.length > 0 && (
+        <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <legend className="float-left mr-2 text-muted-foreground">
+            {t('sampleEdit.otherSlots')}
+          </legend>
+          {sharing.map((row) => (
+            <label key={row.slot} className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-4 accent-accent"
+                checked={others.includes(row.slot)}
+                onChange={(event) =>
+                  setOthers((list) =>
+                    event.target.checked
+                      ? [...list, row.slot]
+                      : list.filter((slot) => slot !== row.slot),
+                  )
+                }
+              />
+              {t('sampleEdit.otherSlot', { slot: row.slot })}
+            </label>
+          ))}
+        </fieldset>
+      )}
+    </AudioEditor>
+  )
+}
+
+interface AudioEditorProps extends EditorShared {
+  edit: { state: SampleEditState; actions: EditDraftActions }
+  /** What is being edited, which picks the wording: a slot's file or a Library sample. */
+  kind: 'slot' | 'library'
+  /** The audition key while the edit plays. */
+  playKey: string
+  /**
+   * A trim in the frames of the file being edited, outlined on the waveform and selected when the
+   * audio with that `key` loads; end 0 is the end of the file. Null for none.
+   */
+  trim: (FrameRange & { frames: number; key: string }) | null
+  /** Saves the edit. Resolves what to announce, or null when it failed. */
+  onSave: () => Promise<string | null>
+  /** Choices shown above the save bar. */
+  children?: ReactNode
+}
+
+/**
+ * The editor itself: a selection on the waveform, a toolbar, undo and redo, the list of edits,
+ * audition, and saving through `onSave`.
+ */
+export function AudioEditor({
+  edit: { state, actions },
+  kind,
+  playKey,
+  trim,
+  onSave,
+  children,
   audition,
   loop,
   onLoopChange,
   onDirtyChange,
-}: SampleEditorProps) {
+}: AudioEditorProps) {
   const { t, i18n } = useTranslation()
   const id = useId()
-  const { state, actions } = useSampleEdit(set, record, slotActions)
   const [selection, setSelection] = useState<FrameRange | null>(null)
   const [drag, setDrag] = useState<{ edge: Edge | 'new'; anchor: number; frame: number } | null>(
     null,
@@ -131,7 +226,6 @@ export function SampleEditor({
   const [zoom, setZoom] = useState(1)
   const [message, setMessage] = useState('')
   const [issue, setIssue] = useState<EditIssueCode | null>(null)
-  const [others, setOthers] = useState<SlotNumber[]>([])
   const [toolFocus, setToolFocus] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -158,15 +252,15 @@ export function SampleEditor({
 
   // The trim is pre-selected when the audio loads, so cropping to it is one action (§10).
   useEffect(() => {
-    if (state.status !== 'ready' || preselected.current === record.file) return
-    preselected.current = record.file
-    const whole = record.start === 0 && record.end === 0
+    if (state.status !== 'ready' || !trim || preselected.current === trim.key) return
+    preselected.current = trim.key
+    const whole = trim.start === 0 && trim.end === 0
     setSelection(
-      whole || frames !== record.frames
+      whole || frames !== trim.frames
         ? null
-        : { start: record.start, end: record.end === 0 ? frames : record.end },
+        : { start: trim.start, end: trim.end === 0 ? frames : trim.end },
     )
-  }, [frames, record, state.status])
+  }, [frames, trim, state.status])
 
   const peaks = useMemo(() => channelPeaks(render, BASE_BUCKETS * zoom), [render, zoom])
   const ms = (frame: number) => formatNumber(framesToMs(frame, rate), i18n.language)
@@ -368,17 +462,15 @@ export function SampleEditor({
     return null
   }
 
-  const playing = audition.state.playing === `edit:${record.slot}`
+  const playing = audition.state.playing === playKey
   const play = () => {
     if (playing) {
       audition.actions.stop()
       return
     }
-    void audition.actions.playBytes(
-      `edit:${record.slot}`,
-      encodeMd7Wav(render, rate, { dither: false }),
-      { loop },
-    )
+    void audition.actions.playBytes(playKey, encodeMd7Wav(render, rate, { dither: false }), {
+      loop,
+    })
   }
 
   // A looping play can't swap its audio, so an edit, undo or redo restarts it on the new result.
@@ -387,12 +479,10 @@ export function SampleEditor({
     if (playedRender.current === render) return
     playedRender.current = render
     if (!playing || !loop) return
-    void audition.actions.playBytes(
-      `edit:${record.slot}`,
-      encodeMd7Wav(render, rate, { dither: false }),
-      { loop: true },
-    )
-  }, [render, playing, loop, audition.actions, record.slot, rate])
+    void audition.actions.playBytes(playKey, encodeMd7Wav(render, rate, { dither: false }), {
+      loop: true,
+    })
+  }, [render, playing, loop, audition.actions, playKey, rate])
 
   const effectsButton = () => document.getElementById(`${id}-effects`)
 
@@ -638,24 +728,12 @@ export function SampleEditor({
     }
   }
 
-  const sharing = rows.filter(
-    (row) =>
-      row.slot !== record.slot && row.record?.file.toLowerCase() === record.file.toLowerCase(),
-  )
-
   const save = async () => {
     if (!state.dirty || state.saving) return
-    const result = await actions.save([record.slot, ...others])
-    if (!result) return
-    setOthers([])
+    const saved = await onSave()
+    if (saved === null) return
     setIssue(null)
-    const reset = result.trimReset.length
-      ? ` ${t('sampleEdit.trimReset', {
-          count: result.trimReset.length,
-          slots: result.trimReset.join(', '),
-        })}`
-      : ''
-    setMessage(`${t('sampleEdit.savedAs', { path: result.path })}${reset}`)
+    setMessage(saved)
   }
 
   const discard = () => {
@@ -671,7 +749,7 @@ export function SampleEditor({
         ? t('sampleEdit.loading')
         : state.status === 'unsupported'
           ? t('sampleEdit.unsupported')
-          : t('sampleEdit.failed')
+          : t(kind === 'library' ? 'sampleEdit.libraryFailed' : 'sampleEdit.failed')
     return state.status === 'loading' ? (
       <p role="status" className="text-sm text-muted-foreground">
         {text}
@@ -683,8 +761,8 @@ export function SampleEditor({
     )
   }
 
-  const trimStart = record.frames === frames ? record.start : null
-  const trimEnd = record.frames === frames ? (record.end === 0 ? frames : record.end) : null
+  const trimStart = trim?.frames === frames ? trim.start : null
+  const trimEnd = trim?.frames === frames ? (trim.end === 0 ? frames : trim.end) : null
   const error = issue ?? state.error
   const current = form && fields[form]
 
@@ -755,7 +833,10 @@ export function SampleEditor({
         </div>
         <div className="ml-auto flex items-center gap-2">
           <LoopToggle loop={loop} onChange={onLoopChange} />
-          <InfoTip label={t('sampleEdit.helpLabel')}>{t('sampleEdit.help')}</InfoTip>
+          <InfoTip label={t('sampleEdit.helpLabel')}>
+            {t('sampleEdit.help')}
+            {trim && ` ${t('sampleEdit.helpTrim')}`}
+          </InfoTip>
         </div>
       </div>
       <div
@@ -845,30 +926,7 @@ export function SampleEditor({
       {frames > LIMITS.patchSamplerMaxFrames && (
         <p className="text-xs text-info">{t('sampleEdit.tooLong')}</p>
       )}
-      {sharing.length > 0 && (
-        <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <legend className="float-left mr-2 text-muted-foreground">
-            {t('sampleEdit.otherSlots')}
-          </legend>
-          {sharing.map((row) => (
-            <label key={row.slot} className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="size-4 accent-accent"
-                checked={others.includes(row.slot)}
-                onChange={(event) =>
-                  setOthers((list) =>
-                    event.target.checked
-                      ? [...list, row.slot]
-                      : list.filter((slot) => slot !== row.slot),
-                  )
-                }
-              />
-              {t('sampleEdit.otherSlot', { slot: row.slot })}
-            </label>
-          ))}
-        </fieldset>
-      )}
+      {children}
 
       {/* One bar: the selection on the left, what happened in the middle, the edit's fate on the right. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -959,7 +1017,10 @@ export function SampleEditor({
           ['no-redo', t('sampleEdit.nothingToRedo')],
           ['zoom-min', t('sampleEdit.zoomedOut')],
           ['zoom-max', t('sampleEdit.zoomedIn')],
-          ['save-hint', t('sampleEdit.saveHint')],
+          [
+            'save-hint',
+            t(kind === 'library' ? 'sampleEdit.librarySaveHint' : 'sampleEdit.saveHint'),
+          ],
           ['nothing', t('sampleEdit.nothingToSave')],
         ] as const
       ).map(([key, text]) => (

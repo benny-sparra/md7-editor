@@ -1,0 +1,36 @@
+name: Suggest a feature
+description: An idea for something the editor could do.
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The editor can only do what the MD-7's firmware allows. Its MIDI is output-only today, and
+        it reads the SD card only when it starts, so live sound editing and sending patches to the
+        device need a firmware update first. The
+        [editor feasibility notes](https://github.com/benny-sparra/md7-editor/blob/main/docs/reference/09-editor-feasibility.md)
+        say what's possible now.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you'd like to do
+      description: What you're trying to get done with your MD-7, and what makes it hard today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How the editor could help
+      description: How you imagine it working. Sketches and screenshots of other tools are welcome.
+    validations:
+      required: true
+  - type: dropdown
+    id: firmware
+    attributes:
+      label: Does it need a firmware change?
+      options:
+        - No, the editor could do it today
+        - Yes, it needs the MD-7 firmware to change
+        - I don't know
+    validations:
+      required: true
