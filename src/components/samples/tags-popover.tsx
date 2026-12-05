@@ -7,6 +7,7 @@ import { Tag } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FocusEventHandler } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { countTags, hasTag, type TagCount } from '@/lib/workspace/tags'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { Button, inputClass } from '@/components/ui/controls'
 
@@ -50,7 +51,7 @@ export function TagsPopover({
 }: {
   targets: readonly LibrarySample[]
   /** Every tag in the library. */
-  tags: readonly string[]
+  tags: readonly TagCount[]
   busy: boolean
   onTag: (tag: string, on: boolean) => Promise<void>
   /** The toolbar's roving-focus props for the trigger. */
@@ -63,9 +64,16 @@ export function TagsPopover({
   const [open, setOpen] = useState(false)
   const [newTag, setNewTag] = useState('')
   const count = targets.length
-  const all = [...new Set([...tags, ...targets.flatMap((sample) => sample.tags)])].sort()
+  // The library's tags, and any on the ticked samples the library's list hasn't caught up with.
+  const known = tags.map(({ tag }) => tag)
+  const all = [
+    ...known,
+    ...countTags(targets)
+      .map(({ tag }) => tag)
+      .filter((tag) => !hasTag(known, tag)),
+  ]
   const stateOf = (tag: string) => {
-    const having = targets.filter((sample) => sample.tags.includes(tag)).length
+    const having = targets.filter((sample) => hasTag(sample.tags, tag)).length
     return having === 0 ? 'none' : having === count ? 'all' : 'some'
   }
 

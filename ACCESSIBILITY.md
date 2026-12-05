@@ -42,9 +42,26 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   slots, Export, Tags and Remove for just those samples, beside an Untick all button. Tags opens a popover with a
   field for a new tag and a tick box per tag, mixed when only some ticked samples have it; Remove
   asks first, naming the samples and any a set uses. The picked sample's tags are chips, each with
-  a button named for the tag that takes it off (one tab stop, moved with the arrow keys), beside a
-  field that adds one; Remove for that sample is in its actions menu.
-  A tag select beside the search shows one tag's samples. The import tray says when a file was
+  a button named for the tag that takes it off (one tab stop, moved with the arrow keys; focus moves
+  to the next tag's button after a removal), beside a field that adds one; Remove for that sample is
+  in its actions menu.
+  Tag chips under the search filter the Library, one for each of the 12 most used tags. They are
+  one tab stop moved with the arrow keys, `Home` and `End`; on a chip, `Enter` or `Space` (or a
+  click) requires its tag and `-` or `Delete` excludes it. Each chip also has its own − button to
+  exclude the tag, out of the tab order but always in the accessibility tree, named "Exclude" with
+  the tag and marked pressed while the tag is excluded; it shows on hover and focus. Each chip's
+  accessible name gives the tag, how many samples it would leave with the other filters, and
+  whether it is off, required or excluded. Required chips carry a tick and excluded ones are
+  struck through, as well as coloured. A chip that would leave no samples is dimmed with a dashed
+  edge, stays focusable, and says so in its description. More tags… opens a popover listing the
+  other tags, with a field to filter them, as one tab stop; choosing one requires it and keeps its
+  chip in the row. Clear tag filters
+  turns them all off. Tags compare without case. Manage tags opens a dialog listing every tag with
+  its count as one group of radio buttons (arrow keys, `Home`, `End`); the picked tag can be
+  renamed, merged into another by typing its name, or deleted after a confirmation. Tags that
+  look alike once case, spaces and punctuation are ignored are offered as merge buttons, and
+  nothing merges until one is pressed. Progress and results are a status line in the dialog,
+  failures an alert; the dialog closes with its Close button or `Escape`. The import tray says when a file was
   already in the Library and lists the tags each file got, from the Tags field and, unless
   unticked, the folders it came from.
 - **Applying to a card.** Apply to card, in the active set's menu, asks for the card if none is

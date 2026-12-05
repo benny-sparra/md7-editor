@@ -25,6 +25,11 @@ async function renderPatches({ withCard = true } = {}) {
 
 const userTab = () => screen.getByRole('tab', { name: /^User/ })
 
+/** Waits for the card's nine user patches. Reading the card through the whole app can take over
+ * `waitFor`'s default second on a busy CI runner. */
+const userPatchesLoaded = () =>
+  waitFor(() => expect(userTab().textContent).toBe('User9'), { timeout: 5000 })
+
 beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 })
@@ -50,7 +55,7 @@ describe('PatchesScreen', () => {
 
   it('lists the card’s user patches after the factory ones, as the MD-7 does', async () => {
     const tabs = await renderPatches()
-    await waitFor(() => expect(userTab().textContent).toBe('User9'))
+    await userPatchesLoaded()
     expect(
       within(tabs)
         .getAllByRole('tab')
@@ -73,7 +78,7 @@ describe('PatchesScreen', () => {
 
   it('shows only user patches on the User tab, and searches their file names', async () => {
     await renderPatches()
-    await waitFor(() => expect(userTab().textContent).toBe('User9'))
+    await userPatchesLoaded()
     const user = userEvent.setup()
     await user.click(userTab())
     const panel = await screen.findByRole('tabpanel', { name: /^User/ })
@@ -85,7 +90,7 @@ describe('PatchesScreen', () => {
 
   it('opens the sample editor from a user patch, by its name or its menu', async () => {
     await renderPatches()
-    await waitFor(() => expect(userTab().textContent).toBe('User9'))
+    await userPatchesLoaded()
     const user = userEvent.setup()
     const name = screen.getByRole('button', { name: 'KICK.wav: edit user patch 258' })
     expect(name.getAttribute('aria-expanded')).toBe('false')
@@ -217,7 +222,7 @@ describe('PatchesScreen', () => {
 
   it('stars a user patch’s sample, the same star as on the Samples screen', async () => {
     await renderPatches()
-    await waitFor(() => expect(userTab().textContent).toBe('User9'))
+    await userPatchesLoaded()
     const user = userEvent.setup()
     const star = screen.getByRole('button', { name: 'Favourite KICK.wav' })
     await user.click(star)

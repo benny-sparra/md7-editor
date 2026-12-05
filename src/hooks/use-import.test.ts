@@ -174,7 +174,24 @@ describe('useImport', () => {
       ['drums', 'Kits', '808'],
       ['drums', 'Kits', '909'],
     ])
-    expect(result.current.state.tags).toEqual(['808', '909', 'drums', 'Kits'])
+    expect(result.current.state.tags).toEqual([
+      { tag: '808', count: 1 },
+      { tag: '909', count: 1 },
+      { tag: 'drums', count: 2 },
+      { tag: 'Kits', count: 2 },
+    ])
+    // The faceted counts follow the query, each ignoring its own tag.
+    act(() => result.current.actions.setQuery({ tags: ['808'] }))
+    await waitFor(() =>
+      expect(result.current.state.facets).toEqual([
+        { tag: '808', count: 1 },
+        { tag: '909', count: 0 },
+        { tag: 'drums', count: 1 },
+        { tag: 'Kits', count: 1 },
+      ]),
+    )
+    expect(result.current.state.tags.map(({ count }) => count)).toEqual([1, 1, 2, 2])
+    act(() => result.current.actions.setQuery({}))
 
     act(() =>
       result.current.actions.add([inFolder('Loops/a.wav', md7Wav(30))], { folderTags: false }),
@@ -226,12 +243,16 @@ describe('useImport', () => {
     })
     expect(count).toBe(2)
     await act(async () => {
-      count = await result.current.actions.tagSamples([a.id, b.id, c.id], 'kit', true)
+      count = await result.current.actions.tagSamples([a.id, b.id, c.id], 'KIT', true)
     })
+    // Tags compare without case, so only c gains it, spelled as the library already spells it.
     expect(count).toBe(1)
-    expect(result.current.state.tags).toEqual(['kit', 'old'])
+    expect(result.current.state.tags).toEqual([
+      { tag: 'kit', count: 3 },
+      { tag: 'old', count: 3 },
+    ])
     await act(async () => {
-      count = await result.current.actions.tagSamples([a.id, b.id, c.id], 'old', false)
+      count = await result.current.actions.tagSamples([a.id, b.id, c.id], 'Old', false)
     })
     expect(count).toBe(3)
     expect(result.current.state.samples.map((sample) => sample.tags)).toEqual([

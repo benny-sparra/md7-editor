@@ -1,8 +1,10 @@
 # Tags: finding samples and building kits from them
 
-Status: proposal, 2026-12-04. Follows batch import (PR #54, [batch-import.md](batch-import.md)),
-which made tags visible. Nothing here needs the device or new firmware. Decisions are open (§11).
-Suggestions from sound (§5.1, phase 2b) added the same day.
+Status: phase 1 built, 2026-12-04; phases 1a, 2 and 3 to do. Follows batch import (PR #54,
+[batch-import.md](batch-import.md)), which made tags visible. Nothing here needs the device or new
+firmware. All ten decisions (§11) were taken as recommended on 2026-12-04. Suggestions from sound
+(§5.1, phase 2b) added the same day. Tags in the slots and the tag menu (§4.1–4.2, phase 1a) added
+2026-12-05.
 
 ## 1. Problem
 
@@ -20,7 +22,7 @@ snare, hat…), and fill the 13 kit keys from a tag and a layout.
 | Piece              | Where                                                          | Today                                                                             |
 | ------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | Sample tags        | `LibrarySample.tags`, `SampleLibrary.update`                   | Free text, trimmed and de-duplicated by `normaliseTags`, compared with case       |
-| Tag index          | `src/lib/workspace/db.ts`                                      | `samples.tag`, multi-entry, so one tag is a cheap lookup                          |
+| Tag index          | `src/lib/workspace/db.ts`                                      | `samples.tag`, multi-entry on tags **as spelled**, so one tag is a cheap lookup   |
 | Query              | `SampleQuery` (`text`, `tag`), `matchesQuery`                  | One tag at a time; text matches name, file name and tags                          |
 | Folder tags        | `folderTags` in `src/lib/workspace/sample-bundle.ts`           | Every folder in the path, skipping `__MACOSX` and dot folders                     |
 | Library UI         | `src/components/samples/library-panel.tsx`                     | Tag select beside the search, tags listed per row, bulk tag and untag             |
@@ -48,13 +50,27 @@ user's. Facets are always right and would only clutter the tag list if stored.
 
 ## 4. A. Tidy tags and search with several
 
+**Built** in phase 1 (2026-12-04), as described here.
+
 **Several tags at once.** The tag select becomes a set of chips: pick several tags to require all
-of them (`808` and `kick`), and mark one to exclude (`not loop`). The query changes from one `tag`
+of them (`808` and `kick`), and mark one to exclude (`not loop`). As built, after
+[tagging-comparison.md](tagging-comparison.md) §4: a click requires a tag and a separate − button
+excludes it; counts follow the other filters (`facetTags`) and a chip that would leave nothing is
+dimmed; the 12 most used tags are chips and More tags… holds the rest; the New tag field
+autocompletes; and a sample's tags are chips with remove buttons. The query changes from one `tag`
 to lists (§9). The database looks up the first required tag through the index and filters the
 rest in memory, as `list` already filters text.
 
 **Case.** Compare tags without case and keep the first spelling seen, so `Kick` added to a sample
-tagged `kick` changes nothing. `normaliseTags` folds with `toLocaleLowerCase('en')`.
+tagged `kick` changes nothing. `normaliseTags` folds with `toLocaleLowerCase('en')` (`tagKey`).
+Bulk tagging and import also take the spelling the Library already uses for a tag.
+
+**The index.** The old `tag` index matched tags as spelled, so it couldn't find `Kick` from `kick`.
+Each stored record now also keeps its tags without case (`tagKeys`, a `db.ts` field, not part of
+`LibrarySample`) under a multi-entry `tagKey` index. Migration v5 adds them to every sample,
+replaces the `tag` index, and drops tags on one sample that differ only in case, keeping the first.
+Spellings on different samples are left alone: they count as one tag, shown under the most used
+spelling, and a rename in the tag manager sets one spelling everywhere.
 
 **Tag manager.** A dialog listing every tag with how many samples carry it, to:
 
@@ -64,14 +80,78 @@ tagged `kick` changes nothing. `normaliseTags` folds with `toLocaleLowerCase('en
 - see **likely duplicates**: tags that match once case, spaces and punctuation are removed
   (`TR-808` and `tr808`), offered as merges, never made automatically.
 
-These run through `SampleLibrary.update` per sample, so no interface change is needed; a hook in
-`src/hooks/` batches them and reports progress with `role="status"`.
+These run through `SampleLibrary.update` per sample, so no interface change is needed;
+`useTagManager` runs them and the dialog reports progress with `role="status"`. The rules (counts,
+likely duplicates, renaming onto a tag a sample has) are in `src/lib/workspace/tags.ts`.
 
 **Slices inherit tags.** A piece from the loop slicer gets the loop's tags plus the loop's name as
 a tag, so a sliced break stays together and can be filtered back out.
 
 **Typed filters (optional).** `tag:808 kick` in the search box sets the tag and the text. Useful for
-keyboard users but easy to get wrong; see decision 4.
+keyboard users but easy to get wrong; not built (decision 4).
+
+### 4.1 Tags in the Slots tab, the picker and the detail pane
+
+Added 2026-12-05. Tags only exist in the Library tab today. Once a sample is in a slot, its tags
+stop helping: the Slots table filters by _Filled_ and _Favourites_ only, and the slot picker by text
+only. The detail pane shows a sample's tags as plain text, so one sample's tags can only be changed
+through the bulk area.
+
+**One tag chip.** A `TagChips` component in `src/components/samples/` shows a sample's tags as
+small chips. It is used wherever a sample is listed:
+
+| Where        | Shows                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Library rows | The tags, in place of the text in the row's details                                                                              |
+| Slots table  | A **Tags** column on wide screens, under the name on narrow ones, from the slot's Library sample (card path → `SetRecord.files`) |
+| Slot picker  | The tags of each Library sample; card files that aren't in the Library have none                                                 |
+| Detail pane  | An editable field (below)                                                                                                        |
+
+A slot whose file isn't in the Library (put there from the card, or a Set made before the Library)
+shows no chips, and its tag actions say why in their accessible description.
+
+**Editing one sample.** The detail pane's Tags row becomes a chip field: each chip has a remove
+button ("Remove tag 808"), and a text box after the chips adds a tag on `Enter` or `,`. While you
+type, the box suggests tags already in the Library as a combobox (`role="combobox"` over a
+listbox), with case folded as in §4. `Backspace` in an empty box moves focus to the last chip's
+remove button rather than removing it, so nothing goes by accident. The same field opens from a
+slot's menu as **Edit tags…**, in a small native `<dialog>`, and edits the sample behind the
+slot, so every Set using that sample sees the change. The dialog says so when the sample is in
+more than one Set.
+
+**One filter bar.** The tag chips of §4 (require, exclude) sit above the Library list, the Slots
+table and the slot picker, as the same component. The filter belongs to the Samples screen, not
+to each tab, so choosing `808` in the Library and switching to Slots keeps it (decision 14). In
+the Slots table it combines with _Filled_ and _Favourites_. A required tag hides empty slots and
+slots with no Library sample. An excluded tag hides only slots whose sample carries it. The
+count above the table says how many slots the filter hides, so a slot never vanishes without a
+clue.
+
+### 4.2 The tag menu for many samples
+
+The bulk area's always-visible "New tag / Tag _n_" and "_tag_ / Untag _n_" rows go. In their place:
+
+- **A selection toolbar.** Ticking rows shows a toolbar above the list: "3 ticked", **Tag…**,
+  and the actions `library-bulk.tsx` already has (add to free slots, export, remove). With nothing
+  ticked, the actions apply to every sample shown, as today, and the toolbar says so ("All 12
+  shown").
+- **The Tag… menu.** A native `popover` listing every tag in the Library, each with a checkbox:
+  ticked if all targets carry it, mixed (`indeterminate`, read as "some") if some do, clear if none
+  do. Ticking or clearing one applies it to all targets at once through `SampleLibrary.update`, as
+  the bulk actions do now, with progress as `role="status"`. A text box at the top filters the list.
+  When the typed text matches no tag, it offers **Create "_text_"**, which adds that tag to all
+  targets. Tags are listed in name order, the most-used first once there are more than twenty
+  (decision 15).
+- **The same toolbar on the Slots tab.** The Slots table gains a tick box per row and the same
+  toolbar, with **Tag…** acting on the ticked slots' samples. Slots with no Library sample are
+  skipped, and the menu says how many ("2 ticked slots have no Library sample and keep no tags").
+  Other slot actions stay in each row's menu. Bulk slot actions beyond tagging (clear, move) are
+  out of scope.
+
+These are UI changes only. Tags already go through `SampleLibrary.update`, and a slot's sample
+comes from the Set's `files`, so no shared type changes. The one new piece of logic,
+`tagStates(samples)` (each tag's all, some or none over the targets), is a pure function in
+`src/lib/workspace/` with its own table test.
 
 ## 5. B. Roles
 
@@ -240,8 +320,8 @@ Everything is a Set edit, so it autosaves, validates and can be undone through S
 
 | Change                                                                             | Owner | Phase |
 | ---------------------------------------------------------------------------------- | ----- | ----- |
-| `SampleQuery`: `tags?: string[]` and `notTags?: string[]` replace `tag`            | WP0   | 1     |
-| `normaliseTags` folds case                                                         | WP6   | 1     |
+| `SampleQuery`: `tags?: string[]` and `notTags?: string[]` replace `tag` (done)     | WP0   | 1     |
+| `normaliseTags` folds case; `tagKeys` and the `tagKey` index, migration v5 (done)  | WP6   | 1     |
 | `LibrarySample.role?: SampleRole`, the `SampleRole` union, `update` accepts `role` | WP0   | 2     |
 | `SampleQuery.role?` and facet filters                                              | WP0   | 2     |
 | Database: a `role` index, through a new entry in `MIGRATIONS`                      | WP6   | 2     |
@@ -253,6 +333,9 @@ No new packages.
 
 1. **Phase 1, tidy and search** (§4): multi-tag and exclude, case folding, the tag manager, slice
    tags. Small, useful at once, and needed before roles.
+   **Phase 1a, tags in the slots** (§4.1–4.2): the chip component, the detail pane's chip field,
+   the shared filter bar on Library, Slots and the picker, and the tag menu with its toolbar. It
+   can land before phase 1, filtering by one tag until phase 1 adds several.
 2. **Phase 2, roles and kit fill** (§5–7): roles, suggestions, facets, templates, fill and swap.
    One feature: roles are only worth adding once something builds kits from them.
 3. **Phase 2b, suggestions from sound** (§5.1): the accuracy test first, then features,
@@ -266,7 +349,15 @@ own decision and doesn't depend on this plan.
 ## 10. Accessibility and tests
 
 - Tag chips are one tab stop moved with the arrow keys, `Home` and `End`; `Enter` or `Space`
-  cycles a chip through required, excluded and off, and the chip's accessible name says which.
+  toggles required and `-` or `Delete` toggles excluded (also the chip's own − button), and the
+  chip's accessible name says which state it is in.
+- The chip field's suggestions follow the ARIA combobox pattern: arrows move through the list,
+  `Enter` picks, `Escape` closes it. Each chip's remove button names its tag.
+- The Tag… menu is one tab stop for the filter box and one for the list. The arrow keys move
+  between checkboxes, and each mixed box is announced as "mixed". Opening and closing come from
+  `popover`, so `Escape` closes it and focus goes back to **Tag…**.
+- A tag action on a slot with no Library sample is disabled, with the reason as its accessible
+  description.
 - The tag manager and fill dialogs are native `<dialog>`s with no Cancel in the footer; progress
   is `role="status"`, failures `role="alert"`.
 - Each new dialog gets an axe state; each interaction a rendered test of names and keyboard route;
@@ -278,14 +369,15 @@ own decision and doesn't depend on this plan.
   generated drums, the nearest-neighbour vote, the fallback rules, and that suggested roles never
   vote.
 
-## 11. Open decisions
+## 11. Decisions
 
-Recommendations first.
+All ten taken as recommended on 2026-12-04.
 
 1. **Tag case:** fold case and keep the first spelling? **Recommended: yes.** The alternative keeps
    `Kick` and `kick` apart, as today.
 2. **Existing tags:** fold the case of tags already stored, through a database migration, merging
-   any that collide? **Recommended: yes**, in phase 1's migration.
+   any that collide? **Recommended: yes**, in phase 1's migration: on each sample, not rewriting
+   spellings across samples (§4, The index).
 3. **Exclude tags in v1, or only require?** **Recommended: both**; excluding `loop` is the common
    case.
 4. **Typed `tag:` filters in the search box?** **Recommended: not yet**; the chips cover it.
@@ -305,3 +397,9 @@ Recommendations first.
     **Recommended: both**: the pack for repeatable numbers, your Library for real material.
 13. **The accuracy bar:** 90 % right on kick, snare, clap, closed hat and open hat, holding back
     otherwise? **Recommended: yes.**
+14. **Filter scope:** one tag filter shared by the Library, Slots and picker, or one per tab?
+    **Recommended: shared**, kept for the session only (not saved), so a tag chosen in one tab
+    narrows the others.
+15. **Tag menu order:** names only, or the most-used first once there are many?
+    **Recommended: names up to twenty tags, then the most-used first**, with the filter box for
+    the rest.

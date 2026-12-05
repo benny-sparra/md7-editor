@@ -29,3 +29,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Fonts
+
+Chakra Petch, Sora and JetBrains Mono, in `src/assets/fonts/`, are under the SIL Open Font License
+1.1. The copyright notices and licence text are in `src/assets/fonts/OFL.txt`.

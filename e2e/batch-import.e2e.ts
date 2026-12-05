@@ -68,7 +68,8 @@ test('imports a folder of kits tagged by folder, flags a repeat, and acts on sev
   }
 
   await page.getByRole('tab', { name: /^Library/ }).click()
-  await page.getByRole('combobox', { name: 'Show samples tagged' }).selectOption('808')
+  const chips = page.getByRole('group', { name: 'Filter by tag' })
+  await chips.getByRole('button', { name: /^808,/ }).click()
   const list = page.getByRole('group', { name: 'Library samples' })
   await expect(list.getByRole('radio')).toHaveCount(3)
 
@@ -93,7 +94,8 @@ test('imports a folder of kits tagged by folder, flags a repeat, and acts on sev
   await page.keyboard.press('Escape')
   await expect(newTag).toBeHidden()
   await expect(tagsButton).toBeFocused()
-  await page.getByRole('combobox', { name: 'Show samples tagged' }).selectOption('kicks')
+  await page.getByRole('button', { name: 'Clear tag filters' }).click()
+  await chips.getByRole('button', { name: /^kicks,/ }).click()
   await expect(list.getByRole('radio')).toHaveCount(2)
 
   await toolbar.getByRole('button', { name: 'Remove…' }).click()
@@ -101,6 +103,7 @@ test('imports a folder of kits tagged by folder, flags a repeat, and acts on sev
   await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused()
   await dialog.getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByText('Removed 2 samples.')).toBeVisible()
-  await page.getByRole('combobox', { name: 'Show samples tagged' }).selectOption('808')
+  await page.getByRole('button', { name: 'Clear tag filters' }).click()
+  await chips.getByRole('button', { name: /^808,/ }).click()
   await expect(list.getByRole('radio')).toHaveCount(1)
 })

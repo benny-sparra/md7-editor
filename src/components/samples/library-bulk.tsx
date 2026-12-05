@@ -11,6 +11,7 @@ import type { ImportActions } from '@/hooks/use-import'
 import type { SlotsActions } from '@/hooks/use-slots'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
+import type { TagCount } from '@/lib/workspace/tags'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { buildLibraryZip, libraryZipName } from '@/lib/workspace/sample-bundle'
 import { errorMessage } from '@/components/messages'
@@ -33,7 +34,7 @@ interface LibraryBulkProps {
   /** How many samples are listed. */
   shown: number
   /** Every tag in the library, offered in the Tags popover. */
-  tags: readonly string[]
+  tags: readonly TagCount[]
   actions: ImportActions
   /** Free slots, or null when no card is open. */
   free: number[] | null

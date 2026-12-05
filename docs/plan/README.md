@@ -17,6 +17,7 @@ facts come from `docs/reference/`.
 | [tagging-comparison.md](tagging-comparison.md) | Research: how other tools tag, and changes to ours                                 |
 | [sample-sources.md](sample-sources.md)         | Research: importing sounds from Freesound and other free libraries                 |
 | [sound-library.md](sound-library.md)           | Proposal: a library of other people's DX7 voices, LIB0–LIB4                        |
+| [side-slot-ideas.md](side-slot-ideas.md)       | Ideas: using the MD-7's two side slots in the design                               |
 
 ## 1. Approach: headless first, look later
 
