@@ -15,7 +15,9 @@ import { useLoopSlicer } from './use-loop-slicer'
 import { usePlaceOnKit } from './use-place-on-kit'
 import { useSlots } from './use-slots'
 
-async function renderSlicer(options: { snap?: boolean; samplesFull?: boolean } = {}) {
+async function renderSlicer(
+  options: { snap?: boolean; samplesFull?: boolean; tags?: string[] } = {},
+) {
   const device = fakeDevice()
   const record = await setFromCard(device, typicalCard())
   if (options.samplesFull) {
@@ -30,7 +32,8 @@ async function renderSlicer(options: { snap?: boolean; samplesFull?: boolean } =
     }
     await device.sets.put({ ...record, files, info })
   }
-  const loop = (await device.library.list()).find((item) => item.name === 'BREAK_96')!
+  let loop = (await device.library.list()).find((item) => item.name === 'BREAK_96')!
+  if (options.tags) loop = await device.library.update(loop.id, { tags: options.tags })
   const hook = await renderWithSet(device, (set) => {
     const slots = useSlots(set)
     const slicer = useLoopSlicer(loop, set, slots.actions, options)
@@ -108,7 +111,7 @@ describe('useLoopSlicer', () => {
   })
 
   it('makes each piece a Library crop of the loop and puts them on keys from C4', async () => {
-    const { result, device, loop } = await renderSlicer()
+    const { result, device, loop } = await renderSlicer({ tags: ['Breaks', 'loop'] })
     const { pieces } = result.current.slicer.state
     let outcome: Awaited<ReturnType<typeof result.current.slicer.actions.make>> = null
     await act(async () => {
@@ -127,6 +130,8 @@ describe('useLoopSlicer', () => {
         name: 'BREAK_96',
         edits: [{ kind: 'crop', range: pieces[index] }],
       })
+      // The loop's tags and its name, so the pieces can be found, or filtered out, together.
+      expect(sample.tags).toEqual(['Breaks', 'loop', 'BREAK_96'])
       // The original plus the crop gives the piece exactly.
       const original = audioOf(await device.library.readOriginal(sample.id))
       const piece = audioOf(await device.library.readMd7(sample.id))

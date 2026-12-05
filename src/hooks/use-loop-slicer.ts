@@ -263,6 +263,8 @@ export function useLoopSlicer(
           originalInfo: info,
           md7,
           md7Info: header.info,
+          // The loop's tags and its name, so a sliced loop stays together and filters back out.
+          tags: [...sample.tags, sample.name],
           derivedFrom: { name: sample.name, edits: [crop] },
         })
         ids.push(piece.id)
@@ -274,7 +276,18 @@ export function useLoopSlicer(
     } finally {
       setMaking(false)
     }
-  }, [info, library, loop, making, pieces, place, sample.name, sampleRate, set.state.paths])
+  }, [
+    info,
+    library,
+    loop,
+    making,
+    pieces,
+    place,
+    sample.name,
+    sample.tags,
+    sampleRate,
+    set.state.paths,
+  ])
 
   const placement = useMemo(
     () => planKitPlacement(set.state.info, points.length),

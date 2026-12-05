@@ -60,7 +60,7 @@ need hand-tweaking, which argues for a quick swap per key as well as a whole-kit
 
 ## 4. Proposed changes
 
-**In PR #59, before it merges** (phase 1 UI):
+**In PR #59, before it merges** (phase 1 UI). All five built in PR #59 on 2026-12-04:
 
 1. Exclude with its own control: clicking a chip toggles required; a − button on the chip (shown
    on hover and focus, always present for keyboard and screen readers) toggles excluded. Keyboard:

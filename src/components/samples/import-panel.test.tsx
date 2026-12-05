@@ -19,6 +19,7 @@ function state(items: ImportState['items']): ImportState {
     busy: finished < items.length,
     samples: [],
     tags: [],
+    facets: [],
     query: {},
     error: null,
   }

@@ -2,7 +2,7 @@
  * The sample library: metadata in IndexedDB (`db.ts`), bytes in OPFS (`opfs-blobs.ts`). Samples
  * are keyed by the SHA-256 of the original file, so importing the same file twice reuses it.
  */
-import { openWorkspaceDb, type SampleRecord, type WorkspaceDb } from './db'
+import { openWorkspaceDb, tagKeysOf, type SampleRecord, type WorkspaceDb } from './db'
 import { WorkspaceError, toWorkspaceError } from './errors'
 import { OpfsBlobStore, type RootProvider } from './opfs-blobs'
 import {
@@ -16,6 +16,7 @@ import {
   sampleId,
   sha256Hex,
   storageUsage,
+  tagKey,
   type StorageManagerLike,
 } from './samples-shared'
 import type { LibrarySample, SampleLibrary, SampleQuery, StorageUsage } from './types'
@@ -32,7 +33,8 @@ export interface OpfsIdbSampleLibraryOptions {
   now?: () => number
 }
 
-const toSample = ({ files: _files, ...sample }: SampleRecord): LibrarySample => cloneSample(sample)
+const toSample = ({ files: _files, tagKeys: _tagKeys, ...sample }: SampleRecord): LibrarySample =>
+  cloneSample(sample)
 
 export class OpfsIdbSampleLibrary implements SampleLibrary {
   readonly #blobs: OpfsBlobStore
@@ -71,6 +73,7 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
     if (existing) return toSample(existing)
 
     const originalFile = `original.${originalExtension(input.fileName)}`
+    const tags = normaliseTags(input.tags)
     const record: SampleRecord = {
       id,
       name: input.name,
@@ -84,10 +87,11 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
         bytes: input.md7.byteLength,
         sha256: await sha256Hex(input.md7),
       },
-      tags: normaliseTags(input.tags),
+      tags,
       addedAt: this.#now(),
       ...(input.derivedFrom && { derivedFrom: input.derivedFrom }),
       files: { original: originalFile, md7: MD7_FILE },
+      tagKeys: tagKeysOf(tags),
     }
 
     // Files first, then the record: a failed write removes its files, and a failed record removes
@@ -110,12 +114,14 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
     return record && toSample(record)
   }
 
+  /** Looks up the first required tag through the index, then filters the rest in memory. */
   async list(query: SampleQuery = {}): Promise<LibrarySample[]> {
     const db = await this.#open()
+    const first = query.tags?.[0]
     const records =
-      query.tag === undefined
+      first === undefined
         ? await db.getAll('samples')
-        : await db.getAllFromIndex('samples', 'tag', query.tag)
+        : await db.getAllFromIndex('samples', 'tagKey', tagKey(first))
     return records
       .map(toSample)
       .filter((sample) => matchesQuery(sample, query))
@@ -145,7 +151,10 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
       throw new WorkspaceError('not-found')
     }
     if (changes.name !== undefined) record.name = changes.name
-    if (changes.tags !== undefined) record.tags = normaliseTags(changes.tags)
+    if (changes.tags !== undefined) {
+      record.tags = normaliseTags(changes.tags)
+      record.tagKeys = tagKeysOf(record.tags)
+    }
     await tx.store.put(record)
     await tx.done
     return toSample(record)
