@@ -1,5 +1,5 @@
 /**
- * F4: the 258 factory patches in bank tabs, with search, favourites and notes (§7), followed by
+ * F4: the 258 factory patches in bank tabs, with search, favourites and tags (§7), followed by
  * the user patches 258–359 from the active Set, which open the sample editor.
  */
 import { ExternalLink, Star } from 'lucide-react'
@@ -42,21 +42,25 @@ const BANK_SIZES = Object.fromEntries(
 
 const headClass = 'px-2 py-1.5'
 
-/** A patch note, saved when the field loses focus. */
-function NoteField({
+/** A patch's tags as comma-separated text, saved when the field loses focus. */
+function TagsField({
   index,
   name,
-  note,
+  tags,
+  hintId,
   onSave,
   onDone,
 }: {
   index: number
   name: string
-  note: string
-  onSave: (index: number, note: string) => Promise<boolean>
+  tags: readonly string[]
+  /** The shared "separate with commas" hint. */
+  hintId: string
+  onSave: (index: number, tags: readonly string[]) => Promise<boolean>
   onDone: () => void
 }) {
   const { t } = useTranslation()
+  const text = tags.join(', ')
   const [draft, setDraft] = useState<string | null>(null)
   return (
     <input
@@ -64,17 +68,18 @@ function NoteField({
       // Opened from the row's menu, so it takes focus at once.
       // oxlint-disable-next-line jsx-a11y/no-autofocus
       autoFocus
-      aria-label={t('patches.noteFor', { name })}
-      placeholder={t('patches.notePlaceholder')}
+      aria-label={t('patches.tagsFor', { name })}
+      aria-describedby={hintId}
+      placeholder={t('patches.tagsPlaceholder')}
       className={cn(inputClass, 'mt-1 w-full')}
-      value={draft ?? note}
+      value={draft ?? text}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => {
-        if (draft === null || draft === note) return onDone()
-        void onSave(index, draft).then((saved) => saved && onDone())
+        if (draft === null || draft === text) return onDone()
+        void onSave(index, draft.split(',')).then((saved) => saved && onDone())
       }}
       onKeyDown={(event) => {
-        // Enter and Escape confirm or cancel an IME conversion, not the note. Safari reports
+        // Enter and Escape confirm or cancel an IME conversion, not the tags. Safari reports
         // isComposing too late, so keyCode 229 catches its confirming keystroke.
         if (event.nativeEvent.isComposing || event.keyCode === 229) return
         if (event.key === 'Enter') event.currentTarget.blur()
@@ -88,7 +93,7 @@ function NoteField({
 }
 
 /**
- * One patch: favourite star, number, name with its note, bank (on the All tab) and its menu. A
+ * One patch: favourite star, number, name with its tags, bank (on the All tab) and its menu. A
  * Juno-106 or DX7 patch's name opens its settings, folded out beneath the row.
  */
 function PatchRow({
@@ -97,26 +102,28 @@ function PatchRow({
   bank,
   showBank,
   favourite,
-  note,
+  tags,
   discClicks,
   preview,
   previewWhyId,
+  tagsHintId,
   columns,
   foldId,
   settingsOpen,
   onToggleSettings,
   onFavourite,
-  onSaveNote,
+  onSaveTags,
 }: {
   index: number
   name: string
   bank: PatchBank
   showBank: boolean
   favourite: boolean
-  note: string
+  tags: readonly string[]
   discClicks: number
   preview: PatchPreview
   previewWhyId: string
+  tagsHintId: string
   /** Columns in the table, so the settings can span them all. */
   columns: number
   foldId: string
@@ -124,7 +131,7 @@ function PatchRow({
   /** Shows or hides the settings; absent for patches without a settings view. */
   onToggleSettings?: () => void
   onFavourite: () => void
-  onSaveNote: (index: number, note: string) => Promise<boolean>
+  onSaveTags: (index: number, tags: readonly string[]) => Promise<boolean>
 }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
@@ -184,15 +191,30 @@ function PatchRow({
             <span className="block truncate text-heading">{name}</span>
           )}
           {editing ? (
-            <NoteField
+            <TagsField
               index={index}
               name={name}
-              note={note}
-              onSave={onSaveNote}
+              tags={tags}
+              hintId={tagsHintId}
+              onSave={onSaveTags}
               onDone={() => setEditing(false)}
             />
           ) : (
-            note && <span className="block truncate text-xs text-muted-foreground">{note}</span>
+            tags.length > 0 && (
+              <ul
+                aria-label={t('patches.tagsFor', { name })}
+                className="mt-0.5 flex flex-wrap gap-1"
+              >
+                {tags.map((tag) => (
+                  <li
+                    key={tag}
+                    className="max-w-full truncate rounded-xs border border-border px-1 text-xs text-muted-foreground"
+                  >
+                    {tag}
+                  </li>
+                ))}
+              </ul>
+            )
           )}
         </td>
         {showBank && (
@@ -215,14 +237,14 @@ function PatchRow({
                   ]
                 : []),
               {
-                label: note ? t('patches.action.editNote') : t('patches.action.addNote'),
+                label: tags.length > 0 ? t('patches.action.editTags') : t('patches.action.addTags'),
                 onSelect: () => setEditing(true),
               },
-              ...(note
+              ...(tags.length > 0
                 ? [
                     {
-                      label: t('patches.action.clearNote'),
-                      onSelect: () => void onSaveNote(index, ''),
+                      label: t('patches.action.clearTags'),
+                      onSelect: () => void onSaveTags(index, []),
                     },
                   ]
                 : []),
@@ -282,6 +304,7 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   const [inspecting, setInspecting] = useState<number | null>(null)
   const tabsId = useId()
   const previewWhyId = useId()
+  const tagsHintId = useId()
   const foldId = useId()
   const [error, dismissError] = useDismissable(state.error ?? preview.error)
   const [slotError, dismissSlotError] = useDismissable(slots.state.error)
@@ -379,6 +402,9 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
               {t('patches.previewNote')}
             </p>
           )}
+          <p id={tagsHintId} hidden>
+            {t('patches.tagsHint')}
+          </p>
           {error && (
             <Toast tone="error" onDismiss={dismissError}>
               {errorMessage(t, error)}
@@ -430,7 +456,7 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {factoryRows.map(({ patch, favourite, note, discClicks }) => (
+                  {factoryRows.map(({ patch, favourite, tags, discClicks }) => (
                     <PatchRow
                       key={patch.index}
                       index={patch.index}
@@ -438,10 +464,11 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                       bank={patch.bank}
                       showBank={showBank}
                       favourite={favourite}
-                      note={note}
+                      tags={tags}
                       discClicks={discClicks}
                       preview={preview}
                       previewWhyId={previewWhyId}
+                      tagsHintId={tagsHintId}
                       columns={columns}
                       foldId={foldId}
                       settingsOpen={inspecting === patch.index}
@@ -451,7 +478,7 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                           : undefined
                       }
                       onFavourite={() => void actions.toggleFavourite(patch.index)}
-                      onSaveNote={actions.setNote}
+                      onSaveTags={actions.setTags}
                     />
                   ))}
                   {userRows.map((row) => (

@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DB_NAME, MIGRATIONS, openWorkspaceDb, type Migration, type SampleRecord } from './db'
+import type { PatchMeta } from './types'
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
@@ -29,6 +30,10 @@ const record = (id: string, tags: string[]): SampleRecord => ({
   addedAt: 1,
   files: { original: 'original.wav', md7: 'md7.wav' },
 })
+
+/** A patch's metadata as versions 1–3 stored it, with a free-text note instead of tags. */
+const noted = (index: number, favourite: boolean, note: string) =>
+  ({ index, favourite, note }) as unknown as PatchMeta
 
 describe('openWorkspaceDb', () => {
   it(`creates ${DB_NAME} with the workspace and Sets stores`, async () => {
@@ -67,12 +72,12 @@ describe('openWorkspaceDb', () => {
 
   it('adds the sampleFavourites store to a v1 database', async () => {
     const v1 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 1) })
-    await v1.put('patchMeta', { index: 3, favourite: true, note: '' })
+    await v1.put('patchMeta', noted(3, true, ''))
     v1.close()
 
     const current = await openWorkspaceDb()
     expect(current.objectStoreNames.contains('sampleFavourites')).toBe(true)
-    expect(await current.get('patchMeta', 3)).toEqual({ index: 3, favourite: true, note: '' })
+    expect(await current.get('patchMeta', 3)).toEqual({ index: 3, favourite: true, tags: [] })
     current.close()
   })
 
@@ -89,10 +94,10 @@ describe('openWorkspaceDb', () => {
     await v2.put('samples', sample)
     await v2.put('cardSnapshots', snapshot)
     await v2.put('sampleFavourites', { file: 'kits/808/kick.wav' })
-    await v2.put('patchMeta', { index: 3, favourite: true, note: 'Bass' })
+    await v2.put('patchMeta', noted(3, true, 'Bass'))
     v2.close()
 
-    const v3 = await openWorkspaceDb()
+    const v3 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 3) })
     expect(v3.version).toBe(3)
     expect(v3.objectStoreNames.contains('sets')).toBe(true)
     expect(v3.objectStoreNames.contains('setVersions')).toBe(true)
@@ -100,7 +105,7 @@ describe('openWorkspaceDb', () => {
     expect(await v3.get('samples', 'a')).toEqual(sample)
     expect(await v3.getAll('cardSnapshots')).toEqual([snapshot])
     expect(await v3.getAll('sampleFavourites')).toEqual([{ file: 'kits/808/kick.wav' }])
-    expect(await v3.get('patchMeta', 3)).toEqual({ index: 3, favourite: true, note: 'Bass' })
+    expect(await v3.get('patchMeta', 3)).toEqual(noted(3, true, 'Bass'))
     expect(await v3.count('sets')).toBe(0)
     v3.close()
   })
@@ -109,7 +114,7 @@ describe('openWorkspaceDb', () => {
     const v1 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 1) })
     expect(v1.version).toBe(1)
     await v1.put('samples', record('a', ['drums']))
-    await v1.put('patchMeta', { index: 3, favourite: true, note: '' })
+    await v1.put('patchMeta', noted(3, true, ''))
     v1.close()
 
     const ran: number[] = []
@@ -135,8 +140,26 @@ describe('openWorkspaceDb', () => {
     expect(upgraded.version).toBe(3)
     expect(ran).toEqual([2, 3])
     expect((await upgraded.get('samples', 'a'))?.tags).toEqual(['drums', 'migrated'])
-    expect(await upgraded.get('patchMeta', 3)).toEqual({ index: 3, favourite: true, note: '' })
+    expect(await upgraded.get('patchMeta', 3)).toEqual(noted(3, true, ''))
     upgraded.close()
+  })
+
+  it('turns a v3 database’s patch notes into tags, split at commas', async () => {
+    const v3 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 3) })
+    await v3.put('patchMeta', noted(1, false, 'warm pad'))
+    await v3.put('patchMeta', noted(2, true, ' Bass, lead ,, Bass'))
+    await v3.put('patchMeta', noted(3, true, ''))
+    await v3.put('patchMeta', noted(4, false, ' , '))
+    v3.close()
+
+    const v4 = await openWorkspaceDb()
+    expect(v4.version).toBe(4)
+    expect(await v4.getAll('patchMeta')).toEqual([
+      { index: 1, favourite: false, tags: ['warm pad'] },
+      { index: 2, favourite: true, tags: ['Bass', 'lead'] },
+      { index: 3, favourite: true, tags: [] },
+    ])
+    v4.close()
   })
 
   it('closes when another tab opens a newer version, so the upgrade is not blocked', async () => {

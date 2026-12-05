@@ -19,7 +19,7 @@ describe('usePatches', () => {
       patch: { index: 42 },
       discClicks: 42,
       favourite: false,
-      note: '',
+      tags: [],
     })
   })
 
@@ -37,18 +37,31 @@ describe('usePatches', () => {
     }
   })
 
-  it('loads, toggles and stores favourites and notes', async () => {
+  it('loads, toggles and stores favourites and tags', async () => {
     const device = fakeDevice()
-    device.patchMeta.items.set(5, { index: 5, favourite: true, note: 'warm' })
+    device.patchMeta.items.set(5, { index: 5, favourite: true, tags: ['warm'] })
     const { result } = await renderPatches(device)
-    expect(result.current.state.results[5]).toMatchObject({ favourite: true, note: 'warm' })
+    expect(result.current.state.results[5]).toMatchObject({ favourite: true, tags: ['warm'] })
 
     await act(() => result.current.actions.toggleFavourite(7))
-    await act(() => result.current.actions.setNote(7, 'bright'))
-    expect(device.patchMeta.items.get(7)).toEqual({ index: 7, favourite: true, note: 'bright' })
+    await act(() => result.current.actions.setTags(7, [' bright ', '', 'lead', 'bright']))
+    expect(device.patchMeta.items.get(7)).toEqual({
+      index: 7,
+      favourite: true,
+      tags: ['bright', 'lead'],
+    })
+    expect(result.current.state.results[7].tags).toEqual(['bright', 'lead'])
 
     act(() => result.current.actions.setFavouritesOnly(true))
     expect(result.current.state.results.map((row) => row.patch.index)).toEqual([5, 7])
+  })
+
+  it('finds patches by their tags as well as their names', async () => {
+    const device = fakeDevice()
+    device.patchMeta.items.set(9, { index: 9, favourite: false, tags: ['Intro pad'] })
+    const { result } = await renderPatches(device)
+    act(() => result.current.actions.setQuery('intro'))
+    expect(result.current.state.results.map((row) => row.patch.index)).toEqual([9])
   })
 
   it('reports a workspace that cannot be read or written', async () => {
