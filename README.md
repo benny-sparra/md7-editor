@@ -86,14 +86,8 @@ npx wrangler dev
 
 ## Licence
 
-The editor's source code and documentation are released under the [MIT License](LICENSE). This
-does not cover third-party material bundled with it, which keeps its own terms:
-
-- **Factory patch data:** the Juno-106 and DX7 data in `src/lib/patches/factory-sources.ts` comes
-  from [AMY](https://github.com/shorepine/amy) under its MIT licence; see
-  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- **Fonts:** Chakra Petch, Sora and JetBrains Mono, in `src/assets/fonts/`, are under the SIL Open
-  Font License 1.1 (`src/assets/fonts/OFL.txt`).
+[MIT](LICENSE). Third-party material bundled with the editor keeps its own terms; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 This is an unofficial, independent project. It is not affiliated with or endorsed by Mach Devices.
 MD-7 and Mach Devices are names of their owner, used only to say which device the editor is for.
