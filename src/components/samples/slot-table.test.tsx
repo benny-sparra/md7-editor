@@ -22,7 +22,7 @@ const rows = [
     record,
     displayName: 'KICK.wav',
     issues: [],
-    kitKeys: [],
+    kitKeys: [0, 2],
     semitones: 0,
     cents: 0,
     favourite: true,
@@ -74,6 +74,14 @@ describe('SlotTable', () => {
     expect(
       (screen.getByRole('switch', { name: /filled slots only/i }) as HTMLInputElement).checked,
     ).toBe(false)
+  })
+
+  it('marks the kit keys a slot is on beside its file, with no column of its own', () => {
+    renderTable()
+    expect(screen.queryByRole('columnheader', { name: /keys/i })).toBeNull()
+    const [kick, snare] = slotRows()
+    expect(kick?.textContent).toContain('On C4, D4')
+    expect(snare?.textContent).not.toContain('On ')
   })
 
   it('filters to filled slots from the keyboard and back', async () => {
@@ -162,7 +170,7 @@ describe('SlotTable', () => {
     )
     const fold = screen.getByText('Editor for 258').closest('tr')!
     expect(fold.previousElementSibling?.getAttribute('data-slot')).toBe('258')
-    expect(fold.querySelector('td')?.colSpan).toBe(9)
+    expect(fold.querySelector('td')?.colSpan).toBe(8)
   })
 
   it('gives empty slots one cell per column, so narrow tables can hide columns in every row', () => {
