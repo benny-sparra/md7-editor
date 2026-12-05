@@ -1,16 +1,17 @@
 /**
  * "Apply to card": the plan for writing the active Set to the open card, shown before anything is
- * written (docs/plan/sets-build.md §2), then the write's progress. A native modal `<dialog>`, so
+ * written (docs/plan/sets-build.md §2), then the write's progress. A modal `Dialog`, so
  * Escape cancels and focus returns to the button that opened it; while writing it can't be closed.
  */
-import { TriangleAlert, Upload, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { TriangleAlert, Upload } from 'lucide-react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { SetPlan } from '@/hooks/use-card'
 import type { ApplyProgress } from '@/lib/sets/apply'
 import { formatBytes } from '@/components/format'
 import { Button, Notice } from '@/components/ui/controls'
+import { Dialog } from '@/components/ui/dialog'
 import { DiscIcon } from '@/components/ui/disc'
 import { IssueList } from './issue-list'
 
@@ -38,48 +39,23 @@ export function ApplyDialog({
 }) {
   const { t, i18n } = useTranslation()
   const id = useId()
-  const dialog = useRef<HTMLDialogElement>(null)
   const [removeUnused, setRemoveUnused] = useState(false)
   const size = (bytes: number) => formatBytes(t, bytes, i18n.language)
   const blocked = plan.unresolved.length > 0
 
-  useEffect(() => {
-    const element = dialog.current
-    if (!element || element.open) return
-    // jsdom has no showModal. The close button takes the first focus, so Enter never applies.
-    if (element.showModal) element.showModal()
-    else element.setAttribute('open', '')
-    element.querySelector<HTMLElement>('[data-cancel]')?.focus()
-  }, [])
-
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby={`${id}-title`}
+    // The close button takes the first focus, so Enter never applies. A write can't be stopped half
+    // way, so while applying neither it nor Escape closes the dialog.
+    <Dialog
+      title={t('card.apply.title', { set: setName, card: cardLabel })}
+      initialFocus="close"
+      dismissible={!applying}
       aria-busy={applying}
-      onCancel={(event) => {
-        // Escape can't stop a write half way.
-        if (applying) event.preventDefault()
-      }}
       onClose={() => {
         if (!applying) onCancel()
       }}
-      className="m-auto w-[min(36rem,calc(100vw-1rem))] rounded-sm border border-black/60 bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60"
+      className="w-[min(36rem,calc(100vw-1rem))]"
     >
-      <div className="flex items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-4">
-        <h2 id={`${id}-title`} className="truncate text-base text-chrome-ink">
-          {t('card.apply.title', { set: setName, card: cardLabel })}
-        </h2>
-        <Button
-          data-cancel
-          variant="quietOnChrome"
-          className="ml-auto px-1.5"
-          aria-label={t('common.close')}
-          icon={<X size={16} aria-hidden />}
-          disabled={applying}
-          onClick={onCancel}
-        />
-      </div>
       <div className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto p-4 text-sm">
         {plan.drift === 'card-changed' && (
           <Notice tone="warning" icon={<TriangleAlert size={16} aria-hidden />}>
@@ -197,6 +173,6 @@ export function ApplyDialog({
           </span>
         )}
       </div>
-    </dialog>
+    </Dialog>
   )
 }

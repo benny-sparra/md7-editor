@@ -1,13 +1,13 @@
 /**
- * Asks for a Set's name, to make, rename or duplicate one. A native modal `<dialog>`, so Escape
+ * Asks for a Set's name, to make, rename or duplicate one. A modal `Dialog`, so Escape
  * cancels and focus returns to the button that opened it. The name field takes focus with its text
  * selected, and Enter saves.
  */
-import { X } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button, inputClass, labelClass } from '@/components/ui/controls'
+import { Dialog } from '@/components/ui/dialog'
 
 export function NameDialog({
   title,
@@ -21,41 +21,20 @@ export function NameDialog({
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const id = useId()
-  const dialog = useRef<HTMLDialogElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(initial)
   const trimmed = name.trim()
 
-  useEffect(() => {
-    const element = dialog.current
-    if (!element || element.open) return
-    // jsdom has no showModal.
-    if (element.showModal) element.showModal()
-    else element.setAttribute('open', '')
-    field.current?.focus()
-    field.current?.select()
-  }, [])
+  // The Dialog focuses the field as it opens; this runs after, to select the text.
+  useEffect(() => field.current?.select(), [])
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby={`${id}-title`}
+    <Dialog
+      title={title}
+      initialFocus={field}
       onClose={onCancel}
-      className="m-auto w-[min(26rem,calc(100vw-1rem))] rounded-sm border border-black/60 bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60"
+      className="w-[min(26rem,calc(100vw-1rem))]"
     >
-      <div className="flex items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-4">
-        <h2 id={`${id}-title`} className="truncate text-base text-chrome-ink">
-          {title}
-        </h2>
-        <Button
-          variant="quietOnChrome"
-          className="ml-auto px-1.5"
-          aria-label={t('common.close')}
-          icon={<X size={16} aria-hidden />}
-          onClick={onCancel}
-        />
-      </div>
       <form
         className="flex flex-col gap-4 p-4"
         onSubmit={(event) => {
@@ -82,6 +61,6 @@ export function NameDialog({
           </Button>
         </div>
       </form>
-    </dialog>
+    </Dialog>
   )
 }

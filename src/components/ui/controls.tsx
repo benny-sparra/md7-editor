@@ -2,7 +2,7 @@
  * Machined controls in the flat ink and signal-orange look (`src/index.css`). Every element gets one
  * utility per property, because `cn` does not resolve Tailwind conflicts.
  */
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -25,7 +25,7 @@ const BUTTON_SIZES: Record<ButtonSize, string> = {
   icon: 'size-6 justify-center p-0 text-xs',
 }
 
-export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {
+export interface ButtonProps extends Omit<ComponentProps<'button'>, 'type'> {
   variant?: ButtonVariant
   size?: ButtonSize
   /** `display` sets the label in the heading face, for a dialog's main action. */
