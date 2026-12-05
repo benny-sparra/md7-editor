@@ -179,7 +179,7 @@ describe('Card screen', () => {
     const errors = within(checks).getByRole('group', { name: /Errors: won’t work/ })
     expect(within(errors).getByText('The file missing/GONE.wav isn’t on the card.')).toBeTruthy()
     expect(within(checks).getByRole('group', { name: /Warnings/ })).toBeTruthy()
-    expect(within(checks).getByRole('group', { name: /Notes/ })).toBeTruthy()
+    expect(within(checks).getByRole('group', { name: /Notices: good to know/ })).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: 'Remove the leftover file' }))
     await waitFor(async () => expect(await store.exists(MANIFEST_TMP_PATH)).toBe(false))
