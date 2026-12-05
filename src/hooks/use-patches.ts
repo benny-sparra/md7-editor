@@ -1,16 +1,17 @@
-/** The factory patch browser (docs/v1-spec.md §7): search, bank filter, favourites and notes. */
+/** The factory patch browser (docs/v1-spec.md §7): search, bank filter, favourites and tags. */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import type { FactoryPatch, PatchBank } from '@/lib/patches/factory'
 import { discClicksFromZero, searchPatches } from '@/lib/patches/search'
+import { normaliseTags } from '@/lib/workspace/samples-shared'
 import type { PatchMeta } from '@/lib/workspace/types'
 
 interface PatchRow {
   patch: FactoryPatch
   favourite: boolean
-  note: string
+  tags: readonly string[]
   /** M0 clicks from patch 0, the "Disc position". */
   discClicks: number
 }
@@ -20,7 +21,7 @@ export interface PatchesState {
   bank: PatchBank | null
   favouritesOnly: boolean
   results: PatchRow[]
-  /** Favourites and notes are still being read. */
+  /** Favourites and tags are still being read. */
   loading: boolean
   error: DeviceErrorCode | null
 }
@@ -30,8 +31,10 @@ export interface PatchesActions {
   setBank: (bank: PatchBank | null) => void
   setFavouritesOnly: (on: boolean) => void
   toggleFavourite: (index: number) => Promise<boolean>
-  setNote: (index: number, note: string) => Promise<boolean>
+  setTags: (index: number, tags: readonly string[]) => Promise<boolean>
 }
+
+const NO_TAGS: readonly string[] = []
 
 export function usePatches(): { state: PatchesState; actions: PatchesActions } {
   const { patchMeta } = useDevice()
@@ -61,7 +64,7 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
   /** Stores the change, then shows it; a failure leaves the old value showing. */
   const change = useCallback(
     async (index: number, edit: (current: PatchMeta) => PatchMeta) => {
-      const next = edit(meta.get(index) ?? { index, favourite: false, note: '' })
+      const next = edit(meta.get(index) ?? { index, favourite: false, tags: [] })
       setError(null)
       try {
         await patchMeta.set(next)
@@ -77,13 +80,15 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
 
   const results = useMemo(
     () =>
-      searchPatches(query, bank ? { bank } : {}).flatMap((patch): PatchRow[] => {
+      searchPatches(query, {
+        ...(bank && { bank }),
+        tagsOf: (index) => meta.get(index)?.tags ?? NO_TAGS,
+      }).flatMap((patch): PatchRow[] => {
         const item = meta.get(patch.index)
         const favourite = item?.favourite ?? false
         if (favouritesOnly && !favourite) return []
-        return [
-          { patch, favourite, note: item?.note ?? '', discClicks: discClicksFromZero(patch.index) },
-        ]
+        const tags = item?.tags ?? NO_TAGS
+        return [{ patch, favourite, tags, discClicks: discClicksFromZero(patch.index) }]
       }),
     [query, bank, favouritesOnly, meta],
   )
@@ -95,7 +100,8 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
       setFavouritesOnly,
       toggleFavourite: (index) =>
         change(index, (current) => ({ ...current, favourite: !current.favourite })),
-      setNote: (index, note) => change(index, (current) => ({ ...current, note })),
+      setTags: (index, tags) =>
+        change(index, (current) => ({ ...current, tags: normaliseTags(tags) })),
     }),
     [change],
   )

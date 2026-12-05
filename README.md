@@ -16,7 +16,7 @@ update rather than faking it.
   browser and can be exported as one zip.
 - **Kit:** assign the 13 keys (C4–C5) to slots on a drawing of the device, and play them. With the
   MD-7 plugged in over USB, the keys light as you play the hardware, with velocity and channel.
-- **Patches:** browse the 258 factory patches by bank, search them, and keep favourites and notes.
+- **Patches:** browse the 258 factory patches by bank, search them, and keep favourites and tags.
 - **MIDI log:** see every message the MD-7 sends.
 
 ### What needs a firmware update
