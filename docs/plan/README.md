@@ -3,16 +3,18 @@
 Status: draft, 2026-12-02. This plan covers how to build what `docs/v1-spec.md` describes. Hardware
 facts come from `docs/reference/`.
 
-| Doc                                    | Contents                                                                           |
-| -------------------------------------- | ---------------------------------------------------------------------------------- |
-| [README.md](README.md)                 | Approach, browser policy, local storage decision, phases                           |
-| [architecture.md](architecture.md)     | Layers, interfaces between them, folder ownership                                  |
-| [testing.md](testing.md)               | How to test without an MD-7: fakes, fixtures, virtual device, firmware conformance |
-| [work-packages.md](work-packages.md)   | The work split into packages, with dependencies and order                          |
-| [handoff/](handoff/)                   | One ready-to-paste prompt per work package for a separate session                  |
-| [sets.md](sets.md)                     | Proposal: many editable Sets, a shared sample Library, and syncing to the device   |
-| [sets-build.md](sets-build.md)         | Build plan for Sets on card folders: decisions, shared types, SET0–SET4            |
-| [unblocked-work.md](unblocked-work.md) | Work that needs neither a device nor new firmware                                  |
+| Doc                                            | Contents                                                                           |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [README.md](README.md)                         | Approach, browser policy, local storage decision, phases                           |
+| [architecture.md](architecture.md)             | Layers, interfaces between them, folder ownership                                  |
+| [testing.md](testing.md)                       | How to test without an MD-7: fakes, fixtures, virtual device, firmware conformance |
+| [work-packages.md](work-packages.md)           | The work split into packages, with dependencies and order                          |
+| [handoff/](handoff/)                           | One ready-to-paste prompt per work package for a separate session                  |
+| [sets.md](sets.md)                             | Proposal: many editable Sets, a shared sample Library, and syncing to the device   |
+| [sets-build.md](sets-build.md)                 | Build plan for Sets on card folders: decisions, shared types, SET0–SET4            |
+| [unblocked-work.md](unblocked-work.md)         | Work that needs neither a device nor new firmware                                  |
+| [tagging.md](tagging.md)                       | Proposal: tidy tags, add roles, and build kits from tags                           |
+| [tagging-comparison.md](tagging-comparison.md) | Research: how other tools tag, and changes to ours                                 |
 
 ## 1. Approach: headless first, look later
 
