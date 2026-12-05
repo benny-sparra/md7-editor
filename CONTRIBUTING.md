@@ -9,8 +9,10 @@ Report security problems privately, as [SECURITY.md](SECURITY.md) describes, not
 
 ## Before you start
 
-For anything bigger than a small fix, open an issue first to say what you'd like to change, so we
-can agree on the approach before you spend time on it.
+Report a bug, an accessibility barrier or an idea through the
+[issue forms](https://github.com/benny-sparra/md7-editor/issues/new/choose). For anything bigger
+than a small fix, open an issue first to say what you'd like to change, so we can agree on the
+approach before you spend time on it.
 
 The editor does only what the MD-7's current firmware allows. Its MIDI is output-only, and it reads
 the SD card only at boot, so features such as live sound editing or sending patches to the device
