@@ -231,6 +231,24 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations editing a Library sample, asking before it loses the edit', async () => {
+    const device = withCard()
+    await device.openCard()
+    await renderApp(device, 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await user.click(await screen.findByRole('radio', { name: /^BREAK_96/ }))
+    await user.click(screen.getByRole('button', { name: 'Edit BREAK_96' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit BREAK_96' })
+    const editor = await within(dialog).findByRole('group', { name: 'Edit audio' })
+    await user.click(within(editor).getByRole('button', { name: 'Select all' }))
+    await user.click(within(editor).getByRole('button', { name: 'Crop to selection' }))
+    await expectNoAxeViolations()
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await screen.findByRole('dialog', { name: 'Discard unsaved edits?' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations asking before a slot is cleared', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
