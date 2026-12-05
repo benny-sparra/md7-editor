@@ -1019,6 +1019,7 @@ const enGB = {
     screenVelocity: 'VEL {{velocity}}',
     log: 'MIDI message log',
     logEmpty: 'Nothing received yet. Play a key on the MD-7.',
+    saveLog: 'Save as JSON',
     col: {
       channel: 'Ch',
       message: 'Message',

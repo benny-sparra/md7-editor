@@ -85,6 +85,9 @@ leaves room for a play button.
 
 ## 6. Hardware pass checklist (when the unit arrives)
 
+The full run, with prep, expected results and a results table, is in
+[hardware-pass.md](hardware-pass.md). These eight checks are folded into it.
+
 | #   | Check                                                                                                               | Settles                  |
 | --- | ------------------------------------------------------------------------------------------------------------------- | ------------------------ |
 | 1   | Build a kit offline, insert the card, power on, open Beat & Sampler: do keys play straight away?                    | spec open question 1     |

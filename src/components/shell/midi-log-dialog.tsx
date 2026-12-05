@@ -1,22 +1,28 @@
 /** The MIDI message log, opened from the footer as a modal dialog. */
-import { X } from 'lucide-react'
+import { Download, X } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { MonitorState } from '@/hooks/use-monitor'
+import { useDevice } from '@/lib/device/device-provider'
+import { captureFileName, captureJson } from '@/lib/midi/capture'
 import { MidiLog } from '@/components/monitor/midi-log'
 import { Button } from '@/components/ui/controls'
 
 export function MidiLogDialog({
   open,
   log,
+  input,
   onClose,
 }: {
   open: boolean
   log: MonitorState['monitor']['log']
+  /** The name of the MIDI input the log came from, recorded in a saved capture. */
+  input: string
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  const device = useDevice()
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -56,6 +62,28 @@ export function MidiLogDialog({
         />
       </div>
       <div className="p-4">{open && <MidiLog log={log} />}</div>
+      {log.length > 0 && (
+        <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+          <Button
+            icon={<Download size={16} aria-hidden />}
+            onClick={() => {
+              const savedAt = new Date()
+              const json = captureJson(
+                log.map(({ event }) => event),
+                input,
+                savedAt,
+              )
+              device.download(
+                new TextEncoder().encode(json),
+                captureFileName(savedAt),
+                'application/json',
+              )
+            }}
+          >
+            {t('monitor.saveLog')}
+          </Button>
+        </div>
+      )}
     </dialog>
   )
 }
