@@ -130,6 +130,15 @@ describe('PatchesScreen', () => {
     expect(item('ENV', 'Decay')).toBe('Decay1.4 s')
     expect(item('DCO', 'Range')).toMatch(/Range16′$/)
     expect(item('Chorus', 'Chorus')).toMatch(/ChorusI$/)
+    // Sliders are the site's rotaries, read only and saying why.
+    const attack = within(within(panel).getByRole('group', { name: 'ENV' })).getByRole('slider', {
+      name: 'Attack',
+    })
+    expect(attack.getAttribute('aria-valuetext')).toBe('30 ms')
+    expect((attack as HTMLInputElement).disabled).toBe(true)
+    expect(attack.getAttribute('aria-describedby')).toBe(
+      within(panel).getByText(/Read only for now/).id,
+    )
 
     await user.keyboard('{Enter}')
     expect(name.getAttribute('aria-expanded')).toBe('false')
@@ -164,7 +173,13 @@ describe('PatchesScreen', () => {
       within(panel)
         .getAllByRole('group')
         .map((group) => group.textContent?.slice(0, 5)),
-    ).toEqual(['Algor', 'LFOWa', 'Pitch', 'Opera', 'Not p'])
+    ).toEqual(['Algor', 'LFOWa', 'Pitch', ...[1, 2, 3, 4, 5, 6].map(() => 'Opera'), 'Not p'])
+    const knob = (group: HTMLElement, label: string) =>
+      within(group).getByRole('slider', { name: label }).getAttribute('aria-valuetext')
+    const lfo = within(panel).getByRole('group', { name: 'LFO' })
+    expect(knob(lfo, 'Wave')).toBe('Sine')
+    expect(knob(lfo, 'Speed')).toBe('37')
+    expect(knob(within(panel).getByRole('group', { name: 'Algorithm' }), 'Feedback')).toBe('7')
     // The diagram says in words what it draws.
     expect(
       within(panel).getByRole('img', {
@@ -173,20 +188,17 @@ describe('PatchesScreen', () => {
           'Operator 6 modulates 3, 4 and 5. Operator 6 feeds back into itself.',
       }),
     ).toBeTruthy()
-    const operators = within(panel).getByRole('table', { name: 'Operators' })
-    const first = within(operators).getByRole('row', { name: /^Operator 1 Carrier/ })
+    const operators = within(panel).getByRole('list', { name: 'Operators' })
+    const first = within(operators).getByRole('group', { name: 'Operator 1' })
+    expect(within(first).getByText('Carrier')).toBeTruthy()
+    expect(within(first).getByText('0.50×')).toBeTruthy()
+    expect(knob(first, 'Output')).toBe('98')
+    expect(knob(first, 'Detune')).toBe('+7')
+    expect(knob(first, 'Amp mod')).toBe('0')
+    expect(within(first).getByText(/^Rates \d+, \d+, \d+, \d+; levels 99, 88, 96, 0$/)).toBeTruthy()
     expect(
-      within(first)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent),
-    ).toEqual([
-      '98',
-      '0.50×',
-      '+7',
-      '0',
-      expect.stringMatching(/Rates \d+, \d+, \d+, \d+; levels 99, 88, 96, 0$/),
-    ])
-    expect(within(operators).getByRole('row', { name: /^Operator 2 Modulator/ })).toBeTruthy()
+      within(within(operators).getByRole('group', { name: 'Operator 2' })).getByText('Modulator'),
+    ).toBeTruthy()
 
     // What the MD-7 leaves out waits behind its own disclosure.
     const unused = within(panel).getByText('Not played by the MD-7')
