@@ -152,7 +152,7 @@ The encoder (`src/lib/wav/`) is pure TypeScript and unit-tested. Decoding uses `
 
 - Data: `src/lib/patches/factory.ts`, generated from the patch-name table in ref 05 Appendix A
   (258 entries: 0–127 Juno-106, 128–255 DX7, 256 piano, 257 amyboard).
-- Search, filter by bank, favourites, and per-patch notes (stored locally).
+- Search, filter by bank, favourites, and per-patch tags (stored locally; search matches them too).
 - Each patch shows "Disc position": how many M0 clicks from patch 0, since the device selects a
   patch by turning M0 one patch per click.
 - A disabled "Send to MD-7" button marked **Needs firmware update** (§9).

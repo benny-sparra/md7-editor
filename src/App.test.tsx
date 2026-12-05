@@ -179,7 +179,7 @@ describe('Card screen', () => {
     const errors = within(checks).getByRole('group', { name: /Errors: won’t work/ })
     expect(within(errors).getByText('The file missing/GONE.wav isn’t on the card.')).toBeTruthy()
     expect(within(checks).getByRole('group', { name: /Warnings/ })).toBeTruthy()
-    expect(within(checks).getByRole('group', { name: /Notes/ })).toBeTruthy()
+    expect(within(checks).getByRole('group', { name: /Notices: good to know/ })).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: 'Remove the leftover file' }))
     await waitFor(async () => expect(await store.exists(MANIFEST_TMP_PATH)).toBe(false))
@@ -411,15 +411,24 @@ describe('Patches screen', () => {
     expect(screen.getByText('1 patch')).toBeTruthy()
   })
 
-  it('adds a note from the row menu', async () => {
+  it('adds tags from the row menu and finds the patch by them', async () => {
     const user = userEvent.setup()
     await renderApp(fakeDevice(), 'patches')
     const menu = (await screen.findAllByRole('button', { name: /^Actions for / }))[0]!
     await user.click(menu)
-    await user.click(screen.getAllByRole('menuitem', { name: 'Add note' })[0]!)
-    const field = screen.getByRole('textbox', { name: /^Note for / })
-    await user.type(field, 'Big pad{Enter}')
-    expect(await screen.findByText('Big pad')).toBeTruthy()
+    await user.click(screen.getAllByRole('menuitem', { name: 'Add tags' })[0]!)
+    const field = screen.getByRole('textbox', { name: /^Tags for / })
+    expect(field.getAttribute('aria-describedby')).toBeTruthy()
+    const name = field.getAttribute('aria-label')!
+    await user.type(field, 'big pad, intro{Enter}')
+    const tags = await screen.findByRole('list', { name })
+    expect(
+      within(tags)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['big pad', 'intro'])
+    await user.type(screen.getByRole('searchbox', { name: 'Search patches' }), 'intro')
+    expect(screen.getByText('1 patch')).toBeTruthy()
   })
 
   it('explains in an info tip why patches can’t be sent', async () => {

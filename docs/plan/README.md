@@ -3,17 +3,19 @@
 Status: draft, 2026-12-02. This plan covers how to build what `docs/v1-spec.md` describes. Hardware
 facts come from `docs/reference/`.
 
-| Doc                                    | Contents                                                                           |
-| -------------------------------------- | ---------------------------------------------------------------------------------- |
-| [README.md](README.md)                 | Approach, browser policy, local storage decision, phases                           |
-| [architecture.md](architecture.md)     | Layers, interfaces between them, folder ownership                                  |
-| [testing.md](testing.md)               | How to test without an MD-7: fakes, fixtures, virtual device, firmware conformance |
-| [work-packages.md](work-packages.md)   | The work split into packages, with dependencies and order                          |
-| [handoff/](handoff/)                   | One ready-to-paste prompt per work package for a separate session                  |
-| [sets.md](sets.md)                     | Proposal: many editable Sets, a shared sample Library, and syncing to the device   |
-| [sets-build.md](sets-build.md)         | Build plan for Sets on card folders: decisions, shared types, SET0–SET4            |
-| [unblocked-work.md](unblocked-work.md) | Work that needs neither a device nor new firmware                                  |
-| [sample-sources.md](sample-sources.md) | Research: importing sounds from Freesound and other free libraries                 |
+| Doc                                            | Contents                                                                           |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [README.md](README.md)                         | Approach, browser policy, local storage decision, phases                           |
+| [architecture.md](architecture.md)             | Layers, interfaces between them, folder ownership                                  |
+| [testing.md](testing.md)                       | How to test without an MD-7: fakes, fixtures, virtual device, firmware conformance |
+| [work-packages.md](work-packages.md)           | The work split into packages, with dependencies and order                          |
+| [handoff/](handoff/)                           | One ready-to-paste prompt per work package for a separate session                  |
+| [sets.md](sets.md)                             | Proposal: many editable Sets, a shared sample Library, and syncing to the device   |
+| [sets-build.md](sets-build.md)                 | Build plan for Sets on card folders: decisions, shared types, SET0–SET4            |
+| [unblocked-work.md](unblocked-work.md)         | Work that needs neither a device nor new firmware                                  |
+| [tagging.md](tagging.md)                       | Proposal: tidy tags, add roles, and build kits from tags                           |
+| [tagging-comparison.md](tagging-comparison.md) | Research: how other tools tag, and changes to ours                                 |
+| [sample-sources.md](sample-sources.md)         | Research: importing sounds from Freesound and other free libraries                 |
 
 ## 1. Approach: headless first, look later
 
@@ -57,7 +59,7 @@ browser as well, so the editor is useful without the card inserted.
 | WAV bytes (imported originals and converted MD-7 files)                       | **OPFS** (Origin Private File System)                | Built for large binary files, fast to read and write in chunks, and it doesn't load whole files into memory the way IndexedDB blobs can |
 | Sample metadata (name, source, format, length, tags, OPFS path, content hash) | **IndexedDB**                                        | Indexed queries (search, by tag), transactions, and it survives reloads                                                                 |
 | Card snapshots (last-opened `load_info.json` per card, for "what changed")    | IndexedDB                                            | Small JSON, keyed by card                                                                                                               |
-| Favourites, patch notes, UI preferences                                       | IndexedDB (patch data) and `localStorage` (UI prefs) | Small                                                                                                                                   |
+| Favourites, patch tags, UI preferences                                        | IndexedDB (patch data) and `localStorage` (UI prefs) | Small                                                                                                                                   |
 
 What the workspace enables:
 

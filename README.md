@@ -16,7 +16,7 @@ update rather than faking it.
   browser and can be exported as one zip.
 - **Kit:** assign the 13 keys (C4–C5) to slots on a drawing of the device, and play them. With the
   MD-7 plugged in over USB, the keys light as you play the hardware, with velocity and channel.
-- **Patches:** browse the 258 factory patches by bank, search them, and keep favourites and notes.
+- **Patches:** browse the 258 factory patches by bank, search them, and keep favourites and tags.
 - **MIDI log:** see every message the MD-7 sends.
 
 ### What needs a firmware update
@@ -41,66 +41,12 @@ loads the editor and explains what it can't do there.
 For now the editor starts with the emulator: a virtual MD-7 and a demo card in place of hardware.
 Add `?emulator=0` to the address to use a real MD-7.
 
-## Develop
+## Contributing
 
-You need Node.js 24.18.0 and npm 11.16.0 (pinned in `.node-version` and `package.json`).
-
-```bash
-npm install
-```
-
-Web MIDI only works in a secure context, so the dev server runs over HTTPS with a local
-certificate. Create it once (needs [mkcert](https://github.com/FiloSottile/mkcert),
-`brew install mkcert` on macOS):
-
-```bash
-npm run setup:https
-```
-
-Then start the dev server:
-
-```bash
-npm run dev
-```
-
-`npm run dev:http` skips HTTPS, which is enough for the emulator.
-
-### Scripts
-
-| Script             | What it does                                                        |
-| ------------------ | ------------------------------------------------------------------- |
-| `npm run dev`      | HTTPS dev server, for use with real hardware                        |
-| `npm run dev:http` | Plain HTTP dev server                                               |
-| `npm run check`    | Format check, lint, typecheck, unused-code check, unit tests, build |
-| `npm test`         | Unit tests (Vitest)                                                 |
-| `npm run test:e2e` | Builds, then runs the browser journeys (Playwright)                 |
-| `npm run build`    | Production build into `dist/`                                       |
-| `npm run preview`  | Serves the production build                                         |
-| `npm run format`   | Formats everything with Prettier                                    |
-
-Run `npm run check` before committing. CI runs it, plus the browser journeys, on every pull
-request.
-
-### Tech
-
-React 19, TypeScript and Vite, styled with Tailwind CSS 4. `webmidi` for MIDI, IndexedDB and OPFS
-for the local sample library, `fflate` for zips, and `i18next` for text (`en-GB` is the complete
-locale). Unit tests use Vitest and Testing Library; browser journeys use Playwright.
-
-### Project layout
-
-| Path              | Contents                                                                 |
-| ----------------- | ------------------------------------------------------------------------ |
-| `src/components/` | Screens and UI                                                           |
-| `src/hooks/`      | React hooks                                                              |
-| `src/lib/`        | Card, WAV, MIDI and workspace logic, kept free of UI so it can be tested |
-| `src/i18n/`       | Locales; every user-facing string goes through `t()`                     |
-| `e2e/`            | Playwright journeys                                                      |
-| `conformance/`    | Checks the card reader and writer against the firmware's own C code      |
-| `docs/reference/` | Hardware and firmware notes; start with `09-editor-feasibility.md`       |
-| `docs/v1-spec.md` | What version 1 covers and why                                            |
-
-Contributor and agent conventions are in [AGENTS.md](AGENTS.md).
+Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setting up the
+project, the checks to run and how the source is organised, and [AGENTS.md](AGENTS.md) records the
+repository's conventions. Please report security problems privately, as
+[SECURITY.md](SECURITY.md) describes.
 
 ## Reads the card exactly as the firmware does
 
@@ -140,5 +86,14 @@ npx wrangler dev
 
 ## Licence
 
-MIT, as declared in `package.json`. The factory patch data comes from AMY under its MIT licence;
-see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The editor's source code and documentation are released under the [MIT License](LICENSE). This
+does not cover third-party material bundled with it, which keeps its own terms:
+
+- **Factory patch data:** the Juno-106 and DX7 data in `src/lib/patches/factory-sources.ts` comes
+  from [AMY](https://github.com/shorepine/amy) under its MIT licence; see
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Fonts:** Chakra Petch, Sora and JetBrains Mono, in `src/assets/fonts/`, are under the SIL Open
+  Font License 1.1 (`src/assets/fonts/OFL.txt`).
+
+This is an unofficial, independent project. It is not affiliated with or endorsed by Mach Devices.
+MD-7 and Mach Devices are names of their owner, used only to say which device the editor is for.

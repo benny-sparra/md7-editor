@@ -1,9 +1,11 @@
 /**
- * A draft of destructive edits to one slot's audio (docs/plan/sample-editing.md §4–5): the source
- * audio, the list of edits with undo and redo, the rendered result, and saving it as a new file.
+ * A draft of destructive edits to some audio (docs/plan/sample-editing.md §4–5): the source audio,
+ * the list of edits with undo and redo, the rendered result, and saving it as a new file.
+ * `useSampleEdit` edits a slot's file and points the slot at the result; `useLibrarySampleEdit`
+ * edits a Library sample and adds the result to the Library beside it.
  *
- * When the slot's file is an edit saved earlier, the draft starts from that edit's own source with
- * its edits already in the list, so undo can go back past the save without any loss.
+ * When the audio is an edit saved earlier, the draft starts from that edit's own source with its
+ * edits already in the list, so undo can go back past the save without any loss.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
@@ -25,6 +27,7 @@ import {
 import { readWavInfo } from '@/lib/wav/read'
 import type { EditOp, FrameRange, WavInfo } from '@/lib/wav/types'
 import { encodeMd7Wav } from '@/lib/wav/write'
+import type { LibrarySample, SampleLibrary } from '@/lib/workspace/types'
 import type { SetController } from './use-set'
 import type { SlotsActions } from './use-slots'
 
@@ -37,10 +40,8 @@ interface Source {
   channels: Float32Array[]
   /** What the source is called, for "Made from …". */
   name: string
-  /** The edits already in the slot's file. */
+  /** The edits already in the audio being edited. */
   saved: EditOp[]
-  /** The slot's card path in the Set. */
-  path: string
 }
 
 interface Draft {
@@ -57,13 +58,13 @@ export interface SampleEditState {
   sampleRate: number
   /** Every edit from the source, including those saved before. */
   edits: readonly EditOp[]
-  /** How many of `edits` the slot's file already has. */
+  /** How many of `edits` the audio being edited already has. */
   savedCount: number
   canUndo: boolean
   canRedo: boolean
   /** The edit `redo` would put back. */
   nextRedo: EditOp | null
-  /** The edits differ from the slot's file. */
+  /** The edits differ from the audio being edited. */
   dirty: boolean
   /** The current result. Empty until loaded. */
   render: readonly Float32Array[]
@@ -74,25 +75,38 @@ export interface SampleEditState {
   error: SampleEditErrorCode | null
 }
 
+/** What every edit draft can do, whatever saving it means. */
+export interface EditDraftActions {
+  /** Adds an edit. Returns why it can't be applied, or null when it was. */
+  apply: (op: EditOp) => EditIssueCode | null
+  undo: () => void
+  redo: () => void
+  /** Goes back to the audio as it is. */
+  discard: () => void
+}
+
 interface SampleEditSaveResult {
   path: string
   /** Slots whose trim no longer held any audio, so it went back to the whole file. */
   trimReset: SlotNumber[]
 }
 
-export interface SampleEditActions {
-  /** Adds an edit. Returns why it can't be applied, or null when it was. */
-  apply: (op: EditOp) => EditIssueCode | null
-  undo: () => void
-  redo: () => void
-  /** Goes back to the slot's file as it is. */
-  discard: () => void
+export interface SampleEditActions extends EditDraftActions {
   /**
    * Saves the result to the Library under a new card path next to the old one, binds that path in
    * the Set and points `slots` at it (the edited slot first), each keeping its pitch with its trim
    * mapped. Resolves null when it failed; the error says why.
    */
   save: (slots: readonly SlotNumber[]) => Promise<SampleEditSaveResult | null>
+}
+
+export interface LibrarySampleEditActions extends EditDraftActions {
+  /**
+   * Adds the result to the Library as a new sample made from the source, with the edited
+   * sample's tags. The edited sample stays as it is. Resolves null when it failed; the error says
+   * why.
+   */
+  save: () => Promise<LibrarySample | null>
 }
 
 const same = (a: readonly EditOp[], b: readonly EditOp[]) => JSON.stringify(a) === JSON.stringify(b)
@@ -106,21 +120,57 @@ function decode(bytes: Uint8Array) {
   return channels && channels[0].length > 0 ? { info: header.info, channels } : null
 }
 
-export function useSampleEdit(
-  set: SetController,
-  record: SlotRecord,
-  slotActions: SlotsActions,
-): { state: SampleEditState; actions: SampleEditActions } {
+/**
+ * Where to start editing `bytes`, the audio of Library sample `sampleId` (if it has one): from the
+ * sample's own source with its edits, when it is an edit saved earlier, else from `bytes` as they
+ * are. Null when the audio can't be edited.
+ */
+async function resolveSource(
+  library: SampleLibrary,
+  bytes: Uint8Array,
+  sampleId: string | undefined,
+  name: string,
+): Promise<{ source: Source; render: Float32Array[] } | null> {
+  const current = decode(bytes)
+  if (!current) return null
+  let source: Source = { bytes, ...current, name, saved: [] }
+  const sample = sampleId ? await library.get(sampleId).catch(() => undefined) : undefined
+  if (sample?.derivedFrom) {
+    const original = await library.readOriginal(sample.id).catch(() => undefined)
+    const parent = original && decode(original)
+    const edits = sample.derivedFrom.edits
+    if (parent) {
+      try {
+        // Only trust the recipe if it still gives audio the length of the file being edited.
+        if (renderEdits(parent.channels, edits)[0].length === current.info.frames) {
+          source = { bytes: original, ...parent, name: sample.derivedFrom.name, saved: edits }
+        }
+      } catch {
+        // A recipe that no longer applies: edit the file as it is.
+      }
+    }
+  } else if (sample) {
+    source = { ...source, name: sample.name }
+  }
+  return { source, render: current.channels }
+}
+
+/**
+ * The draft shared by both editors. `read` fetches the audio to edit (null when there is none);
+ * a new `read` loads afresh. `save` runs a caller's save with the result encoded for the MD-7.
+ */
+function useEditDraft(
+  read: (() => Promise<Uint8Array>) | null,
+  sampleId: string | undefined,
+  name: string,
+  fallbackRate: number,
+) {
   const device = useDevice()
-  const { source: audio, files, paths } = set.state
-  const { bindSample } = set.actions
   const [status, setStatus] = useState<SampleEditState['status']>('loading')
   const [source, setSource] = useState<Source | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<SampleEditErrorCode | null>(null)
-  const sampleId = files[record.file.toLowerCase()] as string | undefined
-  const path = sampleId === undefined ? undefined : record.file
 
   useEffect(() => {
     let live = true
@@ -128,60 +178,34 @@ export function useSampleEdit(
     setSource(null)
     setDraft(null)
     setError(null)
-    if (!path) {
+    if (!read) {
       setStatus('failed')
       return
     }
     void (async () => {
       let bytes: Uint8Array
       try {
-        bytes = await audio.read(path)
+        bytes = await read()
       } catch (failure) {
         if (!live) return
         setError(toDeviceErrorCode(failure))
         setStatus('failed')
         return
       }
-      const current = decode(bytes)
-      if (!current) {
-        if (live) setStatus('unsupported')
+      const resolved = await resolveSource(device.library, bytes, sampleId, name)
+      if (!live) return
+      if (!resolved) {
+        setStatus('unsupported')
         return
       }
-      let next: Source = { bytes, ...current, name: stemOf(path), saved: [], path }
-      // An edit saved earlier is the Library sample the Set binds, with its source.
-      const sample = await device.library.get(sampleId ?? '').catch(() => undefined)
-      if (sample?.derivedFrom) {
-        const original = await device.library.readOriginal(sample.id).catch(() => undefined)
-        const parent = original && decode(original)
-        const edits = sample.derivedFrom.edits
-        if (parent) {
-          try {
-            // Only trust the recipe if it still gives audio the length of the card's file.
-            if (renderEdits(parent.channels, edits)[0].length === current.info.frames) {
-              next = {
-                bytes: original,
-                ...parent,
-                name: sample.derivedFrom.name,
-                saved: edits,
-                path,
-              }
-            }
-          } catch {
-            // A recipe that no longer applies: edit the card's file as it is.
-          }
-        }
-      } else if (sample) {
-        next = { ...next, name: sample.name }
-      }
-      if (!live) return
-      setSource(next)
-      setDraft({ edits: [...next.saved], redo: [], render: current.channels })
+      setSource(resolved.source)
+      setDraft({ edits: [...resolved.source.saved], redo: [], render: resolved.render })
       setStatus('ready')
     })()
     return () => {
       live = false
     }
-  }, [audio, device, path, sampleId])
+  }, [device, read, sampleId, name])
 
   const apply = useCallback(
     (op: EditOp) => {
@@ -230,7 +254,14 @@ export function useSampleEdit(
   }, [source])
 
   const save = useCallback(
-    async (slots: readonly SlotNumber[]) => {
+    async <T>(
+      write: (result: {
+        source: Source
+        draft: Draft
+        bytes: Uint8Array
+        info: WavInfo
+      }) => Promise<T>,
+    ): Promise<T | null> => {
       if (!source || !draft || saving) return null
       setSaving(true)
       setError(null)
@@ -240,50 +271,15 @@ export function useSampleEdit(
         })
         const header = readWavInfo(bytes, bytes.length)
         if (header.status !== 'ok') throw new Error('The encoder wrote an unreadable WAV')
-
-        const folder = parentPath(source.path)
-        const taken = paths.filter((item) => parentPath(item) === folder).map(baseName)
-        const newPath = cardFileName(editedName(source.name), folder, taken)
-
-        let sample
-        try {
-          sample = await device.library.add({
-            name: stemOf(newPath),
-            fileName: baseName(newPath),
-            original: source.bytes,
-            originalInfo: source.info,
-            md7: bytes,
-            md7Info: header.info,
-            derivedFrom: { name: source.name, edits: [...draft.edits] },
-          })
-        } catch (failure) {
-          setError(toDeviceErrorCode(failure))
-          return null
-        }
-        bindSample(newPath, sample.id)
-
-        // The slot's trim is in the frames of its file, which has the saved edits. If undo went
-        // back past those, there's no way to carry it over.
-        const keepsSaved = same(draft.edits.slice(0, source.saved.length), source.saved)
-        const added = draft.edits.slice(source.saved.length)
-        const trimReset: SlotNumber[] = []
-        for (const slot of slots) {
-          const target = set.state.info.slots.find((item) => item.slot === slot)
-          if (!target) continue
-          const trim: FrameRange = { start: target.start, end: target.end }
-          const whole = trim.start === 0 && trim.end === 0
-          const mapped = keepsSaved
-            ? mapTrimThrough(target.frames, added, trim)
-            : { trim: { start: 0, end: 0 }, reset: !whole }
-          if (mapped.reset) trimReset.push(slot)
-          slotActions.swapAudio(slot, newPath, header.info, mapped.trim)
-        }
-        return { path: newPath, trimReset }
+        return await write({ source, draft, bytes, info: header.info })
+      } catch (failure) {
+        setError(toDeviceErrorCode(failure))
+        return null
       } finally {
         setSaving(false)
       }
     },
-    [bindSample, device, draft, paths, saving, set.state.info.slots, slotActions, source],
+    [draft, saving, source],
   )
 
   const state = useMemo<SampleEditState>(() => {
@@ -291,7 +287,7 @@ export function useSampleEdit(
     return {
       status,
       sourceName: source?.name ?? null,
-      sampleRate: source?.info.sampleRate ?? record.sample_rate_hz,
+      sampleRate: source?.info.sampleRate ?? fallbackRate,
       edits: draft?.edits ?? [],
       savedCount: source?.saved.length ?? 0,
       canUndo: Boolean(draft && draft.edits.length > 0),
@@ -304,9 +300,115 @@ export function useSampleEdit(
       saving,
       error,
     }
-  }, [draft, error, record.sample_rate_hz, saving, source, status])
+  }, [draft, error, fallbackRate, saving, source, status])
+
+  return { state, apply, undo, redo, discard, save }
+}
+
+export function useSampleEdit(
+  set: SetController,
+  record: SlotRecord,
+  slotActions: SlotsActions,
+): { state: SampleEditState; actions: SampleEditActions } {
+  const device = useDevice()
+  const { source: audio, files, paths } = set.state
+  const { bindSample } = set.actions
+  const sampleId = files[record.file.toLowerCase()] as string | undefined
+  const path = sampleId === undefined ? undefined : record.file
+  const read = useMemo(() => (path ? () => audio.read(path) : null), [audio, path])
+  const {
+    state,
+    apply,
+    undo,
+    redo,
+    discard,
+    save: saveDraft,
+  } = useEditDraft(read, sampleId, path ? stemOf(path) : '', record.sample_rate_hz)
+
+  const save = useCallback(
+    (slots: readonly SlotNumber[]) =>
+      saveDraft(async ({ source, draft: edit, bytes, info }) => {
+        if (!path) throw new Error('No file to save beside')
+        const folder = parentPath(path)
+        const taken = paths.filter((item) => parentPath(item) === folder).map(baseName)
+        const newPath = cardFileName(editedName(source.name), folder, taken)
+
+        const sample = await device.library.add({
+          name: stemOf(newPath),
+          fileName: baseName(newPath),
+          original: source.bytes,
+          originalInfo: source.info,
+          md7: bytes,
+          md7Info: info,
+          derivedFrom: { name: source.name, edits: [...edit.edits] },
+        })
+        bindSample(newPath, sample.id)
+
+        // The slot's trim is in the frames of its file, which has the saved edits. If undo went
+        // back past those, there's no way to carry it over.
+        const keepsSaved = same(edit.edits.slice(0, source.saved.length), source.saved)
+        const added = edit.edits.slice(source.saved.length)
+        const trimReset: SlotNumber[] = []
+        for (const slot of slots) {
+          const target = set.state.info.slots.find((item) => item.slot === slot)
+          if (!target) continue
+          const trim: FrameRange = { start: target.start, end: target.end }
+          const whole = trim.start === 0 && trim.end === 0
+          const mapped = keepsSaved
+            ? mapTrimThrough(target.frames, added, trim)
+            : { trim: { start: 0, end: 0 }, reset: !whole }
+          if (mapped.reset) trimReset.push(slot)
+          slotActions.swapAudio(slot, newPath, info, mapped.trim)
+        }
+        return { path: newPath, trimReset }
+      }),
+    [bindSample, device, path, paths, saveDraft, set.state.info.slots, slotActions],
+  )
 
   const actions = useMemo<SampleEditActions>(
+    () => ({ apply, undo, redo, discard, save }),
+    [apply, discard, redo, save, undo],
+  )
+  return { state, actions }
+}
+
+export function useLibrarySampleEdit(sample: LibrarySample): {
+  state: SampleEditState
+  actions: LibrarySampleEditActions
+} {
+  const device = useDevice()
+  const { library } = device
+  const read = useCallback(() => library.readMd7(sample.id), [library, sample.id])
+  const {
+    state,
+    apply,
+    undo,
+    redo,
+    discard,
+    save: saveDraft,
+  } = useEditDraft(read, sample.id, sample.name, sample.md7.info.sampleRate)
+
+  const save = useCallback(
+    () =>
+      saveDraft(async ({ source, draft: edit, bytes, info }) => {
+        // A name no other Library sample has, so the copy can be told apart in the list.
+        const taken = (await library.list()).map((item) => `${item.name}.wav`)
+        const fileName = cardFileName(editedName(sample.name), '', taken)
+        return library.add({
+          name: stemOf(fileName),
+          fileName,
+          original: source.bytes,
+          originalInfo: source.info,
+          md7: bytes,
+          md7Info: info,
+          tags: [...sample.tags],
+          derivedFrom: { name: source.name, edits: [...edit.edits] },
+        })
+      }),
+    [library, sample.name, sample.tags, saveDraft],
+  )
+
+  const actions = useMemo<LibrarySampleEditActions>(
     () => ({ apply, undo, redo, discard, save }),
     [apply, discard, redo, save, undo],
   )

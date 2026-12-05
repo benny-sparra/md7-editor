@@ -11,6 +11,7 @@ import {
   type StoreNames,
 } from 'idb'
 import type { SetRecord, SetVersion } from '@/lib/sets/types'
+import { normaliseTags } from './samples-shared'
 import type { LibrarySample, PatchMeta } from './types'
 
 export const DB_NAME = 'md7-editor'
@@ -101,6 +102,19 @@ export const MIGRATIONS: readonly Migration[] = [
     sets.createIndex('byUpdated', 'updatedAt')
     const versions = db.createObjectStore('setVersions', { keyPath: ['setId', 'savedAt'] })
     versions.createIndex('bySet', 'setId')
+  },
+  // v4: patch notes become tags, split at commas, as "note" read like a musical one. A patch left
+  // with neither a favourite nor a tag is forgotten, as `IdbPatchMetaStore.set` does.
+  (_db, transaction) => {
+    const store = transaction.objectStore('patchMeta')
+    void store.openCursor().then(async function step(cursor): Promise<void> {
+      if (!cursor) return
+      const { index, favourite, note = '' } = cursor.value as PatchMeta & { note?: string }
+      const tags = normaliseTags(note.split(','))
+      if (!favourite && tags.length === 0) await cursor.delete()
+      else await cursor.update({ index, favourite, tags })
+      return step(await cursor.continue())
+    })
   },
 ]
 
