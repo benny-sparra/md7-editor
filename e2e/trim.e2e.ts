@@ -41,6 +41,9 @@ test('trims a slot with the pointer and the keyboard, plays it and shortens the 
   await expect(end).toHaveAttribute('aria-valuetext', '540 ms (25,920 frames)')
   await expect(editor.getByRole('spinbutton', { name: 'End (ms)' })).toHaveValue('540')
 
+  // The trimmed region is about 0.25 s, short enough to end on its own before a busy runner
+  // sees the playhead. Looping keeps it playing until Stop, so the checks can't race the sound.
+  await editor.getByRole('checkbox', { name: 'Loop' }).check()
   await editor.getByRole('button', { name: 'Play trimmed' }).click()
   await expect(editor.locator('[data-playhead]')).toBeVisible()
   await editor.getByRole('button', { name: 'Stop' }).click()

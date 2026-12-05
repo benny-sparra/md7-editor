@@ -4,7 +4,7 @@
  * actions, the actions for the ticked samples (or every one shown), and how much browser storage
  * the library uses.
  */
-import { Check, Eraser, Scissors, Tags, Trash2, X } from 'lucide-react'
+import { AudioLines, Check, Eraser, Scissors, Tags, Trash2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -26,6 +26,7 @@ import { Button, inputClass } from '@/components/ui/controls'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { AuditionButton } from './audition-button'
 import { LibraryBulk } from './library-bulk'
+import { LibrarySampleEditor } from './library-sample-editor'
 import { LoopSlicer } from './loop-slicer'
 import { Playhead } from './playhead'
 import { SampleTags } from './sample-tags'
@@ -186,6 +187,9 @@ export function LibraryPanel({
   const [removing, setRemoving] = useState<LibrarySample | null>(null)
   const [slicing, setSlicing] = useState<LibrarySample | null>(null)
   const [managing, setManaging] = useState(false)
+  const [editing, setEditing] = useState<LibrarySample | null>(null)
+  // The name the last edit was saved as, to say so.
+  const [edited, setEdited] = useState<string | null>(null)
   const [made, setMade] = useState<{ name: string; count: number; result: PlaceResult } | null>(
     null,
   )
@@ -480,7 +484,22 @@ export function LibraryPanel({
                     })}
               </Toast>
             )}
+            {edited && (
+              <Toast onDismiss={() => setEdited(null)} autoDismiss>
+                {t('library.edited', { name: edited })}
+              </Toast>
+            )}
             <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                icon={<AudioLines size={14} aria-hidden />}
+                aria-label={t('library.editLabel', { name: picked.name })}
+                onClick={() => {
+                  setEdited(null)
+                  setEditing(picked)
+                }}
+              >
+                {t('library.edit')}
+              </Button>
               <Button
                 icon={<Scissors size={14} aria-hidden />}
                 aria-label={t('library.sliceLabel', { name: picked.name })}
@@ -604,6 +623,20 @@ export function LibraryPanel({
             } else {
               await actions.refresh()
             }
+          }}
+        />
+      )}
+      {editing && (
+        <LibrarySampleEditor
+          key={editing.id}
+          sample={editing}
+          audition={audition}
+          onClose={() => setEditing(null)}
+          onSaved={(sample) => {
+            setEditing(null)
+            setEdited(sample.name)
+            setPickedId(sample.id)
+            void actions.refresh()
           }}
         />
       )}

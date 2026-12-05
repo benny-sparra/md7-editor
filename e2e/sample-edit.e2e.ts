@@ -43,7 +43,9 @@ test('selects a range, fades it out, undoes, reverses and saves the edit', async
   await effect('Reverse')
   await expect(edits).toHaveText([/^Reversed \d+ to \d+ ms$/])
 
-  // A playhead runs over the waveform while the edit plays.
+  // A playhead runs over the waveform while the edit plays. The edit is about 0.6 s, short enough
+  // to end on its own before a busy runner sees the playhead, so loop it until Stop.
+  await editor.getByRole('checkbox', { name: 'Loop' }).check()
   await tools.getByRole('button', { name: 'Play edit' }).click()
   await expect(editor.locator('[data-playhead]')).toBeVisible()
   await tools.getByRole('button', { name: 'Stop' }).click()

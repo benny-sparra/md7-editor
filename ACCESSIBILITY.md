@@ -69,22 +69,31 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   Close button, so `Enter` never writes by accident, and its footer holds only Apply. Remove files
   no longer used is an unticked checkbox listing those files. While it writes, progress is
   announced as a status and the dialog can't be closed; a failure is an alert that says what the
-  card still holds. New set from card, beside New set, first says in a dialog what will happen (the card's
+  card still holds. New set is a split button: its main part makes an empty set, and the arrow
+  beside it, More ways to make a set, is a menu button whose menu holds New set from card and New
+  set from zip. The menu opens on its first item; the arrow keys, `Home` and `End` move, and `Esc`
+  closes it and returns focus to the arrow. An item that can't run stays in the menu, marked
+  unavailable, and says why. New set from card first says in a dialog what will happen (the card's
   folder is asked for, its WAVs are copied into the Library, a set named after the card is made
   active, and the card isn't changed); its footer holds only Choose card…, which takes the first
-  focus, and Close and `Esc` leave without asking for a card. What
+  focus, and Close and `Esc` leave without asking for a card. New set from zip opens the browser's
+  file picker for a zip straight away; the file input itself is hidden and out of the tab order.
+  While the zip comes in, the item says why it's unavailable, a refused zip is an alert that says
+  why, and the new set becomes active. What
   was applied or imported is announced as a status in a toast. Each unused mic take's Add to Library is a
   plain button.
 - **Editing.** A filled slot's name is a button that opens its
   editor in a row beneath it, like Edit… in its menu. On the Patches screen, a user patch's
   name (and Edit sample… in its menu) opens the same editor beneath it, and a Juno-106 patch's
   name (and Show settings in its menu) opens its settings beneath it, read only: each panel
-  section is a named group listing its sliders as label and value in real units, and its switches
-  as label and the selected position. The faders and switch drawings are decoration. A DX7
-  patch's name opens its settings the same way: the algorithm diagram is an image whose name says
-  which operators are heard, which modulate which and where the feedback goes; the operators are
-  a table with a row header per operator; each envelope trace is decoration beside a sentence of
-  its rates and levels; and the settings the MD-7 doesn't play sit in a disclosure. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
+  section is a named group. Its sliders are knobs, native sliders that are disabled while the
+  settings are read only: each is named by its label, gives its value in real units and is
+  described by the note saying it's read only. Its switches read as label and the selected
+  position; the switch drawings are decoration. A DX7 patch's name opens its settings the same
+  way: the algorithm diagram is an image whose name says which operators are heard, which
+  modulate which and where the feedback goes; the algorithm, feedback, LFO and each operator's
+  output, detune and amp mod are read-only knobs as on the Juno-106; each operator is a named
+  group in a list; each envelope trace is decoration beside a sentence of its rates and levels; and the settings the MD-7 doesn't play sit in a disclosure. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
   the editor is open, `Space` plays and stops its audio unless focus is on a control that uses
   `Space` itself. In a slot's Edit audio tab, Select all (or `Ctrl` or `Command` + `A`; `Escape` clears) and the
   two selection edges replace dragging across the waveform: the edges take the same keys as the
@@ -94,6 +103,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   `Ctrl` or `Command` + `Z` undoes (with `Shift`, redoes) anywhere in the editor except a text
   field. The edits made so far are listed as text under History, so the result can be checked
   without the waveform. The playhead line shown while audio plays is decoration.
+  In the Library, Edit opens the same editor in a dialog for the picked sample; saving adds the
+  result as a new sample and announces its name. Closing the dialog, or pressing `Escape`, with
+  edits not saved asks first, with Keep editing focused.
   In the Library, Slice into kit opens a dialog that replaces the waveform's markers: the pieces
   are one radio group moved with the arrow keys, `Home` and `End`, each named by its number, the
   kit key it will go on and its length; `Tab` then reaches the chosen piece's start, a slider with
@@ -138,7 +150,8 @@ Every change runs `npm run check`, which includes:
   every screen with a card open, a broken card's issues, no card, the Home screen with its
   versions, name and new-set-from-card dialogs, the open set switcher, the card panel's import offer, the apply
   dialog, the slot editor's Edit audio
-  tab with its Effects menu and an effect dialog, the loop slicer, the clear-slot question, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
+  tab with its Effects menu and an effect dialog, a Library sample's editor and its discard
+  question, the loop slicer, the clear-slot question, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text
   colour pairing from the theme tokens in `src/index.css`. jsdom has no layout, so axe cannot
   judge colour.
@@ -152,10 +165,10 @@ tested automatically.
 
 ## Reporting a barrier
 
-Open an [issue](https://github.com/benny-sparra/md7-editor/issues/new) describing what you were
-trying to do, what happened instead, and your browser, operating system, and any assistive
-technology you use. Accessibility barriers are treated as bugs, and a barrier that stops someone
-completing a task is fixed before new features.
+Open an [accessibility barrier](https://github.com/benny-sparra/md7-editor/issues/new?template=accessibility-barrier.yml)
+issue describing what you were trying to do, what happened instead, and your browser, operating
+system, and any assistive technology you use. Accessibility barriers are treated as bugs, and a
+barrier that stops someone completing a task is fixed before new features.
 
 ## Contributing
 

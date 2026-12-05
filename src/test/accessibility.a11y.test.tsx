@@ -1,4 +1,5 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { zipSync } from 'fflate'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -278,6 +279,24 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations editing a Library sample, asking before it loses the edit', async () => {
+    const device = withCard()
+    await device.openCard()
+    await renderApp(device, 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await user.click(await screen.findByRole('radio', { name: /^BREAK_96/ }))
+    await user.click(screen.getByRole('button', { name: 'Edit BREAK_96' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit BREAK_96' })
+    const editor = await within(dialog).findByRole('group', { name: 'Edit audio' })
+    await user.click(within(editor).getByRole('button', { name: 'Select all' }))
+    await user.click(within(editor).getByRole('button', { name: 'Crop to selection' }))
+    await expectNoAxeViolations()
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await screen.findByRole('dialog', { name: 'Discard unsaved edits?' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations asking before a slot is cleared', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
@@ -318,11 +337,28 @@ describe('accessibility', () => {
 
   it('has no axe violations with the New set from card dialog open', async () => {
     await renderApp(withCard(), 'home')
-    const button = await screen.findByRole('button', { name: 'New set from card' })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'More ways to make a set' }))
+    const item = screen.getByRole('menuitem', { name: 'New set from card' })
     // It waits while the card opens.
-    await waitFor(() => expect(button).toHaveProperty('disabled', false))
-    await userEvent.setup().click(button)
+    await waitFor(() => expect(item.getAttribute('aria-disabled')).toBeNull())
+    // New set's menu, open.
+    await expectNoAxeViolations()
+    await user.click(item)
     await screen.findByRole('dialog', { name: 'New set from card' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations importing a zip as a set, and refusing one', async () => {
+    const device = fakeDevice()
+    await device.sets.put(emptySet())
+    await renderApp(device, 'home')
+    const input = screen.getByLabelText('Zip file to import as a new set')
+    const zip = zipSync({ 'kick.wav': md7Wav(10) })
+    fireEvent.change(input, { target: { files: [new File([zip.slice().buffer], 'kit.zip')] } })
+    expect(screen.getByText('Importing the zip…')).toBeTruthy()
+    await expectNoAxeViolations()
+    await screen.findByRole('alert')
     await expectNoAxeViolations()
   })
 

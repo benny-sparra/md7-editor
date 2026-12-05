@@ -9,6 +9,7 @@ import {
   type Migration,
   type SampleRecord,
 } from './db'
+import type { PatchMeta } from './types'
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
@@ -38,11 +39,15 @@ const record = (id: string, tags: string[]): SampleRecord => ({
   tagKeys: tagKeysOf(tags),
 })
 
-/** A record as v1–v3 stored it, before `tagKeys`. */
+/** A record as v1–v4 stored it, before `tagKeys`. */
 const oldRecord = (id: string, tags: string[]) => {
   const { tagKeys: _tagKeys, ...rest } = record(id, tags)
   return rest as SampleRecord
 }
+
+/** A patch's metadata as versions 1–3 stored it, with a free-text note instead of tags. */
+const noted = (index: number, favourite: boolean, note: string) =>
+  ({ index, favourite, note }) as unknown as PatchMeta
 
 describe('openWorkspaceDb', () => {
   it(`creates ${DB_NAME} with the workspace and Sets stores`, async () => {
@@ -80,35 +85,35 @@ describe('openWorkspaceDb', () => {
     db.close()
   })
 
-  it('folds the case of tags stored by v3, keeping the first spelling on each sample', async () => {
-    const v3 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 3) })
-    await v3.put('samples', oldRecord('a', ['Kick', 'drums', 'kick', 'KICK']))
-    await v3.put('samples', oldRecord('b', ['kick']))
-    await v3.put('samples', oldRecord('c', []))
-    v3.close()
+  it('folds the case of tags stored by v4, keeping the first spelling on each sample', async () => {
+    const v4 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 4) })
+    await v4.put('samples', oldRecord('a', ['Kick', 'drums', 'kick', 'KICK']))
+    await v4.put('samples', oldRecord('b', ['kick']))
+    await v4.put('samples', oldRecord('c', []))
+    v4.close()
 
-    const v4 = await openWorkspaceDb()
-    expect(v4.version).toBe(4)
-    expect(await v4.get('samples', 'a')).toEqual(record('a', ['Kick', 'drums']))
+    const v5 = await openWorkspaceDb()
+    expect(v5.version).toBe(5)
+    expect(await v5.get('samples', 'a')).toEqual(record('a', ['Kick', 'drums']))
     // Each sample keeps its own spelling; they count as one tag.
-    expect(await v4.get('samples', 'b')).toEqual(record('b', ['kick']))
-    expect(await v4.get('samples', 'c')).toEqual(record('c', []))
-    expect((await v4.getAllFromIndex('samples', 'tagKey', 'kick')).map((r) => r.id)).toEqual([
+    expect(await v5.get('samples', 'b')).toEqual(record('b', ['kick']))
+    expect(await v5.get('samples', 'c')).toEqual(record('c', []))
+    expect((await v5.getAllFromIndex('samples', 'tagKey', 'kick')).map((r) => r.id)).toEqual([
       'a',
       'b',
     ])
-    expect([...v4.transaction('samples').store.indexNames].sort()).toEqual(['name', 'tagKey'])
-    v4.close()
+    expect([...v5.transaction('samples').store.indexNames].sort()).toEqual(['name', 'tagKey'])
+    v5.close()
   })
 
   it('adds the sampleFavourites store to a v1 database', async () => {
     const v1 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 1) })
-    await v1.put('patchMeta', { index: 3, favourite: true, note: '' })
+    await v1.put('patchMeta', noted(3, true, ''))
     v1.close()
 
     const current = await openWorkspaceDb()
     expect(current.objectStoreNames.contains('sampleFavourites')).toBe(true)
-    expect(await current.get('patchMeta', 3)).toEqual({ index: 3, favourite: true, note: '' })
+    expect(await current.get('patchMeta', 3)).toEqual({ index: 3, favourite: true, tags: [] })
     current.close()
   })
 
@@ -125,7 +130,7 @@ describe('openWorkspaceDb', () => {
     await v2.put('samples', sample)
     await v2.put('cardSnapshots', snapshot)
     await v2.put('sampleFavourites', { file: 'kits/808/kick.wav' })
-    await v2.put('patchMeta', { index: 3, favourite: true, note: 'Bass' })
+    await v2.put('patchMeta', noted(3, true, 'Bass'))
     v2.close()
 
     const v3 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 3) })
@@ -136,7 +141,7 @@ describe('openWorkspaceDb', () => {
     expect(await v3.get('samples', 'a')).toEqual(sample)
     expect(await v3.getAll('cardSnapshots')).toEqual([snapshot])
     expect(await v3.getAll('sampleFavourites')).toEqual([{ file: 'kits/808/kick.wav' }])
-    expect(await v3.get('patchMeta', 3)).toEqual({ index: 3, favourite: true, note: 'Bass' })
+    expect(await v3.get('patchMeta', 3)).toEqual(noted(3, true, 'Bass'))
     expect(await v3.count('sets')).toBe(0)
     v3.close()
   })
@@ -145,7 +150,7 @@ describe('openWorkspaceDb', () => {
     const v1 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 1) })
     expect(v1.version).toBe(1)
     await v1.put('samples', oldRecord('a', ['drums']))
-    await v1.put('patchMeta', { index: 3, favourite: true, note: '' })
+    await v1.put('patchMeta', noted(3, true, ''))
     v1.close()
 
     const ran: number[] = []
@@ -171,8 +176,26 @@ describe('openWorkspaceDb', () => {
     expect(upgraded.version).toBe(3)
     expect(ran).toEqual([2, 3])
     expect((await upgraded.get('samples', 'a'))?.tags).toEqual(['drums', 'migrated'])
-    expect(await upgraded.get('patchMeta', 3)).toEqual({ index: 3, favourite: true, note: '' })
+    expect(await upgraded.get('patchMeta', 3)).toEqual(noted(3, true, ''))
     upgraded.close()
+  })
+
+  it('turns a v3 database’s patch notes into tags, split at commas', async () => {
+    const v3 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 3) })
+    await v3.put('patchMeta', noted(1, false, 'warm pad'))
+    await v3.put('patchMeta', noted(2, true, ' Bass, lead ,, Bass'))
+    await v3.put('patchMeta', noted(3, true, ''))
+    await v3.put('patchMeta', noted(4, false, ' , '))
+    v3.close()
+
+    const current = await openWorkspaceDb()
+    expect(current.version).toBe(MIGRATIONS.length)
+    expect(await current.getAll('patchMeta')).toEqual([
+      { index: 1, favourite: false, tags: ['warm pad'] },
+      { index: 2, favourite: true, tags: ['Bass', 'lead'] },
+      { index: 3, favourite: true, tags: [] },
+    ])
+    current.close()
   })
 
   it('closes when another tab opens a newer version, so the upgrade is not blocked', async () => {

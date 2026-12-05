@@ -45,7 +45,7 @@ interface WorkspaceSchema extends DBSchema {
   samples: {
     key: string
     value: SampleRecord
-    /** `tag` is the v1 index on `tags` as spelled; v4 replaced it with `tagKey`. */
+    /** `tag` is the v1 index on `tags` as spelled; v5 replaced it with `tagKey`. */
     indexes: { name: string; tag: string; tagKey: string }
   }
   cardSnapshots: {
@@ -111,7 +111,20 @@ export const MIGRATIONS: readonly Migration[] = [
     const versions = db.createObjectStore('setVersions', { keyPath: ['setId', 'savedAt'] })
     versions.createIndex('bySet', 'setId')
   },
-  // v4: tags compare without case (docs/plan/tagging.md §4). Each sample drops tags that repeat
+  // v4: patch notes become tags, split at commas, as "note" read like a musical one. A patch left
+  // with neither a favourite nor a tag is forgotten, as `IdbPatchMetaStore.set` does.
+  (_db, transaction) => {
+    const store = transaction.objectStore('patchMeta')
+    void store.openCursor().then(async function step(cursor): Promise<void> {
+      if (!cursor) return
+      const { index, favourite, note = '' } = cursor.value as PatchMeta & { note?: string }
+      const tags = normaliseTags(note.split(','))
+      if (!favourite && tags.length === 0) await cursor.delete()
+      else await cursor.update({ index, favourite, tags })
+      return step(await cursor.continue())
+    })
+  },
+  // v5: tags compare without case (docs/plan/tagging.md §4). Each sample drops tags that repeat
   // another in a different case, keeping the first spelling, and stores its tags without case for
   // the `tagKey` index, which replaces `tag`.
   (_db, transaction) => {

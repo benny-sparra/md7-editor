@@ -159,9 +159,12 @@ describe('App shell', () => {
     const device = { ...fakeDevice(), cardSupport: { picker: false, opfs: true, move: false } }
     await renderApp(device as FakeDevice)
     expect(screen.getByRole('alert').textContent).toMatch(/Use Chrome or Edge/)
-    const open = screen.getByRole('button', { name: 'New set from card' })
-    expect(open).toHaveProperty('disabled', true)
-    expect(open.getAttribute('aria-describedby')).toBe('card-unsupported')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'More ways to make a set' }))
+    const open = screen.getByRole('menuitem', { name: 'New set from card' })
+    expect(open.getAttribute('aria-disabled')).toBe('true')
+    expect(document.getElementById(open.getAttribute('aria-describedby')!)?.textContent).toBe(
+      'Use Chrome or Edge to edit a card',
+    )
   })
 })
 
@@ -176,7 +179,7 @@ describe('Card screen', () => {
     const errors = within(checks).getByRole('group', { name: /Errors: won’t work/ })
     expect(within(errors).getByText('The file missing/GONE.wav isn’t on the card.')).toBeTruthy()
     expect(within(checks).getByRole('group', { name: /Warnings/ })).toBeTruthy()
-    expect(within(checks).getByRole('group', { name: /Notes/ })).toBeTruthy()
+    expect(within(checks).getByRole('group', { name: /Notices: good to know/ })).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: 'Remove the leftover file' }))
     await waitFor(async () => expect(await store.exists(MANIFEST_TMP_PATH)).toBe(false))
@@ -236,7 +239,8 @@ describe('Card screen', () => {
         .map((item) => item.textContent),
     ).toEqual(['Apply to card', 'Versions…', 'Rename', 'Duplicate', 'Export (.zip)', 'Delete'])
     await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('button', { name: 'New set from card' }))
+    await user.click(screen.getByRole('button', { name: 'More ways to make a set' }))
+    await user.click(screen.getByRole('menuitem', { name: 'New set from card' }))
     const dialog = screen.getByRole('dialog', { name: 'New set from card' })
     await user.click(within(dialog).getByRole('button', { name: 'Choose card…' }))
     expect(await screen.findByText(/^Imported the card as a new set\./)).toBeTruthy()
@@ -407,15 +411,24 @@ describe('Patches screen', () => {
     expect(screen.getByText('1 patch')).toBeTruthy()
   })
 
-  it('adds a note from the row menu', async () => {
+  it('adds tags from the row menu and finds the patch by them', async () => {
     const user = userEvent.setup()
     await renderApp(fakeDevice(), 'patches')
     const menu = (await screen.findAllByRole('button', { name: /^Actions for / }))[0]!
     await user.click(menu)
-    await user.click(screen.getAllByRole('menuitem', { name: 'Add note' })[0]!)
-    const field = screen.getByRole('textbox', { name: /^Note for / })
-    await user.type(field, 'Big pad{Enter}')
-    expect(await screen.findByText('Big pad')).toBeTruthy()
+    await user.click(screen.getAllByRole('menuitem', { name: 'Add tags' })[0]!)
+    const field = screen.getByRole('textbox', { name: /^Tags for / })
+    expect(field.getAttribute('aria-describedby')).toBeTruthy()
+    const name = field.getAttribute('aria-label')!
+    await user.type(field, 'big pad, intro{Enter}')
+    const tags = await screen.findByRole('list', { name })
+    expect(
+      within(tags)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['big pad', 'intro'])
+    await user.type(screen.getByRole('searchbox', { name: 'Search patches' }), 'intro')
+    expect(screen.getByText('1 patch')).toBeTruthy()
   })
 
   it('explains in an info tip why patches can’t be sent', async () => {

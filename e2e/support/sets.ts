@@ -12,9 +12,17 @@ async function activeSetMenu(page: Page, item: string): Promise<void> {
   await page.getByRole('menuitem', { name: item }).click()
 }
 
+/** Opens New set's menu on Home, the other ways to make a set, and returns `item` in it. */
+export async function newSetMenuItem(page: Page, item: string): Promise<Locator> {
+  await page.getByRole('button', { name: 'More ways to make a set' }).click()
+  return page.getByRole('menu', { name: 'More ways to make a set' }).getByRole('menuitem', {
+    name: item,
+  })
+}
+
 /** Imports the seeded card from Home as a new set, which becomes active. */
 export async function openCardAsSet(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'New set from card' }).click()
+  await (await newSetMenuItem(page, 'New set from card')).click()
   await page
     .getByRole('dialog', { name: 'New set from card' })
     .getByRole('button', { name: 'Choose card…' })

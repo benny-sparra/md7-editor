@@ -88,7 +88,7 @@ test('opens a broken card, shows its issues, fixes some in its set and applies',
   const errors = cardChecks.getByRole('group', { name: /Errors: won’t work on the MD-7/ })
   await expect(errors).toBeVisible()
   await expect(cardChecks.getByRole('group', { name: /Warnings/ })).toBeVisible()
-  await expect(cardChecks.getByRole('group', { name: /^Notes/ })).toBeVisible()
+  await expect(cardChecks.getByRole('group', { name: /^Notices: good to know/ })).toBeVisible()
   await expect(errors.getByText('The file missing/GONE.wav isn’t on the card.')).toBeVisible()
   await expect(
     errors.getByText(/extensible header\. The MD-7 shows it as valid, but it plays silent/),
