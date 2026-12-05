@@ -56,7 +56,7 @@ browser as well, so the editor is useful without the card inserted.
 | WAV bytes (imported originals and converted MD-7 files)                       | **OPFS** (Origin Private File System)                | Built for large binary files, fast to read and write in chunks, and it doesn't load whole files into memory the way IndexedDB blobs can |
 | Sample metadata (name, source, format, length, tags, OPFS path, content hash) | **IndexedDB**                                        | Indexed queries (search, by tag), transactions, and it survives reloads                                                                 |
 | Card snapshots (last-opened `load_info.json` per card, for "what changed")    | IndexedDB                                            | Small JSON, keyed by card                                                                                                               |
-| Favourites, patch notes, UI preferences                                       | IndexedDB (patch data) and `localStorage` (UI prefs) | Small                                                                                                                                   |
+| Favourites, patch tags, UI preferences                                        | IndexedDB (patch data) and `localStorage` (UI prefs) | Small                                                                                                                                   |
 
 What the workspace enables:
 
