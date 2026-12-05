@@ -12,10 +12,12 @@ export const PATCH_BANK_LABEL_KEYS: Readonly<Record<PatchBank, string>> = {
 export interface PatchSearchOptions {
   /** Only return patches from this bank. */
   readonly bank?: PatchBank
+  /** The user's tags for a patch, searched as well as its name. */
+  readonly tagsOf?: (index: number) => readonly string[]
 }
 
 /**
- * Finds factory patches whose name contains every whitespace-separated word of `query`
+ * Finds factory patches whose name or tags contain every whitespace-separated word of `query`
  * (case-insensitive). A word made only of digits also matches the patch index exactly, so "42"
  * finds patch #42. An empty query returns every patch (in the bank, if one is given), in index
  * order.
@@ -23,7 +25,9 @@ export interface PatchSearchOptions {
 export function searchPatches(query: string, options: PatchSearchOptions = {}): FactoryPatch[] {
   const matches = patchMatcher(query)
   return FACTORY_PATCHES.filter(
-    (patch) => (!options.bank || patch.bank === options.bank) && matches(patch.index, patch.name),
+    (patch) =>
+      (!options.bank || patch.bank === options.bank) &&
+      matches(patch.index, patch.name, ...(options.tagsOf?.(patch.index) ?? [])),
   )
 }
 

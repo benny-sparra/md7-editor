@@ -5,6 +5,9 @@
  * Underneath sits a native range input, invisible and stretched over the knob, so the label,
  * `disabled`, the arrow keys, Page Up/Down and Home/End all come from the browser. Pointers drag
  * vertically (up raises the value), with Shift for fine steps.
+ *
+ * `readOnly` shows a value that can't be changed here: the input is disabled, as a range input
+ * can't be read only, but the knob keeps its full strength rather than dimming like `disabled`.
  */
 import { useRef, type InputHTMLAttributes, type PointerEvent } from 'react'
 
@@ -46,6 +49,7 @@ export function Knob({
   onValueChange,
   size = 56,
   disabled,
+  readOnly,
   className,
   ...inputProps
 }: KnobProps) {
@@ -64,7 +68,7 @@ export function Knob({
   }
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (disabled || event.button !== 0) return
+    if (disabled || readOnly || event.button !== 0) return
     event.preventDefault()
     input.current?.focus()
     event.currentTarget.setPointerCapture?.(event.pointerId)
@@ -90,7 +94,11 @@ export function Knob({
       style={{ width: size, height: size }}
       className={cn(
         'relative shrink-0 touch-none rounded-full has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-glow',
-        disabled ? 'cursor-not-allowed opacity-60' : 'cursor-ns-resize',
+        disabled
+          ? 'cursor-not-allowed opacity-60'
+          : readOnly
+            ? 'cursor-default'
+            : 'cursor-ns-resize',
         className,
       )}
     >
@@ -116,7 +124,7 @@ export function Knob({
         max={max}
         step={step}
         value={value}
-        disabled={disabled}
+        disabled={disabled || readOnly}
         onChange={(event) => commit(Number(event.target.value))}
         className="pointer-events-none absolute inset-0 size-full appearance-none opacity-0"
         {...inputProps}

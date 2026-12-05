@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/benny-sparra/md7-editor/security/advisories/new
+    about: Report security problems privately, not in a public issue. See SECURITY.md.
+  - name: MD-7 firmware
+    url: https://github.com/moriarty486/md7_sound_engine_amy/issues
+    about: Problems with the MD-7 itself, or features its firmware would need, belong upstream.

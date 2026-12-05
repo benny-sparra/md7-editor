@@ -1,14 +1,15 @@
-import { act, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import type { SlotNumber, SlotRecord } from '@/lib/card/types'
 import type { EditOp } from '@/lib/wav/types'
 import { readWavInfo } from '@/lib/wav/read'
 import { typicalCard } from '@/test/fixtures/cards'
-import { makeWav } from '@/test/fixtures/wav'
-import { fakeDevice } from './test/fake-device'
+import { makeWav, md7Wav } from '@/test/fixtures/wav'
+import type { LibrarySample } from '@/lib/workspace/types'
+import { fakeDevice, withDevice, type FakeDevice } from './test/fake-device'
 import { renderWithSet, setFromCard } from './test/set-harness'
-import { useSampleEdit } from './use-sample-edit'
+import { useLibrarySampleEdit, useSampleEdit } from './use-sample-edit'
 import { useSlots } from './use-slots'
 
 const CONGA = 'kits/perc/CONGA_HI.wav'
@@ -191,5 +192,85 @@ describe('useSampleEdit', () => {
       saved = await result.current.edit.actions.save([SLOT])
     })
     expect(saved).toEqual({ path: 'kits/perc/CONGA_HI-edit_2.wav', trimReset: [SLOT] })
+  })
+})
+
+async function addSample(device: FakeDevice, name: string, tags: string[] = []) {
+  const bytes = md7Wav(4800)
+  const header = readWavInfo(bytes, bytes.length)
+  if (header.status !== 'ok') throw new Error('bad fixture')
+  return device.library.add({
+    name,
+    fileName: `${name}.wav`,
+    original: bytes,
+    originalInfo: header.info,
+    md7: bytes,
+    md7Info: header.info,
+    tags,
+  })
+}
+
+async function renderLibraryEditor(device: FakeDevice, first: LibrarySample) {
+  const hook = renderHook(({ sample }) => useLibrarySampleEdit(sample), {
+    initialProps: { sample: first },
+    wrapper: withDevice(device),
+  })
+  await waitFor(() => expect(hook.result.current.state.status).toBe('ready'))
+  return hook
+}
+
+describe('useLibrarySampleEdit', () => {
+  it('saves the edit as a new sample with the same tags, leaving the old one', async () => {
+    const device = fakeDevice()
+    const kick = await addSample(device, 'Kick', ['drums'])
+    const before = await device.library.readMd7(kick.id)
+    const { result } = await renderLibraryEditor(device, kick)
+    expect(result.current.state).toMatchObject({ sourceName: 'Kick', frames: 4800, dirty: false })
+
+    act(() => {
+      result.current.actions.apply({ kind: 'delete', range: { start: 0, end: 800 } })
+    })
+    let saved: LibrarySample | null = null
+    await act(async () => {
+      saved = await result.current.actions.save()
+    })
+    expect(saved).toMatchObject({
+      name: 'Kick-edit',
+      tags: ['drums'],
+      md7: { info: { frames: 4000 } },
+      derivedFrom: { name: 'Kick', edits: [{ kind: 'delete', range: { start: 0, end: 800 } }] },
+    })
+    expect(await device.library.readMd7(kick.id)).toEqual(before)
+    expect((await device.library.list()).map((sample) => sample.name).sort()).toEqual([
+      'Kick',
+      'Kick-edit',
+    ])
+  })
+
+  it('gives a second edit its own name and reopens an edit with its history', async () => {
+    const device = fakeDevice()
+    const kick = await addSample(device, 'Kick')
+    const { result, rerender } = await renderLibraryEditor(device, kick)
+    act(() => {
+      result.current.actions.apply(fadeOut(4000, 4800))
+    })
+    let first: LibrarySample | null = null
+    await act(async () => {
+      first = await result.current.actions.save()
+    })
+    act(() => {
+      result.current.actions.apply({ kind: 'delete', range: { start: 0, end: 10 } })
+    })
+    let second: LibrarySample | null = null
+    await act(async () => {
+      second = await result.current.actions.save()
+    })
+    expect(second).toMatchObject({ name: 'Kick-edit_2' })
+
+    rerender({ sample: first! })
+    await waitFor(() => expect(result.current.state.savedCount).toBe(1))
+    expect(result.current.state).toMatchObject({ sourceName: 'Kick', dirty: false, canUndo: true })
+    act(() => result.current.actions.undo())
+    expect(result.current.state).toMatchObject({ edits: [], frames: 4800, dirty: true })
   })
 })

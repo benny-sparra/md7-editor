@@ -12,7 +12,7 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 2   | Batch import, the missing parts                  | Feature                       | Built, PR #54                          |
 | 3   | Mic takes into the Library                       | Decision, then a small build  | Open question in `sets.md` §9          |
 | 4   | Keep or convert 44.1 kHz imports                 | Decision                      | Open question in `v1-spec.md` §12 Q3   |
-| 5   | Playwright journey backlog                       | Tests                         | Owed since WP9                         |
+| 5   | Playwright journey backlog                       | Tests                         | Done, PR #52                           |
 | 6   | Works offline, installable                       | Feature                       | Not started                            |
 | 7   | Firefox card fallback                            | Feature                       | Deferred past v1 by the browser policy |
 | 8   | Import a Set from a zip                          | Feature                       | Built                                  |
@@ -22,6 +22,7 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 12  | Hear patches without the device                  | Spike, then a feature         | Not started                            |
 | 13  | Record what you play to a MIDI file              | Feature, useful with the unit | Not started                            |
 | 14  | Play the kit in the browser from the MD-7's keys | Feature, useful with the unit | Not started                            |
+| 15  | Use tags to find samples and build kits          | Feature, three phases         | Proposed in `tagging.md`               |
 
 ## 1. Slice a loop into a kit
 
@@ -60,11 +61,10 @@ Decide, then change `prepare` in `useImport` if needed.
 
 ## 5. Playwright journey backlog
 
-UI work since WP9 has changed existing assertions without adding journeys. Still without one:
-the settings menu (only reached in passing by `card.e2e.ts` and `monitor.e2e.ts`), info tips, the
-rocker control, the unsupported-browser notice (a good Firefox `@smoke` test beside
-`app.e2e.ts`), and the gated screens' disabled controls and firmware note. Check the Samples trim
-editor too: `card.e2e.ts` touches trim, but may not cover the editor.
+Done in [PR #52](https://github.com/benny-sparra/md7-editor/pull/52), merged 2026-12-04 before
+this list was written: `browser-support`, `controls`, `editor-settings`, `gated` and `trim`
+journeys cover the settings menu, info tips, the rocker, the unsupported-browser notice, the gated
+screens and the trim editor. New UI still adds its own journey.
 
 ## 6. Works offline, installable
 
@@ -134,6 +134,13 @@ Use the device as a controller: incoming notes play the current Set's samples fr
 with their trim and tuning, through the existing audition path (`useAudition`). That lets a user
 check a Set before copying it to the card. Like item 13, it's built and tested with the virtual
 MD-7 but needs the unit to be useful.
+
+## 15. Use tags to find samples and build kits
+
+Batch import made tags visible, but nothing builds a kit from them. [tagging.md](tagging.md)
+proposes three phases: tidy tags and search with several at once; add roles (kick, snare, hat…)
+and fill the 13 kit keys from a tag and a layout; then tag crates on the Kit screen. Its
+decisions are open.
 
 ## Not on this list
 
