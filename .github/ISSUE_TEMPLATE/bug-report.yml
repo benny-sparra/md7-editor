@@ -1,0 +1,65 @@
+name: Report a bug
+description: Something in the editor doesn't work as it should.
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. If it's a security problem, please don't use
+        this form: [report it privately](https://github.com/benny-sparra/md7-editor/security/advisories/new)
+        instead. If the editor gets in your way when using a keyboard, screen reader or other
+        assistive technology, use the accessibility barrier form.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you were trying to do, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The steps that make it happen, starting from opening the editor.
+      placeholder: |
+        1. Open the card
+        2. Drag a WAV onto slot 260
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      description: Were you using a real MD-7 or the emulator?
+      options:
+        - The emulator (virtual MD-7 and demo card)
+        - A real MD-7
+        - Not relevant
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: MD-7 firmware version
+      description: If you were using a real MD-7, and you know it.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: Chrome 143 on macOS 26
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files, screenshots or logs
+      description: >-
+        A screenshot, the MIDI log, or a small card folder, zip or WAV that shows the problem
+        helps. Zip files first. Only attach files you're happy to make public.
