@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { useCard } from '@/hooks/use-card'
 import { useMonitor } from '@/hooks/use-monitor'
@@ -12,7 +12,12 @@ import {
   MemorySnapshotStore,
   withDevice,
 } from '@/hooks/test/fake-device'
-import { FakeDirectoryHandle, FakeFileSystem } from '@/lib/card/adapters/test/fake-fs-handle'
+import {
+  FakeDirectoryHandle,
+  FakeFileHandle,
+  FakeFileSystem,
+} from '@/lib/card/adapters/test/fake-fs-handle'
+import { CardStoreError } from '@/lib/card/card-store'
 import { MANIFEST_PATH } from '@/lib/card/types'
 import { MemorySampleLibrary } from '@/lib/workspace/memory-sample-library'
 import { typicalCard } from '@/test/fixtures/cards'
@@ -62,6 +67,51 @@ describe('createEmulatedDevice', () => {
     expect(set.info.slots).toHaveLength(9)
     expect(Object.keys(set.files)).toHaveLength(9)
     expect(await device.library.list()).toHaveLength(9)
+  })
+
+  it('writes the demo card once when the app opens it while the Set is being seeded', async () => {
+    const writes = vi.spyOn(FakeFileHandle.prototype, 'createWritable')
+    try {
+      const { device } = emulator()
+      // The app opens the demo card on arrival, before the seed has written it. Two writers both
+      // saw the folder empty and rewrote the same files, and in Chromium the seed's read of a file
+      // the other was closing failed with NotFoundError, leaving no Set.
+      const [card, sets] = await Promise.all([device.openCard(), device.sets.list()])
+      expect(writes).toHaveBeenCalledTimes(typicalCard().files.length)
+      expect(card?.label).toBe(DEMO_CARD_FOLDER)
+      expect(sets).toHaveLength(1)
+    } finally {
+      writes.mockRestore()
+    }
+  })
+
+  it('reports a failed seed from list, still saves Sets, and tries the seed again', async () => {
+    const { fs, device } = emulator()
+    fs.fail('createWritable', 'NotReadableError')
+    await expect(device.sets.list()).rejects.toBeInstanceOf(CardStoreError)
+    await expect(device.openCard()).rejects.toBeInstanceOf(CardStoreError)
+
+    fs.clearFailures()
+    const sets = await device.sets.list()
+    expect(sets).toHaveLength(1)
+    expect(await device.openCard()).not.toBeNull()
+  })
+
+  it('shows a failed seed as a load error in useSets', async () => {
+    const { fs, device } = emulator()
+    fs.fail('createWritable', 'NotReadableError')
+    const { result } = renderHook(() => useSets(), { wrapper: withDevice(device) })
+    await waitFor(() => expect(result.current.state.status).toBe('ready'))
+    expect(result.current.state.error).toMatchObject({ action: 'load' })
+    expect(result.current.state.sets).toEqual([])
+
+    // A new Set still saves.
+    fs.clearFailures()
+    let id: string | null = null
+    await act(async () => {
+      id = await result.current.actions.create('Mine')
+    })
+    expect(id).not.toBeNull()
   })
 
   it('offers one virtual MD-7 on its MIDI access', async () => {
