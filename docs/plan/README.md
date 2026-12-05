@@ -16,6 +16,7 @@ facts come from `docs/reference/`.
 | [tagging.md](tagging.md)                       | Proposal: tidy tags, add roles, and build kits from tags                           |
 | [tagging-comparison.md](tagging-comparison.md) | Research: how other tools tag, and changes to ours                                 |
 | [sample-sources.md](sample-sources.md)         | Research: importing sounds from Freesound and other free libraries                 |
+| [sound-library.md](sound-library.md)           | Proposal: a library of other people's DX7 voices, LIB0–LIB4                        |
 
 ## 1. Approach: headless first, look later
 
