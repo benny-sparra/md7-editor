@@ -1,4 +1,6 @@
 /** The MD-7 link (Kit screen and editor settings), driven by the emulator's virtual MD-7 (`?emulator=1`). */
+import { readFile } from 'node:fs/promises'
+
 import { expect, test } from '@playwright/test'
 
 test('plays kit keys from the computer keyboard', async ({ page }) => {
@@ -43,6 +45,15 @@ test('lights kit keys the virtual MD-7 plays and logs them', async ({ page }) =>
   const log = page.getByRole('dialog', { name: 'MIDI message log' })
   await expect(log.getByText('Note on E4, velocity 100')).toBeVisible()
   await expect(log.getByText('Note off E4')).toBeVisible()
+
+  // The log saves as a JSON capture for the hardware pass.
+  const saved = page.waitForEvent('download')
+  await log.getByRole('button', { name: 'Save as JSON' }).click()
+  const download = await saved
+  expect(download.suggestedFilename()).toMatch(/^md7-midi-\d{8}-\d{6}\.json$/)
+  const capture = JSON.parse(await readFile(await download.path(), 'utf8'))
+  expect(capture.input).toBe('MD-7 MIDI + HID')
+  expect(capture.messages).toContainEqual(expect.arrayContaining([0x90, 64, 100]))
   await page.keyboard.press('Escape')
   await expect(log).toBeHidden()
 
