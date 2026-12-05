@@ -90,7 +90,7 @@ Rules:
 | 2. Headless hooks      | `useCard`, `useSlots`, `useKit`, `useImport`, `useMonitor`, `usePatches`, `useWorkspace`                                                               | One session (WP8)           |
 | 3. First-pass UI       | Simple screens for every v1 feature using the site-inspired tokens (§5), e2e journeys in Chromium                                                      | One or two sessions (WP9)   |
 | 4. Design              | Visual design and UX polish                                                                                                                            | Later                       |
-| 5. Hardware pass       | Run the hardware checklist in `testing.md` §6 when the unit arrives                                                                                    | You plus a session          |
+| 5. Hardware pass       | Run `hardware-pass.md` when the unit arrives                                                                                                           | You plus a session          |
 
 Phase 0 must be merged before phase 1 starts, because every package builds on its interfaces.
 `work-packages.md` lists who owns which files.
