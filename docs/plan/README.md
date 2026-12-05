@@ -15,6 +15,7 @@ facts come from `docs/reference/`.
 | [unblocked-work.md](unblocked-work.md)         | Work that needs neither a device nor new firmware                                  |
 | [tagging.md](tagging.md)                       | Proposal: tidy tags, add roles, and build kits from tags                           |
 | [tagging-comparison.md](tagging-comparison.md) | Research: how other tools tag, and changes to ours                                 |
+| [sample-sources.md](sample-sources.md)         | Research: importing sounds from Freesound and other free libraries                 |
 
 ## 1. Approach: headless first, look later
 
