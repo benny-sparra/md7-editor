@@ -1,10 +1,10 @@
 /**
  * The local sample library: samples kept in this browser, ready to put on any card (§3). A list on
- * the left to search and pick from, and on the right the picked sample's waveform, details and
- * actions, the actions for the ticked samples (or every one shown), and how much browser storage
- * the library uses.
+ * the left to search, tick and pick from, with a bar of actions for the ticked samples and a menu
+ * for the whole library; on the right the picked sample alone: its waveform, details, tags and
+ * actions.
  */
-import { AudioLines, Check, Eraser, Scissors, Trash2 } from 'lucide-react'
+import { AudioLines, Check, ListPlus, Scissors } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -22,12 +22,14 @@ import { formatBytes, formatRate, formatSeconds } from '@/components/format'
 import { errorMessage, kitKeyName } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, inputClass } from '@/components/ui/controls'
+import { RowMenu } from '@/components/ui/row-menu'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { AuditionButton } from './audition-button'
 import { LibraryBulk } from './library-bulk'
 import { LibrarySampleEditor } from './library-sample-editor'
 import { LoopSlicer } from './loop-slicer'
 import { Playhead } from './playhead'
+import { SampleTags } from './sample-tags'
 import type { AuditionController } from './types'
 
 interface LibraryPanelProps {
@@ -48,7 +50,6 @@ interface LibraryPanelProps {
 }
 
 const box = 'flex min-w-0 flex-col rounded-sm border border-border bg-surface p-4'
-const sectionLabel = 'mb-2 text-xs font-medium tracking-widest text-muted-foreground uppercase'
 
 /** Waveform columns; the view stretches them to the panel width. */
 const WAVE_BUCKETS = 240
@@ -130,7 +131,18 @@ function AddToSlot({
     return <p className="text-sm text-muted-foreground">{t('library.noFreeSlot')}</p>
   }
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex items-center gap-1">
+      <Button
+        variant="primary"
+        icon={<ListPlus size={14} aria-hidden />}
+        onClick={() => {
+          if (busy) return
+          setBusy(true)
+          void slotActions.assignSample(chosen, sampleId).finally(() => setBusy(false))
+        }}
+      >
+        {t('library.addToSlot')}
+      </Button>
       <select
         aria-label={t('library.slotFor', { name })}
         className={inputClass}
@@ -143,15 +155,6 @@ function AddToSlot({
           </option>
         ))}
       </select>
-      <Button
-        disabled={busy}
-        onClick={() => {
-          setBusy(true)
-          void slotActions.assignSample(chosen, sampleId).finally(() => setBusy(false))
-        }}
-      >
-        {t('library.addToSlot')}
-      </Button>
     </span>
   )
 }
@@ -194,7 +197,6 @@ export function LibraryPanel({
   const [listError, dismissListError] = useDismissable(state.error)
   const count = state.samples.length
   const tickedShown = state.samples.filter((sample) => ticked.has(sample.id))
-  const targets = tickedShown.length > 0 ? tickedShown : state.samples
   const tickStop = Math.min(tickFocus, count - 1)
 
   useEffect(() => {
@@ -311,16 +313,38 @@ export function LibraryPanel({
             {errorMessage(t, listError)}
           </Toast>
         )}
-        {count === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('library.empty')}</p>
-        ) : (
-          <fieldset className="-mx-1 flex flex-col gap-0.5">
-            <legend className="sr-only">{t('library.list')}</legend>
-            <label className="mb-1 flex items-center gap-2 pl-1 text-xs text-muted-foreground">
+        {bulkError && (
+          <Toast tone="error" onDismiss={() => setBulkError(null)}>
+            {errorMessage(t, bulkError)}
+          </Toast>
+        )}
+        {removedUnused !== null && (
+          <Toast onDismiss={() => setRemovedUnused(null)} autoDismiss>
+            {t('library.removedUnused', { count: removedUnused })}
+          </Toast>
+        )}
+        {unused?.length === 0 && (
+          <Toast onDismiss={() => setUnused(null)} autoDismiss>
+            {t('library.removeUnusedNone')}
+          </Toast>
+        )}
+        <LibraryBulk
+          targets={tickedShown}
+          shown={count}
+          tags={state.tags}
+          actions={actions}
+          free={slots ? free : null}
+          slotActions={slotActions}
+          audition={audition}
+          {...(usedIn ? { usedIn } : {})}
+          onUntick={(ids) => tick(ids, false)}
+          leading={
+            count > 0 && (
               <input
                 ref={selectAll}
                 type="checkbox"
-                className="size-4 accent-accent"
+                aria-label={t('library.tickAll')}
+                className="size-4 shrink-0 accent-accent"
                 checked={tickedShown.length === count}
                 onChange={(event) =>
                   tick(
@@ -329,13 +353,26 @@ export function LibraryPanel({
                   )
                 }
               />
-              {t('library.tickAll')}
-              {tickedShown.length > 0 && (
-                <span className="ml-auto pr-1">
-                  {t('library.tickedCount', { count: tickedShown.length })}
-                </span>
-              )}
-            </label>
+            )
+          }
+          {...(usedIn
+            ? {
+                trailing: (
+                  <RowMenu
+                    label={t('library.listMenu')}
+                    items={[
+                      { label: t('library.removeUnused'), onSelect: () => void askRemoveUnused() },
+                    ]}
+                  />
+                ),
+              }
+            : {})}
+        />
+        {count === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('library.empty')}</p>
+        ) : (
+          <fieldset className="-mx-1 flex flex-col gap-0.5">
+            <legend className="sr-only">{t('library.list')}</legend>
             {state.samples.map((sample, index) => {
               const { info } = sample.md7
               const isPicked = sample.id === picked?.id
@@ -396,14 +433,38 @@ export function LibraryPanel({
             })}
           </fieldset>
         )}
+        {usage && (
+          <p className="mt-auto pt-4 text-xs text-muted-foreground">
+            {t('library.usage', {
+              used: formatBytes(t, usage.used, i18n.language),
+              quota: formatBytes(t, usage.quota, i18n.language),
+            })}{' '}
+            {usage.persisted ? t('library.persisted') : t('library.notPersisted')}
+          </p>
+        )}
       </div>
 
       <div className={box}>
         {picked ? (
           <section aria-labelledby={`${headingId}-picked`}>
-            <h3 id={`${headingId}-picked`} className="truncate text-lg text-heading">
-              {picked.name}
-            </h3>
+            <div className="flex items-center gap-2">
+              <h3
+                id={`${headingId}-picked`}
+                className="min-w-0 flex-1 truncate text-lg text-heading"
+              >
+                {picked.name}
+              </h3>
+              <RowMenu
+                label={t('library.sampleMenu', { name: picked.name })}
+                items={[
+                  {
+                    label: t('library.removeItem'),
+                    danger: true,
+                    onSelect: () => setRemoving(picked),
+                  },
+                ]}
+              />
+            </div>
             <div className="mt-3 flex items-center gap-3">
               <AuditionButton
                 playing={audition.state.playing === `sample:${picked.id}`}
@@ -436,16 +497,26 @@ export function LibraryPanel({
               <dd>{formatBytes(t, picked.md7.bytes, i18n.language)}</dd>
               <dt className="text-muted-foreground">{t('library.original')}</dt>
               <dd className="truncate">{picked.source.fileName}</dd>
-              <dt className="text-muted-foreground">{t('library.tags')}</dt>
-              <dd className="truncate">
-                {picked.tags.length > 0 ? picked.tags.join(', ') : t('library.noTags')}
-              </dd>
               {picked.derivedFrom && (
                 <>
                   <dt className="text-muted-foreground">{t('library.madeFrom')}</dt>
                   <dd className="truncate">{picked.derivedFrom.name}</dd>
                 </>
               )}
+              {usedIn && (
+                <>
+                  <dt className="text-muted-foreground">{t('library.usedInLabel')}</dt>
+                  <dd>{t('library.usedIn', { count: usedIn.get(picked.id) ?? 0 })}</dd>
+                </>
+              )}
+              <dt className="self-center text-muted-foreground">{t('library.tags')}</dt>
+              <dd>
+                <SampleTags
+                  key={picked.id}
+                  sample={picked}
+                  onTag={(tag, on) => actions.tagSamples([picked.id], tag, on)}
+                />
+              </dd>
             </dl>
             {made && (
               <Toast onDismiss={() => setMade(null)} autoDismiss={made.result.complete}>
@@ -467,7 +538,18 @@ export function LibraryPanel({
                 {t('library.edited', { name: edited })}
               </Toast>
             )}
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+              {slots ? (
+                <AddToSlot
+                  key={picked.id}
+                  sampleId={picked.id}
+                  name={picked.name}
+                  free={free}
+                  slotActions={slotActions}
+                />
+              ) : (
+                <p className="w-full text-sm text-muted-foreground">{t('library.noCard')}</p>
+              )}
               <Button
                 icon={<AudioLines size={14} aria-hidden />}
                 aria-label={t('library.editLabel', { name: picked.name })}
@@ -495,76 +577,10 @@ export function LibraryPanel({
               <span id={`${headingId}-slice-why`} hidden>
                 {t('library.sliceNeedsSet')}
               </span>
-              <Button
-                icon={<Trash2 size={14} aria-hidden />}
-                aria-label={t('library.remove', { name: picked.name })}
-                onClick={() => setRemoving(picked)}
-              >
-                {t('library.removeShort')}
-              </Button>
-            </div>
-            <div className="mt-4">
-              <p className={sectionLabel}>{t('library.putInSlot')}</p>
-              {slots ? (
-                <AddToSlot
-                  key={picked.id}
-                  sampleId={picked.id}
-                  name={picked.name}
-                  free={free}
-                  slotActions={slotActions}
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">{t('library.noCard')}</p>
-              )}
             </div>
           </section>
         ) : (
           <p className="text-sm text-muted-foreground">{t('library.nothingPicked')}</p>
-        )}
-
-        <LibraryBulk
-          targets={targets}
-          ticked={tickedShown.length > 0}
-          actions={actions}
-          free={slots ? free : null}
-          slotActions={slotActions}
-          audition={audition}
-          {...(usedIn ? { usedIn } : {})}
-          onRemoved={(ids) => tick(ids, false)}
-          sectionLabel={sectionLabel}
-        />
-        {bulkError && (
-          <Toast tone="error" onDismiss={() => setBulkError(null)}>
-            {errorMessage(t, bulkError)}
-          </Toast>
-        )}
-
-        {usedIn && (
-          <div className="mt-4 flex flex-col items-start gap-2 border-t border-border pt-4">
-            {removedUnused !== null && (
-              <Toast onDismiss={() => setRemovedUnused(null)} autoDismiss>
-                {t('library.removedUnused', { count: removedUnused })}
-              </Toast>
-            )}
-            <Button icon={<Eraser size={16} aria-hidden />} onClick={() => void askRemoveUnused()}>
-              {t('library.removeUnused')}
-            </Button>
-            {unused?.length === 0 && (
-              <Toast onDismiss={() => setUnused(null)} autoDismiss>
-                {t('library.removeUnusedNone')}
-              </Toast>
-            )}
-          </div>
-        )}
-
-        {usage && (
-          <p className="mt-auto pt-4 text-xs text-muted-foreground">
-            {t('library.usage', {
-              used: formatBytes(t, usage.used, i18n.language),
-              quota: formatBytes(t, usage.quota, i18n.language),
-            })}{' '}
-            {usage.persisted ? t('library.persisted') : t('library.notPersisted')}
-          </p>
         )}
       </div>
 
