@@ -11,7 +11,8 @@ import { md7Playable } from '@/lib/wav/md7-compat'
 import { readWavInfo } from '@/lib/wav/read'
 import type { WavInfo } from '@/lib/wav/types'
 import { folderTags } from '@/lib/workspace/sample-bundle'
-import { normaliseTags, sha256Hex } from '@/lib/workspace/samples-shared'
+import { normaliseTags, sha256Hex, tagKey } from '@/lib/workspace/samples-shared'
+import { countTags, facetTags, hasTag, removeTag, type TagCount } from '@/lib/workspace/tags'
 import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
 
 /** A `File`, or anything shaped like one. */
@@ -55,8 +56,13 @@ export interface ImportState {
   busy: boolean
   /** Library samples matching `query`, in the library's order. */
   samples: LibrarySample[]
-  /** Every tag in the library, shown or not, sorted. */
-  tags: string[]
+  /** Every tag in the library, shown or not, with how many samples carry it, sorted. */
+  tags: TagCount[]
+  /**
+   * The same tags, each counted against the rest of `query` (`facetTags`): how many samples the
+   * tag would leave if it alone changed.
+   */
+  facets: TagCount[]
   query: SampleQuery
   /** A failure listing or removing library samples. */
   error: DeviceErrorCode | null
@@ -89,8 +95,6 @@ const stem = (fileName: string) => fileName.replace(/\.[^./]*$/, '') || fileName
 const isFinished = (status: ImportItem['status']) =>
   status === 'done' || status === 'duplicate' || status === 'error'
 
-const tagCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
-
 /** The tags a file gets: the batch's, then the folders it sat in. */
 const tagsFor = (source: ImportSource, options: ImportOptions) =>
   normaliseTags([...(options.tags ?? []), ...(options.folderTags ? folderTags(source.path) : [])])
@@ -114,20 +118,36 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
   const { library } = useDevice()
   const [items, setItems] = useState<ImportItem[]>([])
   const [samples, setSamples] = useState<LibrarySample[]>([])
-  const [tags, setTags] = useState<string[]>([])
+  const [tags, setTags] = useState<TagCount[]>([])
+  const [facets, setFacets] = useState<TagCount[]>([])
   const [query, setQuery] = useState<SampleQuery>({})
   const [error, setError] = useState<DeviceErrorCode | null>(null)
   const queue = useRef<Job[]>([])
   const running = useRef(false)
   const nextId = useRef(0)
   const mounted = useRef(true)
+  // The spelling the library already uses for each tag, by `tagKey`, so a tag given again in
+  // another case takes the first spelling rather than starting a second one.
+  const spellings = useRef(new Map<string, string>())
+
+  const spell = useCallback((given: readonly string[]) => {
+    const known = spellings.current
+    return normaliseTags(given).map((tag) => {
+      const key = tagKey(tag)
+      if (!known.has(key)) known.set(key, tag)
+      return known.get(key) ?? tag
+    })
+  }, [])
 
   const refresh = useCallback(async () => {
     try {
       const [list, all] = await Promise.all([library.list(query), library.list()])
       if (!mounted.current) return
+      const counted = countTags(all)
+      spellings.current = new Map(counted.map(({ tag }) => [tagKey(tag), tag]))
       setSamples(list)
-      setTags([...new Set(all.flatMap((sample) => sample.tags))].sort(tagCollator.compare))
+      setTags(counted)
+      setFacets(facetTags(all, query))
     } catch (failure) {
       if (mounted.current) setError(toDeviceErrorCode(failure))
     }
@@ -154,7 +174,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
     running.current = true
     for (let job = queue.current.shift(); job; job = queue.current.shift()) {
       const { id, source, options } = job
-      const fileTags = tagsFor(source, options)
+      const fileTags = spell(tagsFor(source, options))
       patch(id, { status: 'converting' })
       try {
         const original = new Uint8Array(await source.arrayBuffer())
@@ -193,7 +213,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
     }
     running.current = false
     await refresh()
-  }, [library, patch, refresh])
+  }, [library, patch, refresh, spell])
 
   const add = useCallback(
     (files: Iterable<ImportSource>, options: ImportOptions = {}) => {
@@ -206,12 +226,12 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
           id,
           fileName: source.name,
           status: 'queued',
-          tags: tagsFor(source, options),
+          tags: spell(tagsFor(source, options)),
         })),
       ])
       void run()
     },
-    [run],
+    [run, spell],
   )
 
   const removeSample = useCallback(
@@ -247,14 +267,14 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
 
   const tagSamples = useCallback(
     async (ids: readonly string[], tag: string, on: boolean) => {
-      const [name] = normaliseTags([tag])
+      const [name] = spell([tag])
       if (name === undefined) return 0
       let changed = 0
       try {
         for (const id of ids) {
           const sample = await library.get(id)
-          if (!sample || sample.tags.includes(name) === on) continue
-          const next = on ? [...sample.tags, name] : sample.tags.filter((t) => t !== name)
+          if (!sample || hasTag(sample.tags, name) === on) continue
+          const next = on ? [...sample.tags, name] : removeTag(sample.tags, name)
           await library.update(id, { tags: next })
           changed++
         }
@@ -264,7 +284,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       await refresh()
       return changed
     },
-    [library, refresh],
+    [library, refresh, spell],
   )
 
   const finished = items.filter((item) => isFinished(item.status)).length
@@ -291,6 +311,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       busy: finished < items.length,
       samples,
       tags,
+      facets,
       query,
       error,
     },

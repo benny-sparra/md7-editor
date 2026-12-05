@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
+import type { CardEntry } from '@/lib/card/card-store'
+import { parseLoadInfo } from '@/lib/card/parse'
 import { LIMITS, MANIFEST_PATH } from '@/lib/card/types'
+import { validate } from '@/lib/card/validate'
+import { readWavInfo } from '@/lib/wav/read'
+import type { WavInfo } from '@/lib/wav/types'
 import {
+  RULER_STEP,
   brokenCard,
   emptyCard,
   firmwareExampleCard,
   oversizedManifestCard,
+  testSignalCard,
   typicalCard,
 } from './cards'
 import { cjsonPrint } from './cjson'
@@ -136,5 +143,66 @@ describe('card fixtures', () => {
   it('makes a manifest over the size limit', async () => {
     const manifest = await manifestOf(oversizedManifestCard().files)
     expect(new TextEncoder().encode(manifest).length).toBeGreaterThan(LIMITS.manifestMaxBytes)
+  })
+
+  describe('test-signal card', () => {
+    const card = testSignalCard()
+    const store = new MemoryCardStore(card.files)
+
+    it('keeps every slot consistent with its WAV and assigns one key each', async () => {
+      const manifest = JSON.parse(await manifestOf(card.files))
+      expect(manifest.slots).toHaveLength(11)
+      expect(manifest.kit.slice(0, 11)).toEqual(
+        manifest.slots.map((slot: { slot: number }) => slot.slot),
+      )
+      for (const slot of manifest.slots) {
+        const result = readWavInfo(await store.read(slot.file))
+        if (result.status !== 'ok') throw new Error(`${slot.file} did not parse`)
+        expect(result.info).toMatchObject({
+          channels: slot.channels,
+          sampleRate: slot.sample_rate_hz,
+          frames: slot.frames,
+        })
+      }
+    })
+
+    it('puts a click every RULER_STEP frames, every fifth one louder', async () => {
+      const wav = await store.read('ruler/RULER_FULL.wav')
+      const peak = (click: number) => {
+        let max = 0
+        for (let frame = 0; frame < 48; frame++) {
+          max = Math.max(
+            max,
+            Math.abs(view(wav).getInt16(44 + (click * RULER_STEP + frame) * 2, true)),
+          )
+        }
+        return max
+      }
+      const silent = view(wav).getInt16(44 + (RULER_STEP / 2) * 2, true)
+      expect(silent).toBe(0)
+      expect(peak(0)).toBeGreaterThan(peak(1) * 2)
+      expect(peak(5)).toBeGreaterThan(peak(4) * 2)
+      expect(peak(19)).toBeGreaterThan(0)
+    })
+
+    it('trips only the rules it is meant to: the 40-file folder and the over-limit slot', async () => {
+      const entries: CardEntry[] = []
+      for await (const entry of store.walk()) entries.push(entry)
+      const { info } = parseLoadInfo(await manifestOf(card.files))
+      const wavs = new Map<string, WavInfo | null>()
+      for (const entry of entries) {
+        if (entry.kind !== 'file' || !entry.path.endsWith('.wav')) continue
+        const result = readWavInfo(await store.read(entry.path))
+        wavs.set(entry.path, result.status === 'ok' ? result.info : null)
+      }
+      const issues = validate(info, entries, wavs).map(({ code, path, slot }) => ({
+        code,
+        where: slot ?? path,
+      }))
+      expect(issues).toEqual([
+        { code: 'slot.too-long-for-patch-sampler', where: 268 },
+        { code: 'folder.over-limit', where: 'listing' },
+      ])
+    })
   })
 })

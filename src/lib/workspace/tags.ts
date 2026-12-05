@@ -1,0 +1,152 @@
+/**
+ * Rules for tidying the Library's tags (docs/plan/tagging.md §4): counting them, finding likely
+ * duplicates, and renaming or removing one on a sample's list. Tags compare without case
+ * (`tagKey`), so `Kick` and `kick` are one tag.
+ */
+import { matchesQuery, normaliseTags, tagKey } from './samples-shared'
+import type { LibrarySample, SampleQuery } from './types'
+
+export interface TagCount {
+  /** The spelling to show: the one most samples use, else the first one seen. */
+  tag: string
+  /** How many samples carry the tag, in any spelling. */
+  count: number
+}
+
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+
+/** Every tag the samples carry, with how many carry it, in natural order. */
+export function countTags(samples: readonly Pick<LibrarySample, 'tags'>[]): TagCount[] {
+  const byKey = new Map<string, { count: number; spellings: Map<string, number> }>()
+  for (const sample of samples) {
+    for (const tag of sample.tags) {
+      const key = tagKey(tag)
+      const entry = byKey.get(key) ?? { count: 0, spellings: new Map<string, number>() }
+      entry.count++
+      entry.spellings.set(tag, (entry.spellings.get(tag) ?? 0) + 1)
+      byKey.set(key, entry)
+    }
+  }
+  return [...byKey.values()]
+    .map(({ count, spellings }) => {
+      let tag = ''
+      let most = 0
+      // A Map keeps insertion order, so a tie goes to the spelling seen first.
+      for (const [spelling, uses] of spellings) {
+        if (uses > most) [tag, most] = [spelling, uses]
+      }
+      return { tag, count }
+    })
+    .sort((a, b) => collator.compare(a.tag, b.tag) || (a.tag < b.tag ? -1 : 1))
+}
+
+/**
+ * Every tag the samples carry, counted the faceted way: a tag's count is how many samples carry it
+ * and match every other part of `query` (the text and the other tags), ignoring the tag's own
+ * state, so a chip says what turning it on would leave. Spellings and order are `countTags`'s.
+ */
+export function facetTags(samples: readonly LibrarySample[], query: SampleQuery): TagCount[] {
+  const required = new Set((query.tags ?? []).map(tagKey))
+  const excluded = new Set((query.notTags ?? []).map(tagKey))
+  const counts = new Map<string, number>()
+  const bump = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
+  for (const sample of samples) {
+    if (query.text && !matchesQuery(sample, { text: query.text })) continue
+    const keys = new Set(sample.tags.map(tagKey))
+    // A sample counts for one of its tags when, that tag's own state aside, it passes the filters:
+    // it can lack no required tag but that one, and carry no excluded tag but that one.
+    const missing = [...required].filter((key) => !keys.has(key))
+    if (missing.length > 0) continue
+    const blocking = [...excluded].filter((key) => keys.has(key))
+    if (blocking.length === 0) keys.forEach(bump)
+    else if (blocking.length === 1) bump(blocking[0])
+  }
+  return countTags(samples).map(({ tag }) => ({ tag, count: counts.get(tagKey(tag)) ?? 0 }))
+}
+
+/** The `limit` most used tags, most used first, ties in natural order. */
+export function topTags(tags: readonly TagCount[], limit: number): TagCount[] {
+  return [...tags]
+    .sort((a, b) => b.count - a.count || collator.compare(a.tag, b.tag))
+    .slice(0, limit)
+}
+
+/**
+ * What a tag looks like once case, spaces, punctuation, symbols and accents are dropped, so
+ * `TR-808`, `tr 808` and `TR808` look the same.
+ */
+export const looseTagKey = (tag: string) =>
+  tagKey(tag)
+    .normalize('NFKD')
+    .replace(/[\p{P}\p{S}\p{Z}\p{M}\s]/gu, '')
+
+/**
+ * Groups of tags that are likely the same tag spelled differently. Each group has two or more,
+ * the most used first: the tag to merge the others into. Groups come in the order of their first
+ * tag. Nothing is merged here; the user decides.
+ */
+export function findLikelyDuplicates(tags: readonly TagCount[]): TagCount[][] {
+  const groups = new Map<string, TagCount[]>()
+  for (const entry of tags) {
+    const key = looseTagKey(entry.tag)
+    if (key === '') continue
+    groups.set(key, [...(groups.get(key) ?? []), entry])
+  }
+  return [...groups.values()]
+    .filter((group) => group.length > 1)
+    .map((group) => [...group].sort((a, b) => b.count - a.count || collator.compare(a.tag, b.tag)))
+    .sort((a, b) => collator.compare(a[0].tag, b[0].tag))
+}
+
+/** Whether `tags` carries `tag`, in any case. */
+export const hasTag = (tags: readonly string[], tag: string) => {
+  const key = tagKey(tag)
+  return tags.some((each) => tagKey(each) === key)
+}
+
+/**
+ * `tags` with `from` renamed to `to`, where `from` was, in any case. If the sample already
+ * carries `to`, the two become one at the earlier place: that's a merge.
+ */
+export function renameTag(tags: readonly string[], from: string, to: string): string[] {
+  const key = tagKey(from)
+  const spelling = to.trim()
+  if (spelling === '') return normaliseTags(tags)
+  const toKey = tagKey(spelling)
+  // The target's place keeps its new spelling, even if an older spelling of it came first.
+  const renamed = tags.map((tag) => {
+    const each = tagKey(tag)
+    return each === key || each === toKey ? spelling : tag
+  })
+  return normaliseTags(renamed)
+}
+
+/** `tags` without `tag`, in any case. */
+export const removeTag = (tags: readonly string[], tag: string): string[] => {
+  const key = tagKey(tag)
+  return tags.filter((each) => tagKey(each) !== key)
+}
+
+/**
+ * `query` after `from` was renamed to `to`, or deleted when `to` is null: a filter on the old tag
+ * moves to the new one, or goes.
+ */
+export function queryAfterTagChange(
+  query: SampleQuery,
+  from: string,
+  to: string | null,
+): SampleQuery {
+  const key = tagKey(from)
+  const move = (tags: readonly string[] | undefined) => {
+    if (!tags?.some((tag) => tagKey(tag) === key)) return tags && [...tags]
+    return normaliseTags(tags.flatMap((tag) => (tagKey(tag) !== key ? [tag] : to ? [to] : [])))
+  }
+  const { tags: _tags, notTags: _notTags, ...rest } = query
+  const tags = move(query.tags)
+  const notTags = move(query.notTags)
+  return {
+    ...rest,
+    ...(tags?.length ? { tags } : {}),
+    ...(notTags?.length ? { notTags } : {}),
+  }
+}

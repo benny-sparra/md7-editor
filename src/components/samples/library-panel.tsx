@@ -4,7 +4,7 @@
  * actions, the actions for the ticked samples (or every one shown), and how much browser storage
  * the library uses.
  */
-import { AudioLines, Check, Eraser, Scissors, Trash2 } from 'lucide-react'
+import { AudioLines, Check, Eraser, Scissors, Tags, Trash2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -16,6 +16,7 @@ import type { WorkspaceState } from '@/hooks/use-workspace'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { cn } from '@/lib/utils'
+import { queryAfterTagChange } from '@/lib/workspace/tags'
 import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
 import { computePeaks, peaksPath, type Peaks } from '@/lib/wav/peaks'
 import { formatBytes, formatRate, formatSeconds } from '@/components/format'
@@ -28,6 +29,9 @@ import { LibraryBulk } from './library-bulk'
 import { LibrarySampleEditor } from './library-sample-editor'
 import { LoopSlicer } from './loop-slicer'
 import { Playhead } from './playhead'
+import { SampleTags } from './sample-tags'
+import { TagChips } from './tag-chips'
+import { TagManager } from './tag-manager'
 import type { AuditionController } from './types'
 
 interface LibraryPanelProps {
@@ -182,6 +186,7 @@ export function LibraryPanel({
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [removing, setRemoving] = useState<LibrarySample | null>(null)
   const [slicing, setSlicing] = useState<LibrarySample | null>(null)
+  const [managing, setManaging] = useState(false)
   const [editing, setEditing] = useState<LibrarySample | null>(null)
   // The name the last edit was saved as, to say so.
   const [edited, setEdited] = useState<string | null>(null)
@@ -227,9 +232,15 @@ export function LibraryPanel({
     tickBoxes.current[to]?.focus()
   }
 
-  const setTag = (tag: string) => {
-    const { tag: _old, ...rest } = state.query
-    const next: SampleQuery = tag ? { ...rest, tag } : rest
+  const required = state.query.tags ?? []
+  const excluded = state.query.notTags ?? []
+  const setTagFilter = (tags: string[], notTags: string[]) => {
+    const { tags: _tags, notTags: _notTags, ...rest } = state.query
+    const next: SampleQuery = {
+      ...rest,
+      ...(tags.length > 0 ? { tags } : {}),
+      ...(notTags.length > 0 ? { notTags } : {}),
+    }
     actions.setQuery(next)
   }
   // The newest import still in the queue, so a sample just imported is ready to place.
@@ -275,35 +286,38 @@ export function LibraryPanel({
       </h2>
 
       <div className={box}>
-        <div className="mb-3 flex gap-2">
-          <input
-            type="search"
-            aria-label={t('library.search')}
-            placeholder={t('library.search')}
-            className={`${inputClass} min-w-0 flex-1`}
-            value={state.query.text ?? ''}
-            onChange={(event) => actions.setQuery({ ...state.query, text: event.target.value })}
+        <div className="mb-3 flex flex-col gap-2">
+          <div className="flex gap-2">
+            <input
+              type="search"
+              aria-label={t('library.search')}
+              placeholder={t('library.search')}
+              className={`${inputClass} min-w-0 flex-1`}
+              value={state.query.text ?? ''}
+              onChange={(event) => actions.setQuery({ ...state.query, text: event.target.value })}
+            />
+            {state.tags.length > 0 && (
+              <Button icon={<Tags size={14} aria-hidden />} onClick={() => setManaging(true)}>
+                {t('library.manageTags')}
+              </Button>
+            )}
+          </div>
+          <TagChips
+            tags={state.tags}
+            facets={state.facets}
+            required={required}
+            excluded={excluded}
+            onChange={setTagFilter}
           />
-          {(state.tags.length > 0 || state.query.tag !== undefined) && (
-            <select
-              aria-label={t('library.tagFilter')}
-              className={`${inputClass} max-w-40`}
-              value={state.query.tag ?? ''}
-              onChange={(event) => setTag(event.target.value)}
+          {required.length + excluded.length > 0 && (
+            <Button
+              variant="quiet"
+              className="self-start px-1.5"
+              icon={<X size={14} aria-hidden />}
+              onClick={() => setTagFilter([], [])}
             >
-              <option value="">{t('library.allTags')}</option>
-              {/* A tag the last of its samples just lost stays chosen until another is. */}
-              {[
-                ...state.tags,
-                ...(state.query.tag && !state.tags.includes(state.query.tag)
-                  ? [state.query.tag]
-                  : []),
-              ].map((tag) => (
-                <option key={tag} value={tag}>
-                  {tag}
-                </option>
-              ))}
-            </select>
+              {t('library.clearTags')}
+            </Button>
           )}
         </div>
         {listError && (
@@ -312,7 +326,11 @@ export function LibraryPanel({
           </Toast>
         )}
         {count === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('library.empty')}</p>
+          <p className="text-sm text-muted-foreground">
+            {state.query.text?.trim() || required.length + excluded.length > 0
+              ? t('library.noMatch')
+              : t('library.empty')}
+          </p>
         ) : (
           <fieldset className="-mx-1 flex flex-col gap-0.5">
             <legend className="sr-only">{t('library.list')}</legend>
@@ -437,8 +455,12 @@ export function LibraryPanel({
               <dt className="text-muted-foreground">{t('library.original')}</dt>
               <dd className="truncate">{picked.source.fileName}</dd>
               <dt className="text-muted-foreground">{t('library.tags')}</dt>
-              <dd className="truncate">
-                {picked.tags.length > 0 ? picked.tags.join(', ') : t('library.noTags')}
+              <dd className="min-w-0">
+                <SampleTags
+                  key={picked.id}
+                  sample={picked}
+                  onRemove={(tag) => actions.tagSamples([picked.id], tag, false)}
+                />
               </dd>
               {picked.derivedFrom && (
                 <>
@@ -529,6 +551,7 @@ export function LibraryPanel({
           free={slots ? free : null}
           slotActions={slotActions}
           audition={audition}
+          tags={state.tags}
           {...(usedIn ? { usedIn } : {})}
           onRemoved={(ids) => tick(ids, false)}
           sectionLabel={sectionLabel}
@@ -580,6 +603,26 @@ export function LibraryPanel({
             setMade({ name: slicing.name, count: result.placed.length, result })
             setSlicing(null)
             void actions.refresh()
+          }}
+        />
+      )}
+      {managing && (
+        <TagManager
+          tags={state.tags}
+          onClose={() => setManaging(false)}
+          onChanged={async (change, complete) => {
+            // A new query lists again by itself; otherwise list again to show what did change.
+            if (complete) {
+              actions.setQuery(
+                queryAfterTagChange(
+                  state.query,
+                  change.tag,
+                  change.kind === 'delete' ? null : change.to,
+                ),
+              )
+            } else {
+              await actions.refresh()
+            }
           }}
         />
       )}

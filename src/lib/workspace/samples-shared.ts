@@ -15,22 +15,33 @@ export async function sha256Hex(bytes: Uint8Array | string): Promise<string> {
 export const sampleId = (input: Parameters<SampleLibrary['add']>[0]) =>
   sha256Hex(input.derivedFrom ? input.md7 : input.original)
 
-/** Trims tags and drops empty and repeated ones, keeping the first spelling. */
+/** What tags compare by: trimmed and without case, so `Kick` and `kick` are one tag. */
+export const tagKey = (tag: string) => tag.trim().toLocaleLowerCase('en')
+
+/** Trims tags and drops empty ones and ones repeated in any case, keeping the first spelling. */
 export function normaliseTags(tags: readonly string[] = []): string[] {
   const seen = new Set<string>()
   const result: string[] = []
   for (const raw of tags) {
     const tag = raw.trim()
-    if (tag === '' || seen.has(tag)) continue
-    seen.add(tag)
+    const key = tagKey(tag)
+    if (tag === '' || seen.has(key)) continue
+    seen.add(key)
     result.push(tag)
   }
   return result
 }
 
-/** `text` matches, ignoring case, part of the name, the original file name or a tag. */
+/**
+ * A sample matches when it carries every tag in `tags` and none in `notTags`, ignoring case, and
+ * `text` matches, ignoring case, part of the name, the original file name or a tag.
+ */
 export function matchesQuery(sample: LibrarySample, query: SampleQuery = {}): boolean {
-  if (query.tag !== undefined && !sample.tags.includes(query.tag)) return false
+  if (query.tags?.length || query.notTags?.length) {
+    const keys = new Set(sample.tags.map(tagKey))
+    if (query.tags?.some((tag) => !keys.has(tagKey(tag)))) return false
+    if (query.notTags?.some((tag) => keys.has(tagKey(tag)))) return false
+  }
   const text = query.text?.trim().toLowerCase()
   if (!text) return true
   return (
