@@ -141,10 +141,10 @@ tested automatically.
 
 ## Reporting a barrier
 
-Open an [issue](https://github.com/benny-sparra/md7-editor/issues/new) describing what you were
-trying to do, what happened instead, and your browser, operating system, and any assistive
-technology you use. Accessibility barriers are treated as bugs, and a barrier that stops someone
-completing a task is fixed before new features.
+Open an [accessibility barrier](https://github.com/benny-sparra/md7-editor/issues/new?template=accessibility-barrier.yml)
+issue describing what you were trying to do, what happened instead, and your browser, operating
+system, and any assistive technology you use. Accessibility barriers are treated as bugs, and a
+barrier that stops someone completing a task is fixed before new features.
 
 ## Contributing
 
