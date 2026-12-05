@@ -11,23 +11,23 @@ beforeEach(() => {
 })
 
 describe('IdbPatchMetaStore', () => {
-  it('stores favourites and notes by patch index', async () => {
+  it('stores favourites and tags by patch index, tidying the tags', async () => {
     const store = new IdbPatchMetaStore()
     expect(await store.all()).toEqual([])
-    await store.set({ index: 12, favourite: true, note: '' })
-    await store.set({ index: 3, favourite: false, note: 'warm pad' })
-    await store.set({ index: 12, favourite: true, note: 'lead' })
+    await store.set({ index: 12, favourite: true, tags: [] })
+    await store.set({ index: 3, favourite: false, tags: [' warm ', 'pad', '', 'warm'] })
+    await store.set({ index: 12, favourite: true, tags: ['lead'] })
     expect(await store.all()).toEqual([
-      { index: 3, favourite: false, note: 'warm pad' },
-      { index: 12, favourite: true, note: 'lead' },
+      { index: 3, favourite: false, tags: ['warm', 'pad'] },
+      { index: 12, favourite: true, tags: ['lead'] },
     ])
   })
 
-  it('forgets a patch that is no longer a favourite and has no note', async () => {
+  it('forgets a patch that is no longer a favourite and has no tags', async () => {
     const store = new IdbPatchMetaStore(openWorkspaceDb())
-    await store.set({ index: 1, favourite: true, note: '' })
-    await store.set({ index: 1, favourite: false, note: '' })
-    await store.set({ index: 2, favourite: false, note: '' })
+    await store.set({ index: 1, favourite: true, tags: [] })
+    await store.set({ index: 1, favourite: false, tags: [] })
+    await store.set({ index: 2, favourite: false, tags: [' '] })
     expect(await store.all()).toEqual([])
   })
 })
