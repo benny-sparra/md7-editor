@@ -236,7 +236,7 @@ describe('LibraryView', () => {
     expect(within(table).getByText('No voices match.')).toBeTruthy()
   })
 
-  it('folds a voice out beneath its row with its MD-7 fit and DX7 settings', async () => {
+  it('folds a voice out beneath its row, with the settings the MD-7 ignores behind a button', async () => {
     const { table, user } = await renderLibrary()
     const settings = await openVoice(user, 'e.organ 1', 'E.ORGAN 1')
     const name = screen.getByRole('button', { name: 'E.ORGAN 1: settings' })
@@ -245,25 +245,33 @@ describe('LibraryView', () => {
     expect(details.tagName).toBe('TR')
     expect(details.contains(settings)).toBe(true)
     expect(details.previousElementSibling).toBe(bodyRows(table)[0])
-    expect(within(details).getByText('Voice 11 of AMY 01, AMY')).toBeTruthy()
-    const fit = within(details).getByRole('group', { name: 'MD-7 fit' })
+    // Exports and Send are in the row's menu, not the panel.
+    expect(within(details).queryByRole('button', { name: /^Export/ })).toBeNull()
+
+    const ignored = within(details).getByRole('button', { name: '2 settings the MD-7 ignores' })
+    expect(ignored.getAttribute('aria-expanded')).toBe('false')
+    expect(document.getElementById(ignored.getAttribute('aria-controls')!)).toBeNull()
+    await user.click(ignored)
+    expect(ignored.getAttribute('aria-expanded')).toBe('true')
+    const list = document.getElementById(ignored.getAttribute('aria-controls')!)!
     expect(
-      within(fit)
+      within(list)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual(['Keyboard level scaling', 'Key sync off'])
+    await user.click(ignored)
+    expect(document.getElementById(ignored.getAttribute('aria-controls')!)).toBeNull()
 
-    await user.click(name)
+    // The close icon, as the sample editor has, folds it away and hands focus back to the name.
+    await user.click(within(details).getByRole('button', { name: 'Close' }))
     expect(name.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('region', { name: 'Settings of E.ORGAN 1' })).toBeNull()
+    expect(document.activeElement).toBe(name)
 
     await user.clear(screen.getByRole('searchbox', { name: 'Search voices' }))
     await openVoice(user, 'e. organ 5', 'E. ORGAN 5')
-    expect(
-      within(screen.getByRole('group', { name: 'MD-7 fit' })).getByText(
-        'The MD-7 plays this voice as written.',
-      ),
-    ).toBeTruthy()
+    expect(screen.getByText('The MD-7 plays this voice as written.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /the MD-7 ignores$/ })).toBeNull()
   })
 
   it('stars a voice in its row and lists only favourites on request', async () => {
@@ -284,18 +292,9 @@ describe('LibraryView', () => {
     ).toEqual(['E.ORGAN 1'])
   })
 
-  it('exports the voice and its bank as .syx downloads, from its details or its menu', async () => {
+  it('exports the voice and its bank as .syx downloads from its menu', async () => {
     const { device, user } = await renderLibrary()
-    await openVoice(user, 'e.organ 1', 'E.ORGAN 1')
-    const actions = screen.getByRole('group', { name: 'Voice actions' })
-    await user.click(within(actions).getByRole('button', { name: 'Export voice' }))
-    await user.click(within(actions).getByRole('button', { name: 'Export bank' }))
-    await waitFor(() => expect(device.downloads).toHaveLength(2))
-    expect(device.downloads.map((file) => file.fileName)).toEqual(['E.ORGAN 1.syx', 'AMY 01.syx'])
-    expect(decodeDx7VoiceSysex(device.downloads[0].bytes).voice.name.trim()).toBe('E.ORGAN 1')
-    expect(device.downloads[1].bytes).toEqual(readFile('public/patch-library/amy/amy-01.syx'))
-
-    // The row's menu has the same exports, without opening the voice.
+    await user.type(screen.getByRole('searchbox', { name: 'Search voices' }), 'e.organ 1')
     await user.click(screen.getByRole('button', { name: 'Actions for E.ORGAN 1' }))
     const menu = screen.getByRole('menu', { name: 'Actions for E.ORGAN 1' })
     expect(
@@ -308,47 +307,43 @@ describe('LibraryView', () => {
       'Send to MD-7The MD-7 can’t receive patches yet: its firmware reads no MIDI.',
     ])
     await user.click(within(menu).getByRole('menuitem', { name: 'Export voice' }))
-    await waitFor(() => expect(device.downloads).toHaveLength(3))
-    expect(device.downloads[2].fileName).toBe('E.ORGAN 1.syx')
+    await user.click(screen.getByRole('button', { name: 'Actions for E.ORGAN 1' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Export bank' }))
+    await waitFor(() => expect(device.downloads).toHaveLength(2))
+    expect(device.downloads.map((file) => file.fileName)).toEqual(['E.ORGAN 1.syx', 'AMY 01.syx'])
+    expect(decodeDx7VoiceSysex(device.downloads[0].bytes).voice.name.trim()).toBe('E.ORGAN 1')
+    expect(device.downloads[1].bytes).toEqual(readFile('public/patch-library/amy/amy-01.syx'))
   })
 
   it('disables Send to MD-7, and a voice beyond the data sheet’s export, saying why', async () => {
     const { device, user } = await renderLibrary()
-    const why = (button: HTMLElement) =>
-      document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent
+    const why = (item: HTMLElement) =>
+      document.getElementById(item.getAttribute('aria-describedby') ?? '')?.textContent
 
-    await openVoice(user, 'e.organ 1', 'E.ORGAN 1')
-    const actions = screen.getByRole('group', { name: 'Voice actions' })
-    const send = within(actions).getByRole<HTMLButtonElement>('button', { name: 'Send to MD-7' })
-    expect(send.disabled).toBe(true)
-    expect(why(send)).toBe('The MD-7 can’t receive patches yet: its firmware reads no MIDI.')
-    const voice = within(actions).getByRole<HTMLButtonElement>('button', { name: 'Export voice' })
-    expect(voice.disabled).toBe(false)
-    expect(voice.hasAttribute('aria-describedby')).toBe(false)
+    await user.type(screen.getByRole('searchbox', { name: 'Search voices' }), 'e.organ 1')
     await user.click(screen.getByRole('button', { name: 'Actions for E.ORGAN 1' }))
-    const sendItem = screen.getByRole('menuitem', { name: 'Send to MD-7' })
-    expect(sendItem.getAttribute('aria-disabled')).toBe('true')
-    expect(why(sendItem)).toBe('The MD-7 can’t receive patches yet: its firmware reads no MIDI.')
-    await user.click(sendItem)
+    const send = screen.getByRole('menuitem', { name: 'Send to MD-7' })
+    expect(send.getAttribute('aria-disabled')).toBe('true')
+    expect(why(send)).toBe('The MD-7 can’t receive patches yet: its firmware reads no MIDI.')
+    expect(
+      screen.getByRole('menuitem', { name: 'Export voice' }).hasAttribute('aria-disabled'),
+    ).toBe(false)
+    await user.click(send)
     expect(device.downloads).toHaveLength(0)
     await user.keyboard('{Escape}')
 
-    await user.click(treeRow(/^Aquanode Soundscapes/))
-    await user.click(treeRow(/^Aquanode Presets 2/))
+    // Once its bank is loaded, a voice past the data sheet says it can only go with its bank.
     await user.clear(screen.getByRole('searchbox', { name: 'Search voices' }))
     await openVoice(user, 'dx flute 2', 'DX Flute 2')
-    const blocked = screen.getByRole<HTMLButtonElement>('button', { name: 'Export voice' })
-    expect(blocked.disabled).toBe(true)
-    const reason =
-      'This voice holds values beyond the DX7 data sheet, so it can’t be saved on its own. Export its bank instead.'
-    expect(why(blocked)).toBe(reason)
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Export bank' }).disabled).toBe(
-      false,
-    )
     await user.click(screen.getByRole('button', { name: 'Actions for DX Flute 2' }))
     const exportItem = screen.getByRole('menuitem', { name: 'Export voice' })
     expect(exportItem.getAttribute('aria-disabled')).toBe('true')
-    expect(why(exportItem)).toBe(reason)
+    expect(why(exportItem)).toBe(
+      'This voice holds values beyond the DX7 data sheet, so it can’t be saved on its own. Export its bank instead.',
+    )
+    expect(
+      screen.getByRole('menuitem', { name: 'Export bank' }).hasAttribute('aria-disabled'),
+    ).toBe(false)
   })
 
   it('reports a bank that can’t be downloaded as an alert', async () => {

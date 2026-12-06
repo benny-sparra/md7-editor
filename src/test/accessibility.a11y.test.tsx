@@ -270,6 +270,7 @@ describe('accessibility', () => {
     await user.click(screen.getByRole('button', { name: 'DX Flute 2: settings' }))
     await screen.findByRole('region', { name: 'Settings of DX Flute 2' })
     await user.click(screen.getByRole('button', { name: 'Favourite DX Flute 2' }))
+    await user.click(screen.getByRole('button', { name: '1 setting the MD-7 ignores' }))
     await user.click(screen.getByRole('button', { name: 'Actions for DX Flute 2' }))
     await expectNoAxeViolations()
     vi.unstubAllGlobals()

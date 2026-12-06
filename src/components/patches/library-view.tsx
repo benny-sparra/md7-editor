@@ -5,8 +5,8 @@
  * voice's name folds out its MD-7 fit, `.syx` exports and the read-only DX7 panel beneath its row.
  * Credits for each collection close the view.
  */
-import { Download, ExternalLink, Send, Star } from 'lucide-react'
-import { Fragment, useId, useState } from 'react'
+import { ChevronRight, ExternalLink, Star, X } from 'lucide-react'
+import { Fragment, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -20,13 +20,13 @@ import { useDevice } from '@/lib/device/device-provider'
 import { cn } from '@/lib/utils'
 import { tKey } from '@/components/messages'
 import { Badge, Button, Notice, inputClass } from '@/components/ui/controls'
+import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { Dx7Panel } from './dx7-panel'
 import { LibrarySidebar, type LibraryPlace } from './library-sidebar'
-import { PanelGroup } from './panel-group'
 
 const KEY = 'patches.library'
 /** Rows drawn at a time: the whole library is over a thousand, each with its menu. */
@@ -34,15 +34,52 @@ const PAGE = 200
 
 const headClass = 'px-2 py-1.5'
 
-/** Which of the settings the MD-7 ignores a voice uses, by name. */
-function Fit({ fit }: { fit: PatchLibraryRow['entry']['fit'] }) {
+/**
+ * A voice folded out beneath its row: a button that shows the settings the MD-7 ignores, a close
+ * icon as the sample editor has, and its DX7 settings. Exports and Send are in the row's menu.
+ */
+function VoiceDetails({ open, onClose }: { open: PatchLibraryOpenVoice; onClose: () => void }) {
   const { t } = useTranslation()
+  const ignoredId = useId()
+  const [showIgnored, setShowIgnored] = useState(false)
+  const { entry, bank } = open
+  const { fit } = entry
   return (
-    <PanelGroup title={t(`${KEY}.fit.title`)} className="min-w-0 flex-1 basis-72">
-      {fit.length === 0 ? (
-        <p className="text-sm text-glow">{t(`${KEY}.fit.asWritten`)}</p>
-      ) : (
-        <>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {fit.length === 0 ? (
+          <p className="text-sm text-glow">{t(`${KEY}.fit.asWritten`)}</p>
+        ) : (
+          <Button
+            variant="quiet"
+            aria-expanded={showIgnored}
+            aria-controls={ignoredId}
+            icon={
+              <ChevronRight
+                size={16}
+                aria-hidden
+                className={cn('motion-safe:transition-transform', showIgnored && 'rotate-90')}
+              />
+            }
+            onClick={() => setShowIgnored(!showIgnored)}
+          >
+            {t(`${KEY}.fit.show`, { count: fit.length })}
+          </Button>
+        )}
+        <IconButton
+          variant="quiet"
+          size="icon"
+          className="ml-auto"
+          label={t('common.close')}
+          icon={<X size={16} aria-hidden />}
+          onClick={onClose}
+        />
+      </div>
+      {showIgnored && fit.length > 0 && (
+        <div
+          id={ignoredId}
+          className="flex flex-col gap-2 rounded-sm border border-border bg-background p-3"
+        >
           <p className="text-sm text-foreground">{t(`${KEY}.fit.ignored`)}</p>
           <ul className="flex flex-wrap gap-1">
             {fit.map((code) => (
@@ -51,57 +88,8 @@ function Fit({ fit }: { fit: PatchLibraryRow['entry']['fit'] }) {
               </li>
             ))}
           </ul>
-        </>
-      )}
-    </PanelGroup>
-  )
-}
-
-/** A voice folded out beneath its row: its place, fit, exports, the disabled Send and settings. */
-function VoiceDetails({
-  open,
-  onExportVoice,
-  onExportBank,
-}: {
-  open: PatchLibraryOpenVoice
-  onExportVoice: () => void
-  onExportBank: () => void
-}) {
-  const { t } = useTranslation()
-  const blockedId = useId()
-  const sendId = useId()
-  const { entry, bank, group } = open
-  const blocked = open.status === 'ready' && open.voiceExportBlocked !== null
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-start gap-3">
-        <Fit fit={entry.fit} />
-        <div className="flex min-w-0 flex-1 basis-72 flex-col gap-2">
-          <p className="text-xs text-muted-foreground">
-            {t(`${KEY}.place`, { number: entry.slot + 1, bank: bank.name, group: group.name })}
-          </p>
-          <div role="group" aria-label={t(`${KEY}.actions`)} className="flex flex-wrap gap-2">
-            <Button
-              icon={<Download size={16} aria-hidden />}
-              disabled={blocked}
-              aria-describedby={blocked ? blockedId : undefined}
-              onClick={onExportVoice}
-            >
-              {t(`${KEY}.exportVoice`)}
-            </Button>
-            <Button icon={<Download size={16} aria-hidden />} onClick={onExportBank}>
-              {t(`${KEY}.exportBank`)}
-            </Button>
-            <Button icon={<Send size={16} aria-hidden />} disabled aria-describedby={sendId}>
-              {t(`${KEY}.send`)}
-            </Button>
-          </div>
-          <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-            {blocked && <p id={blockedId}>{t(`${KEY}.exportVoiceBlocked`)}</p>}
-            <p id={sendId}>{t(`${KEY}.sendBlocked`)}</p>
-          </div>
         </div>
-      </div>
+      )}
       {open.status === 'loading' && (
         <p role="status" className="text-sm text-muted-foreground">
           {t(`${KEY}.loadingBank`, { bank: bank.name })}
@@ -144,6 +132,7 @@ function VoiceRow({
   const { name } = entry
   const detailsId = `${foldId}-${entry.id}`
   const blocked = open?.status === 'ready' && open.voiceExportBlocked !== null
+  const nameRef = useRef<HTMLButtonElement>(null)
   return (
     <Fragment>
       <tr className={cn('transition-colors', open ? 'bg-surface' : 'hover:bg-surface')}>
@@ -168,6 +157,7 @@ function VoiceRow({
         </th>
         <td className="max-w-0 px-2 py-1.5">
           <button
+            ref={nameRef}
             type="button"
             aria-label={t('patches.showSettings', { name })}
             aria-expanded={open !== null}
@@ -217,7 +207,14 @@ function VoiceRow({
       {open && (
         <tr id={detailsId} className="bg-surface">
           <td colSpan={columns} className="px-2 pt-1 pb-3">
-            <VoiceDetails open={open} onExportVoice={onExportVoice} onExportBank={onExportBank} />
+            <VoiceDetails
+              open={open}
+              onClose={() => {
+                onToggle()
+                // The panel goes, so focus returns to the name that opened it.
+                nameRef.current?.focus()
+              }}
+            />
           </td>
         </tr>
       )}

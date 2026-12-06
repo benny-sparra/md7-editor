@@ -108,11 +108,11 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   favourites switches come before it. Each row has a favourite button marked pressed, the
   voice's number in its bank as the row header, its name as a button that folds out its settings
   beneath the row (marked expanded), its bank, its MD-7 fit as text and a menu with Export voice,
-  Export bank and Send to MD-7. The folded-out voice has Export voice and Export bank, which
-  download `.syx` files, and Send to MD-7, disabled with the reason as its description, in the row
-  menu as well; Export voice is disabled the same way for a voice whose values pass the DX7 data
-  sheet. Its MD-7 fit names each ignored setting as text, and its settings use the DX7 panel
-  above. Loading a bank is a status, and a bank that can't be loaded is an alert. Credits link each collection's source in a new
+  Export bank and Send to MD-7. Export voice and Export bank download `.syx` files; Send to
+  MD-7 is disabled with the reason as its description, and so is Export voice, once its bank is
+  loaded, for a voice whose values pass the DX7 data sheet. The folded-out voice starts with a
+  button, marked expanded, that shows the settings the MD-7 ignores by name, and a Close button
+  that folds it away and returns focus to the voice's name; its settings use the DX7 panel above. Loading a bank is a status, and a bank that can't be loaded is an alert. Credits link each collection's source in a new
   tab. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
   the editor is open, `Space` plays and stops its audio unless focus is on a control that uses
   `Space` itself. In a slot's Edit audio tab, Select all (or `Ctrl` or `Command` + `A`; `Escape` clears) and the

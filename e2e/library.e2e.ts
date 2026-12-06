@@ -1,8 +1,8 @@
 /**
  * The sound library (docs/plan/sound-library.md): on the Patches screen's DX7 libraries view, the
  * collections and banks down the side choose the voices, search finds a voice across every bank,
- * its name folds out its MD-7 fit and DX7 settings, a favourite outlasts a reload, and the voice
- * and its bank download as `.syx` files.
+ * its name folds out its DX7 settings and, behind a button, the settings the MD-7 ignores, a
+ * favourite outlasts a reload, and the row's menu downloads the voice and its bank as `.syx` files.
  */
 import { expect, test, type Download } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
@@ -55,17 +55,29 @@ test('chooses a bank, finds a voice, stars it and exports it as .syx', async ({ 
   await name.click()
   await expect(name).toHaveAttribute('aria-expanded', 'true')
   await expect(panel.getByRole('region', { name: 'Settings of E.ORGAN 1' })).toBeVisible()
-  await expect(panel.getByRole('group', { name: 'MD-7 fit' }).getByRole('listitem')).toHaveText([
+  // The settings the MD-7 ignores are behind a button.
+  const ignored = panel.getByRole('button', { name: '2 settings the MD-7 ignores' })
+  await ignored.click()
+  await expect(ignored).toHaveAttribute('aria-expanded', 'true')
+  await expect(panel.getByRole('listitem').filter({ hasText: /scaling|sync/ })).toHaveText([
     'Keyboard level scaling',
     'Key sync off',
   ])
 
-  // Send is shown, disabled, with its reason.
-  const send = panel.getByRole('button', { name: 'Send to MD-7' })
-  await expect(send).toBeDisabled()
+  // The close icon folds it away again.
+  await panel.getByRole('button', { name: 'Close' }).click()
+  await expect(name).toHaveAttribute('aria-expanded', 'false')
+  await expect(name).toBeFocused()
+
+  // Send is in the row's menu, disabled, with its reason.
+  const menu = table.getByRole('button', { name: 'Actions for E.ORGAN 1' })
+  await menu.click()
+  const send = page.getByRole('menuitem', { name: 'Send to MD-7' })
+  await expect(send).toHaveAttribute('aria-disabled', 'true')
   await expect(send).toHaveAccessibleDescription(
     'The MD-7 can’t receive patches yet: its firmware reads no MIDI.',
   )
+  await page.keyboard.press('Escape')
 
   // A favourite is kept in the browser, so it survives a reload.
   const star = panel.getByRole('button', { name: 'Favourite E.ORGAN 1' })
@@ -79,11 +91,11 @@ test('chooses a bank, finds a voice, stars it and exports it as .syx', async ({ 
     'aria-pressed',
     'true',
   )
-  await table.getByRole('button', { name: 'E.ORGAN 1: settings' }).click()
 
   // The voice exports as a DX7 single-voice dump, its bank as the 32-voice file.
   const voiceDownload = page.waitForEvent('download')
-  await panel.getByRole('button', { name: 'Export voice' }).click()
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Export voice' }).click()
   const voice = await voiceDownload
   expect(voice.suggestedFilename()).toBe('E.ORGAN 1.syx')
   const voiceBytes = await bytes(voice)
@@ -91,7 +103,8 @@ test('chooses a bank, finds a voice, stars it and exports it as .syx', async ({ 
   expect([...voiceBytes.subarray(0, 6)]).toEqual([0xf0, 0x43, 0x00, 0x00, 0x01, 0x1b])
 
   const bankDownload = page.waitForEvent('download')
-  await panel.getByRole('button', { name: 'Export bank' }).click()
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Export bank' }).click()
   const bank = await bankDownload
   expect(bank.suggestedFilename()).toBe('AMY 01.syx')
   const bankBytes = await bytes(bank)

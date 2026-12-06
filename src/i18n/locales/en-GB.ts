@@ -1013,9 +1013,9 @@ const enGB = {
       shown: 'Showing {{shown, number}} of {{count, number}}.',
       more: 'Show more voices',
       loadingBank: 'Loading {{bank}}…',
-      place: 'Voice {{number}} of {{bank}}, {{group}}',
       fit: {
-        title: 'MD-7 fit',
+        show_one: '{{count}} setting the MD-7 ignores',
+        show_other: '{{count}} settings the MD-7 ignores',
         asWritten: 'The MD-7 plays this voice as written.',
         ignored:
           'The MD-7 ignores these settings, so the voice sounds different than in Dexed or on a DX7:',
@@ -1028,7 +1028,6 @@ const enGB = {
           'key-sync': 'Key sync off',
         },
       },
-      actions: 'Voice actions',
       exportVoice: 'Export voice',
       exportBank: 'Export bank',
       exportVoiceBlocked:
