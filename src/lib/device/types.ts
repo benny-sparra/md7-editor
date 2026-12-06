@@ -28,6 +28,12 @@ export interface AudioSourceLike {
   stop(when?: number): void
 }
 
+/** The parts of a Web Audio gain node that playing the kit uses, for velocity. */
+export interface GainLike {
+  readonly gain: { value: number }
+  connect(destination: unknown): unknown
+}
+
 /** The parts of `AudioContext` that audition uses, so jsdom tests can pass a fake. */
 export interface AudioContextLike {
   readonly state: string
@@ -36,6 +42,7 @@ export interface AudioContextLike {
   readonly destination: unknown
   createBuffer(channels: number, frames: number, sampleRate: number): AudioBuffer
   createBufferSource(): AudioSourceLike
+  createGain(): GainLike
   decodeAudioData(data: ArrayBuffer): Promise<AudioBuffer>
   resume(): Promise<void>
   close(): Promise<void>

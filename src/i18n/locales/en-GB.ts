@@ -795,6 +795,8 @@ const enGB = {
     audition: 'Play',
     clear: 'Clear key',
     playFromDevice: 'Play along with the MD-7',
+    playFromDeviceNote:
+      'While Play along is on, the keys you play on the MD-7 play this Set here, as the MD-7 plays its card: up to four at once, louder the harder you play, and each one stops when you let go of its key.',
     crates: 'Slot crates',
     crate: { all: 'All', favourites: 'Favourites', unused: 'Unused' },
     steps: 'How to build the kit',
