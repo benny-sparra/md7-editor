@@ -97,13 +97,15 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   output, detune and amp mod are read-only knobs as on the Juno-106; each operator is a named
   group in a list; each envelope trace is decoration beside a sentence of its rates and levels; and the settings the MD-7 doesn't play sit in a disclosure.
   The Patches screen's two views, MD-7 patches and DX7 libraries, are one tab group moved with
-  the arrow keys, `Home` and `End`; the chosen one is underlined as well as coloured. In DX7
-  libraries, the collections and their banks run down the side as a tree, one tab stop, each
-  named with its voice count: Up and Down move, Right opens a collection or steps into it, Left
+  the arrow keys, `Home` and `End`; the chosen one is underlined as well as coloured. In both views
+  search comes first, above the banks, and covers every bank: starting a search goes back to All,
+  and each bank's count becomes its number of matches, so the bank names say where the matches
+  are. In DX7 libraries, the collections and their banks run down the side as a tree, one tab stop, each
+  named with its count: Up and Down move, Right opens a collection or steps into it, Left
   closes it or steps back out, `Home` and `End` go to the ends, and `Enter` or `Space` chooses.
   Collections start closed and say whether they're expanded. What the libraries are is behind an
-  info button before the switches. The voices beside the tree are a table whose count of matches is a status; Show more voices adds 200 rows at a time. The plays-as-written and
-  favourites switches and search come first. Each row has a favourite button marked pressed, the
+  info button before the switches. The voices beside the tree are a table whose count of matches is a status; Show more voices adds 200 rows at a time. The info button and the plays-as-written and
+  favourites switches come before it. Each row has a favourite button marked pressed, the
   voice's number in its bank as the row header, its name as a button that folds out its settings
   beneath the row (marked expanded), its bank, its MD-7 fit as text and a menu with Export voice,
   Export bank and Send to MD-7. The folded-out voice has Export voice and Export bank, which

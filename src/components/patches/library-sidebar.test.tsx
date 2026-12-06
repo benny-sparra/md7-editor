@@ -22,7 +22,14 @@ describe('LibrarySidebar', () => {
             ['b', 2],
           ])
         }
-        total={3}
+        counts={
+          new Map([
+            ['g', 3],
+            ['a', 1],
+            ['b', 2],
+          ])
+        }
+        matched={3}
         value={{ kind: 'all' }}
         onChoose={vi.fn()}
       />,
@@ -45,7 +52,11 @@ describe('LibrarySidebar', () => {
         ['g', 1],
         ['a', 1],
       ]),
-      total: 1,
+      counts: new Map([
+        ['g', 1],
+        ['a', 1],
+      ]),
+      matched: 1,
       onChoose: vi.fn(),
     }
     const { rerender } = render(<LibrarySidebar {...props} value={{ kind: 'all' }} />)

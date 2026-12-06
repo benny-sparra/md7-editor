@@ -40,9 +40,13 @@ test('chooses a bank, finds a voice, stars it and exports it as .syx', async ({ 
   const top = await table.boundingBox()
   expect(top!.y).toBeLessThan(page.viewportSize()!.height)
 
-  // Search covers every bank without loading one.
-  await banks.getByRole('treeitem', { name: /^All/ }).click()
+  // Search, above the banks, covers every bank without loading one, so it goes back to All.
   await panel.getByRole('searchbox', { name: 'Search voices' }).fill('e.organ 1')
+  await expect(banks.getByRole('treeitem', { name: /^All/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(banks.getByRole('treeitem', { name: 'AMY 1', exact: true })).toBeVisible()
   const name = table.getByRole('button', { name: 'E.ORGAN 1: settings' })
   await expect(name).toHaveCount(1)
   await expect(table.getByRole('row', { name: /E\.ORGAN 1/ })).toContainText('2 ignored')

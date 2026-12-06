@@ -3,7 +3,8 @@
  * same lettering, counts and accent edge beside the chosen row. Each collection folds its banks
  * away, so this is a tree: one tab stop, Up and Down move between the rows shown, Right opens a
  * collection or steps into it, Left closes it or steps out of a bank, Home and End go to the ends,
- * and Enter, Space or a click chooses. Choosing a collection opens it too; the chevron only opens
+ * and Enter, Space or a click chooses. Each row counts what choosing it would show, so while
+ * searching the counts say where the matches are. Choosing a collection opens it too; the chevron only opens
  * and closes. A chosen bank's collection is always open when the bank is chosen.
  */
 import { ChevronRight } from 'lucide-react'
@@ -35,15 +36,19 @@ export function LibrarySidebar({
   groups,
   banks,
   sizes,
-  total,
+  counts,
+  matched,
   value,
   onChoose,
 }: {
   groups: readonly LibraryGroup[]
   banks: readonly LibraryBank[]
-  /** Listed voices by bank id and by group id. */
+  /** Listed voices by bank id and by group id: a bank with none is never shown. */
   sizes: ReadonlyMap<string, number>
-  total: number
+  /** Voices that pass the search and filters, by bank id and group id: the counts shown. */
+  counts: ReadonlyMap<string, number>
+  /** Voices that pass the search and filters in every bank. */
+  matched: number
   value: LibraryPlace
   onChoose: (place: LibraryPlace) => void
 }) {
@@ -68,7 +73,7 @@ export function LibrarySidebar({
       key: 'all',
       place: { kind: 'all' },
       label: t('patches.allBanks'),
-      size: total,
+      size: matched,
       level: 1,
       setSize: groups.length + 1,
       position: 1,
@@ -80,7 +85,7 @@ export function LibrarySidebar({
       key: `group-${group.id}`,
       place: { kind: 'group', id: group.id },
       label: group.name,
-      size: sizes.get(group.id) ?? 0,
+      size: counts.get(group.id) ?? 0,
       level: 1,
       open,
       setSize: groups.length + 1,
@@ -94,7 +99,7 @@ export function LibrarySidebar({
         key: `bank-${bank.id}`,
         place: { kind: 'bank', id: bank.id, group: group.id },
         label: bank.name,
-        size: sizes.get(bank.id) ?? 0,
+        size: counts.get(bank.id) ?? 0,
         level: 2,
         setSize: inGroup.length,
         position: at + 1,

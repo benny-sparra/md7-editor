@@ -186,6 +186,39 @@ describe('LibraryView', () => {
     )
   })
 
+  it('searches every bank from above the sidebar, which counts the matches', async () => {
+    const { user } = await renderLibrary()
+    await user.click(treeRow(/^AMY/))
+    await user.click(treeRow(/^AMY 01/))
+    const search = screen.getByRole('searchbox', { name: 'Search voices' })
+    expect(
+      sidebar().compareDocumentPosition(search) & Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy()
+
+    // A new search looks in every bank, so the sidebar goes back to All.
+    await user.type(search, 'organ')
+    const organs = LIBRARY_VOICES.filter((voice) => /organ/i.test(voice.name))
+    const inAmy = organs.filter((voice) => voice.bank.startsWith('amy-'))
+    expect(treeRow(/^All/).getAttribute('aria-selected')).toBe('true')
+    expect(count().textContent).toBe(`${organs.length} voices`)
+    // The table is redrawn for each choice, so it's found afresh.
+    expect(bodyRows(screen.getByRole('table', { name: 'Voices' }))).toHaveLength(organs.length)
+    expect(treeRow(/^All/).textContent).toBe(`All${organs.length}`)
+    expect(treeRow(/^AMY\d/).textContent).toBe(`AMY${inAmy.length}`)
+    expect(treeRow(/^AMY 01/).textContent).toBe(
+      `AMY 01${organs.filter((voice) => voice.bank === 'amy-01').length}`,
+    )
+
+    // Choosing a bank narrows the search to it, and typing on keeps it.
+    await user.click(treeRow(/^AMY 01/))
+    await user.type(search, ' 1')
+    expect(treeRow(/^AMY 01/).getAttribute('aria-selected')).toBe('true')
+    const narrowed = screen.getByRole('table', { name: 'Voices' })
+    expect(within(narrowed).queryByRole('columnheader', { name: 'Bank' })).toBeNull()
+    expect(bodyRows(narrowed).length).toBeLessThan(organs.length)
+    for (const row of bodyRows(narrowed)) expect(row.textContent).toMatch(/organ.*1/i)
+  })
+
   it('searches, and keeps only the voices the MD-7 plays as written or favourites', async () => {
     const { table, user } = await renderLibrary()
     await user.type(screen.getByRole('searchbox', { name: 'Search voices' }), 'bass')

@@ -115,8 +115,14 @@ export interface PatchLibraryState {
    */
   fitWithin: readonly LibraryFitCode[] | null
   favouritesOnly: boolean
-  /** The voices that pass the search and filters, in catalog order. */
+  /** The voices that pass the search and filters in the chosen group or bank, in catalog order. */
   results: readonly PatchLibraryRow[]
+  /**
+   * How many voices pass the search and filters in each bank and each group, whatever is chosen:
+   * what choosing it would show. `matched` is the same over every bank.
+   */
+  counts: ReadonlyMap<string, number>
+  matched: number
   /** Every voice in the catalog. */
   total: number
   /** How many catalog voices each bank, and each group, lists. */
@@ -128,6 +134,7 @@ export interface PatchLibraryState {
 }
 
 export interface PatchLibraryActions {
+  /** Starting a search (from an empty query) looks in every bank, so it drops the group and bank. */
   setQuery: (query: string) => void
   /** Choosing a group drops a bank filter from another group. */
   setGroup: (group: string | null) => void
@@ -180,7 +187,7 @@ export function usePatchLibrary({ fetch = defaultFetch }: PatchLibraryOptions = 
   const { libraryFavourites } = useDevice()
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [catalogFailed, setCatalogFailed] = useState(false)
-  const [query, setQuery] = useState('')
+  const [query, setQueryState] = useState('')
   const [group, setGroupState] = useState<string | null>(null)
   const [bank, setBank] = useState<string | null>(null)
   const [fitWithin, setFitWithin] = useState<readonly LibraryFitCode[] | null>(null)
@@ -225,32 +232,44 @@ export function usePatchLibrary({ fetch = defaultFetch }: PatchLibraryOptions = 
     [catalog],
   )
 
-  const results = useMemo<PatchLibraryRow[]>(() => {
+  // Every bank's matches, then the chosen group's or bank's.
+  const matches = useMemo<PatchLibraryRow[]>(() => {
     if (!catalog) return []
-    return catalog
-      .search(query, {
-        ...(group !== null && { group }),
-        ...(bank !== null && { bank }),
-        ...(fitWithin && { fitWithin }),
-      })
-      .flatMap((entry) => {
-        const favourite = favourites.has(entry.id)
-        const from = bankById.get(entry.bank)
-        if ((favouritesOnly && !favourite) || !from) return []
-        return [{ entry, bank: from, favourite }]
-      })
-  }, [catalog, bankById, query, group, bank, fitWithin, favouritesOnly, favourites])
+    return catalog.search(query, { ...(fitWithin && { fitWithin }) }).flatMap((entry) => {
+      const favourite = favourites.has(entry.id)
+      const from = bankById.get(entry.bank)
+      if ((favouritesOnly && !favourite) || !from) return []
+      return [{ entry, bank: from, favourite }]
+    })
+  }, [catalog, bankById, query, fitWithin, favouritesOnly, favourites])
+  const results = useMemo(
+    () =>
+      group === null && bank === null
+        ? matches
+        : matches.filter(
+            (row) =>
+              (group === null || row.bank.group === group) &&
+              (bank === null || row.bank.id === bank),
+          ),
+    [matches, group, bank],
+  )
+  const counts = useMemo(() => {
+    const found = new Map<string, number>()
+    for (const row of matches)
+      for (const key of [row.bank.id, row.bank.group]) found.set(key, (found.get(key) ?? 0) + 1)
+    return found
+  }, [matches])
 
   const total = useMemo(() => catalog?.search('', {}).length ?? 0, [catalog])
   const sizes = useMemo(() => {
-    const counts = new Map<string, number>()
-    const add = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
+    const listed = new Map<string, number>()
+    const add = (key: string) => listed.set(key, (listed.get(key) ?? 0) + 1)
     for (const entry of catalog?.search('', {}) ?? []) {
       add(entry.bank)
       const owner = bankById.get(entry.bank)?.group
       if (owner) add(owner)
     }
-    return counts
+    return listed
   }, [catalog, bankById])
 
   /** The bank's voices and bytes, fetched once. */
@@ -374,6 +393,17 @@ export function usePatchLibrary({ fetch = defaultFetch }: PatchLibraryOptions = 
     [bankById, loadBank],
   )
 
+  const setQuery = useCallback(
+    (next: string) => {
+      if (query.trim() === '' && next.trim() !== '') {
+        setGroupState(null)
+        setBank(null)
+      }
+      setQueryState(next)
+    },
+    [query],
+  )
+
   const setGroup = useCallback(
     (next: string | null) => {
       setGroupState(next)
@@ -397,7 +427,7 @@ export function usePatchLibrary({ fetch = defaultFetch }: PatchLibraryOptions = 
       exportVoice,
       exportBank,
     }),
-    [setGroup, toggleFavourite, openVoice, closeVoice, exportVoice, exportBank],
+    [setQuery, setGroup, toggleFavourite, openVoice, closeVoice, exportVoice, exportBank],
   )
 
   return {
@@ -411,6 +441,8 @@ export function usePatchLibrary({ fetch = defaultFetch }: PatchLibraryOptions = 
       fitWithin,
       favouritesOnly,
       results,
+      counts,
+      matched: matches.length,
       total,
       sizes,
       favourites,

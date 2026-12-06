@@ -321,16 +321,28 @@ export function LibraryView() {
       {state.status === 'ready' && (
         <>
           <div className="grid gap-4 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-6">
-            {/* With collections open the list is long: it scrolls on its own, never pushing the table away. */}
-            <div className="max-h-48 overflow-y-auto p-1 md:sticky md:top-4 md:max-h-[calc(100dvh-2rem)] md:self-start">
-              <LibrarySidebar
-                groups={state.groups}
-                banks={state.banks}
-                sizes={state.sizes}
-                total={state.total}
-                value={place}
-                onChoose={choose}
+            {/* Search sits over the banks, as it covers them all; the counts show where it matched. */}
+            <div className="flex min-w-0 flex-col gap-3 md:sticky md:top-4 md:self-start">
+              <input
+                type="search"
+                aria-label={t(`${KEY}.search`)}
+                placeholder={t(`${KEY}.search`)}
+                className={cn(inputClass, 'w-full')}
+                value={state.query}
+                onChange={(event) => actions.setQuery(event.target.value)}
               />
+              {/* With collections open the list is long: it scrolls on its own, never pushing the table away. */}
+              <div className="max-h-48 overflow-y-auto p-1 md:max-h-[calc(100dvh-5.5rem)]">
+                <LibrarySidebar
+                  groups={state.groups}
+                  banks={state.banks}
+                  sizes={state.sizes}
+                  counts={state.counts}
+                  matched={state.matched}
+                  value={place}
+                  onChoose={choose}
+                />
+              </div>
             </div>
             <div className="flex min-w-0 flex-col gap-2">
               <div className="flex flex-wrap items-center justify-end gap-4">
@@ -349,14 +361,6 @@ export function LibraryView() {
                   label={t('patches.favouritesOnly')}
                   checked={state.favouritesOnly}
                   onChange={actions.setFavouritesOnly}
-                />
-                <input
-                  type="search"
-                  aria-label={t(`${KEY}.search`)}
-                  placeholder={t(`${KEY}.search`)}
-                  className={cn(inputClass, 'w-56')}
-                  value={state.query}
-                  onChange={(event) => actions.setQuery(event.target.value)}
                 />
               </div>
               {toast}
