@@ -14,6 +14,48 @@ test('plays kit keys from the computer keyboard', async ({ page }) => {
   await expect(pad).not.toHaveClass(/key-cap-lit/)
 })
 
+test('plays the kit along with the virtual MD-7, cutting each sample at release', async ({
+  page,
+}) => {
+  // Count the sample voices started and stopped.
+  await page.addInitScript(() => {
+    const counts = { start: 0, stop: 0 }
+    Object.assign(window, { kitVoices: counts })
+    const prototype = AudioBufferSourceNode.prototype
+    for (const name of ['start', 'stop'] as const) {
+      const original = Reflect.get(prototype, name) as (...args: unknown[]) => void
+      Reflect.set(prototype, name, function (this: AudioBufferSourceNode, ...args: unknown[]) {
+        counts[name]++
+        Reflect.apply(original, this, args)
+      })
+    }
+  })
+  const voices = () =>
+    page.evaluate(
+      () => (window as unknown as { kitVoices: { start: number; stop: number } }).kitVoices,
+    )
+
+  await page.goto('/kit?emulator=1')
+  await expect(page.getByText('MD-7 connected')).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Play along with the MD-7' })).toBeChecked()
+  await page.getByRole('button', { name: 'Virtual MD-7', exact: true }).click()
+  const panel = page.getByRole('complementary', { name: 'Virtual MD-7' })
+
+  await panel.getByRole('button', { name: 'Virtual MD-7 key C4' }).hover()
+  await page.mouse.down()
+  await expect.poll(voices).toEqual({ start: 1, stop: 0 })
+  await page.mouse.up()
+  await expect.poll(voices).toEqual({ start: 1, stop: 1 })
+
+  // Switched off, the keys only light.
+  await page.getByRole('switch', { name: 'Play along with the MD-7' }).click()
+  await panel.getByRole('button', { name: 'Virtual MD-7 key C4' }).hover()
+  await page.mouse.down()
+  await expect(page.getByRole('button', { name: /^C4:/ })).toHaveClass(/key-cap-lit/)
+  await page.mouse.up()
+  expect((await voices()).start).toBe(1)
+})
+
 test('lights kit keys the virtual MD-7 plays and logs them', async ({ page }) => {
   await page.goto('/kit?emulator=1')
   await expect(page.getByText('MD-7 connected')).toBeVisible()

@@ -21,7 +21,7 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 11  | More languages                                   | Translation                   | Not started                            |
 | 12  | Hear patches without the device                  | Spike, then a feature         | Not started                            |
 | 13  | Record what you play to a MIDI file              | Feature, useful with the unit | Not started                            |
-| 14  | Play the kit in the browser from the MD-7's keys | Feature, useful with the unit | Not started                            |
+| 14  | Play the kit in the browser from the MD-7's keys | Feature, useful with the unit | Built                                  |
 | 15  | Use tags to find samples and build kits          | Feature, three phases         | Phase 1 built; phases 2–3 decided      |
 
 ## 1. Slice a loop into a kit
@@ -130,10 +130,14 @@ build and test it; it's only useful once the unit is connected.
 
 ## 14. Play the kit in the browser from the MD-7's keys
 
-Use the device as a controller: incoming notes play the current Set's samples from the Library,
-with their trim and tuning, through the existing audition path (`useAudition`). That lets a user
-check a Set before copying it to the card. Like item 13, it's built and tested with the virtual
-MD-7 but needs the unit to be useful.
+Built 2026-12-06. The Kit screen's Play along switch already auditioned a key when the MD-7
+played it, but one sample at a time, at one level, to the end of its trim. It now plays the Set as
+the device's Beat & Sampler kit plays the card (ref 04 §8.1, `sampler_play_wav` and
+`sampler_note_off`): four voices, a key retriggering its own voice, the next voice in turn cut for
+a fifth (`src/lib/device/kit-voices.ts`); velocity as level; release cuts the sample; CC123 and a
+disconnect cut everything; notes outside C4–C5 play nothing. `useKitPlayer` decodes the kit ahead
+while the MD-7 is connected, and `useMonitor` hands each message to subscribers as it arrives, so a
+tap shorter than a render still plays. Check M14 in the hardware pass compares it with the unit.
 
 ## 15. Use tags to find samples and build kits
 

@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import type { CardStore } from '@/lib/card/card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { seedSetFromCard } from '@/lib/device/emulated-device'
-import type { AudioContextLike, AudioSourceLike, Device } from '@/lib/device/types'
+import type { AudioContextLike, AudioSourceLike, Device, GainLike } from '@/lib/device/types'
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
 import { MemorySetStore } from '@/lib/sets/memory-set-store'
 import { MemorySampleLibrary } from '@/lib/workspace/memory-sample-library'
@@ -94,12 +94,16 @@ export class FakeAudioSource implements AudioSourceLike {
   stopped = false
   /** When a timed stop was asked for, on the context's clock. */
   stopAt: number | null = null
+  /** What the node was connected to last. */
+  connected: unknown = null
   #ended: (() => void)[] = []
 
   addEventListener(_type: 'ended', listener: () => void) {
     this.#ended.push(listener)
   }
-  connect() {}
+  connect(destination: unknown) {
+    this.connected = destination
+  }
   start(...args: [number?, number?, number?]) {
     this.started = args
   }
@@ -113,12 +117,23 @@ export class FakeAudioSource implements AudioSourceLike {
   }
 }
 
+export class FakeGain implements GainLike {
+  readonly gain = { value: 1 }
+  /** What the node was connected to. */
+  readonly targets: unknown[] = []
+  connect(destination: unknown) {
+    this.targets.push(destination)
+    return destination
+  }
+}
+
 export class FakeAudioContext implements AudioContextLike {
   state = 'suspended'
   /** Moved by tests to stand for time passing. */
   currentTime = 0
   readonly destination = {}
   readonly sources: FakeAudioSource[] = []
+  readonly gains: FakeGain[] = []
   closed = false
 
   createBuffer(channels: number, frames: number, sampleRate: number): AudioBuffer {
@@ -135,6 +150,11 @@ export class FakeAudioContext implements AudioContextLike {
     const source = new FakeAudioSource()
     this.sources.push(source)
     return source
+  }
+  createGain() {
+    const gain = new FakeGain()
+    this.gains.push(gain)
+    return gain
   }
   async decodeAudioData(): Promise<AudioBuffer> {
     throw new DOMException('fake', 'EncodingError')

@@ -1,19 +1,22 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '@/App'
-import { fakeDevice } from '@/hooks/test/fake-device'
+import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { typicalCard } from '@/test/fixtures/cards'
 
-async function renderKit() {
+async function renderKit(
+  device: FakeDevice = fakeDevice({
+    seedSet: true,
+    card: new MemoryCardStore(typicalCard().files),
+  }),
+) {
   window.history.replaceState(null, '', '/kit')
   render(
-    <DeviceProvider
-      device={fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })}
-    >
+    <DeviceProvider device={device}>
       <App />
     </DeviceProvider>,
   )
@@ -78,6 +81,35 @@ describe('KitScreen', () => {
     await user.type(within(crate).getByRole('searchbox', { name: 'Search samples' }), 'a')
     expect(c4.getAttribute('aria-pressed')).toBe('false')
     expect(e4.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('plays along with the MD-7: velocity sets the level and letting go cuts the sample', async () => {
+    const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
+    await renderKit(device)
+    const user = userEvent.setup()
+    const along = screen.getByRole('switch', { name: 'Play along with the MD-7' })
+    expect(along.getAttribute('aria-checked')).toBe('true')
+    // The kit's samples are decoded ahead, in the player's own audio context.
+    await waitFor(() => expect(device.audio).toHaveLength(1))
+    const [context] = device.audio
+
+    act(() => device.md7.press(60, 64))
+    await waitFor(() => expect(context.sources).toHaveLength(1))
+    expect(context.gains[0].gain.value).toBeCloseTo(64 / 127)
+    expect(screen.getByRole('button', { name: 'C4: KICK.wav' }).className).toContain('key-cap-lit')
+    act(() => device.md7.release(60))
+    expect(context.sources[0].stopped).toBe(true)
+
+    // Octave-shifted notes aren't kit keys.
+    act(() => device.md7.press(48))
+    await act(async () => {})
+    expect(context.sources).toHaveLength(1)
+    act(() => device.md7.release(48))
+
+    await user.click(along)
+    act(() => device.md7.press(60))
+    await act(async () => {})
+    expect(context.sources).toHaveLength(1)
   })
 
   it('narrows the crate by name, path or slot number', async () => {

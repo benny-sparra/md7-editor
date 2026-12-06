@@ -123,6 +123,7 @@ export default function App() {
                 <KitScreen
                   set={set}
                   monitor={monitor.state}
+                  subscribeMidi={monitor.actions.subscribe}
                   onOpenSettings={() => setSettingsOpen(true)}
                 />
               )}
