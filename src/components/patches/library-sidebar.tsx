@@ -87,7 +87,8 @@ export function LibrarySidebar({
       position: index + 2,
     })
     if (!open) return
-    const inGroup = banks.filter((bank) => bank.group === group.id)
+    // A bank with nothing listed (every voice a copy from another bank) has nothing to show.
+    const inGroup = banks.filter((bank) => bank.group === group.id && (sizes.get(bank.id) ?? 0) > 0)
     inGroup.forEach((bank, at) =>
       rows.push({
         key: `bank-${bank.id}`,

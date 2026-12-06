@@ -89,6 +89,21 @@ export function catalogVoices(banks: readonly BankFile[]): CatalogVoices {
   return { voices, duplicates }
 }
 
+/**
+ * Leaves out each bank that `catalogVoices` would list no voice from, because every voice in it is
+ * a copy of one listed from an earlier bank: such a bank adds nothing to search or export.
+ */
+export function withoutEmptyBanks(banks: readonly BankFile[]): {
+  kept: BankFile[]
+  skipped: LibraryBank[]
+} {
+  const listed = new Set(catalogVoices(banks).voices.map((voice) => voice.bank))
+  return {
+    kept: banks.filter(({ bank }) => listed.has(bank.id)),
+    skipped: banks.filter(({ bank }) => !listed.has(bank.id)).map(({ bank }) => bank),
+  }
+}
+
 export interface CatalogBank extends LibraryBank {
   readonly sha256: string
 }

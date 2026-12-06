@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { BANK_DIR, COPIED, checkPinned, sha256 } from './gen-patch-library.ts'
@@ -14,13 +14,18 @@ describe('gen-patch-library', () => {
     }
   })
 
-  it('copied each CC0 bank byte for byte', () => {
-    const banks = COPIED.flatMap((copied) =>
+  it('copied each shipped CC0 bank byte for byte, and left out the one with no voice of its own', () => {
+    const pinned = COPIED.flatMap((copied) =>
       copied.banks.map((bank) => ({ group: copied.group, bank })),
     )
-    const found = banks.map(({ group, bank }) =>
-      sha256(readFileSync(path.join(BANK_DIR, group.id, `${bank.id}.syx`))),
-    )
+    const file = ({ group, bank }: (typeof pinned)[number]) =>
+      path.join(BANK_DIR, group.id, `${bank.id}.syx`)
+    // Every voice in Aquazone is also in Aquanode Presets 2 (see `withoutEmptyBanks`).
+    expect(pinned.filter((item) => !existsSync(file(item))).map(({ bank }) => bank.id)).toEqual([
+      'aquanode-aquazone',
+    ])
+    const banks = pinned.filter((item) => existsSync(file(item)))
+    const found = banks.map((item) => sha256(readFileSync(file(item))))
     expect(found).toEqual(banks.map(({ bank }) => bank.sha256))
   })
 

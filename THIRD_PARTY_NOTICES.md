@@ -36,7 +36,7 @@ SOFTWARE.
 
 ## Aquanode Soundscapes
 
-`public/patch-library/aquanode/` holds eleven bank files from `dexed/Dexed Presets/` of
+`public/patch-library/aquanode/` holds ten bank files from `dexed/Dexed Presets/` of
 [aquanode-soundscapes](https://github.com/aquanodemusic/aquanode-soundscapes) by Aquanode, copied
 unchanged by `scripts/gen-patch-library.ts`. They are released under
 [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).

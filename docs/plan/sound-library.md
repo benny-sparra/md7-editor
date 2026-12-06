@@ -40,14 +40,16 @@ one-shot WAV route (§7).
 | ----------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------- | --------------------- |
 | AMY `default-dx7-patches.bin`, voices 128–1023                                | 28 (896 voices) | MIT, already credited in `THIRD_PARTY_NOTICES.md`. The same file and collection as the MD-7's own DX7 bank | 1                     |
 | [fm1-factory-presets](https://github.com/KingParamount/fm1-factory-presets)   | 4               | Dropped (2026-12-06). CC0 covers only the capture; the voices are Yamaha's ROM and VRC cartridges (§8)     | When §8 is settled    |
-| [aquanode-soundscapes](https://github.com/aquanodemusic/aquanode-soundscapes) | 11              | CC0, copied unchanged from `public/dx7-banks/aquanode/`                                                    | 1                     |
+| [aquanode-soundscapes](https://github.com/aquanodemusic/aquanode-soundscapes) | 10              | CC0, copied unchanged from `public/dx7-banks/aquanode/`. Aquazone is left out (below)                      | 1                     |
 | [mene311/fm1-banks](https://github.com/mene311/fm1-banks)                     | 26              | Permission was given to the FM1 editor only. Ask mene311 again before bundling                             | When permission given |
 | Yamaha ROM 1A–4B, VRC, Grey Matter E!                                         | as in FM1       | The FM1 editor bundles them. Confirm the basis it relied on before copying                                 | Open question (§8)    |
 
 AMY's first 128 voices are the MD-7's factory patches 128–255, so the library starts at voice 128
 and never repeats a factory patch. The AMY banks keep the file's order and are named
 "AMY 01" to "AMY 28". The generator records which of them duplicate a voice in another bundled bank
-(same 155 parameter bytes) and the catalog lists each voice once.
+(same 155 parameter bytes) and the catalog lists each voice once. A bank with no voice of its own
+left isn't shipped: Aquanode Aquazone is left out (2026-12-06) because every voice in it is also in
+Aquanode Presets 2. That leaves 38 banks and 1,171 voices, with 45 duplicates left out.
 
 ## 4. Decisions
 

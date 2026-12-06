@@ -11,7 +11,8 @@
  *
  * Every download is checked against the SHA-256 pinned below, and the script stops on a mismatch.
  * The catalog lists each distinct voice once (same 155 parameter bytes), the CC0 banks first, so
- * an AMY voice that repeats one of theirs is left out. Nothing comes from the MD-7 firmware.
+ * an AMY voice that repeats one of theirs is left out. A bank with no voice of its own left is
+ * not shipped, and the script names it. Nothing comes from the MD-7 firmware.
  *
  * Run it with Node 24, which executes TypeScript directly:
  *
@@ -94,6 +95,7 @@ export const COPIED: readonly CopiedGroup[] = [
         'Aquanode Presets 4',
         'dbd63b38ca1dbfc2a05e4f1278821d14e8128f4906fce0c39d50aa7899a5ce2a',
       ],
+      // Downloaded and checked, then left out: every voice in it is also in Aquanode Presets 2.
       [
         'aquanode-aquazone',
         'Aquanode Aquazone',
@@ -185,6 +187,10 @@ interface CatalogVoices {
 interface Builder {
   packAmyBanks: (bin: Uint8Array) => Uint8Array[]
   catalogVoices: (banks: readonly { bank: Bank; bytes: Uint8Array }[]) => CatalogVoices
+  withoutEmptyBanks: (banks: readonly { bank: Bank; bytes: Uint8Array }[]) => {
+    kept: { bank: Bank; bytes: Uint8Array }[]
+    skipped: Bank[]
+  }
   renderCatalog: (
     header: readonly string[],
     groups: readonly Group[],
@@ -210,13 +216,13 @@ async function loadBuilder(): Promise<Builder> {
 }
 
 async function main() {
-  const { packAmyBanks, catalogVoices, renderCatalog } = await loadBuilder()
-  const files: { bank: Bank; bytes: Uint8Array }[] = []
+  const { packAmyBanks, catalogVoices, withoutEmptyBanks, renderCatalog } = await loadBuilder()
+  const downloaded: { bank: Bank; bytes: Uint8Array }[] = []
   for (const { group, repo, commit, banks } of COPIED) {
     for (const bank of banks) {
       const bytes = await download(rawUrl(repo, commit, bank.path))
       checkPinned(`${repo}/${bank.path}`, bytes, bank.sha256)
-      files.push({
+      downloaded.push({
         bank: { id: bank.id, group: group.id, name: bank.name, file: `${group.id}/${bank.id}.syx` },
         bytes,
       })
@@ -232,12 +238,14 @@ async function main() {
     throw new Error(`expected ${AMY_BANKS} AMY banks, made ${amy.length}`)
   amy.forEach((bytes, i) => {
     const n = String(i + 1).padStart(2, '0')
-    files.push({
+    downloaded.push({
       bank: { id: `amy-${n}`, group: AMY.id, name: `AMY ${n}`, file: `amy/amy-${n}.syx` },
       bytes,
     })
   })
 
+  // A bank whose every voice is a copy of one listed earlier adds nothing, so it isn't shipped.
+  const { kept: files, skipped } = withoutEmptyBanks(downloaded)
   const voices = catalogVoices(files)
   const groups = [...COPIED.map((c) => c.group), AMY]
   const header = [
@@ -276,6 +284,8 @@ async function main() {
   console.log(
     `Catalog lists ${voices.voices.length} voices; left out ${removed.length} duplicates (${amyRemoved} AMY)`,
   )
+  for (const bank of skipped)
+    console.log(`Left out ${bank.name} (${bank.id}): every voice is listed from another bank`)
 }
 
 // Only when run as a script, so the test can import the pins above.

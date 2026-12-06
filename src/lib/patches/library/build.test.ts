@@ -8,6 +8,7 @@ import {
   libraryVoiceName,
   packAmyBanks,
   renderCatalog,
+  withoutEmptyBanks,
 } from './build'
 
 /** A stand-in for `default-dx7-patches.bin`: factory voice `128 + i % 128`, renamed `V<i>`. */
@@ -74,6 +75,38 @@ describe('catalogVoices', () => {
     expect(() => catalogVoices([{ bank: bank('a'), bytes: new Uint8Array(4104) }])).toThrow(
       'header',
     )
+  })
+})
+
+describe('withoutEmptyBanks', () => {
+  const voices = Array.from({ length: 32 }, (_, i) => ({
+    ...dx7FactoryVoice(128 + i),
+    name: `VOICE ${i}`,
+  }))
+  const reversed = encodeDx7BankSysex(voices.toReversed())
+
+  it('leaves out a bank whose every voice is listed from an earlier one', () => {
+    const files = [
+      { bank: bank('a'), bytes: encodeDx7BankSysex(voices) },
+      { bank: bank('copy'), bytes: reversed },
+      { bank: bank('c'), bytes: encodeDx7BankSysex(voices.map((v) => ({ ...v, name: 'NEW' }))) },
+    ]
+    const { kept, skipped } = withoutEmptyBanks(files)
+    expect(kept.map((file) => file.bank.id)).toEqual(['a', 'c'])
+    expect(skipped.map((item) => item.id)).toEqual(['copy'])
+    // Leaving it out lists the same voices.
+    expect(catalogVoices(kept).voices).toEqual(catalogVoices(files).voices)
+  })
+
+  it('keeps a bank with one voice of its own', () => {
+    const one = voices.toReversed()
+    one[0] = { ...one[0], name: 'MINE' }
+    const { kept, skipped } = withoutEmptyBanks([
+      { bank: bank('a'), bytes: encodeDx7BankSysex(voices) },
+      { bank: bank('b'), bytes: encodeDx7BankSysex(one) },
+    ])
+    expect(kept.map((file) => file.bank.id)).toEqual(['a', 'b'])
+    expect(skipped).toEqual([])
   })
 })
 

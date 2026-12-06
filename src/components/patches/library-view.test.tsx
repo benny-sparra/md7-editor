@@ -347,7 +347,7 @@ describe('LibraryView', () => {
       expect(link.getAttribute('rel')).toBe('noreferrer')
       expect(link.getAttribute('target')).toBe('_blank')
     }
-    expect(credits.textContent).toContain('CC0 1.0 public domain dedication · 11 banks')
+    expect(credits.textContent).toContain('CC0 1.0 public domain dedication · 10 banks')
     expect(credits.textContent).toContain('MIT licence · 28 banks')
   })
 })
