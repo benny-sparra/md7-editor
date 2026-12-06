@@ -367,7 +367,7 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
         id={`${viewsId}-factory-panel`}
         aria-labelledby={`${viewsId}-factory`}
         hidden={view !== 'factory'}
-        className="grid gap-4 md:-mb-4 md:flex-1 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-6"
+        className="grid gap-4 md:-mb-4 md:flex-1 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-6"
       >
         {/* Search sits over the banks, as it covers them all; the counts show where it matched. */}
         <div className="flex flex-col gap-3">
@@ -396,19 +396,22 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
               }}
               items={TABS.map((name) => ({
                 id: name,
+                // The counts stand in a column at the right, as in DX7 libraries.
                 label: (
-                  <>
-                    {name === 'all'
-                      ? t('patches.allBanks')
-                      : name === 'user'
-                        ? t('patches.bank.user')
-                        : tKey(t, PATCH_BANK_LABEL_KEYS[name])}
+                  <span className="flex items-baseline justify-between">
+                    <span>
+                      {name === 'all'
+                        ? t('patches.allBanks')
+                        : name === 'user'
+                          ? t('patches.bank.user')
+                          : tKey(t, PATCH_BANK_LABEL_KEYS[name])}
+                    </span>
                     {sizes[name] !== null && (
                       <span className="ml-1.5 font-mono font-normal tracking-normal opacity-70">
                         {sizes[name]}
                       </span>
                     )}
-                  </>
+                  </span>
                 ),
               }))}
             />

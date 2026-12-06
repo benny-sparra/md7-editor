@@ -332,7 +332,7 @@ export function LibraryView() {
                 onChange={(event) => actions.setQuery(event.target.value)}
               />
               {/* With collections open the list is long: it scrolls on its own, never pushing the table away. */}
-              <div className="max-h-48 overflow-y-auto p-1 md:max-h-[calc(100dvh-5.5rem)]">
+              <div className="-m-1 max-h-48 overflow-y-auto p-1 md:max-h-[calc(100dvh-5.5rem)]">
                 <LibrarySidebar
                   groups={state.groups}
                   banks={state.banks}
