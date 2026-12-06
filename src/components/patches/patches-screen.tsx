@@ -13,7 +13,8 @@ import { usePatchPreview, type PatchPreview } from '@/hooks/use-patch-preview'
 import { usePatches } from '@/hooks/use-patches'
 import { useSlots } from '@/hooks/use-slots'
 import type { SlotNumber } from '@/lib/card/types'
-import { FACTORY_PATCHES, type PatchBank } from '@/lib/patches/factory'
+import { dx7FactoryVoice } from '@/lib/patches/dx7'
+import type { PatchBank } from '@/lib/patches/factory'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, patchMatcher } from '@/lib/patches/search'
 import { cn } from '@/lib/utils'
 import { CardError } from '@/components/card/card-gate'
@@ -30,17 +31,18 @@ import { Switch } from '@/components/ui/switch'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { Dx7Panel } from './dx7-panel'
 import { JunoPanel } from './juno-panel'
+import { LibraryView } from './library-view'
 import { UserPatchRow } from './user-patch-row'
+import { ViewTabs } from './view-tabs'
 
 const BANKS = Object.keys(PATCH_BANK_LABEL_KEYS) as PatchBank[]
 const TABS = ['all', ...BANKS, 'user'] as const
 type Tab = (typeof TABS)[number]
 
-const BANK_SIZES = Object.fromEntries(
-  BANKS.map((bank) => [bank, FACTORY_PATCHES.filter((patch) => patch.bank === bank).length]),
-) as Record<PatchBank, number>
-
 const headClass = 'px-2 py-1.5'
+
+/** The screen's two views: the MD-7's own patches, and the sound library. */
+type View = 'factory' | 'library'
 
 /** A patch's tags as comma-separated text, saved when the field loses focus. */
 function TagsField({
@@ -260,7 +262,7 @@ function PatchRow({
         <tr id={settingsId} className="bg-surface">
           <td colSpan={columns} className="px-2 pt-1 pb-3">
             {bank === 'dx7' ? (
-              <Dx7Panel index={index} name={name} />
+              <Dx7Panel voice={dx7FactoryVoice(index)} name={name} />
             ) : (
               <JunoPanel index={index} name={name} />
             )}
@@ -298,6 +300,10 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   const preview = usePatchPreview()
   const slots = useSlots(set)
   const audition = useAudition()
+  const [view, setView] = useState<View>('factory')
+  // The Library mounts when first shown, then stays, so its search and open voice survive a switch.
+  const [libraryShown, setLibraryShown] = useState(false)
+  const viewsId = useId()
   const [userTab, setUserTab] = useState(false)
   const [editing, setEditing] = useState<SlotNumber | null>(null)
   // The factory patch whose settings are folded out.
@@ -322,55 +328,94 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
         : [],
     [ready, slots.state.rows],
   )
-  const userRows = useMemo(() => {
-    if (tab !== 'all' && tab !== 'user') return []
+  const userMatches = useMemo(() => {
     const matches = patchMatcher(state.query)
     return filled.filter(
       (row) =>
         (!state.favouritesOnly || row.favourite) &&
         matches(row.slot, row.displayName, row.record.file),
     )
-  }, [tab, filled, state.query, state.favouritesOnly])
+  }, [filled, state.query, state.favouritesOnly])
+  const userRows = tab === 'all' || tab === 'user' ? userMatches : []
   const factoryRows = tab === 'user' ? [] : state.results
   const editRow = filled.find((row) => row.slot === editing)
+  // What choosing each tab would show, so while searching the counts say where the matches are.
   const sizes: Record<Tab, number | null> = {
-    ...BANK_SIZES,
-    all: FACTORY_PATCHES.length + filled.length,
-    user: ready ? filled.length : null,
+    ...state.counts,
+    all: BANKS.reduce((sum, bank) => sum + state.counts[bank], 0) + userMatches.length,
+    user: ready ? userMatches.length : null,
   }
 
   return (
     <div className="flex flex-1 flex-col gap-4">
       <h2 className="sr-only">{t('patches.title')}</h2>
-      <div className="grid gap-4 md:-mb-4 md:flex-1 md:grid-cols-[9rem_minmax(0,1fr)] md:gap-6">
-        <div>
-          <Rocker
-            vertical
-            label={t('patches.tabs')}
-            idBase={tabsId}
-            value={tab}
-            onChange={(next) => {
-              setUserTab(next === 'user')
-              actions.setBank(next === 'all' || next === 'user' ? null : next)
+      <ViewTabs
+        label={t('patches.views')}
+        idBase={viewsId}
+        value={view}
+        onChange={(next) => {
+          setView(next)
+          if (next === 'library') setLibraryShown(true)
+        }}
+        items={(['factory', 'library'] as const).map((id) => ({
+          id,
+          label: t(`patches.view.${id}`),
+        }))}
+      />
+      <div
+        role="tabpanel"
+        id={`${viewsId}-factory-panel`}
+        aria-labelledby={`${viewsId}-factory`}
+        hidden={view !== 'factory'}
+        className="grid gap-4 md:-mb-4 md:flex-1 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-6"
+      >
+        {/* Search sits over the banks, as it covers them all; the counts show where it matched. */}
+        <div className="flex flex-col gap-3">
+          <input
+            type="search"
+            aria-label={t('patches.search')}
+            placeholder={t('patches.search')}
+            className={cn(inputClass, 'w-full')}
+            value={state.query}
+            onChange={(event) => {
+              const next = event.target.value
+              // A new search looks in every bank, the user patches included.
+              if (state.query.trim() === '' && next.trim() !== '') setUserTab(false)
+              actions.setQuery(next)
             }}
-            items={TABS.map((name) => ({
-              id: name,
-              label: (
-                <>
-                  {name === 'all'
-                    ? t('patches.allBanks')
-                    : name === 'user'
-                      ? t('patches.bank.user')
-                      : tKey(t, PATCH_BANK_LABEL_KEYS[name])}
-                  {sizes[name] !== null && (
-                    <span className="ml-1.5 font-mono font-normal tracking-normal opacity-70">
-                      {sizes[name]}
-                    </span>
-                  )}
-                </>
-              ),
-            }))}
           />
+          <div className="min-h-0 md:flex-1">
+            <Rocker
+              vertical
+              label={t('patches.tabs')}
+              idBase={tabsId}
+              value={tab}
+              onChange={(next) => {
+                setUserTab(next === 'user')
+                actions.setBank(next === 'all' || next === 'user' ? null : next)
+              }}
+              items={TABS.map((name) => ({
+                id: name,
+                // The counts stand in a column at the right, as in DX7 libraries.
+                label: (
+                  <span className="flex items-baseline justify-between">
+                    <span>
+                      {name === 'all'
+                        ? t('patches.allBanks')
+                        : name === 'user'
+                          ? t('patches.bank.user')
+                          : tKey(t, PATCH_BANK_LABEL_KEYS[name])}
+                    </span>
+                    {sizes[name] !== null && (
+                      <span className="ml-1.5 font-mono font-normal tracking-normal opacity-70">
+                        {sizes[name]}
+                      </span>
+                    )}
+                  </span>
+                ),
+              }))}
+            />
+          </div>
         </div>
         <div
           role="tabpanel"
@@ -387,14 +432,6 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
               label={t('patches.favouritesOnly')}
               checked={state.favouritesOnly}
               onChange={actions.setFavouritesOnly}
-            />
-            <input
-              type="search"
-              aria-label={t('patches.search')}
-              placeholder={t('patches.search')}
-              className={cn(inputClass, 'w-56')}
-              value={state.query}
-              onChange={(event) => actions.setQuery(event.target.value)}
             />
           </div>
           {!preview.supported && (
@@ -525,6 +562,16 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
           )}
         </div>
       </div>
+      {libraryShown && (
+        <div
+          role="tabpanel"
+          id={`${viewsId}-library-panel`}
+          aria-labelledby={`${viewsId}-library`}
+          hidden={view !== 'library'}
+        >
+          <LibraryView />
+        </div>
+      )}
     </div>
   )
 }

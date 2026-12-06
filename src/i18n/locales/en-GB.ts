@@ -990,6 +990,63 @@ const enGB = {
       amyboard: 'AMYboard',
       user: 'User',
     },
+    views: 'Patch views',
+    view: {
+      factory: 'MD-7 patches',
+      library: 'DX7 libraries',
+    },
+    library: {
+      intro:
+        'DX7 voices from other programmers’ libraries, to read and export as .syx for Dexed or a DX7. The MD-7 can’t receive them yet.',
+      loading: 'Loading the library…',
+      about: 'About the DX7 libraries',
+      banks: 'Collections and banks',
+      showBanks: 'Show {{name}} banks',
+      hideBanks: 'Hide {{name}} banks',
+      search: 'Search voices',
+      asWritten: 'Plays as written',
+      count_one: '{{count, number}} voice',
+      count_other: '{{count, number}} voices',
+      list: 'Voices',
+      col: { name: 'Name', fit: 'MD-7 fit' },
+      noMatch: 'No voices match.',
+      ignored_one: '{{count}} ignored',
+      ignored_other: '{{count}} ignored',
+      shown: 'Showing {{shown, number}} of {{count, number}}.',
+      more: 'Show more voices',
+      loadingBank: 'Loading {{bank}}…',
+      fit: {
+        show_one: '{{count}} setting the MD-7 ignores',
+        show_other: '{{count}} settings the MD-7 ignores',
+        asWritten: 'The MD-7 plays this voice as written.',
+        ignored:
+          'The MD-7 ignores these settings, so the voice sounds different than in Dexed or on a DX7:',
+        code: {
+          'level-scaling': 'Keyboard level scaling',
+          'rate-scaling': 'Keyboard rate scaling',
+          velocity: 'Velocity sensitivity',
+          'lfo-delay': 'LFO delay',
+          transpose: 'Transpose',
+          'key-sync': 'Key sync off',
+        },
+      },
+      exportVoice: 'Export voice',
+      exportBank: 'Export bank',
+      exportVoiceBlocked:
+        'This voice holds values beyond the DX7 data sheet, so it can’t be saved on its own. Export its bank instead.',
+      send: 'Send to MD-7',
+      sendBlocked: 'The MD-7 can’t receive patches yet: its firmware reads no MIDI.',
+      credits: {
+        title: 'Credits',
+        intro: 'The library bundles these collections, each under its own licence.',
+        banks_one: '{{count}} bank',
+        banks_other: '{{count}} banks',
+        licence: {
+          MIT: 'MIT licence',
+          'CC0-1.0': 'CC0 1.0 public domain dedication',
+        },
+      },
+    },
   },
   monitor: {
     title: 'MD-7 link',
@@ -1270,6 +1327,17 @@ const enGB = {
     audio: {
       unavailable: 'This browser can’t play audio (no Web Audio).',
       'decode-failed': 'The browser couldn’t play this file.',
+    },
+    library: {
+      catalog: 'The library couldn’t be loaded. Reload the page and try again.',
+      'unknown-bank': 'That bank isn’t in the library.',
+      'unknown-voice': 'That voice isn’t in the library.',
+      fetch: 'The bank couldn’t be downloaded. Check the connection and try again.',
+      size: 'The bank file is the wrong size, so it wasn’t opened.',
+      checksum: 'The bank file isn’t the one the library lists, so it wasn’t opened.',
+      format: 'The bank file isn’t a DX7 bank.',
+      'out-of-range':
+        'This voice holds values beyond the DX7 data sheet, so it can’t be saved on its own. Export its bank instead.',
     },
   },
 }

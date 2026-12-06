@@ -8,7 +8,9 @@ import {
   tagKeysOf,
   type Migration,
   type SampleRecord,
+  type SetRow,
 } from './db'
+import type { SetVersion } from '@/lib/sets/types'
 import type { PatchMeta } from './types'
 
 beforeEach(() => {
@@ -56,6 +58,7 @@ describe('openWorkspaceDb', () => {
     expect(db.version).toBe(MIGRATIONS.length)
     expect([...db.objectStoreNames].sort()).toEqual([
       'cardSnapshots',
+      'libraryFavourites',
       'patchMeta',
       'sampleFavourites',
       'samples',
@@ -70,6 +73,7 @@ describe('openWorkspaceDb', () => {
     expect(db.transaction('sets').store.index('bySample').multiEntry).toBe(true)
     expect(db.transaction('setVersions').store.keyPath).toEqual(['setId', 'savedAt'])
     expect([...db.transaction('setVersions').store.indexNames]).toEqual(['bySet'])
+    expect(db.transaction('libraryFavourites').store.keyPath).toBe('id')
     db.close()
   })
 
@@ -92,7 +96,7 @@ describe('openWorkspaceDb', () => {
     await v4.put('samples', oldRecord('c', []))
     v4.close()
 
-    const v5 = await openWorkspaceDb()
+    const v5 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 5) })
     expect(v5.version).toBe(5)
     expect(await v5.get('samples', 'a')).toEqual(record('a', ['Kick', 'drums']))
     // Each sample keeps its own spelling; they count as one tag.
@@ -196,6 +200,37 @@ describe('openWorkspaceDb', () => {
       { index: 3, favourite: true, tags: [] },
     ])
     current.close()
+  })
+
+  it('adds the libraryFavourites store to a v5 database, keeping its data', async () => {
+    const v5 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 5) })
+    expect(v5.version).toBe(5)
+    const sample = record('a', ['drums'])
+    const snapshot = { cardLabel: 'MD7', manifestHash: 'abc', takenAt: 7, manifestText: '{}' }
+    const set = { id: 's1', name: 'Live', updatedAt: 9, sampleIds: ['a'] } as unknown as SetRow
+    const version = { setId: 's1', savedAt: 9 } as unknown as SetVersion
+    await v5.put('samples', sample)
+    await v5.put('cardSnapshots', snapshot)
+    await v5.put('patchMeta', { index: 3, favourite: true, tags: ['Bass'] })
+    await v5.put('sampleFavourites', { file: 'kits/808/kick.wav' })
+    await v5.put('sets', set)
+    await v5.put('setVersions', version)
+    v5.close()
+
+    const v6 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 6) })
+    expect(v6.version).toBe(6)
+    expect(v6.objectStoreNames.contains('libraryFavourites')).toBe(true)
+    expect(await v6.count('libraryFavourites')).toBe(0)
+    expect(await v6.getAll('samples')).toEqual([sample])
+    expect(await v6.getAllFromIndex('samples', 'tagKey', 'drums')).toEqual([sample])
+    expect(await v6.getAll('cardSnapshots')).toEqual([snapshot])
+    expect(await v6.getAll('patchMeta')).toEqual([{ index: 3, favourite: true, tags: ['Bass'] }])
+    expect(await v6.getAll('sampleFavourites')).toEqual([{ file: 'kits/808/kick.wav' }])
+    expect(await v6.getAll('sets')).toEqual([set])
+    expect(await v6.getAll('setVersions')).toEqual([version])
+    await v6.put('libraryFavourites', { id: 'amy-01:0' })
+    expect(await v6.getAllKeys('libraryFavourites')).toEqual(['amy-01:0'])
+    v6.close()
   })
 
   it('closes when another tab opens a newer version, so the upgrade is not blocked', async () => {

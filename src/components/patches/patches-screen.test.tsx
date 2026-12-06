@@ -6,6 +6,7 @@ import App from '@/App'
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { typicalCard } from '@/test/fixtures/cards'
 
 async function renderPatches({ withCard = true } = {}) {
@@ -90,9 +91,38 @@ describe('PatchesScreen', () => {
     await user.click(tab)
     const panel = await screen.findByRole('tabpanel', { name: /^User/ })
     expect(within(panel).getAllByRole('rowheader')).toHaveLength(9)
-    await user.type(within(panel).getByRole('searchbox', { name: 'Search patches' }), 'perc')
-    expect(within(panel).getAllByRole('rowheader')).toHaveLength(3)
-    expect(within(panel).getByRole('status').textContent).toBe('3 patches')
+
+    // A search looks in every bank, so it goes back to All; the tabs count their matches.
+    await user.type(screen.getByRole('searchbox', { name: 'Search patches' }), 'perc')
+    expect(tab.getAttribute('aria-selected')).toBe('false')
+    expect(tab.textContent).toBe('User3')
+    await user.click(tab)
+    const matches = screen.getByRole('tabpanel', { name: /^User/ })
+    expect(within(matches).getAllByRole('rowheader')).toHaveLength(3)
+    expect(within(matches).getByRole('status').textContent).toBe('3 patches')
+  })
+
+  it('searches every bank, counting the matches on each bank tab', async () => {
+    await renderPatches({ withCard: false })
+    const user = userEvent.setup()
+    const banks = screen.getByRole('tablist', { name: 'Patch banks' })
+    const dx7 = within(banks).getByRole('tab', { name: /^DX7/ })
+    await user.click(dx7)
+    const search = screen.getByRole('searchbox', { name: 'Search patches' })
+    // It sits above the banks, outside the bank's own panel.
+    expect(banks.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    await user.type(search, 'brass')
+    const all = within(banks).getByRole('tab', { name: /^All/ })
+    expect(all.getAttribute('aria-selected')).toBe('true')
+    const brass = FACTORY_PATCHES.filter((patch) => /brass/i.test(patch.name))
+    const dx7Brass = brass.filter((patch) => patch.bank === 'dx7').length
+    expect(all.textContent).toBe(`All${brass.length}`)
+    expect(dx7.textContent).toBe(`DX7${dx7Brass}`)
+
+    // Choosing a bank narrows the search to it, and typing on keeps the bank.
+    await user.click(dx7)
+    await user.type(search, ' 1')
+    expect(dx7.getAttribute('aria-selected')).toBe('true')
   })
 
   it('opens the sample editor from a user patch, by its name or its menu', async () => {
@@ -246,5 +276,34 @@ describe('PatchesScreen', () => {
     const panel = await screen.findByRole('tabpanel', { name: /^User/ })
     expect(within(panel).getByText(/^Choose or make a set to use this screen/)).toBeTruthy()
     expect(within(panel).getByRole('link', { name: 'Go to Home' })).toBeTruthy()
+  })
+
+  it('switches between the MD-7 patches and the DX7 libraries as one tab stop', async () => {
+    await renderPatches({ withCard: false })
+    const user = userEvent.setup()
+    const views = screen.getByRole('tablist', { name: 'Patch views' })
+    const [factory, library] = within(views).getAllByRole('tab')
+    expect([factory.textContent, library.textContent]).toEqual(['MD-7 patches', 'DX7 libraries'])
+    expect(factory.getAttribute('aria-selected')).toBe('true')
+    expect(library.tabIndex).toBe(-1)
+    expect(screen.getByRole('tabpanel', { name: 'MD-7 patches' })).toBeTruthy()
+
+    factory.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(library)
+    expect(library.getAttribute('aria-selected')).toBe('true')
+    const panel = screen.getByRole('tabpanel', { name: 'DX7 libraries' })
+    expect(await within(panel).findByRole('table', { name: 'Voices' })).toBeTruthy()
+    // The factory list keeps its route, hidden while the Library shows.
+    expect(window.location.pathname).toBe('/patches')
+    expect(screen.queryByRole('tablist', { name: 'Patch banks' })).toBeNull()
+
+    await user.keyboard('{Home}')
+    expect(document.activeElement).toBe(factory)
+    expect(screen.getByRole('tablist', { name: 'Patch banks' })).toBeTruthy()
+    // The Library stays mounted, so its search survives the switch.
+    const hidden = document.getElementById(library.getAttribute('aria-controls') ?? '')
+    expect(hidden?.hidden).toBe(true)
+    expect(within(hidden!).getByRole('table', { hidden: true })).toBeTruthy()
   })
 })

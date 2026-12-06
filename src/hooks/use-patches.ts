@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import type { FactoryPatch, PatchBank } from '@/lib/patches/factory'
-import { discClicksFromZero, searchPatches } from '@/lib/patches/search'
+import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, searchPatches } from '@/lib/patches/search'
 import { normaliseTags } from '@/lib/workspace/samples-shared'
 import type { PatchMeta } from '@/lib/workspace/types'
 
@@ -20,13 +20,20 @@ export interface PatchesState {
   query: string
   bank: PatchBank | null
   favouritesOnly: boolean
+  /** The patches that pass the search and favourites filter in the chosen bank. */
   results: PatchRow[]
+  /**
+   * How many patches pass the search and favourites filter in each bank, whatever is chosen: what
+   * choosing it would show.
+   */
+  counts: Readonly<Record<PatchBank, number>>
   /** Favourites and tags are still being read. */
   loading: boolean
   error: DeviceErrorCode | null
 }
 
 export interface PatchesActions {
+  /** Starting a search (from an empty query) looks in every bank, so it drops the bank. */
   setQuery: (query: string) => void
   setBank: (bank: PatchBank | null) => void
   setFavouritesOnly: (on: boolean) => void
@@ -38,7 +45,7 @@ const NO_TAGS: readonly string[] = []
 
 export function usePatches(): { state: PatchesState; actions: PatchesActions } {
   const { patchMeta } = useDevice()
-  const [query, setQuery] = useState('')
+  const [query, setQueryState] = useState('')
   const [bank, setBank] = useState<PatchBank | null>(null)
   const [favouritesOnly, setFavouritesOnly] = useState(false)
   const [meta, setMeta] = useState<ReadonlyMap<number, PatchMeta>>(new Map())
@@ -78,10 +85,10 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     [meta, patchMeta],
   )
 
-  const results = useMemo(
+  // Every bank's matches, then the chosen bank's.
+  const matches = useMemo(
     () =>
       searchPatches(query, {
-        ...(bank && { bank }),
         tagsOf: (index) => meta.get(index)?.tags ?? NO_TAGS,
       }).flatMap((patch): PatchRow[] => {
         const item = meta.get(patch.index)
@@ -90,7 +97,26 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
         const tags = item?.tags ?? NO_TAGS
         return [{ patch, favourite, tags, discClicks: discClicksFromZero(patch.index) }]
       }),
-    [query, bank, favouritesOnly, meta],
+    [query, favouritesOnly, meta],
+  )
+  const results = useMemo(
+    () => (bank ? matches.filter((row) => row.patch.bank === bank) : matches),
+    [matches, bank],
+  )
+  const counts = useMemo(() => {
+    const found = Object.fromEntries(
+      Object.keys(PATCH_BANK_LABEL_KEYS).map((key) => [key, 0]),
+    ) as Record<PatchBank, number>
+    for (const row of matches) found[row.patch.bank] += 1
+    return found
+  }, [matches])
+
+  const setQuery = useCallback(
+    (next: string) => {
+      if (query.trim() === '' && next.trim() !== '') setBank(null)
+      setQueryState(next)
+    },
+    [query],
   )
 
   const actions = useMemo<PatchesActions>(
@@ -103,7 +129,7 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
       setTags: (index, tags) =>
         change(index, (current) => ({ ...current, tags: normaliseTags(tags) })),
     }),
-    [change],
+    [setQuery, change],
   )
-  return { state: { query, bank, favouritesOnly, results, loading, error }, actions }
+  return { state: { query, bank, favouritesOnly, results, counts, loading, error }, actions }
 }

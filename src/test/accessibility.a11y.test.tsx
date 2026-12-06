@@ -247,6 +247,35 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the Patches DX7 libraries with a voice open', async () => {
+    // Bank files are served from `public/`, as the dev server does.
+    const fs = (
+      globalThis as unknown as {
+        process: { getBuiltinModule(id: 'node:fs'): { readFileSync(path: string): Uint8Array } }
+      }
+    ).process.getBuiltinModule('node:fs')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => new Response(new Uint8Array(fs.readFileSync(`public${url}`)))),
+    )
+    await renderApp(withCard(), 'patches')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: 'DX7 libraries' }))
+    // One bank keeps axe quick; its rows are the same markup as the whole catalog's.
+    await user.click(
+      await screen.findByRole('treeitem', { name: /^Aquanode Soundscapes/ }, { timeout: 10_000 }),
+    )
+    await user.click(screen.getByRole('treeitem', { name: /^Aquanode Presets 2/ }))
+    // DX Flute 2 can't be exported on its own, so its reason shows too.
+    await user.click(screen.getByRole('button', { name: 'DX Flute 2: settings' }))
+    await screen.findByRole('region', { name: 'Settings of DX Flute 2' })
+    await user.click(screen.getByRole('button', { name: 'Favourite DX Flute 2' }))
+    await user.click(screen.getByRole('button', { name: '1 setting the MD-7 ignores' }))
+    await user.click(screen.getByRole('button', { name: 'Actions for DX Flute 2' }))
+    await expectNoAxeViolations()
+    vi.unstubAllGlobals()
+  })
+
   it('has no axe violations on the Edit audio tab with a selection and the Effects menu open', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
