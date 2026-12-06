@@ -263,7 +263,7 @@ describe('PatchesScreen', () => {
     expect(document.activeElement).toBe(library)
     expect(library.getAttribute('aria-selected')).toBe('true')
     const panel = screen.getByRole('tabpanel', { name: 'DX7 libraries' })
-    expect(await within(panel).findByRole('listbox', { name: 'Voices' })).toBeTruthy()
+    expect(await within(panel).findByRole('table', { name: 'Voices' })).toBeTruthy()
     // The factory list keeps its route, hidden while the Library shows.
     expect(window.location.pathname).toBe('/patches')
     expect(screen.queryByRole('tablist', { name: 'Patch banks' })).toBeNull()
@@ -274,6 +274,6 @@ describe('PatchesScreen', () => {
     // The Library stays mounted, so its search survives the switch.
     const hidden = document.getElementById(library.getAttribute('aria-controls') ?? '')
     expect(hidden?.hidden).toBe(true)
-    expect(within(hidden!).getByRole('listbox', { hidden: true })).toBeTruthy()
+    expect(within(hidden!).getByRole('table', { hidden: true })).toBeTruthy()
   })
 })

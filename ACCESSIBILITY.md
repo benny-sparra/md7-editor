@@ -98,16 +98,19 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   group in a list; each envelope trace is decoration beside a sentence of its rates and levels; and the settings the MD-7 doesn't play sit in a disclosure.
   The Patches screen's two views, MD-7 patches and DX7 libraries, are one tab group moved with
   the arrow keys, `Home` and `End`; the chosen one is underlined as well as coloured. In DX7
-  libraries, search and the collection, bank, plays-as-written
-  and favourites filters come first, then the voices as one listbox: a single tab stop in which
-  the arrow keys, `Page Up`, `Page Down`, `Home` and `End` (or a click) open a voice. Each voice is
-  named by its name and described by its bank, how many of its settings the MD-7 ignores and
-  whether it's a favourite; the count of matches is a status. The open voice is a region named by
-  its heading, with a favourite button marked pressed, Export voice and Export bank, which download
-  `.syx` files, and Send to MD-7, disabled with the reason as its description; Export voice is
-  disabled the same way for a voice whose values pass the DX7 data sheet. Its MD-7 fit names each
-  ignored setting as text, and its settings use the DX7 panel above. Loading a bank is a status,
-  and a bank that can't be loaded is an alert. Credits link each collection's source in a new
+  libraries, the collections and their banks run down the side as a tree, one tab stop, each
+  named with its voice count: Up and Down move, Right opens a collection or steps into it, Left
+  closes it or steps back out, `Home` and `End` go to the ends, and `Enter` or `Space` chooses.
+  Collections start closed and say whether they're expanded. What the libraries are is behind an
+  info button before the switches. The voices beside the tree are a table whose count of matches is a status; Show more voices adds 200 rows at a time. The plays-as-written and
+  favourites switches and search come first. Each row has a favourite button marked pressed, the
+  voice's number in its bank as the row header, its name as a button that folds out its settings
+  beneath the row (marked expanded), its bank, its MD-7 fit as text and a menu with Export voice,
+  Export bank and Send to MD-7. The folded-out voice has Export voice and Export bank, which
+  download `.syx` files, and Send to MD-7, disabled with the reason as its description, in the row
+  menu as well; Export voice is disabled the same way for a voice whose values pass the DX7 data
+  sheet. Its MD-7 fit names each ignored setting as text, and its settings use the DX7 panel
+  above. Loading a bank is a status, and a bank that can't be loaded is an alert. Credits link each collection's source in a new
   tab. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
   the editor is open, `Space` plays and stops its audio unless focus is on a control that uses
   `Space` itself. In a slot's Edit audio tab, Select all (or `Ctrl` or `Command` + `A`; `Escape` clears) and the

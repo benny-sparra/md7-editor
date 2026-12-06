@@ -1,31 +1,55 @@
 /**
- * The sound library (docs/plan/sound-library.md): on the Patches screen's DX7 libraries view, search
- * finds a voice across every bank, the arrow keys open it with its MD-7 fit and DX7 settings, a
- * favourite outlasts a reload, and the voice and its bank download as `.syx` files.
+ * The sound library (docs/plan/sound-library.md): on the Patches screen's DX7 libraries view, the
+ * collections and banks down the side choose the voices, search finds a voice across every bank,
+ * its name folds out its MD-7 fit and DX7 settings, a favourite outlasts a reload, and the voice
+ * and its bank download as `.syx` files.
  */
 import { expect, test, type Download } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
 const bytes = async (download: Download) => new Uint8Array(await readFile(await download.path()))
 
-test('searches the library, opens a voice, stars it and exports it as .syx', async ({ page }) => {
+test('chooses a bank, finds a voice, stars it and exports it as .syx', async ({ page }) => {
   await page.goto('/patches?emulator=0')
   await page.getByRole('tab', { name: 'DX7 libraries' }).click()
   const panel = page.getByRole('tabpanel', { name: 'DX7 libraries' })
+  const banks = panel.getByRole('tree', { name: 'Collections and banks' })
+  const count = panel.getByRole('status').filter({ hasText: /voices?$/ })
+  await expect(count).toHaveText('1,171 voices')
+  await expect(banks.getByRole('treeitem')).toHaveCount(3)
+
+  // The sidebar is one tab stop: the arrow keys move and open, Enter chooses.
+  await banks.getByRole('treeitem', { name: /^All/ }).focus()
+  await page.keyboard.press('End')
+  const amy = banks.getByRole('treeitem', { name: 'AMY 896' })
+  await expect(amy).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(count).toHaveText('896 voices')
+  await expect(amy).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Enter')
+  await expect(banks.getByRole('treeitem', { name: /^AMY 01/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(count).toHaveText('32 voices')
+  const table = panel.getByRole('table', { name: 'Voices' })
+  await expect(table.getByRole('columnheader', { name: 'Bank' })).toHaveCount(0)
+
+  // The sidebar scrolls on its own, so the table stays in view.
+  const top = await table.boundingBox()
+  expect(top!.y).toBeLessThan(page.viewportSize()!.height)
 
   // Search covers every bank without loading one.
+  await banks.getByRole('treeitem', { name: /^All/ }).click()
   await panel.getByRole('searchbox', { name: 'Search voices' }).fill('e.organ 1')
-  const list = panel.getByRole('listbox', { name: 'Voices' })
-  const organ = list.getByRole('option', { name: 'E.ORGAN 1', exact: true })
-  await expect(organ).toHaveCount(1)
-  await expect(panel.getByRole('status').filter({ hasText: /voices?$/ })).not.toHaveText('0 voices')
+  const name = table.getByRole('button', { name: 'E.ORGAN 1: settings' })
+  await expect(name).toHaveCount(1)
+  await expect(table.getByRole('row', { name: /E\.ORGAN 1/ })).toContainText('2 ignored')
 
-  // The list is one tab stop: focus it and open the first match with the keyboard.
-  await list.focus()
-  await page.keyboard.press('Home')
-  // AMY 01's E.ORGAN 1 is the only match, so Home opens it.
-  await expect(organ).toHaveAttribute('aria-selected', 'true')
-  await expect(list).toBeFocused()
+  // The name folds out the voice beneath its row.
+  await name.click()
+  await expect(name).toHaveAttribute('aria-expanded', 'true')
   await expect(panel.getByRole('region', { name: 'Settings of E.ORGAN 1' })).toBeVisible()
   await expect(panel.getByRole('group', { name: 'MD-7 fit' }).getByRole('listitem')).toHaveText([
     'Keyboard level scaling',
@@ -46,12 +70,12 @@ test('searches the library, opens a voice, stars it and exports it as .syx', asy
   await page.reload()
   await page.getByRole('tab', { name: 'DX7 libraries' }).click()
   await panel.getByRole('switch', { name: 'Favourites only' }).check()
-  await expect(list.getByRole('option')).toHaveCount(1)
-  await list.getByRole('option', { name: 'E.ORGAN 1' }).click()
+  await expect(count).toHaveText('1 voice')
   await expect(panel.getByRole('button', { name: 'Favourite E.ORGAN 1' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
+  await table.getByRole('button', { name: 'E.ORGAN 1: settings' }).click()
 
   // The voice exports as a DX7 single-voice dump, its bank as the 32-voice file.
   const voiceDownload = page.waitForEvent('download')

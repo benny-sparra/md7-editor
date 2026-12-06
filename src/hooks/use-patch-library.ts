@@ -119,6 +119,8 @@ export interface PatchLibraryState {
   results: readonly PatchLibraryRow[]
   /** Every voice in the catalog. */
   total: number
+  /** How many catalog voices each bank, and each group, lists. */
+  sizes: ReadonlyMap<string, number>
   favourites: ReadonlySet<LibraryVoiceId>
   open: PatchLibraryOpenVoice | null
   /** The last thing that went wrong, until the next action that can fail succeeds. */
@@ -240,6 +242,16 @@ export function usePatchLibrary({ fetch = defaultFetch }: PatchLibraryOptions = 
   }, [catalog, bankById, query, group, bank, fitWithin, favouritesOnly, favourites])
 
   const total = useMemo(() => catalog?.search('', {}).length ?? 0, [catalog])
+  const sizes = useMemo(() => {
+    const counts = new Map<string, number>()
+    const add = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
+    for (const entry of catalog?.search('', {}) ?? []) {
+      add(entry.bank)
+      const owner = bankById.get(entry.bank)?.group
+      if (owner) add(owner)
+    }
+    return counts
+  }, [catalog, bankById])
 
   /** The bank's voices and bytes, fetched once. */
   const loadBank = useCallback(
@@ -400,6 +412,7 @@ export function usePatchLibrary({ fetch = defaultFetch }: PatchLibraryOptions = 
       favouritesOnly,
       results,
       total,
+      sizes,
       favourites,
       open,
       error,

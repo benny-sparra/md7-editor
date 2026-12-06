@@ -44,6 +44,11 @@ describe('usePatchLibrary', () => {
     expect(state.results[0]).toMatchObject({ bank: { id: 'aquanode-1' }, favourite: false })
     expect(state.groups.map((group) => group.id)).toEqual(['aquanode', 'amy'])
     expect(state.banks).toHaveLength(LIBRARY_BANKS.length)
+    expect(state.sizes.get('amy')! + state.sizes.get('aquanode')!).toBe(LIBRARY_VOICES.length)
+    expect(state.sizes.get('amy-01')).toBe(32)
+    expect(state.sizes.get('aquanode-2')).toBe(
+      LIBRARY_VOICES.filter((voice) => voice.bank === 'aquanode-2').length,
+    )
     expect(fetch).not.toHaveBeenCalled()
   })
 

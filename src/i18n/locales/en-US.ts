@@ -38,7 +38,6 @@ const enUS = {
     },
     col: { favourite: 'Favorite' },
     library: {
-      favourite: 'Favorite',
       credits: {
         intro: 'The library bundles these collections, each under its own license.',
         licence: { MIT: 'MIT license' },
