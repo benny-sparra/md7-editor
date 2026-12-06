@@ -3,6 +3,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IdbCardSnapshotStore } from './card-snapshots'
 import { openWorkspaceDb } from './db'
+import { IdbLibraryFavouriteStore } from './library-favourite-store'
 import { IdbPatchMetaStore } from './patch-meta'
 import { IdbSampleFavouriteStore } from './sample-favourites'
 
@@ -40,6 +41,63 @@ describe('IdbSampleFavouriteStore', () => {
     await store.set('kits/808/SNARE.wav', true)
     await store.set('KITS/808/snare.WAV', false)
     expect(await store.all()).toEqual(['kits/808/kick.wav'])
+  })
+})
+
+describe('IdbLibraryFavouriteStore', () => {
+  it('stars and unstars voices by id', async () => {
+    const store = new IdbLibraryFavouriteStore()
+    expect(await store.all()).toEqual([])
+    await store.set('amy-01:0', true)
+    await store.set('amy-01:31', true)
+    await store.set('amy-01:0', true)
+    await store.set('aquanode-1:7', true)
+    await store.set('amy-01:31', false)
+    expect((await store.all()).sort()).toEqual(['amy-01:0', 'aquanode-1:7'])
+  })
+
+  it('does nothing when unstarring a voice that is not starred', async () => {
+    const store = new IdbLibraryFavouriteStore()
+    await store.set('amy-01:3', true)
+    await store.set('amy-02:3', false)
+    expect(await store.all()).toEqual(['amy-01:3'])
+  })
+
+  it('keeps favourites across connections', async () => {
+    const first = await openWorkspaceDb()
+    await new IdbLibraryFavouriteStore(Promise.resolve(first)).set('amy-28:12', true)
+    first.close()
+    expect(await new IdbLibraryFavouriteStore().all()).toEqual(['amy-28:12'])
+  })
+
+  it('skips stored keys that are not voice ids', async () => {
+    const db = await openWorkspaceDb()
+    for (const id of [
+      'amy-01:5',
+      'amy-01:32',
+      'amy-01:05',
+      'amy-01:-1',
+      ':4',
+      'a/b:4',
+      'amy-01',
+      'amy:01:4',
+      '',
+    ]) {
+      await db.put('libraryFavourites', { id })
+    }
+    // Not strings at all, as a hand-edited database might hold.
+    await db.put('libraryFavourites', { id: 7 } as never)
+    await db.put('libraryFavourites', { id: ['amy-01', 4] } as never)
+    expect(await new IdbLibraryFavouriteStore(Promise.resolve(db)).all()).toEqual(['amy-01:5'])
+    db.close()
+  })
+
+  it('reports a failing database as a workspace error', async () => {
+    const failing = Promise.reject(new DOMException('full', 'QuotaExceededError'))
+    failing.catch(() => {})
+    const store = new IdbLibraryFavouriteStore(failing)
+    await expect(store.set('amy-01:0', true)).rejects.toThrow('quota')
+    await expect(store.all()).rejects.toThrow('quota')
   })
 })
 

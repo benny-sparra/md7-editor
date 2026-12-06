@@ -62,6 +62,11 @@ interface WorkspaceSchema extends DBSchema {
     key: string
     value: { file: string }
   }
+  libraryFavourites: {
+    /** The sound library voice id, `bankId:slot`. */
+    key: string
+    value: { id: string }
+  }
   sets: {
     key: string
     value: SetRow
@@ -137,6 +142,10 @@ export const MIGRATIONS: readonly Migration[] = [
       await cursor.update({ ...cursor.value, tags, tagKeys: tagKeysOf(tags) })
       return step(await cursor.continue())
     })
+  },
+  // v6: favourite sound library voices (docs/plan/sound-library.md §4), by voice id.
+  (db) => {
+    db.createObjectStore('libraryFavourites', { keyPath: 'id' })
   },
 ]
 
