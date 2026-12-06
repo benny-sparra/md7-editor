@@ -991,11 +991,11 @@ const enGB = {
     views: 'Patch views',
     view: {
       factory: 'MD-7 patches',
-      library: 'Library',
+      library: 'DX7 libraries',
     },
     library: {
       intro:
-        'DX7 voices by other programmers, to read and export as .syx for Dexed or a DX7. The MD-7 can’t receive them yet.',
+        'DX7 voices from other programmers’ libraries, to read and export as .syx for Dexed or a DX7. The MD-7 can’t receive them yet.',
       loading: 'Loading the library…',
       search: 'Search voices',
       group: 'Collection',

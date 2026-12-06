@@ -33,6 +33,7 @@ import { Dx7Panel } from './dx7-panel'
 import { JunoPanel } from './juno-panel'
 import { LibraryView } from './library-view'
 import { UserPatchRow } from './user-patch-row'
+import { ViewTabs } from './view-tabs'
 
 const BANKS = Object.keys(PATCH_BANK_LABEL_KEYS) as PatchBank[]
 const TABS = ['all', ...BANKS, 'user'] as const
@@ -351,7 +352,7 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   return (
     <div className="flex flex-1 flex-col gap-4">
       <h2 className="sr-only">{t('patches.title')}</h2>
-      <Rocker
+      <ViewTabs
         label={t('patches.views')}
         idBase={viewsId}
         value={view}

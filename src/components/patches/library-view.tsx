@@ -1,6 +1,6 @@
 /**
- * The Patches screen's Library view (docs/plan/sound-library.md): other people's DX7 voices, found
- * by name, collection, bank and MD-7 fit. The voices are one listbox, a single tab stop moved with
+ * The Patches screen's DX7 libraries view (docs/plan/sound-library.md): other people's DX7 voices,
+ * found by name, collection, bank and MD-7 fit. The voices are one listbox, a single tab stop moved with
  * the arrow keys; the chosen voice opens beside it with its fit, favourite, `.syx` export and the
  * read-only DX7 panel. Credits for each collection close the view.
  */

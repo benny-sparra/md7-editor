@@ -247,7 +247,7 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on the Patches Library with a voice open', async () => {
+  it('has no axe violations on the Patches DX7 libraries with a voice open', async () => {
     // Bank files are served from `public/`, as the dev server does.
     const fs = (
       globalThis as unknown as {
@@ -260,7 +260,7 @@ describe('accessibility', () => {
     )
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('tab', { name: 'Library' }))
+    await user.click(screen.getByRole('tab', { name: 'DX7 libraries' }))
     // Fewer options keep axe quick; a short list is the same markup as the whole catalog.
     await user.type(
       await screen.findByRole('searchbox', { name: 'Search voices' }, { timeout: 10_000 }),

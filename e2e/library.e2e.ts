@@ -1,5 +1,5 @@
 /**
- * The sound library (docs/plan/sound-library.md): on the Patches screen's Library view, search
+ * The sound library (docs/plan/sound-library.md): on the Patches screen's DX7 libraries view, search
  * finds a voice across every bank, the arrow keys open it with its MD-7 fit and DX7 settings, a
  * favourite outlasts a reload, and the voice and its bank download as `.syx` files.
  */
@@ -10,8 +10,8 @@ const bytes = async (download: Download) => new Uint8Array(await readFile(await 
 
 test('searches the library, opens a voice, stars it and exports it as .syx', async ({ page }) => {
   await page.goto('/patches?emulator=0')
-  await page.getByRole('tab', { name: 'Library' }).click()
-  const panel = page.getByRole('tabpanel', { name: 'Library' })
+  await page.getByRole('tab', { name: 'DX7 libraries' }).click()
+  const panel = page.getByRole('tabpanel', { name: 'DX7 libraries' })
 
   // Search covers every bank without loading one.
   await panel.getByRole('searchbox', { name: 'Search voices' }).fill('e.organ 1')
@@ -44,7 +44,7 @@ test('searches the library, opens a voice, stars it and exports it as .syx', asy
   await star.click()
   await expect(star).toHaveAttribute('aria-pressed', 'true')
   await page.reload()
-  await page.getByRole('tab', { name: 'Library' }).click()
+  await page.getByRole('tab', { name: 'DX7 libraries' }).click()
   await panel.getByRole('switch', { name: 'Favourites only' }).check()
   await expect(list.getByRole('option')).toHaveCount(1)
   await list.getByRole('option', { name: 'E.ORGAN 1' }).click()

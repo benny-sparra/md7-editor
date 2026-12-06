@@ -96,8 +96,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   modulate which and where the feedback goes; the algorithm, feedback, LFO and each operator's
   output, detune and amp mod are read-only knobs as on the Juno-106; each operator is a named
   group in a list; each envelope trace is decoration beside a sentence of its rates and levels; and the settings the MD-7 doesn't play sit in a disclosure.
-  The Patches screen's two views, MD-7 patches and Library, are one tab group moved with the
-  arrow keys, `Home` and `End`. In the Library, search and the collection, bank, plays-as-written
+  The Patches screen's two views, MD-7 patches and DX7 libraries, are one tab group moved with
+  the arrow keys, `Home` and `End`; the chosen one is underlined as well as coloured. In DX7
+  libraries, search and the collection, bank, plays-as-written
   and favourites filters come first, then the voices as one listbox: a single tab stop in which
   the arrow keys, `Page Up`, `Page Down`, `Home` and `End` (or a click) open a voice. Each voice is
   named by its name and described by its bank, how many of its settings the MD-7 ignores and

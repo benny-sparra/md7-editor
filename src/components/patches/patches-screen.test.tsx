@@ -248,12 +248,12 @@ describe('PatchesScreen', () => {
     expect(within(panel).getByRole('link', { name: 'Go to Home' })).toBeTruthy()
   })
 
-  it('switches between the MD-7 patches and the Library as one tab stop', async () => {
+  it('switches between the MD-7 patches and the DX7 libraries as one tab stop', async () => {
     await renderPatches({ withCard: false })
     const user = userEvent.setup()
     const views = screen.getByRole('tablist', { name: 'Patch views' })
     const [factory, library] = within(views).getAllByRole('tab')
-    expect([factory.textContent, library.textContent]).toEqual(['MD-7 patches', 'Library'])
+    expect([factory.textContent, library.textContent]).toEqual(['MD-7 patches', 'DX7 libraries'])
     expect(factory.getAttribute('aria-selected')).toBe('true')
     expect(library.tabIndex).toBe(-1)
     expect(screen.getByRole('tabpanel', { name: 'MD-7 patches' })).toBeTruthy()
@@ -262,7 +262,7 @@ describe('PatchesScreen', () => {
     await user.keyboard('{ArrowRight}')
     expect(document.activeElement).toBe(library)
     expect(library.getAttribute('aria-selected')).toBe('true')
-    const panel = screen.getByRole('tabpanel', { name: 'Library' })
+    const panel = screen.getByRole('tabpanel', { name: 'DX7 libraries' })
     expect(await within(panel).findByRole('listbox', { name: 'Voices' })).toBeTruthy()
     // The factory list keeps its route, hidden while the Library shows.
     expect(window.location.pathname).toBe('/patches')
