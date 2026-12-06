@@ -247,4 +247,33 @@ describe('PatchesScreen', () => {
     expect(within(panel).getByText(/^Choose or make a set to use this screen/)).toBeTruthy()
     expect(within(panel).getByRole('link', { name: 'Go to Home' })).toBeTruthy()
   })
+
+  it('switches between the MD-7 patches and the Library as one tab stop', async () => {
+    await renderPatches({ withCard: false })
+    const user = userEvent.setup()
+    const views = screen.getByRole('tablist', { name: 'Patch views' })
+    const [factory, library] = within(views).getAllByRole('tab')
+    expect([factory.textContent, library.textContent]).toEqual(['MD-7 patches', 'Library'])
+    expect(factory.getAttribute('aria-selected')).toBe('true')
+    expect(library.tabIndex).toBe(-1)
+    expect(screen.getByRole('tabpanel', { name: 'MD-7 patches' })).toBeTruthy()
+
+    factory.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(library)
+    expect(library.getAttribute('aria-selected')).toBe('true')
+    const panel = screen.getByRole('tabpanel', { name: 'Library' })
+    expect(await within(panel).findByRole('listbox', { name: 'Voices' })).toBeTruthy()
+    // The factory list keeps its route, hidden while the Library shows.
+    expect(window.location.pathname).toBe('/patches')
+    expect(screen.queryByRole('tablist', { name: 'Patch banks' })).toBeNull()
+
+    await user.keyboard('{Home}')
+    expect(document.activeElement).toBe(factory)
+    expect(screen.getByRole('tablist', { name: 'Patch banks' })).toBeTruthy()
+    // The Library stays mounted, so its search survives the switch.
+    const hidden = document.getElementById(library.getAttribute('aria-controls') ?? '')
+    expect(hidden?.hidden).toBe(true)
+    expect(within(hidden!).getByRole('listbox', { hidden: true })).toBeTruthy()
+  })
 })

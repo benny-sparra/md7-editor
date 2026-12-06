@@ -71,7 +71,7 @@ function loadCatalog(): Promise<Catalog> {
   return catalogLoad
 }
 
-interface PatchLibraryRow {
+export interface PatchLibraryRow {
   readonly entry: LibraryVoiceEntry
   readonly bank: LibraryCatalogBank
   readonly favourite: boolean
@@ -84,7 +84,7 @@ interface OpenBase {
 }
 
 /** The voice shown in full, once its bank is loaded. */
-type PatchLibraryOpenVoice =
+export type PatchLibraryOpenVoice =
   | (OpenBase & { readonly status: 'loading' })
   | (OpenBase & {
       readonly status: 'ready'
@@ -95,7 +95,7 @@ type PatchLibraryOpenVoice =
   | (OpenBase & { readonly status: 'error'; readonly code: PatchLibraryErrorCode })
 
 /** A `.syx` file to offer as a download. */
-type PatchLibraryExport =
+export type PatchLibraryExport =
   | { readonly ok: true; readonly bytes: Uint8Array; readonly fileName: string }
   | { readonly ok: false; readonly code: PatchLibraryErrorCode }
 

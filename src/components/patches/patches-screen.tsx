@@ -13,6 +13,7 @@ import { usePatchPreview, type PatchPreview } from '@/hooks/use-patch-preview'
 import { usePatches } from '@/hooks/use-patches'
 import { useSlots } from '@/hooks/use-slots'
 import type { SlotNumber } from '@/lib/card/types'
+import { dx7FactoryVoice } from '@/lib/patches/dx7'
 import { FACTORY_PATCHES, type PatchBank } from '@/lib/patches/factory'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, patchMatcher } from '@/lib/patches/search'
 import { cn } from '@/lib/utils'
@@ -30,6 +31,7 @@ import { Switch } from '@/components/ui/switch'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { Dx7Panel } from './dx7-panel'
 import { JunoPanel } from './juno-panel'
+import { LibraryView } from './library-view'
 import { UserPatchRow } from './user-patch-row'
 
 const BANKS = Object.keys(PATCH_BANK_LABEL_KEYS) as PatchBank[]
@@ -41,6 +43,9 @@ const BANK_SIZES = Object.fromEntries(
 ) as Record<PatchBank, number>
 
 const headClass = 'px-2 py-1.5'
+
+/** The screen's two views: the MD-7's own patches, and the sound library. */
+type View = 'factory' | 'library'
 
 /** A patch's tags as comma-separated text, saved when the field loses focus. */
 function TagsField({
@@ -260,7 +265,7 @@ function PatchRow({
         <tr id={settingsId} className="bg-surface">
           <td colSpan={columns} className="px-2 pt-1 pb-3">
             {bank === 'dx7' ? (
-              <Dx7Panel index={index} name={name} />
+              <Dx7Panel voice={dx7FactoryVoice(index)} name={name} />
             ) : (
               <JunoPanel index={index} name={name} />
             )}
@@ -298,6 +303,10 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   const preview = usePatchPreview()
   const slots = useSlots(set)
   const audition = useAudition()
+  const [view, setView] = useState<View>('factory')
+  // The Library mounts when first shown, then stays, so its search and open voice survive a switch.
+  const [libraryShown, setLibraryShown] = useState(false)
+  const viewsId = useId()
   const [userTab, setUserTab] = useState(false)
   const [editing, setEditing] = useState<SlotNumber | null>(null)
   // The factory patch whose settings are folded out.
@@ -342,7 +351,26 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   return (
     <div className="flex flex-1 flex-col gap-4">
       <h2 className="sr-only">{t('patches.title')}</h2>
-      <div className="grid gap-4 md:-mb-4 md:flex-1 md:grid-cols-[9rem_minmax(0,1fr)] md:gap-6">
+      <Rocker
+        label={t('patches.views')}
+        idBase={viewsId}
+        value={view}
+        onChange={(next) => {
+          setView(next)
+          if (next === 'library') setLibraryShown(true)
+        }}
+        items={(['factory', 'library'] as const).map((id) => ({
+          id,
+          label: t(`patches.view.${id}`),
+        }))}
+      />
+      <div
+        role="tabpanel"
+        id={`${viewsId}-factory-panel`}
+        aria-labelledby={`${viewsId}-factory`}
+        hidden={view !== 'factory'}
+        className="grid gap-4 md:-mb-4 md:flex-1 md:grid-cols-[9rem_minmax(0,1fr)] md:gap-6"
+      >
         <div>
           <Rocker
             vertical
@@ -525,6 +553,16 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
           )}
         </div>
       </div>
+      {libraryShown && (
+        <div
+          role="tabpanel"
+          id={`${viewsId}-library-panel`}
+          aria-labelledby={`${viewsId}-library`}
+          hidden={view !== 'library'}
+        >
+          <LibraryView />
+        </div>
+      )}
     </div>
   )
 }

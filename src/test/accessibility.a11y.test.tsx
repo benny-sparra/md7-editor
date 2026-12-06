@@ -247,6 +247,34 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the Patches Library with a voice open', async () => {
+    // Bank files are served from `public/`, as the dev server does.
+    const fs = (
+      globalThis as unknown as {
+        process: { getBuiltinModule(id: 'node:fs'): { readFileSync(path: string): Uint8Array } }
+      }
+    ).process.getBuiltinModule('node:fs')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => new Response(new Uint8Array(fs.readFileSync(`public${url}`)))),
+    )
+    await renderApp(withCard(), 'patches')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: 'Library' }))
+    // Fewer options keep axe quick; a short list is the same markup as the whole catalog.
+    await user.type(
+      await screen.findByRole('searchbox', { name: 'Search voices' }, { timeout: 10_000 }),
+      'lead 6',
+    )
+    const list = screen.getByRole('listbox', { name: 'Voices' })
+    // SYN LEAD 6 (FM-1 factory 1) can't be exported on its own, so its reason shows too.
+    await user.click(within(list).getAllByRole('option', { name: 'SYN LEAD 6' })[0])
+    await screen.findByRole('region', { name: 'Settings of SYN LEAD 6' })
+    await user.click(screen.getByRole('button', { name: 'Favourite SYN LEAD 6' }))
+    await expectNoAxeViolations()
+    vi.unstubAllGlobals()
+  })
+
   it('has no axe violations on the Edit audio tab with a selection and the Effects menu open', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
