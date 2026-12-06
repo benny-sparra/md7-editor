@@ -17,6 +17,7 @@ facts come from `docs/reference/`.
 | [tagging-comparison.md](tagging-comparison.md) | Research: how other tools tag, and changes to ours                                 |
 | [sample-sources.md](sample-sources.md)         | Research: importing sounds from Freesound and other free libraries                 |
 | [sound-library.md](sound-library.md)           | Proposal: a library of other people's DX7 voices, LIB0–LIB4                        |
+| [bank-import.md](bank-import.md)               | Proposal: open your own DX7 and Juno-106 banks in the libraries view, IMP0–IMP4    |
 
 ## 1. Approach: headless first, look later
 
