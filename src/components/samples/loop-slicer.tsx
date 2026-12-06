@@ -4,9 +4,8 @@
  * chosen piece's start, and Make kit, which adds the pieces to the Library and puts them on the
  * kit from C4.
  */
-import { Combine, Magnet, Play, Scissors, Square, X } from 'lucide-react'
+import { Combine, Magnet, Play, Scissors, Square } from 'lucide-react'
 import {
-  useEffect,
   useId,
   useMemo,
   useRef,
@@ -21,6 +20,7 @@ import { formatNumber, framesToMs } from '@/components/format'
 import { errorMessage, kitKeyName, tKey } from '@/components/messages'
 import type { AuditionController } from '@/components/samples/types'
 import { Button, Notice } from '@/components/ui/controls'
+import { Dialog } from '@/components/ui/dialog'
 import { InfoTip } from '@/components/ui/info-tip'
 import { useLoopSlicer } from '@/hooks/use-loop-slicer'
 import type { PlaceResult } from '@/hooks/use-place-on-kit'
@@ -73,7 +73,6 @@ export function LoopSlicer({
 }: LoopSlicerProps) {
   const { t, i18n } = useTranslation()
   const id = useId()
-  const dialog = useRef<HTMLDialogElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const { state, actions } = useLoopSlicer(sample, set, slotActions, { snap: readSnap() })
   const [chosen, setChosen] = useState(0)
@@ -82,14 +81,6 @@ export function LoopSlicer({
   const { frames, points, pieces, sampleRate: rate } = state
   const index = Math.min(chosen, pieces.length - 1)
   const piece = pieces[index]
-
-  useEffect(() => {
-    const element = dialog.current
-    if (!element || element.open) return
-    // jsdom has no showModal.
-    if (element.showModal) element.showModal()
-    else element.setAttribute('open', '')
-  }, [])
 
   const peaks = useMemo(() => channelPeaks(state.channels, BUCKETS), [state.channels])
   const ms = (frame: number) => formatNumber(framesToMs(frame, rate), i18n.language)
@@ -156,10 +147,7 @@ export function LoopSlicer({
     setIssue(null)
     const result = await actions.make()
     if (typeof result === 'string') setIssue(result)
-    else if (result) {
-      dialog.current?.close?.()
-      onMade(result)
-    }
+    else if (result) onMade(result)
   }
 
   const onPointKey = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -218,11 +206,6 @@ export function LoopSlicer({
     },
   })
 
-  const close = () => {
-    dialog.current?.close?.()
-    onClose()
-  }
-
   const status = (() => {
     if (state.status === 'loading') return t('slice.loading')
     if (state.status !== 'ready') return ''
@@ -235,25 +218,11 @@ export function LoopSlicer({
   })()
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby={`${id}-title`}
+    <Dialog
+      title={t('slice.title', { name: sample.name })}
       onClose={onClose}
-      className="m-auto w-[min(56rem,calc(100vw-1rem))] rounded-sm border border-black/60 bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60"
+      className="w-[min(56rem,calc(100vw-1rem))]"
     >
-      <div className="flex items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-4">
-        <h2 id={`${id}-title`} className="truncate text-base text-chrome-ink">
-          {t('slice.title', { name: sample.name })}
-        </h2>
-        <Button
-          variant="quietOnChrome"
-          className="ml-auto px-1.5"
-          aria-label={t('common.close')}
-          icon={<X size={16} aria-hidden />}
-          onClick={close}
-        />
-      </div>
-
       <div className="flex flex-col gap-3 p-4">
         {state.status === 'failed' && (
           <Notice tone="error" role="alert">
@@ -526,6 +495,6 @@ export function LoopSlicer({
           {text}
         </span>
       ))}
-    </dialog>
+    </Dialog>
   )
 }

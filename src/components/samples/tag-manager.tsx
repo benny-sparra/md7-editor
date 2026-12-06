@@ -4,8 +4,8 @@
  * tag spelled differently are offered as merges; nothing merges until the user picks one.
  */
 import type { TFunction } from 'i18next'
-import { Merge, Pencil, Trash2, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { Merge, Pencil, Trash2 } from 'lucide-react'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useTagManager, type TagChange, type TagManagerState } from '@/hooks/use-tag-manager'
@@ -15,6 +15,7 @@ import { findLikelyDuplicates, type TagCount } from '@/lib/workspace/tags'
 import { errorMessage, tKey } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, Notice, inputClass } from '@/components/ui/controls'
+import { Dialog } from '@/components/ui/dialog'
 
 interface TagManagerProps {
   tags: readonly TagCount[]
@@ -48,21 +49,12 @@ function statusText(t: TFunction, { running, finished }: TagManagerState): strin
 export function TagManager({ tags, onChanged, onClose }: TagManagerProps) {
   const { t, i18n } = useTranslation()
   const id = useId()
-  const dialog = useRef<HTMLDialogElement>(null)
   const radios = useRef<(HTMLInputElement | null)[]>([])
   const { state, actions } = useTagManager(onChanged)
   const [pickedKey, setPickedKey] = useState<string | null>(null)
   const [name, setName] = useState<{ for: string; value: string } | null>(null)
   const [confirming, setConfirming] = useState(false)
   const busy = state.running !== null
-
-  useEffect(() => {
-    const element = dialog.current
-    if (!element || element.open) return
-    // jsdom has no showModal.
-    if (element.showModal) element.showModal()
-    else element.setAttribute('open', '')
-  }, [])
 
   const picked = tags.find(({ tag }) => tagKey(tag) === pickedKey) ?? tags[0]
   const pickedIndex = picked ? tags.indexOf(picked) : -1
@@ -76,11 +68,6 @@ export function TagManager({ tags, onChanged, onClose }: TagManagerProps) {
   const unchanged = !picked || trimmed === '' || trimmed === picked.tag
   const duplicates = findLikelyDuplicates(tags)
   const count = (value: number) => new Intl.NumberFormat(i18n.language).format(value)
-
-  const close = () => {
-    dialog.current?.close?.()
-    onClose()
-  }
 
   const run = async (change: TagChange) => {
     if (await actions.apply(change)) {
@@ -108,25 +95,11 @@ export function TagManager({ tags, onChanged, onClose }: TagManagerProps) {
   }
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby={`${id}-title`}
+    <Dialog
+      title={t('tagManager.title')}
       onClose={onClose}
-      className="m-auto w-[min(36rem,calc(100vw-1rem))] rounded-sm border border-black/60 bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60"
+      className="w-[min(36rem,calc(100vw-1rem))]"
     >
-      <div className="flex items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-4">
-        <h2 id={`${id}-title`} className="text-base text-chrome-ink">
-          {t('tagManager.title')}
-        </h2>
-        <Button
-          variant="quietOnChrome"
-          className="ml-auto px-1.5"
-          aria-label={t('common.close')}
-          icon={<X size={16} aria-hidden />}
-          onClick={close}
-        />
-      </div>
-
       <div className="flex flex-col gap-4 p-4">
         <p role="status" className="text-sm text-muted-foreground empty:sr-only">
           {statusText(t, state) || null}
@@ -275,6 +248,6 @@ export function TagManager({ tags, onChanged, onClose }: TagManagerProps) {
       >
         {t('tagManager.deleteBody', { tag: picked?.tag ?? '', count: picked?.count ?? 0 })}
       </ConfirmDialog>
-    </dialog>
+    </Dialog>
   )
 }
