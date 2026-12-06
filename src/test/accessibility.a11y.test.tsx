@@ -221,8 +221,10 @@ describe('accessibility', () => {
   it('has no axe violations on the Patches User tab with a user patch’s editor open', async () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
-    // The User tab counts the active Set's patches, which load after the card opens.
-    await user.click(await screen.findByRole('tab', { name: 'User9' }, { timeout: 5_000 }))
+    // The User tab counts the active Set's patches, which load after the card opens. The query
+    // stays inside the tab list: each retry of a screen-wide one walks the whole patch table.
+    const tabs = await screen.findByRole('tablist', { name: 'Patch banks' }, { timeout: 10_000 })
+    await user.click(await within(tabs).findByRole('tab', { name: 'User9' }, { timeout: 10_000 }))
     await user.click(screen.getByRole('button', { name: 'KICK.wav: edit user patch 258' }))
     await screen.findByRole('tab', { name: 'Trim and tune' })
     await expectNoAxeViolations()
