@@ -264,13 +264,13 @@ describe('accessibility', () => {
     // Fewer options keep axe quick; a short list is the same markup as the whole catalog.
     await user.type(
       await screen.findByRole('searchbox', { name: 'Search voices' }, { timeout: 10_000 }),
-      'lead 6',
+      'dx flute 2',
     )
     const list = screen.getByRole('listbox', { name: 'Voices' })
-    // SYN LEAD 6 (FM-1 factory 1) can't be exported on its own, so its reason shows too.
-    await user.click(within(list).getAllByRole('option', { name: 'SYN LEAD 6' })[0])
-    await screen.findByRole('region', { name: 'Settings of SYN LEAD 6' })
-    await user.click(screen.getByRole('button', { name: 'Favourite SYN LEAD 6' }))
+    // DX Flute 2 (Aquanode Presets 2) can't be exported on its own, so its reason shows too.
+    await user.click(within(list).getByRole('option', { name: 'DX Flute 2' }))
+    await screen.findByRole('region', { name: 'Settings of DX Flute 2' })
+    await user.click(screen.getByRole('button', { name: 'Favourite DX Flute 2' }))
     await expectNoAxeViolations()
     vi.unstubAllGlobals()
   })

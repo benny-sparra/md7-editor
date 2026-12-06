@@ -4,9 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { BANK_DIR, COPIED, checkPinned, sha256 } from './gen-patch-library.ts'
 
 describe('gen-patch-library', () => {
-  it('pins 4 FM-1 and 11 Aquanode banks', () => {
+  it('pins 11 Aquanode banks', () => {
     expect(COPIED.map((c) => [c.group.id, c.group.licence, c.banks.length])).toEqual([
-      ['fm1', 'CC0-1.0', 4],
       ['aquanode', 'CC0-1.0', 11],
     ])
     for (const { commit, banks } of COPIED) {

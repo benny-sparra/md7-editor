@@ -85,15 +85,15 @@ describe('md7Fit', () => {
   })
 
   it('reads known library voices', () => {
-    // ORGAN 1 scales operator 2's level to the right (depth 10) and runs its LFO free.
-    const organ = bankVoices('fm1-1')[1]
-    expect(organ.name).toBe('ORGAN 1   ')
+    // E.ORGAN 1 scales operator 2's level to the right (depth 10) and runs its LFO free.
+    const organ = bankVoices('amy-01')[10]
+    expect(organ.name).toBe('E.ORGAN 1 ')
     expect(organ.operators[1].levelScaling.rightDepth).toBe(10)
     expect(organ.lfo.sync).toBe(false)
     expect(md7Fit(organ)).toEqual(['level-scaling', 'key-sync'])
-    // ELECT.GONG uses none of them.
-    const gong = bankVoices('fm1-4')[5]
-    expect(gong.name).toBe('ELECT.GONG')
-    expect(md7Fit(gong)).toEqual([])
+    // E. ORGAN 5 uses none of them.
+    const plain = bankVoices('amy-10')[20]
+    expect(plain.name).toBe('E. ORGAN 5')
+    expect(md7Fit(plain)).toEqual([])
   })
 })

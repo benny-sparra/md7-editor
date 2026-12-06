@@ -14,8 +14,8 @@ describe('searchLibrary', () => {
     const organs = searchLibrary('organ')
     expect(organs.length).toBeGreaterThan(1)
     expect(organs.every((voice) => /organ/i.test(voice.name))).toBe(true)
-    expect(searchLibrary('ORGAN 1').map((voice) => voice.id)).toContain('fm1-1:1')
-    expect(searchLibrary('gong elect').map((voice) => voice.id)).toContain('fm1-4:5')
+    expect(searchLibrary('E.ORGAN 1').map((voice) => voice.id)).toContain('amy-01:10')
+    expect(searchLibrary('gong bali').map((voice) => voice.id)).toEqual(['amy-27:23'])
     expect(searchLibrary('no such voice anywhere')).toEqual([])
   })
 
@@ -28,28 +28,28 @@ describe('searchLibrary', () => {
     const aquanode = searchLibrary('', { group: 'aquanode' })
     expect(aquanode.length).toBeGreaterThan(0)
     expect(aquanode.every((voice) => groupOf(voice.bank) === 'aquanode')).toBe(true)
-    const bank = searchLibrary('', { bank: 'fm1-1' })
+    const bank = searchLibrary('', { bank: 'amy-01' })
     expect(bank.map((voice) => voice.slot)).toEqual(Array.from({ length: 32 }, (_, i) => i))
-    expect(searchLibrary('organ', { bank: 'fm1-1', group: 'amy' })).toEqual([])
+    expect(searchLibrary('organ', { bank: 'amy-01', group: 'aquanode' })).toEqual([])
     expect(searchLibrary('', { group: 'nope' })).toEqual([])
   })
 
   it('keeps the voices the MD-7 plays as written', () => {
     const asWritten = searchLibrary('', { fitWithin: [] })
-    expect(asWritten).toHaveLength(164)
+    expect(asWritten).toHaveLength(162)
     expect(asWritten.every((voice) => voice.fit.length === 0)).toBe(true)
-    expect(asWritten.map((voice) => voice.id)).toContain('fm1-4:5')
+    expect(asWritten.map((voice) => voice.id)).toContain('amy-10:20')
   })
 
   it('keeps voices whose ignored settings are all allowed', () => {
     const allowed = searchLibrary('', { fitWithin: ['velocity', 'key-sync'] })
-    expect(allowed.length).toBeGreaterThan(164)
+    expect(allowed.length).toBeGreaterThan(162)
     expect(
       allowed.every((voice) => voice.fit.every((c) => c === 'velocity' || c === 'key-sync')),
     ).toBe(true)
-    expect(allowed.map((voice) => voice.id)).not.toContain('fm1-1:1')
+    expect(allowed.map((voice) => voice.id)).not.toContain('amy-01:10')
     expect(
-      searchLibrary('organ 1', { group: 'fm1', fitWithin: ['level-scaling', 'key-sync'] }),
-    ).toEqual([expect.objectContaining({ id: 'fm1-1:1' })])
+      searchLibrary('e.organ 1', { group: 'amy', fitWithin: ['level-scaling', 'key-sync'] }),
+    ).toEqual([expect.objectContaining({ id: 'amy-01:10' })])
   })
 })

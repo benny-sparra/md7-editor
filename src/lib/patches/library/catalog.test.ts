@@ -33,10 +33,10 @@ const sha256 = async (bytes: Uint8Array) =>
 const LICENCES: readonly LibraryLicence[] = ['MIT', 'CC0-1.0']
 
 describe('library catalog', () => {
-  it('bundles 4 FM-1, 11 Aquanode and 28 AMY banks', () => {
+  it('bundles 11 Aquanode and 28 AMY banks', () => {
     const count = (group: string) => LIBRARY_BANKS.filter((bank) => bank.group === group).length
-    expect(LIBRARY_GROUPS.map((group) => group.id)).toEqual(['fm1', 'aquanode', 'amy'])
-    expect([count('fm1'), count('aquanode'), count('amy')]).toEqual([4, 11, 28])
+    expect(LIBRARY_GROUPS.map((group) => group.id)).toEqual(['aquanode', 'amy'])
+    expect([count('aquanode'), count('amy')]).toEqual([11, 28])
     expect(LIBRARY_BANKS.filter((bank) => bank.group === 'amy').map((bank) => bank.name)).toEqual(
       Array.from({ length: 28 }, (_, i) => `AMY ${String(i + 1).padStart(2, '0')}`),
     )
@@ -82,21 +82,8 @@ describe('library catalog', () => {
     }
     // These carry values past the data sheet's ranges (such as LFO speed 127), which a DX7 and
     // Dexed accept in a bank but `encodeDx7*` refuses. Their banks export as the original file.
-    expect(outOfRange).toEqual([
-      'fm1-1:22',
-      'fm1-2:3',
-      'fm1-2:14',
-      'fm1-3:12',
-      'fm1-3:20',
-      'fm1-4:13',
-      'fm1-4:18',
-      'fm1-4:19',
-      'fm1-4:20',
-      'fm1-4:23',
-      'fm1-4:27',
-      'aquanode-2:18',
-      'aquanode-aquazone:18',
-    ])
+    // One voice, DX Flute 2, in two Aquanode banks; the catalog lists it once, as aquanode-2:18.
+    expect(outOfRange).toEqual(['aquanode-2:18', 'aquanode-aquazone:18'])
   })
 
   it('packed the AMY banks as a DX7 writes them', () => {
@@ -109,16 +96,12 @@ describe('library catalog', () => {
     const built = catalogVoices(files)
     expect(LIBRARY_VOICES).toEqual(built.voices)
     expect(LIBRARY_DUPLICATES).toEqual(built.duplicates)
-    expect(LIBRARY_VOICES.length + Object.keys(LIBRARY_DUPLICATES).length).toBe(43 * 32)
+    expect(LIBRARY_VOICES.length + Object.keys(LIBRARY_DUPLICATES).length).toBe(39 * 32)
   })
 
-  it('lists only the AMY voices no other bank has', () => {
+  it('lists every AMY voice: none repeats a voice in another bank', () => {
     const amy = Object.entries(LIBRARY_DUPLICATES).filter(([id]) => id.startsWith('amy-'))
-    expect(amy).toEqual([
-      ['amy-01:21', 'fm1-4:17'],
-      ['amy-03:26', 'fm1-4:10'],
-      ['amy-03:29', 'fm1-4:9'],
-    ])
+    expect(amy).toEqual([])
   })
 
   it('gives voices ids that parse back, and fit codes in order', () => {

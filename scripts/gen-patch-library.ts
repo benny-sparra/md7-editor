@@ -5,7 +5,9 @@
  * - AMY (MIT): `amy/default-dx7-patches.bin` voices 128–1023, at the commit
  *   `gen-patch-sources.ts` pins, packed into 28 bulk dumps "AMY 01" to "AMY 28" in the file's order.
  *   Voices 0–127 are the MD-7's factory patches, so they stay out.
- * - fm1-factory-presets and aquanode-soundscapes (CC0 1.0): their bank files, copied byte for byte.
+ * - aquanode-soundscapes (CC0 1.0): its bank files, copied byte for byte. fm1-factory-presets is
+ *   left out: its CC0 covers only the capture, and its voices are Yamaha's DX7 ROM and VRC
+ *   cartridges (docs/plan/sound-library.md §8).
  *
  * Every download is checked against the SHA-256 pinned below, and the script stops on a mismatch.
  * The catalog lists each distinct voice once (same 155 parameter bytes), the CC0 banks first, so
@@ -62,27 +64,6 @@ const AMY: Group = {
 
 /** In catalog order, which is also the order duplicates are resolved in. */
 export const COPIED: readonly CopiedGroup[] = [
-  {
-    group: {
-      id: 'fm1',
-      name: 'FM-1 factory presets',
-      sourceUrl: 'https://github.com/KingParamount/fm1-factory-presets',
-      licence: 'CC0-1.0',
-    },
-    repo: 'KingParamount/fm1-factory-presets',
-    commit: '04b34cabd69745cf3a549af588619108e2866c0d',
-    banks: [1, 2, 3, 4].map((n, i) => ({
-      id: `fm1-${n}`,
-      name: `FM-1 factory ${n}`,
-      path: `banks/FM-1_factory_bank${n}.syx`,
-      sha256: [
-        '6a46c1eed389a775a1747f4488261c848e9ad43fdec6250ce2c8e004020428f9',
-        '0f076624f75451ff5f1bbe92e44a8643c74ea9c56ccaaf190bf730d8ab730264',
-        '5eab4699b4c50c82986d17726ea9997230efc1c5a7745ed7d251d31313e8b99d',
-        '8142fb69249ad1d78a4665ebb2eb33f4e1b9689d2dfabce97077cc9da5d30308',
-      ][i],
-    })),
-  },
   {
     group: {
       id: 'aquanode',

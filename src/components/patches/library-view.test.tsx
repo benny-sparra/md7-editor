@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
-import { LIBRARY_VOICES } from '@/lib/patches/library/catalog'
+import { LIBRARY_BANKS, LIBRARY_VOICES } from '@/lib/patches/library/catalog'
 import { decodeDx7VoiceSysex } from '@/lib/patches/sysex'
 import { LibraryView } from './library-view'
 
@@ -56,10 +56,10 @@ describe('LibraryView', () => {
     const list = await screen.findByRole('listbox', { name: 'Voices' }, { timeout: 10_000 })
     expect(within(list).getAllByRole('option')).toHaveLength(LIBRARY_VOICES.length)
     expect(screen.getByText(`${LIBRARY_VOICES.length} voices`).getAttribute('role')).toBe('status')
-    const piano = within(list).getAllByRole('option', { name: 'PIANO 1' })[0]
-    expect(piano.getAttribute('aria-selected')).toBe('false')
-    expect(document.getElementById(piano.getAttribute('aria-describedby')!)?.textContent).toBe(
-      'FM-1 factory 1, 5 ignored',
+    const organ = within(list).getByRole('option', { name: 'E.ORGAN 1' })
+    expect(organ.getAttribute('aria-selected')).toBe('false')
+    expect(document.getElementById(organ.getAttribute('aria-describedby')!)?.textContent).toBe(
+      'AMY 01, 2 ignored',
     )
     expect(screen.getByText('Choose a voice to see its settings and export it.')).toBeTruthy()
   })
@@ -72,16 +72,20 @@ describe('LibraryView', () => {
     for (const option of brass) expect(option.textContent?.toLowerCase()).toContain('brass')
 
     await user.clear(screen.getByRole('searchbox', { name: 'Search voices' }))
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Collection' }), 'fm1')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Collection' }), 'aquanode')
     const bank = screen.getByRole('combobox', { name: 'Bank' })
     expect(
       within(bank)
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['All banks', 'FM-1 factory 1', 'FM-1 factory 2', 'FM-1 factory 3', 'FM-1 factory 4'])
-    await user.selectOptions(bank, 'fm1-2')
+    ).toEqual([
+      'All banks',
+      ...LIBRARY_BANKS.filter((item) => item.group === 'aquanode').map((item) => item.name),
+    ])
+    expect(within(bank).getAllByRole('option')).toHaveLength(12)
+    await user.selectOptions(bank, 'aquanode-4')
     expect(within(list).getAllByRole('option')).toHaveLength(
-      LIBRARY_VOICES.filter((voice) => voice.bank === 'fm1-2').length,
+      LIBRARY_VOICES.filter((voice) => voice.bank === 'aquanode-4').length,
     )
 
     await user.selectOptions(bank, '')
@@ -97,9 +101,9 @@ describe('LibraryView', () => {
 
   it('is one tab stop moved with the arrow keys, Home and End, opening each voice', async () => {
     const { list, user } = await renderLibrary()
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Bank' }), 'fm1-1')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Bank' }), 'amy-01')
     const options = within(list).getAllByRole('option')
-    const fm1 = LIBRARY_VOICES.filter((voice) => voice.bank === 'fm1-1')
+    const amy = LIBRARY_VOICES.filter((voice) => voice.bank === 'amy-01')
 
     // From the last filter, Tab reaches the list and the next Tab leaves it.
     screen.getByRole('switch', { name: 'Favourites only' }).focus()
@@ -108,44 +112,38 @@ describe('LibraryView', () => {
     expect(list.hasAttribute('aria-activedescendant')).toBe(false)
 
     await user.keyboard('{ArrowDown}')
-    await waitFor(() => expect(heading()).toBe(fm1[0].name))
+    await waitFor(() => expect(heading()).toBe(amy[0].name))
     expect(list.getAttribute('aria-activedescendant')).toBe(options[0].id)
     expect(options[0].getAttribute('aria-selected')).toBe('true')
     await user.keyboard('{ArrowDown}{ArrowDown}')
-    await waitFor(() => expect(heading()).toBe(fm1[2].name))
+    await waitFor(() => expect(heading()).toBe(amy[2].name))
     await user.keyboard('{End}')
-    await waitFor(() => expect(heading()).toBe(fm1.at(-1)!.name))
+    await waitFor(() => expect(heading()).toBe(amy.at(-1)!.name))
     expect(list.getAttribute('aria-activedescendant')).toBe(options.at(-1)!.id)
     await user.keyboard('{ArrowDown}')
     expect(list.getAttribute('aria-activedescendant')).toBe(options.at(-1)!.id)
     await user.keyboard('{Home}')
-    await waitFor(() => expect(heading()).toBe(fm1[0].name))
+    await waitFor(() => expect(heading()).toBe(amy[0].name))
     await user.keyboard('{PageDown}')
-    await waitFor(() => expect(heading()).toBe(fm1[10].name))
+    await waitFor(() => expect(heading()).toBe(amy[10].name))
     expect(document.activeElement).toBe(list)
 
     // A click opens a voice too.
     await user.click(options[4])
-    await waitFor(() => expect(heading()).toBe(fm1[4].name))
-    expect(screen.getByText(`Voice 5 of FM-1 factory 1, FM-1 factory presets`)).toBeTruthy()
+    await waitFor(() => expect(heading()).toBe(amy[4].name))
+    expect(screen.getByText(`Voice 5 of AMY 01, AMY`)).toBeTruthy()
   })
 
   it('names the settings the MD-7 ignores, and shows the voice’s DX7 settings', async () => {
     const { list, user } = await renderLibrary()
-    await user.click(within(list).getAllByRole('option', { name: 'PIANO 1' })[0])
+    await user.click(within(list).getByRole('option', { name: 'E.ORGAN 1' }))
     const fit = await screen.findByRole('group', { name: 'MD-7 fit' })
     expect(
       within(fit)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual([
-      'Keyboard level scaling',
-      'Keyboard rate scaling',
-      'Velocity sensitivity',
-      'LFO delay',
-      'Key sync off',
-    ])
-    expect(await screen.findByRole('region', { name: 'Settings of PIANO 1' })).toBeTruthy()
+    ).toEqual(['Keyboard level scaling', 'Key sync off'])
+    expect(await screen.findByRole('region', { name: 'Settings of E.ORGAN 1' })).toBeTruthy()
 
     await user.click(screen.getByRole('switch', { name: 'Plays as written' }))
     await user.click(within(list).getAllByRole('option')[0])
@@ -160,38 +158,35 @@ describe('LibraryView', () => {
 
   it('stars a voice, marks it in the list and lists only favourites on request', async () => {
     const { device, list, user } = await renderLibrary()
-    const organ = within(list).getAllByRole('option', { name: 'ORGAN 1' })[0]
+    const organ = within(list).getByRole('option', { name: 'E.ORGAN 1' })
     await user.click(organ)
-    const star = await screen.findByRole('button', { name: 'Favourite ORGAN 1' })
+    const star = await screen.findByRole('button', { name: 'Favourite E.ORGAN 1' })
     expect(star.getAttribute('aria-pressed')).toBe('false')
     await user.click(star)
     expect(star.getAttribute('aria-pressed')).toBe('true')
-    expect(device.libraryFavourites.items.has('fm1-1:1')).toBe(true)
+    expect(device.libraryFavourites.items.has('amy-01:10')).toBe(true)
     expect(document.getElementById(organ.getAttribute('aria-describedby')!)?.textContent).toBe(
-      'FM-1 factory 1, 2 ignored, Favourite',
+      'AMY 01, 2 ignored, Favourite',
     )
     await user.click(screen.getByRole('switch', { name: 'Favourites only' }))
     expect(
       within(screen.getByRole('listbox', { name: 'Voices' }))
         .getAllByRole('option')
         .map((option) => option.id.split('-').slice(-2).join('-')),
-    ).toEqual(['fm1-1:1'])
+    ).toEqual(['amy-01:10'])
   })
 
   it('exports the voice and its bank as .syx downloads', async () => {
     const { device, list, user } = await renderLibrary()
-    await user.click(within(list).getAllByRole('option', { name: 'ORGAN 1' })[0])
-    await screen.findByRole('region', { name: 'Settings of ORGAN 1' })
+    await user.click(within(list).getByRole('option', { name: 'E.ORGAN 1' }))
+    await screen.findByRole('region', { name: 'Settings of E.ORGAN 1' })
     const actions = screen.getByRole('group', { name: 'Voice actions' })
     await user.click(within(actions).getByRole('button', { name: 'Export voice' }))
     await user.click(within(actions).getByRole('button', { name: 'Export bank' }))
     await waitFor(() => expect(device.downloads).toHaveLength(2))
-    expect(device.downloads.map((file) => file.fileName)).toEqual([
-      'ORGAN 1.syx',
-      'FM-1 factory 1.syx',
-    ])
-    expect(decodeDx7VoiceSysex(device.downloads[0].bytes).voice.name.trim()).toBe('ORGAN 1')
-    expect(device.downloads[1].bytes).toEqual(readFile('public/patch-library/fm1/fm1-1.syx'))
+    expect(device.downloads.map((file) => file.fileName)).toEqual(['E.ORGAN 1.syx', 'AMY 01.syx'])
+    expect(decodeDx7VoiceSysex(device.downloads[0].bytes).voice.name.trim()).toBe('E.ORGAN 1')
+    expect(device.downloads[1].bytes).toEqual(readFile('public/patch-library/amy/amy-01.syx'))
   })
 
   it('disables Send to MD-7, and a voice beyond the data sheet’s export, saying why', async () => {
@@ -199,8 +194,8 @@ describe('LibraryView', () => {
     const why = (button: HTMLElement) =>
       document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent
 
-    await user.click(within(list).getAllByRole('option', { name: 'ORGAN 1' })[0])
-    await screen.findByRole('region', { name: 'Settings of ORGAN 1' })
+    await user.click(within(list).getByRole('option', { name: 'E.ORGAN 1' }))
+    await screen.findByRole('region', { name: 'Settings of E.ORGAN 1' })
     const send = screen.getByRole<HTMLButtonElement>('button', { name: 'Send to MD-7' })
     expect(send.disabled).toBe(true)
     expect(why(send)).toBe('The MD-7 can’t receive patches yet: its firmware reads no MIDI.')
@@ -208,9 +203,9 @@ describe('LibraryView', () => {
     expect(voice.disabled).toBe(false)
     expect(voice.hasAttribute('aria-describedby')).toBe(false)
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Bank' }), 'fm1-1')
-    await user.click(within(list).getByRole('option', { name: 'SYN LEAD 6' }))
-    await screen.findByRole('region', { name: 'Settings of SYN LEAD 6' })
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Bank' }), 'aquanode-2')
+    await user.click(within(list).getByRole('option', { name: 'DX Flute 2' }))
+    await screen.findByRole('region', { name: 'Settings of DX Flute 2' })
     expect(voice.disabled).toBe(true)
     expect(why(voice)).toBe(
       'This voice holds values beyond the DX7 data sheet, so it can’t be saved on its own. Export its bank instead.',
@@ -226,11 +221,11 @@ describe('LibraryView', () => {
       vi.fn(async () => new Response('down', { status: 503 })),
     )
     const { list, user } = await renderLibrary()
-    await user.click(within(list).getAllByRole('option', { name: 'ORGAN 1' })[0])
+    await user.click(within(list).getByRole('option', { name: 'E.ORGAN 1' }))
     expect((await screen.findByRole('alert')).textContent).toContain(
       'The bank couldn’t be downloaded. Check the connection and try again.',
     )
-    expect(screen.queryByRole('region', { name: 'Settings of ORGAN 1' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Settings of E.ORGAN 1' })).toBeNull()
   })
 
   it('credits each collection with a link to its source and its licence', async () => {
@@ -238,10 +233,6 @@ describe('LibraryView', () => {
     const credits = screen.getByRole('region', { name: 'Credits' })
     const links = within(credits).getAllByRole('link')
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      [
-        'FM-1 factory presets(opens in a new tab)',
-        'https://github.com/KingParamount/fm1-factory-presets',
-      ],
       [
         'Aquanode Soundscapes(opens in a new tab)',
         'https://github.com/aquanodemusic/aquanode-soundscapes',
@@ -252,7 +243,7 @@ describe('LibraryView', () => {
       expect(link.getAttribute('rel')).toBe('noreferrer')
       expect(link.getAttribute('target')).toBe('_blank')
     }
-    expect(credits.textContent).toContain('CC0 1.0 public domain dedication · 4 banks')
+    expect(credits.textContent).toContain('CC0 1.0 public domain dedication · 11 banks')
     expect(credits.textContent).toContain('MIT licence · 28 banks')
   })
 })
