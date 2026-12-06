@@ -2,6 +2,7 @@
  * Local workspace interfaces. Owned by WP0; WP6 implements them over IndexedDB (metadata) and the
  * Origin Private File System (WAV bytes). See docs/plan/README.md §3.
  */
+import type { LibraryVoiceId } from '@/lib/patches/library/types'
 import type { EditOp, WavInfo } from '@/lib/wav/types'
 
 /** How an edited sample was made: its original is the unedited audio, and these edits applied to
@@ -93,6 +94,18 @@ export interface PatchMeta {
 export interface PatchMetaStore {
   all(): Promise<PatchMeta[]>
   set(meta: PatchMeta): Promise<void>
+}
+
+/**
+ * Sound library voices starred on the Patches screen, by voice id (`bankId:slot`), which stays the
+ * same across catalog updates (docs/plan/sound-library.md §4). Only favourites are kept: notes and
+ * tags stay factory-only, in `PatchMetaStore`.
+ */
+export interface LibraryFavouriteStore {
+  /** Every starred voice id, in no set order. */
+  all(): Promise<LibraryVoiceId[]>
+  /** Stars or unstars a voice. Unstarring one that isn't starred does nothing. */
+  set(id: LibraryVoiceId, favourite: boolean): Promise<void>
 }
 
 /** Card files starred on the Samples screen. Paths compare without case, as on the card's FAT. */

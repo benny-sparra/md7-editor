@@ -10,6 +10,8 @@
     "src/lib/utils.ts",
     // WP0 contract: `PitchMode` and `Severity` are exported for later packages.
     "src/lib/card/types.ts",
+    // LIB0 contract: the sound library types are exported for LIB1–LIB4.
+    "src/lib/patches/library/types.ts",
     "src/test/fixtures/**",
   ],
 }

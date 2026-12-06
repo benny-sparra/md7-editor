@@ -9,12 +9,14 @@ import { DeviceProvider } from '@/lib/device/device-provider'
 import { seedSetFromCard } from '@/lib/device/emulated-device'
 import type { AudioContextLike, AudioSourceLike, Device } from '@/lib/device/types'
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
+import type { LibraryVoiceId } from '@/lib/patches/library/types'
 import { MemorySetStore } from '@/lib/sets/memory-set-store'
 import { MemorySampleLibrary } from '@/lib/workspace/memory-sample-library'
 import { WorkspaceError, type WorkspaceErrorCode } from '@/lib/workspace/errors'
 import type {
   CardSnapshot,
   CardSnapshotStore,
+  LibraryFavouriteStore,
   PatchMeta,
   PatchMetaStore,
   SampleFavouriteStore,
@@ -48,6 +50,22 @@ export class MemorySampleFavouriteStore implements SampleFavouriteStore {
     if (this.failWith) throw new WorkspaceError(this.failWith)
     if (favourite) this.items.add(file.toLowerCase())
     else this.items.delete(file.toLowerCase())
+  }
+}
+
+export class MemoryLibraryFavouriteStore implements LibraryFavouriteStore {
+  readonly items = new Set<LibraryVoiceId>()
+  failWith: WorkspaceErrorCode | null = null
+
+  async all(): Promise<LibraryVoiceId[]> {
+    if (this.failWith) throw new WorkspaceError(this.failWith)
+    return [...this.items]
+  }
+
+  async set(id: LibraryVoiceId, favourite: boolean): Promise<void> {
+    if (this.failWith) throw new WorkspaceError(this.failWith)
+    if (favourite) this.items.add(id)
+    else this.items.delete(id)
   }
 }
 
