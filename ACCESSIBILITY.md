@@ -34,11 +34,17 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   Delete asks first, says the set's audio stays in the Library, and focuses the dialog's Close
   button so `Enter` never deletes by accident. Each save keeps a version; Versions opens a dialog
   that lists them as text, each with a Restore button named by its time. The Library says how many sets use each sample, and Remove
-  unused samples names every sample it would delete before it does. Each Library sample has a tick
+  unused samples, in the list's Library actions menu, names every sample it would delete before it
+  does. Each Library sample has a tick
   box; the tick boxes are one tab stop moved with the arrow keys, `Home` and `End`, and `Space`
-  ticks one. Tick all shown reads as mixed when only some are ticked. Add to free slots, Export,
-  Tag and Untag act on the ticked samples, or on every one shown when none are; Remove is disabled
-  until something is ticked and says why, then asks first, naming the samples and any a set uses.
+  ticks one. Tick all shown reads as mixed when only some are ticked. While something is ticked, a
+  toolbar above the list (one tab stop, moved with the arrow keys, `Home` and `End`) offers Add to
+  slots, Export, Tags and Remove for just those samples, beside an Untick all button. Tags opens a popover with a
+  field for a new tag and a tick box per tag, mixed when only some ticked samples have it; Remove
+  asks first, naming the samples and any a set uses. The picked sample's tags are chips, each with
+  a button named for the tag that takes it off (one tab stop, moved with the arrow keys; focus moves
+  to the next tag's button after a removal), beside a field that adds one; Remove for that sample is
+  in its actions menu.
   Tag chips under the search filter the Library, one for each of the 12 most used tags. They are
   one tab stop moved with the arrow keys, `Home` and `End`; on a chip, `Enter` or `Space` (or a
   click) requires its tag and `-` or `Delete` excludes it. Each chip also has its own − button to
@@ -55,11 +61,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   renamed, merged into another by typing its name, or deleted after a confirmation. Tags that
   look alike once case, spaces and punctuation are ignored are offered as merge buttons, and
   nothing merges until one is pressed. Progress and results are a status line in the dialog,
-  failures an alert; the dialog closes with its Close button or `Escape`. The picked sample's tags
-  are chips, each with a remove button named with the tag and the sample; the remove buttons are
-  one tab stop, and focus moves to the next tag's button after a removal. With samples ticked, the
-  tags they carry are listed, with those only some carry marked "(some)" in text and a dashed
-  edge. The New tag field suggests the Library's tags as it is typed in. The import tray says when a file was
+  failures an alert; the dialog closes with its Close button or `Escape`. The import tray says when a file was
   already in the Library and lists the tags each file got, from the Tags field and, unless
   unticked, the folders it came from.
 - **Applying to a card.** Apply to card, in the active set's menu, asks for the card if none is
