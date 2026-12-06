@@ -93,7 +93,7 @@ export function SlotTable({
   // The editor folds out beneath its slot, across every column.
   const fold = ({ slot, content }: { slot: SlotNumber; content: ReactNode }) => (
     <tr id={`${foldId}-${slot}`} data-fold={slot} className="bg-tone-samples-wash">
-      <td colSpan={9} className="p-0">
+      <td colSpan={8} className="p-0">
         {/* As wide as the visible scroll area, and pinned to its left, when the table is wider. */}
         <div className="sticky left-0 w-[100cqi] px-2 pt-1 pb-3">{content}</div>
       </td>
@@ -163,9 +163,6 @@ export function SlotTable({
               </th>
               <th scope="col" className={cn('px-2 py-1.5', WIDE_ONLY)}>
                 {t('slots.col.tune')}
-              </th>
-              <th scope="col" className="px-2 py-1.5">
-                {t('slots.col.keys')}
               </th>
               <th scope="col" className="px-2 py-1.5">
                 <span className="sr-only">{t('slots.col.actions')}</span>
@@ -260,8 +257,17 @@ export function SlotTable({
                             </button>
                             <IssueTip row={row} />
                           </span>
-                          <span className="block truncate font-mono text-xs" title={record.file}>
-                            {record.file}
+                          <span className="flex items-center gap-1.5">
+                            <span className="truncate font-mono text-xs" title={record.file}>
+                              {record.file}
+                            </span>
+                            {row.kitKeys.length > 0 && (
+                              <span className="shrink-0 rounded-xs border border-border-strong px-1 font-mono text-[10px] leading-4 whitespace-nowrap">
+                                {t('slots.onKeys', {
+                                  keys: row.kitKeys.map(kitKeyName).join(', '),
+                                })}
+                              </span>
+                            )}
                           </span>
                         </td>
                         <td className={cn('px-2 py-1.5 whitespace-nowrap', ROOMY_ONLY)}>
@@ -310,16 +316,13 @@ export function SlotTable({
                             </>
                           )}
                         </td>
-                        <td className="px-2 py-1.5 text-xs">
-                          {row.kitKeys.map(kitKeyName).join(', ') || '—'}
-                        </td>
                       </>
                     ) : (
                       // One cell per column rather than a span, so the columns a narrow table hides
                       // hide here too and the menus stay lined up. The rest of the row stays blank.
                       <>
                         <td className="px-2 py-1.5">{t('slots.empty')}</td>
-                        {[ROOMY_ONLY, WIDE_ONLY, WIDE_ONLY, undefined].map((hide, index) => (
+                        {[ROOMY_ONLY, WIDE_ONLY, WIDE_ONLY].map((hide, index) => (
                           // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- a blank cell, not a control
                           <td key={index} className={hide} />
                         ))}
@@ -356,7 +359,7 @@ export function SlotTable({
             })}
             {shown.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-2 py-3 text-muted-foreground">
+                <td colSpan={8} className="px-2 py-3 text-muted-foreground">
                   {t('slots.noMatch')}
                 </td>
               </tr>

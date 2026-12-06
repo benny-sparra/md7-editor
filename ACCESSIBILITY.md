@@ -15,7 +15,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
 - **Keyboard.** Every action is reachable from the keyboard. The kit's pads and the key bed are
   one tab stop moved with the arrow keys, `Home`, and `End`, and `Delete` clears a pad. On the kit,
   the computer keyboard plays the keys as a DAW's musical typing does: `A` to `K` for C4 to C5
-  along the home row, with the row above for the black keys; each key says its letter. Samples
+  along the home row, with the row above for the black keys; each key says its letter. With
+  Play along on, the MD-7's own keys play the Set too, and its info tip says how. Samples
   go on a key by dragging a tile from the kit's crate, or without dragging by choosing the key
   and then activating a tile, or with the key's slot select. Trim
   markers take the arrow keys for fine steps, `Page Up` and `Page Down` for coarse ones, and
@@ -34,12 +35,34 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   Delete asks first, says the set's audio stays in the Library, and focuses the dialog's Close
   button so `Enter` never deletes by accident. Each save keeps a version; Versions opens a dialog
   that lists them as text, each with a Restore button named by its time. The Library says how many sets use each sample, and Remove
-  unused samples names every sample it would delete before it does. Each Library sample has a tick
+  unused samples, in the list's Library actions menu, names every sample it would delete before it
+  does. Each Library sample has a tick
   box; the tick boxes are one tab stop moved with the arrow keys, `Home` and `End`, and `Space`
-  ticks one. Tick all shown reads as mixed when only some are ticked. Add to free slots, Export,
-  Tag and Untag act on the ticked samples, or on every one shown when none are; Remove is disabled
-  until something is ticked and says why, then asks first, naming the samples and any a set uses.
-  A tag select beside the search shows one tag's samples. The import tray says when a file was
+  ticks one. Tick all shown reads as mixed when only some are ticked. While something is ticked, a
+  toolbar above the list (one tab stop, moved with the arrow keys, `Home` and `End`) offers Add to
+  slots, Export, Tags and Remove for just those samples, beside an Untick all button. Tags opens a popover with a
+  field for a new tag and a tick box per tag, mixed when only some ticked samples have it; Remove
+  asks first, naming the samples and any a set uses. The picked sample's tags are chips, each with
+  a button named for the tag that takes it off (one tab stop, moved with the arrow keys; focus moves
+  to the next tag's button after a removal), beside a field that adds one; Remove for that sample is
+  in its actions menu.
+  Tag chips under the search filter the Library, one for each of the 12 most used tags. They are
+  one tab stop moved with the arrow keys, `Home` and `End`; on a chip, `Enter` or `Space` (or a
+  click) requires its tag and `-` or `Delete` excludes it. Each chip also has its own − button to
+  exclude the tag, out of the tab order but always in the accessibility tree, named "Exclude" with
+  the tag and marked pressed while the tag is excluded; it shows on hover and focus. Each chip's
+  accessible name gives the tag, how many samples it would leave with the other filters, and
+  whether it is off, required or excluded. Required chips carry a tick and excluded ones are
+  struck through, as well as coloured. A chip that would leave no samples is dimmed with a dashed
+  edge, stays focusable, and says so in its description. More tags… opens a popover listing the
+  other tags, with a field to filter them, as one tab stop; choosing one requires it and keeps its
+  chip in the row. Clear tag filters
+  turns them all off. Tags compare without case. Manage tags opens a dialog listing every tag with
+  its count as one group of radio buttons (arrow keys, `Home`, `End`); the picked tag can be
+  renamed, merged into another by typing its name, or deleted after a confirmation. Tags that
+  look alike once case, spaces and punctuation are ignored are offered as merge buttons, and
+  nothing merges until one is pressed. Progress and results are a status line in the dialog,
+  failures an alert; the dialog closes with its Close button or `Escape`. The import tray says when a file was
   already in the Library and lists the tags each file got, from the Tags field and, unless
   unticked, the folders it came from.
 - **Applying to a card.** Apply to card, in the active set's menu, asks for the card if none is
@@ -73,7 +96,25 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   way: the algorithm diagram is an image whose name says which operators are heard, which
   modulate which and where the feedback goes; the algorithm, feedback, LFO and each operator's
   output, detune and amp mod are read-only knobs as on the Juno-106; each operator is a named
-  group in a list; each envelope trace is decoration beside a sentence of its rates and levels; and the settings the MD-7 doesn't play sit in a disclosure. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
+  group in a list; each envelope trace is decoration beside a sentence of its rates and levels; and the settings the MD-7 doesn't play sit in a disclosure.
+  The Patches screen's two views, MD-7 patches and DX7 libraries, are one tab group moved with
+  the arrow keys, `Home` and `End`; the chosen one is underlined as well as coloured. In both views
+  search comes first, above the banks, and covers every bank: starting a search goes back to All,
+  and each bank's count becomes its number of matches, so the bank names say where the matches
+  are. In DX7 libraries, the collections and their banks run down the side as a tree, one tab stop, each
+  named with its count: Up and Down move, Right opens a collection or steps into it, Left
+  closes it or steps back out, `Home` and `End` go to the ends, and `Enter` or `Space` chooses.
+  Collections start closed and say whether they're expanded. What the libraries are is behind an
+  info button before the switches. The voices beside the tree are a table whose count of matches is a status; Show more voices adds 200 rows at a time. The info button and the plays-as-written and
+  favourites switches come before it. Each row has a favourite button marked pressed, the
+  voice's number in its bank as the row header, its name as a button that folds out its settings
+  beneath the row (marked expanded), its bank, its MD-7 fit as text and a menu with Export voice,
+  Export bank and Send to MD-7. Export voice and Export bank download `.syx` files; Send to
+  MD-7 is disabled with the reason as its description, and so is Export voice, once its bank is
+  loaded, for a voice whose values pass the DX7 data sheet. The folded-out voice starts with a
+  button, marked expanded, that shows the settings the MD-7 ignores by name, and a Close button
+  that folds it away and returns focus to the voice's name; its settings use the DX7 panel above. Loading a bank is a status, and a bank that can't be loaded is an alert. Credits link each collection's source in a new
+  tab. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
   the editor is open, `Space` plays and stops its audio unless focus is on a control that uses
   `Space` itself. In a slot's Edit audio tab, Select all (or `Ctrl` or `Command` + `A`; `Escape` clears) and the
   two selection edges replace dragging across the waveform: the edges take the same keys as the

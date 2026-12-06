@@ -10,9 +10,9 @@ test('lists user patches after the factory ones and edits one in place', async (
   await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Patches' }).click()
-  const user = page.getByRole('tab', { name: 'User9' })
+  const user = page.getByRole('tab', { name: 'User 9' })
   await user.click()
-  const panel = page.getByRole('tabpanel', { name: 'User9' })
+  const panel = page.getByRole('tabpanel', { name: 'User 9' })
   await expect(panel.getByRole('rowheader')).toHaveCount(9)
 
   const kick = panel.getByRole('button', { name: 'KICK.wav: edit user patch 258' })

@@ -6,7 +6,13 @@
  *
  * Imports are relative, not `@/`, because Playwright also loads this file.
  */
-import { KIT_EMPTY, KIT_KEYS, MANIFEST_PATH, MANIFEST_TMP_PATH } from '../../lib/card/types.ts'
+import {
+  KIT_EMPTY,
+  KIT_KEYS,
+  LIMITS,
+  MANIFEST_PATH,
+  MANIFEST_TMP_PATH,
+} from '../../lib/card/types.ts'
 import type { IssueCode, LoadInfo, SlotRecord } from '../../lib/card/types.ts'
 import { cjsonPrint } from './cjson.ts'
 import { breakbeat, drum, type DrumVoice } from './drums.ts'
@@ -257,6 +263,109 @@ export function brokenCard(): BrokenCardFixture {
       'mic-take.may-be-corrupt': 'MIC_TAKE_01.WAV',
     },
   }
+}
+
+/** Frames between clicks on the ruler WAV: 100 ms at 48 kHz. */
+export const RULER_STEP = 4800
+const RULER_CLICKS = 20
+/** A frame count either side of the patch sampler's limit (ref 06 §4). */
+const PATCH_LIMIT_MARGIN = 4800
+
+/** A 1 ms burst of 1 kHz at `RULER_STEP` intervals, every fifth one louder, so trims can be counted. */
+function clickRuler(): Float32Array {
+  const samples = new Float32Array(RULER_STEP * RULER_CLICKS)
+  for (let click = 0; click < RULER_CLICKS; click++) {
+    const level = click % 5 === 0 ? 0.9 : 0.4
+    for (let frame = 0; frame < 48; frame++) {
+      samples[click * RULER_STEP + frame] = level * Math.sin((2 * Math.PI * 1000 * frame) / 48_000)
+    }
+  }
+  return samples
+}
+
+function sine(frequency: number, frames: number, sampleRate: number): Float32Array {
+  return Float32Array.from(
+    { length: frames },
+    (_, frame) => 0.5 * Math.sin((2 * Math.PI * frequency * frame) / sampleRate),
+  )
+}
+
+/**
+ * Signals for the hardware pass (docs/plan/hardware-pass.md §3, S2), so trim, pitch, listing
+ * order and the patch-sampler limit can be measured rather than judged by ear. Kit keys from C4:
+ *
+ * | Key | Slot | File                          | Set up                    | Expect                 |
+ * | --- | ---- | ----------------------------- | ------------------------- | ---------------------- |
+ * | C4  | 258  | `tones/SINE48_BASE60.wav`     | 1 kHz, 48 kHz, base 60    | 1 kHz                  |
+ * | C#4 | 259  | `tones/SINE48_BASE72.wav`     | base 72                   | 2 kHz (a transpose)    |
+ * | D4  | 260  | `tones/SINE48_BASE48.wav`     | base 48                   | 500 Hz                 |
+ * | D#4 | 261  | `tones/SINE48_FINE50.wav`     | fine +50 cents            | about 1 029 Hz         |
+ * | E4  | 262  | `tones/SINE44_BASE60.wav`     | 1 kHz, 44.1 kHz, base 60  | 1 kHz, like C4         |
+ * | F4  | 263  | `ruler/RULER_FULL.wav`        | 20 clicks, no trim        | 20 clicks              |
+ * | F#4 | 264  | `ruler/RULER_TRIM_3_TO_8.wav` | start 9 600, end 38 400   | clicks 3–8 (6 clicks)  |
+ * | G4  | 265  | `ruler/RULER_FROM_2.wav`      | start 4 800, end 0        | clicks 2–20            |
+ * | G#4 | 266  | `stereo/STEREO_L440_R880.wav` | 440 Hz left, 880 Hz right | stereo                 |
+ * | A4  | 267  | `limit/PATCH_UNDER.wav`       | just under 524 288 frames | arms as a patch        |
+ * | A#4 | 268  | `limit/PATCH_OVER.wav`        | just over                 | refused or cut         |
+ *
+ * `listing/` holds 40 short files, `F01.wav` to `F40.wav`, written in that order and in no slot,
+ * to see which 32 the device lists.
+ */
+export function testSignalCard(): CardFixture {
+  const files: CardFile[] = []
+  const slots: SlotRecord[] = []
+  const add = (
+    file: string,
+    samples: Float32Array[],
+    sampleRate = 48_000,
+    extra: Partial<Omit<SlotRecord, 'slot' | 'file' | 'frames'>> = {},
+  ) => {
+    files.push([file, audioWav(samples, sampleRate)])
+    slots.push(
+      slotRecord(258 + slots.length, file, samples[0].length, {
+        sample_rate_hz: sampleRate,
+        channels: samples.length,
+        ...extra,
+      }),
+    )
+  }
+  const pitch = (base_note: number, fine_cents = 0) => ({
+    pitch: { mode: 'original' as const, base_note, fine_cents },
+  })
+
+  const tone = sine(1000, 96_000, 48_000)
+  add('tones/SINE48_BASE60.wav', [tone])
+  add('tones/SINE48_BASE72.wav', [tone], 48_000, pitch(72))
+  add('tones/SINE48_BASE48.wav', [tone], 48_000, pitch(48))
+  add('tones/SINE48_FINE50.wav', [tone], 48_000, pitch(60, 50))
+  add('tones/SINE44_BASE60.wav', [sine(1000, 88_200, 44_100)], 44_100)
+
+  const ruler = clickRuler()
+  add('ruler/RULER_FULL.wav', [ruler])
+  add('ruler/RULER_TRIM_3_TO_8.wav', [ruler], 48_000, {
+    start: 2 * RULER_STEP,
+    end: 8 * RULER_STEP,
+  })
+  add('ruler/RULER_FROM_2.wav', [ruler], 48_000, { start: RULER_STEP, end: 0 })
+
+  add('stereo/STEREO_L440_R880.wav', [sine(440, 96_000, 48_000), sine(880, 96_000, 48_000)])
+
+  const limit = LIMITS.patchSamplerMaxFrames
+  add('limit/PATCH_UNDER.wav', [sine(1000, limit - PATCH_LIMIT_MARGIN, 48_000)])
+  add('limit/PATCH_OVER.wav', [sine(1000, limit + PATCH_LIMIT_MARGIN, 48_000)])
+
+  const blip = md7Wav(480)
+  for (let index = 1; index <= 40; index++) {
+    files.push([`listing/F${String(index).padStart(2, '0')}.wav`, blip])
+  }
+
+  const info: LoadInfo = {
+    version: 3,
+    trim_unit: 'frames',
+    kit: kitOf(slots.map(({ slot }) => slot)),
+    slots,
+  }
+  return { name: 'test-signals', files: [[MANIFEST_PATH, firmwareManifest(info)], ...files] }
 }
 
 /** A manifest over the 64 KB limit: the device ignores it and boots with no slots (ref 06 §6). */

@@ -108,10 +108,62 @@ describe('accessibility', () => {
     await user.click(screen.getByRole('tab', { name: /^Library/ }))
     await user.click(await screen.findByRole('checkbox', { name: 'Tick Kick' }))
     await user.click(screen.getByRole('checkbox', { name: 'Tick Snare' }))
-    await screen.findByRole('combobox', { name: 'Show samples tagged' })
+    await screen.findByRole('group', { name: 'Filter by tag' })
     await expectNoAxeViolations()
-    await user.click(screen.getByRole('button', { name: 'Remove 2' }))
+    await user.click(screen.getByRole('button', { name: 'Tags' }))
+    await screen.findByRole('dialog', { name: 'Tags for the 2 ticked samples' })
+    await expectNoAxeViolations()
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Remove…' }))
     await screen.findByRole('dialog', { name: 'Remove 2 samples?' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations filtering by tag chips and in the tag manager', async () => {
+    const device = withCard()
+    for (const [index, [name, tags]] of [
+      ['Kick', ['808', 'kick']],
+      ['Snare', ['TR-808', 'loop']],
+      ['Hat', ['tr808']],
+    ].entries()) {
+      const bytes = md7Wav(4800 + index)
+      const info = readWavInfo(bytes)
+      if (info.status !== 'ok') throw new Error('bad fixture')
+      await device.library.add({
+        name: name as string,
+        fileName: `${name as string}.wav`,
+        original: bytes,
+        originalInfo: info.info,
+        md7: bytes,
+        md7Info: info.info,
+        tags: tags as string[],
+      })
+    }
+    await renderApp(device, 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    const chips = await screen.findByRole('group', { name: 'Filter by tag' })
+    // One chip required, one excluded.
+    await user.click(within(chips).getByRole('button', { name: /^808,/ }))
+    await user.click(within(chips).getByRole('button', { name: 'Exclude loop' }))
+    // Counts follow the other filters, so loop and the other 808 spellings are dimmed at 0.
+    await within(chips).findByRole('button', { name: 'loop, 0 samples, excluded' })
+    within(chips).getByRole('button', { name: 'tr808, 0 samples, not filtering' })
+    // The picked sample's tags as chips with remove buttons, and the bar for ticked samples.
+    await user.click(screen.getByRole('button', { name: 'Clear tag filters' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'Tick Kick' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Tick Snare' }))
+    await screen.findByRole('toolbar', { name: 'Actions for the 2 ticked samples' })
+    await user.click(screen.getByRole('radio', { name: /^Kick0/ }))
+    await screen.findByRole('button', { name: 'Take 808 off Kick' })
+    await expectNoAxeViolations()
+
+    await user.click(screen.getByRole('button', { name: 'Manage tags…' }))
+    const manager = screen.getByRole('dialog', { name: 'Tags' })
+    within(manager).getByRole('region', { name: 'Likely duplicates' })
+    await expectNoAxeViolations()
+    await user.click(within(manager).getByRole('button', { name: 'Delete 808…' }))
+    await screen.findByRole('dialog', { name: 'Delete 808?' })
     await expectNoAxeViolations()
   })
 
@@ -160,7 +212,8 @@ describe('accessibility', () => {
     await renderApp(device, 'samples')
     const user = userEvent.setup()
     await user.click(screen.getByRole('tab', { name: /^Library/ }))
-    await user.click(await screen.findByRole('button', { name: 'Remove Snare from the library' }))
+    await user.click(await screen.findByRole('button', { name: 'Snare actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Remove…' }))
     await screen.findByRole('dialog', { name: 'Remove Snare?' })
     await expectNoAxeViolations()
   })
@@ -168,8 +221,10 @@ describe('accessibility', () => {
   it('has no axe violations on the Patches User tab with a user patch’s editor open', async () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
-    // The User tab counts the active Set's patches, which load after the card opens.
-    await user.click(await screen.findByRole('tab', { name: 'User9' }, { timeout: 5_000 }))
+    // The User tab counts the active Set's patches, which load after the card opens. The query
+    // stays inside the tab list: each retry of a screen-wide one walks the whole patch table.
+    const tabs = await screen.findByRole('tablist', { name: 'Patch banks' }, { timeout: 10_000 })
+    await user.click(await within(tabs).findByRole('tab', { name: 'User9' }, { timeout: 10_000 }))
     await user.click(screen.getByRole('button', { name: 'KICK.wav: edit user patch 258' }))
     await screen.findByRole('tab', { name: 'Trim and tune' })
     await expectNoAxeViolations()
@@ -190,6 +245,35 @@ describe('accessibility', () => {
     await user.click(await screen.findByRole('button', { name: 'DX7 BRASS 1: settings' }))
     await user.click(await screen.findByText('Not played by the MD-7'))
     await expectNoAxeViolations()
+  })
+
+  it('has no axe violations on the Patches DX7 libraries with a voice open', async () => {
+    // Bank files are served from `public/`, as the dev server does.
+    const fs = (
+      globalThis as unknown as {
+        process: { getBuiltinModule(id: 'node:fs'): { readFileSync(path: string): Uint8Array } }
+      }
+    ).process.getBuiltinModule('node:fs')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => new Response(new Uint8Array(fs.readFileSync(`public${url}`)))),
+    )
+    await renderApp(withCard(), 'patches')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: 'DX7 libraries' }))
+    // One bank keeps axe quick; its rows are the same markup as the whole catalog's.
+    await user.click(
+      await screen.findByRole('treeitem', { name: /^Aquanode Soundscapes/ }, { timeout: 10_000 }),
+    )
+    await user.click(screen.getByRole('treeitem', { name: /^Aquanode Presets 2/ }))
+    // DX Flute 2 can't be exported on its own, so its reason shows too.
+    await user.click(screen.getByRole('button', { name: 'DX Flute 2: settings' }))
+    await screen.findByRole('region', { name: 'Settings of DX Flute 2' })
+    await user.click(screen.getByRole('button', { name: 'Favourite DX Flute 2' }))
+    await user.click(screen.getByRole('button', { name: '1 setting the MD-7 ignores' }))
+    await user.click(screen.getByRole('button', { name: 'Actions for DX Flute 2' }))
+    await expectNoAxeViolations()
+    vi.unstubAllGlobals()
   })
 
   it('has no axe violations on the Edit audio tab with a selection and the Effects menu open', async () => {

@@ -123,6 +123,7 @@ export default function App() {
                 <KitScreen
                   set={set}
                   monitor={monitor.state}
+                  subscribeMidi={monitor.actions.subscribe}
                   onOpenSettings={() => setSettingsOpen(true)}
                 />
               )}
@@ -137,6 +138,9 @@ export default function App() {
         <MidiLogDialog
           open={logOpen}
           log={monitor.state.monitor.log}
+          input={
+            monitor.state.inputs.find((input) => input.id === monitor.state.selectedId)?.name ?? ''
+          }
           onClose={() => setLogOpen(false)}
         />
         {device.emulator && deviceOpen && (

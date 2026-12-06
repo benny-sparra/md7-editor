@@ -278,7 +278,8 @@ describe('Card screen', () => {
     expect(screen.getByRole('radio', { name: /^KICK/ }).closest('label')?.textContent).toMatch(
       /Used in 1 set$/,
     )
-    await user.click(screen.getByRole('button', { name: 'Remove unused samples' }))
+    await user.click(screen.getByRole('button', { name: 'Library actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Remove unused samples…' }))
     const confirm = await screen.findByRole('dialog', { name: 'Remove unused samples?' })
     expect(confirm.textContent).toMatch(/MIC_TAKE_07/)
     await user.click(within(confirm).getByRole('button', { name: 'Remove' }))

@@ -37,6 +37,12 @@ const enUS = {
       unfavourite: 'Remove from favorites',
     },
     col: { favourite: 'Favorite' },
+    library: {
+      credits: {
+        intro: 'The library bundles these collections, each under its own license.',
+        licence: { MIT: 'MIT license' },
+      },
+    },
   },
   errors: {
     edit: {

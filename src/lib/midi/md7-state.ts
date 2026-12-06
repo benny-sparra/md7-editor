@@ -7,7 +7,8 @@ import { CC_ALL_NOTES_OFF, type MidiEvent } from '@/lib/midi/parse'
 
 /** The 13-key bed plays C4..C5 at octave 0 (ref 02 §6, `kn<note>`: 60 = C4, 72 = C5). */
 export const KEY_BED = { low: 60, high: 72 } as const
-export const LOG_CAPACITY = 200
+/** Enough for about a minute of the sequencer, so a saved capture (`capture.ts`) is useful. */
+export const LOG_CAPACITY = 5000
 
 interface MidiLogEntry {
   /** Increases by one per message, for stable list keys. */

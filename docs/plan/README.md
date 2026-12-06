@@ -18,6 +18,7 @@ facts come from `docs/reference/`.
 | [sample-sources.md](sample-sources.md)         | Research: importing sounds from Freesound and other free libraries                 |
 | [sound-library.md](sound-library.md)           | Proposal: a library of other people's DX7 voices, LIB0–LIB4                        |
 | [bank-import.md](bank-import.md)               | Proposal: open your own DX7 and Juno-106 banks in the libraries view, IMP0–IMP4    |
+| [side-slot-ideas.md](side-slot-ideas.md)       | Ideas: using the MD-7's two side slots in the design                               |
 
 ## 1. Approach: headless first, look later
 
@@ -91,7 +92,7 @@ Rules:
 | 2. Headless hooks      | `useCard`, `useSlots`, `useKit`, `useImport`, `useMonitor`, `usePatches`, `useWorkspace`                                                               | One session (WP8)           |
 | 3. First-pass UI       | Simple screens for every v1 feature using the site-inspired tokens (§5), e2e journeys in Chromium                                                      | One or two sessions (WP9)   |
 | 4. Design              | Visual design and UX polish                                                                                                                            | Later                       |
-| 5. Hardware pass       | Run the hardware checklist in `testing.md` §6 when the unit arrives                                                                                    | You plus a session          |
+| 5. Hardware pass       | Run `hardware-pass.md` when the unit arrives                                                                                                           | You plus a session          |
 
 Phase 0 must be merged before phase 1 starts, because every package builds on its interfaces.
 `work-packages.md` lists who owns which files.

@@ -2,8 +2,8 @@
  * Chooses what goes in a slot, in a modal: pick a sample from the library or a WAV already on the
  * card, then Assign. The choices are one radio group, so the arrow keys move through both lists.
  */
-import { Check, HardDrive, Library, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Check, HardDrive, Library } from 'lucide-react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { SetController } from '@/hooks/use-set'
@@ -12,6 +12,7 @@ import type { SlotNumber } from '@/lib/card/types'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { formatSeconds } from '@/components/format'
 import { Button, inputClass } from '@/components/ui/controls'
+import { Dialog } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { AuditionButton } from './audition-button'
 import type { AuditionController } from './types'
@@ -42,20 +43,10 @@ export function SlotPicker({
 }: SlotPickerProps) {
   const { t, i18n } = useTranslation()
   const id = useId()
-  const ref = useRef<HTMLDialogElement>(null)
   const [filter, setFilter] = useState('')
   const [busy, setBusy] = useState(false)
   const [chosen, setChosen] = useState<Choice | null>(null)
   const filterRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog || dialog.open) return
-    if (dialog.showModal) dialog.showModal()
-    else dialog.setAttribute('open', '')
-    // The filter takes focus first, so typing narrows the lists straight away.
-    filterRef.current?.focus()
-  }, [])
 
   const match = (text: string) => text.toLowerCase().includes(filter.toLowerCase())
   // The files the active Set already uses, which it can share with another slot.
@@ -83,11 +74,6 @@ export function SlotPicker({
     onDone()
   }
 
-  const close = () => {
-    ref.current?.close?.()
-    finish()
-  }
-
   const assign = async (choice: Choice | null) => {
     if (!choice || busy) return
     setBusy(true)
@@ -96,7 +82,7 @@ export function SlotPicker({
         ? await actions.assignSample(slot, choice.id)
         : await actions.assign(slot, choice.path)
     setBusy(false)
-    if (ok) close()
+    if (ok) finish()
   }
 
   const option = (choice: Choice, name: string, content: ReactNode) => {
@@ -157,27 +143,14 @@ export function SlotPicker({
   )
 
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby={`${id}-title`}
+    <Dialog
+      title={replacing ? t('picker.replaceTitle', { slot }) : t('picker.assignTitle', { slot })}
+      // The filter takes focus first, so typing narrows the lists straight away.
+      initialFocus={filterRef}
+      lightDismiss
       onClose={finish}
-      // A click on the backdrop closes it, as Escape does (Chromium's light dismiss).
-      {...{ closedby: 'any' }}
-      className="m-auto w-[min(52rem,calc(100vw-1rem))] rounded-sm border border-black/60 bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60"
+      className="w-[min(52rem,calc(100vw-1rem))]"
     >
-      <div className="flex items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-4">
-        <h2 id={`${id}-title`} className="text-base text-chrome-ink">
-          {replacing ? t('picker.replaceTitle', { slot }) : t('picker.assignTitle', { slot })}
-        </h2>
-        <Button
-          variant="quietOnChrome"
-          className="ml-auto px-1.5"
-          aria-label={t('common.close')}
-          icon={<X size={16} aria-hidden />}
-          onClick={close}
-        />
-      </div>
-
       <div className="flex flex-col gap-3 p-4">
         {replacing && <p className="text-sm">{t('picker.replaceHint')}</p>}
         <input
@@ -255,6 +228,6 @@ export function SlotPicker({
           </span>
         )}
       </div>
-    </dialog>
+    </Dialog>
   )
 }

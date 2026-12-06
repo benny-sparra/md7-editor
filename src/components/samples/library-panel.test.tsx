@@ -7,7 +7,8 @@ import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { readWavInfo } from '@/lib/wav/read'
-import type { LibrarySample } from '@/lib/workspace/types'
+import { countTags, facetTags } from '@/lib/workspace/tags'
+import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
 import { md7Wav } from '@/test/fixtures/wav'
 import { LibraryPanel } from './library-panel'
 import type { AuditionController } from './types'
@@ -26,13 +27,18 @@ const sample = (id: string, name: string): LibrarySample => ({
 
 const samples = [sample('a', 'Kick'), sample('b', 'Snare'), sample('c', 'Hat')]
 
-const state = (list: LibrarySample[], items: ImportState['items'] = []): ImportState => ({
+const state = (
+  list: LibrarySample[],
+  items: ImportState['items'] = [],
+  query: SampleQuery = {},
+): ImportState => ({
   items,
   progress: { finished: 0, total: 0 },
   busy: false,
   samples: list,
-  tags: [...new Set(list.flatMap((s) => s.tags))],
-  query: {},
+  tags: countTags(list),
+  facets: facetTags(list, query),
+  query,
   error: null,
 })
 
@@ -58,12 +64,13 @@ function renderPanel(
   list: LibrarySample[],
   slots: SlotsState['rows'] | null = rows([267]),
   items: ImportState['items'] = [],
+  query: SampleQuery = {},
 ) {
   const remove = actions()
   render(
     <DeviceProvider device={fakeDevice()}>
       <LibraryPanel
-        state={state(list, items)}
+        state={state(list, items, query)}
         actions={remove}
         slots={slots}
         slotActions={{ assignSample: vi.fn(async () => true) } as unknown as SlotsActions}
@@ -106,7 +113,8 @@ describe('LibraryPanel', () => {
   it('asks before removing the picked sample', async () => {
     const remove = renderPanel(samples)
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Remove Kick from the library' }))
+    await user.click(screen.getByRole('button', { name: 'Kick actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Remove…' }))
     const dialog = screen.getByRole('dialog', { name: 'Remove Kick?' })
     expect(remove.removeSample).not.toHaveBeenCalled()
     // The close button has focus, so Enter can't remove by accident.
@@ -119,7 +127,8 @@ describe('LibraryPanel', () => {
   it('keeps the sample when the question is closed', async () => {
     const remove = renderPanel(samples)
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Remove Kick from the library' }))
+    await user.click(screen.getByRole('button', { name: 'Kick actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Remove…' }))
     await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(remove.removeSample).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -145,7 +154,7 @@ describe('LibraryPanel', () => {
   it('asks for a card before offering slots', () => {
     renderPanel(samples, null)
     screen.getByText('Choose a set to put samples in slots.')
-    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('combobox', { name: /^Slot for/ })).toBeNull()
   })
 
   it('makes the tick boxes one tab stop moved with the arrow keys, Home and End', async () => {
@@ -164,7 +173,36 @@ describe('LibraryPanel', () => {
     await user.keyboard('{Home}{ArrowUp}')
     expect(document.activeElement).toBe(boxes[0])
     screen.getByText('1 ticked')
-    screen.getByText('The 1 ticked sample')
+    screen.getByRole('toolbar', { name: 'Actions for the 1 ticked sample' })
+  })
+
+  it('shows the actions bar only while samples are ticked, one tab stop moved with the arrows', async () => {
+    renderPanel(samples)
+    const user = userEvent.setup()
+    screen.getByText('3 samples')
+    expect(screen.queryByRole('toolbar')).toBeNull()
+    await user.click(screen.getByRole('checkbox', { name: 'Tick Kick' }))
+    const bar = screen.getByRole('toolbar', { name: 'Actions for the 1 ticked sample' })
+    const buttons = within(bar).getAllByRole('button')
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      'Add to slots',
+      'Export',
+      'Tags',
+      'Remove…',
+    ])
+    expect(buttons.map((button) => button.tabIndex)).toEqual([0, -1, -1, -1])
+    buttons[0]!.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(buttons[1])
+    await user.keyboard('{End}')
+    expect(document.activeElement).toBe(buttons[3])
+    await user.keyboard('{Home}')
+    expect(document.activeElement).toBe(buttons[0])
+    await user.click(screen.getByRole('button', { name: 'Untick all' }))
+    expect(screen.queryByRole('toolbar')).toBeNull()
+    expect((screen.getByRole('checkbox', { name: 'Tick Kick' }) as HTMLInputElement).checked).toBe(
+      false,
+    )
   })
 
   it('ticks every sample shown at once, and shows a partial tick as mixed', async () => {
@@ -174,9 +212,9 @@ describe('LibraryPanel', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Tick Snare' }))
     expect(all.indeterminate).toBe(true)
     await user.click(all)
-    screen.getByText('The 3 ticked samples')
+    screen.getByRole('toolbar', { name: 'Actions for the 3 ticked samples' })
     await user.click(screen.getByRole('checkbox', { name: /^Tick all shown/ }))
-    screen.getByText('All 3 samples shown')
+    screen.getByText('3 samples')
   })
 
   it('removes only ticked samples, after asking and naming those a set uses', async () => {
@@ -196,14 +234,10 @@ describe('LibraryPanel', () => {
       </DeviceProvider>,
     )
     const user = userEvent.setup()
-    const button = screen.getByRole('button', { name: 'Remove ticked' }) as HTMLButtonElement
-    expect(button.disabled).toBe(true)
-    expect(
-      document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent,
-    ).toBe('Tick samples in the list to remove them, or to act on just those.')
     await user.click(screen.getByRole('checkbox', { name: 'Tick Kick' }))
     await user.click(screen.getByRole('checkbox', { name: 'Tick Hat' }))
-    await user.click(screen.getByRole('button', { name: 'Remove 2' }))
+    const bar = screen.getByRole('toolbar', { name: 'Actions for the 2 ticked samples' })
+    await user.click(within(bar).getByRole('button', { name: 'Remove…' }))
     const dialog = screen.getByRole('dialog', { name: 'Remove 2 samples?' })
     expect(dialog.textContent).toContain('This deletes 2 samples, Kick and Hat,')
     expect(dialog.textContent).toContain('Hat is used by a set, which will be missing it.')
@@ -213,7 +247,7 @@ describe('LibraryPanel', () => {
     await screen.findByText('Removed 2 samples.')
   })
 
-  it('tags and untags the ticked samples, or all shown when none are ticked', async () => {
+  it('tags and untags the ticked samples from the Tags popover', async () => {
     const tagged = [
       { ...sample('a', 'Kick'), tags: ['808'] },
       sample('b', 'Snare'),
@@ -222,34 +256,227 @@ describe('LibraryPanel', () => {
     const remove = renderPanel(tagged)
     vi.mocked(remove.tagSamples).mockResolvedValue(2)
     const user = userEvent.setup()
-    const field = screen.getByRole('textbox', { name: 'Tag to add' })
-    const add = screen.getByRole('button', { name: 'Tag 3' }) as HTMLButtonElement
-    expect(add.disabled).toBe(true)
     await user.click(screen.getByRole('checkbox', { name: 'Tick Kick' }))
     await user.click(screen.getByRole('checkbox', { name: 'Tick Snare' }))
+    const trigger = screen.getByRole('button', { name: 'Tags' })
+    await user.click(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    const popover = screen.getByRole('dialog', { name: 'Tags for the 2 ticked samples' })
+    const field = within(popover).getByRole('textbox', { name: 'Tag to add' })
+    const add = within(popover).getByRole('button', { name: 'Add' }) as HTMLButtonElement
+    expect(add.disabled).toBe(true)
     await user.type(field, 'kit{Enter}')
     expect(remove.tagSamples).toHaveBeenCalledWith(['a', 'b'], 'kit', true)
     await screen.findByText('Tagged 2 samples kit.')
     expect((field as HTMLInputElement).value).toBe('')
 
-    // Only the tags the ticked samples have are offered to take off.
-    const old = screen.getByRole('combobox', { name: 'Tag to take off' })
-    expect(
-      within(old)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['808'])
-    await user.click(screen.getByRole('button', { name: 'Untag 2' }))
-    expect(remove.tagSamples).toHaveBeenLastCalledWith(['a', 'b'], '808', false)
+    // Every tag is offered: ticked when they all have it, mixed when some do.
+    const eight = within(popover).getByRole('checkbox', { name: '808' }) as HTMLInputElement
+    const hats = within(popover).getByRole('checkbox', { name: 'hats' }) as HTMLInputElement
+    expect([eight.checked, eight.indeterminate]).toEqual([false, true])
+    expect([hats.checked, hats.indeterminate]).toEqual([false, false])
+    await user.click(eight)
+    expect(remove.tagSamples).toHaveBeenLastCalledWith(['a', 'b'], '808', true)
   })
 
-  it('filters by tag and shows each sample’s tags', async () => {
+  it('takes a tag off every ticked sample when they all have it', async () => {
+    const tagged = [
+      { ...sample('a', 'Kick'), tags: ['808'] },
+      { ...sample('b', 'Snare'), tags: ['808'] },
+    ]
+    const remove = renderPanel(tagged)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('checkbox', { name: /^Tick all shown/ }))
+    await user.click(screen.getByRole('button', { name: 'Tags' }))
+    const eight = screen.getByRole('checkbox', { name: '808' }) as HTMLInputElement
+    expect(eight.checked).toBe(true)
+    await user.click(eight)
+    expect(remove.tagSamples).toHaveBeenCalledWith(['a', 'b'], '808', false)
+  })
+
+  it('treats one tag in two cases as one tick box in the Tags popover', async () => {
+    const tagged = [
+      { ...sample('a', 'Kick'), tags: ['Kits'] },
+      { ...sample('b', 'Snare'), tags: ['kits'] },
+    ]
+    renderPanel(tagged)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('checkbox', { name: /^Tick all shown/ }))
+    await user.click(screen.getByRole('button', { name: 'Tags' }))
+    const popover = screen.getByRole('dialog', { name: 'Tags for the 2 ticked samples' })
+    const boxes = within(popover).getAllByRole('checkbox') as HTMLInputElement[]
+    expect(boxes.map((box) => [box.labels?.[0]?.textContent, box.checked])).toEqual([
+      ['Kits', true],
+    ])
+  })
+
+  it('shows the picked sample’s tags as chips to take off, and adds one', async () => {
     const tagged = [{ ...sample('a', 'Kick'), tags: ['808', 'Kits'] }, sample('b', 'Snare')]
     const remove = renderPanel(tagged)
-    expect(screen.getByText('Tags').nextElementSibling?.textContent).toBe('808, Kits')
-    const filter = screen.getByRole('combobox', { name: 'Show samples tagged' })
-    await userEvent.setup().selectOptions(filter, 'Kits')
-    expect(remove.setQuery).toHaveBeenCalledWith({ tag: 'Kits' })
+    const user = userEvent.setup()
+    const chips = screen.getByRole('list', { name: 'Tags on Kick' })
+    expect(
+      within(chips)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['808', 'Kits'])
+    const offs = within(chips).getAllByRole('button')
+    expect(offs.map((button) => button.tabIndex)).toEqual([0, -1])
+    offs[0]!.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(offs[1])
+    await user.click(screen.getByRole('button', { name: 'Take Kits off Kick' }))
+    expect(remove.tagSamples).toHaveBeenCalledWith(['a'], 'Kits', false)
+    await user.type(screen.getByRole('textbox', { name: 'Add a tag to Kick' }), 'loops{Enter}')
+    expect(remove.tagSamples).toHaveBeenLastCalledWith(['a'], 'loops', true)
+  })
+
+  it('filters by tag chips, one tab stop moved with the arrow keys, Home and End', async () => {
+    const tagged = [
+      { ...sample('a', 'Kick'), tags: ['808', 'Kits'] },
+      { ...sample('b', 'Snare'), tags: ['909', 'kits'] },
+    ]
+    const remove = renderPanel(tagged)
+    const group = screen.getByRole('group', { name: 'Filter by tag' })
+    // Most used first.
+    const chips = within(group).getAllByRole('button', { name: /, \d+ samples?, / })
+    expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual([
+      'Kits, 2 samples, not filtering',
+      '808, 1 sample, not filtering',
+      '909, 1 sample, not filtering',
+    ])
+    expect(chips.map((chip) => chip.tabIndex)).toEqual([0, -1, -1])
+    expect(
+      document.getElementById(chips[0].getAttribute('aria-describedby') ?? '')?.textContent,
+    ).toBe('Enter or Space requires the tag; minus or Delete excludes it.')
+    // Each chip's exclude button is there for screen readers but out of the tab order.
+    const excludes = within(group).getAllByRole('button', { name: /^Exclude / })
+    expect(excludes.map((button) => [button.textContent, button.tabIndex])).toEqual([
+      ['', -1],
+      ['', -1],
+      ['', -1],
+    ])
+    expect(excludes[0].getAttribute('aria-pressed')).toBe('false')
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('searchbox', { name: 'Search the library' }))
+    await user.tab()
+    await user.tab()
+    expect(document.activeElement).toBe(chips[0])
+    await user.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(chips[1])
+    await user.keyboard('{End}')
+    expect(document.activeElement).toBe(chips[2])
+    expect(chips.map((chip) => chip.tabIndex)).toEqual([-1, -1, 0])
+    await user.keyboard('{Home}')
+    expect(document.activeElement).toBe(chips[0])
+    await user.keyboard('{Enter}')
+    expect(remove.setQuery).toHaveBeenLastCalledWith({ tags: ['Kits'] })
+    await user.keyboard('{ArrowRight}{ }')
+    expect(remove.setQuery).toHaveBeenLastCalledWith({ tags: ['808'] })
+    await user.keyboard('-')
+    expect(remove.setQuery).toHaveBeenLastCalledWith({ notTags: ['808'] })
+    await user.keyboard('{ArrowRight}{Delete}')
+    expect(remove.setQuery).toHaveBeenLastCalledWith({ notTags: ['909'] })
+    await user.click(excludes[0])
+    expect(remove.setQuery).toHaveBeenLastCalledWith({ notTags: ['Kits'] })
+  })
+
+  it('names required and excluded chips, toggles each on its own and clears them', async () => {
+    const tagged = [
+      { ...sample('a', 'Kick'), tags: ['808'] },
+      { ...sample('b', 'Snare'), tags: ['909', 'loop'] },
+    ]
+    const remove = renderPanel(tagged, rows([267]), [], {
+      text: 'k',
+      tags: ['808'],
+      notTags: ['Loop', 'gone'],
+    })
+    const group = screen.getByRole('group', { name: 'Filter by tag' })
+    const chips = within(group).getAllByRole('button', { name: /, \d+ samples?, / })
+    // A tag no sample carries any more stays while it filters, so it can be turned off. Counts
+    // follow the other filters: with the text "k", nothing tagged 909 or loop is left.
+    expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual([
+      '808, 1 sample, required',
+      '909, 0 samples, not filtering',
+      'loop, 0 samples, excluded',
+      'gone, 0 samples, excluded',
+    ])
+    // Only an unset chip that would leave nothing is dimmed, and says so.
+    expect(chips.map((chip) => chip.getAttribute('aria-describedby')?.split(' ').length)).toEqual([
+      1, 2, 1, 1,
+    ])
+    expect(
+      document.getElementById(chips[1].getAttribute('aria-describedby')?.split(' ')[1] ?? '')
+        ?.textContent,
+    ).toBe('No samples match the other filters with this tag.')
+    expect(
+      within(group).getByRole('button', { name: 'Exclude loop' }).getAttribute('aria-pressed'),
+    ).toBe('true')
+
+    const user = userEvent.setup()
+    // A click toggles required; excluding a required tag moves it to excluded.
+    await user.click(chips[0])
+    expect(remove.setQuery).toHaveBeenLastCalledWith({ text: 'k', notTags: ['Loop', 'gone'] })
+    await user.click(within(group).getByRole('button', { name: 'Exclude 808' }))
+    expect(remove.setQuery).toHaveBeenLastCalledWith({
+      text: 'k',
+      notTags: ['Loop', 'gone', '808'],
+    })
+    await user.click(within(group).getByRole('button', { name: 'Exclude loop' }))
+    expect(remove.setQuery).toHaveBeenLastCalledWith({
+      text: 'k',
+      tags: ['808'],
+      notTags: ['gone'],
+    })
+    await user.click(chips[2])
+    expect(remove.setQuery).toHaveBeenLastCalledWith({
+      text: 'k',
+      tags: ['808', 'loop'],
+      notTags: ['gone'],
+    })
+    await user.click(screen.getByRole('button', { name: 'Clear tag filters' }))
+    expect(remove.setQuery).toHaveBeenLastCalledWith({ text: 'k' })
+  })
+
+  it('shows the 12 most used tags and the rest under More tags…', async () => {
+    // Tag n is on 20 - n samples, so tag 0 is the most used.
+    const many = Array.from({ length: 20 }, (_, index) => ({
+      ...sample(`s${index}`, `Sample ${index}`),
+      tags: Array.from({ length: Math.min(index + 1, 15) }, (_unused, tag) => `tag ${tag}`),
+    }))
+    const remove = renderPanel(many)
+    const group = screen.getByRole('group', { name: 'Filter by tag' })
+    const chips = within(group).getAllByRole('button', { name: /, \d+ samples?, / })
+    expect(chips).toHaveLength(12)
+    expect(chips[0].getAttribute('aria-label')).toBe('tag 0, 20 samples, not filtering')
+    expect(chips[11].getAttribute('aria-label')).toBe('tag 11, 9 samples, not filtering')
+
+    const user = userEvent.setup()
+    await user.click(within(group).getByRole('button', { name: 'More tags…' }))
+    const more = screen.getByRole('dialog', { name: '3 more tags' })
+    const options = within(more).getAllByRole('button')
+    expect(options.map((option) => option.getAttribute('aria-label'))).toEqual([
+      'tag 12, 8 samples',
+      'tag 13, 7 samples',
+      'tag 14, 6 samples',
+    ])
+    expect(options.map((option) => option.tabIndex)).toEqual([0, -1, -1])
+    options[0].focus()
+    await user.keyboard('{End}')
+    expect(document.activeElement).toBe(options[2])
+    await user.type(within(more).getByRole('searchbox', { name: 'Filter tags' }), '13')
+    expect(
+      within(more)
+        .getAllByRole('button')
+        .map((option) => option.textContent),
+    ).toEqual(['tag 137'])
+    await user.click(within(more).getByRole('button', { name: 'tag 13, 7 samples' }))
+    expect(remove.setQuery).toHaveBeenLastCalledWith({ tags: ['tag 13'] })
+    // Chosen, it joins the row as a chip and stays there.
+    expect(
+      within(group).getByRole('button', { name: 'tag 13, 7 samples, not filtering' }),
+    ).toBeTruthy()
   })
 
   it('edits the picked sample in a dialog and saves the result as a new sample', async () => {

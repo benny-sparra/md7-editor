@@ -2,7 +2,7 @@
  * The live monitor (docs/v1-spec.md §8): MIDI inputs, auto-detection of the MD-7 (ref 02 §1–3)
  * and what it is playing, from `md7MonitorReducer`.
  */
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
@@ -13,7 +13,7 @@ import {
   type Md7MonitorState,
 } from '@/lib/midi/md7-state'
 import type { MidiAccess, MidiInputInfo } from '@/lib/midi/midi-access'
-import { MidiParser } from '@/lib/midi/parse'
+import { MidiParser, type MidiEvent } from '@/lib/midi/parse'
 
 export interface MonitorState {
   /** MIDI access: not asked yet, being asked (the browser may prompt), granted, or refused. */
@@ -36,6 +36,11 @@ export interface MonitorActions {
   select: (inputId: string | null) => void
   /** Clears the held keys, log and counters. */
   reset: () => void
+  /**
+   * Calls `listener` with each message from the selected input as it arrives, before React
+   * renders, so a quick tap's note on and note off both reach it. Returns the unsubscribe.
+   */
+  subscribe: (listener: (event: MidiEvent) => void) => () => void
 }
 
 export function useMonitor(options: { autoConnect?: boolean } = {}): {
@@ -50,6 +55,7 @@ export function useMonitor(options: { autoConnect?: boolean } = {}): {
   const [inputs, setInputs] = useState<MidiInputInfo[]>([])
   const [manualId, setManualId] = useState<string | null>(null)
   const [monitor, dispatch] = useReducer(md7MonitorReducer, initialMd7MonitorState)
+  const listeners = useRef(new Set<(event: MidiEvent) => void>())
 
   const connect = useCallback(async () => {
     setAccess('requesting')
@@ -88,7 +94,10 @@ export function useMonitor(options: { autoConnect?: boolean } = {}): {
     // A fresh parser per connection: nothing half-received survives a reconnect.
     const parser = new MidiParser()
     return midi.listen(selectedId, (bytes, timestamp) => {
-      for (const event of parser.push(bytes, timestamp)) dispatch({ type: 'event', event })
+      for (const event of parser.push(bytes, timestamp)) {
+        dispatch({ type: 'event', event })
+        for (const listener of listeners.current) listener(event)
+      }
     })
   }, [midi, selectedId, connected])
 
@@ -97,6 +106,12 @@ export function useMonitor(options: { autoConnect?: boolean } = {}): {
       connect,
       select: setManualId,
       reset: () => dispatch({ type: 'reset' }),
+      subscribe: (listener) => {
+        listeners.current.add(listener)
+        return () => {
+          listeners.current.delete(listener)
+        }
+      },
     }),
     [connect],
   )

@@ -1,5 +1,5 @@
 /**
- * A DX7 factory patch's settings, as the FM1 Editor & Librarian lays out a DX7 voice: the
+ * A DX7 voice's settings (a factory patch's source voice, or a sound library voice), as the FM1 Editor & Librarian lays out a DX7 voice: the
  * algorithm with its diagram, the LFO and pitch envelope, then the six operators side by side,
  * each setting on the site's rotaries. Read only for now. What the MD-7's engine leaves out is set
  * apart under its own heading.
@@ -8,7 +8,7 @@ import type { TFunction } from 'i18next'
 import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { dx7FactoryVoice } from '@/lib/patches/dx7'
+import type { Dx7Voice } from '@/lib/patches/dx7'
 import { dx7Algorithms, getDx7OperatorRole, type Dx7Routing } from '@/lib/patches/dx7-algorithms'
 import {
   DIAGRAM_GRID,
@@ -358,11 +358,11 @@ function Unused({ operators, unused }: Pick<ReturnType<typeof dx7Panel>, 'operat
   )
 }
 
-export function Dx7Panel({ index, name }: { index: number; name: string }) {
+export function Dx7Panel({ voice, name }: { voice: Dx7Voice; name: string }) {
   const { t, i18n } = useTranslation()
   const noteId = useId()
   const locale = i18n.language
-  const panel = useMemo(() => dx7Panel(dx7FactoryVoice(index)), [index])
+  const panel = useMemo(() => dx7Panel(voice), [voice])
   const compact = panel.operators.map((op) => frequencyText(t, op.frequency, locale, true))
   const knob = (
     label: 'feedback' | 'wave' | 'speed' | 'pitchModDepth' | 'ampModDepth' | 'pitchModSensitivity',

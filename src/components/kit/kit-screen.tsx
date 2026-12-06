@@ -5,17 +5,19 @@
  * slot number, name or path. Tiles are one line each, so all 102 user slots stay browsable.
  */
 import { Star, Usb } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useId, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
 import type { SetController } from '@/hooks/use-set'
 import { useComputerKeys } from '@/hooks/use-computer-keys'
 import { useKit } from '@/hooks/use-kit'
-import type { MonitorState } from '@/hooks/use-monitor'
+import { useKitPlayer } from '@/hooks/use-kit-player'
+import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { usePeaks } from '@/hooks/use-peaks'
 import { useSlots, type SlotsState } from '@/hooks/use-slots'
-import { KIT_FIRST_NOTE, type SlotNumber } from '@/lib/card/types'
+import { KIT_FIRST_NOTE, KIT_KEYS, type SlotNumber } from '@/lib/card/types'
+import { CC_ALL_NOTES_OFF } from '@/lib/midi/parse'
 import { peaksPath } from '@/lib/wav/peaks'
 import { cn } from '@/lib/utils'
 import { NeedsSet } from '@/components/sets/needs-set'
@@ -49,6 +51,8 @@ function keyLabel(name: string | null | undefined) {
 interface KitScreenProps {
   set: SetController
   monitor: MonitorState
+  /** Hears each MIDI message as it arrives, for playing along. */
+  subscribeMidi: MonitorActions['subscribe']
   /** Opens the editor settings, where the MD-7 link lives. */
   onOpenSettings: () => void
 }
@@ -93,7 +97,7 @@ function TileWave({ set, row }: { set: SetController; row: SlotRow & { record: o
   )
 }
 
-function KitEditor({ set, monitor, onOpenSettings }: KitScreenProps) {
+function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenProps) {
   const { t } = useTranslation()
   const kit = useKit(set)
   const slots = useSlots(set)
@@ -112,6 +116,9 @@ function KitEditor({ set, monitor, onOpenSettings }: KitScreenProps) {
   const { pads } = kit.state
   const pad = pads[selected]
   const store = set.state.source
+  const playingAlong = playFromDevice && monitor.connection === 'connected'
+  const player = useKitPlayer(store, pads, playingAlong)
+  const [playerError, dismissPlayerError] = useDismissable(player.error)
 
   const used = slots.state.rows.filter((row): row is SlotRow & { record: object } =>
     Boolean(row.record),
@@ -146,18 +153,24 @@ function KitEditor({ set, monitor, onOpenSettings }: KitScreenProps) {
   const selectedName =
     pad.displayName ?? (pad.slot === null ? t('kit.empty') : t('kit.missing', { slot: pad.slot }))
 
-  // Audition keys as the MD-7 plays them (spec §6). Only new presses play.
-  const heldBefore = useRef<readonly number[]>([])
-  const playRef = useRef(play)
-  playRef.current = play
+  // Play the kit as the MD-7 would (spec §6): straight from each message, so no tap is lost
+  // between renders. Keys outside C4–C5 (octave shift) play nothing here.
+  const { noteOn, noteOff, stopAll } = player.actions
   useEffect(() => {
-    const before = heldBefore.current
-    heldBefore.current = monitor.monitor.heldNotes
-    if (!playFromDevice) return
-    for (const note of monitor.monitor.heldNotes) {
-      if (!before.includes(note)) playRef.current(note - KIT_FIRST_NOTE)
+    if (!playingAlong) return
+    const unsubscribe = subscribeMidi((event) => {
+      if (event.type === 'cc' && event.controller === CC_ALL_NOTES_OFF) stopAll()
+      if (event.type !== 'note-on' && event.type !== 'note-off') return
+      const key = event.note - KIT_FIRST_NOTE
+      if (key < 0 || key >= KIT_KEYS) return
+      if (event.type === 'note-on') noteOn(key, event.velocity)
+      else noteOff(key)
+    })
+    return () => {
+      unsubscribe()
+      stopAll()
     }
-  }, [monitor.monitor.heldNotes, playFromDevice])
+  }, [playingAlong, subscribeMidi, noteOn, noteOff, stopAll])
 
   const onDrop = (key: number, event: DragEvent) => {
     event.preventDefault()
@@ -185,6 +198,11 @@ function KitEditor({ set, monitor, onOpenSettings }: KitScreenProps) {
       {auditionError && (
         <Toast tone="error" onDismiss={dismissAuditionError}>
           {errorMessage(t, auditionError)}
+        </Toast>
+      )}
+      {playerError && (
+        <Toast tone="error" onDismiss={dismissPlayerError}>
+          {errorMessage(t, playerError)}
         </Toast>
       )}
       {slotError && (
@@ -246,7 +264,10 @@ function KitEditor({ set, monitor, onOpenSettings }: KitScreenProps) {
               checked={playFromDevice}
               onChange={setPlayFromDevice}
             />
-            <InfoTip className="-my-1 shrink-0">{t('kit.bootNote')}</InfoTip>
+            <InfoTip className="-my-1 shrink-0">
+              <p>{t('kit.playFromDeviceNote')}</p>
+              <p className="mt-2">{t('kit.bootNote')}</p>
+            </InfoTip>
           </div>
 
           {/* Below `sm` the keys would be too narrow for their names: the bed keeps its width and scrolls. */}

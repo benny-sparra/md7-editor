@@ -7,14 +7,16 @@ import type { ReactNode } from 'react'
 import type { CardStore } from '@/lib/card/card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { seedSetFromCard } from '@/lib/device/emulated-device'
-import type { AudioContextLike, AudioSourceLike, Device } from '@/lib/device/types'
+import type { AudioContextLike, AudioSourceLike, Device, GainLike } from '@/lib/device/types'
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
+import type { LibraryVoiceId } from '@/lib/patches/library/types'
 import { MemorySetStore } from '@/lib/sets/memory-set-store'
 import { MemorySampleLibrary } from '@/lib/workspace/memory-sample-library'
 import { WorkspaceError, type WorkspaceErrorCode } from '@/lib/workspace/errors'
 import type {
   CardSnapshot,
   CardSnapshotStore,
+  LibraryFavouriteStore,
   PatchMeta,
   PatchMetaStore,
   SampleFavouriteStore,
@@ -48,6 +50,22 @@ export class MemorySampleFavouriteStore implements SampleFavouriteStore {
     if (this.failWith) throw new WorkspaceError(this.failWith)
     if (favourite) this.items.add(file.toLowerCase())
     else this.items.delete(file.toLowerCase())
+  }
+}
+
+export class MemoryLibraryFavouriteStore implements LibraryFavouriteStore {
+  readonly items = new Set<LibraryVoiceId>()
+  failWith: WorkspaceErrorCode | null = null
+
+  async all(): Promise<LibraryVoiceId[]> {
+    if (this.failWith) throw new WorkspaceError(this.failWith)
+    return [...this.items]
+  }
+
+  async set(id: LibraryVoiceId, favourite: boolean): Promise<void> {
+    if (this.failWith) throw new WorkspaceError(this.failWith)
+    if (favourite) this.items.add(id)
+    else this.items.delete(id)
   }
 }
 
@@ -94,12 +112,16 @@ export class FakeAudioSource implements AudioSourceLike {
   stopped = false
   /** When a timed stop was asked for, on the context's clock. */
   stopAt: number | null = null
+  /** What the node was connected to last. */
+  connected: unknown = null
   #ended: (() => void)[] = []
 
   addEventListener(_type: 'ended', listener: () => void) {
     this.#ended.push(listener)
   }
-  connect() {}
+  connect(destination: unknown) {
+    this.connected = destination
+  }
   start(...args: [number?, number?, number?]) {
     this.started = args
   }
@@ -113,12 +135,23 @@ export class FakeAudioSource implements AudioSourceLike {
   }
 }
 
+export class FakeGain implements GainLike {
+  readonly gain = { value: 1 }
+  /** What the node was connected to. */
+  readonly targets: unknown[] = []
+  connect(destination: unknown) {
+    this.targets.push(destination)
+    return destination
+  }
+}
+
 export class FakeAudioContext implements AudioContextLike {
   state = 'suspended'
   /** Moved by tests to stand for time passing. */
   currentTime = 0
   readonly destination = {}
   readonly sources: FakeAudioSource[] = []
+  readonly gains: FakeGain[] = []
   closed = false
 
   createBuffer(channels: number, frames: number, sampleRate: number): AudioBuffer {
@@ -136,6 +169,11 @@ export class FakeAudioContext implements AudioContextLike {
     this.sources.push(source)
     return source
   }
+  createGain() {
+    const gain = new FakeGain()
+    this.gains.push(gain)
+    return gain
+  }
   async decodeAudioData(): Promise<AudioBuffer> {
     throw new DOMException('fake', 'EncodingError')
   }
@@ -151,6 +189,7 @@ export interface FakeDevice extends Device {
   readonly library: MemorySampleLibrary
   readonly patchMeta: MemoryPatchMetaStore
   readonly sampleFavourites: MemorySampleFavouriteStore
+  readonly libraryFavourites: MemoryLibraryFavouriteStore
   readonly snapshots: MemorySnapshotStore
   readonly sets: MemorySetStore
   readonly md7: ReturnType<typeof createVirtualMd7>
@@ -193,6 +232,7 @@ export function fakeDevice(options: FakeDeviceOptions = {}): FakeDevice {
     library: new MemorySampleLibrary({ quota: options.quota, now: () => 1_700_000_000_000 }),
     patchMeta: new MemoryPatchMetaStore(),
     sampleFavourites: new MemorySampleFavouriteStore(),
+    libraryFavourites: new MemoryLibraryFavouriteStore(),
     snapshots: new MemorySnapshotStore(),
     sets: new MemorySetStore({ now: () => 1_700_000_000_000 }),
     async openCard() {

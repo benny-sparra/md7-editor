@@ -2,6 +2,7 @@ import { cardSupport } from '@/lib/card/adapters/capabilities'
 import { openCardWithPicker } from '@/lib/card/adapters/fsa-card-store'
 import type { MidiAccess } from '@/lib/midi/midi-access'
 import { IdbCardSnapshotStore } from '@/lib/workspace/card-snapshots'
+import { IdbLibraryFavouriteStore } from '@/lib/workspace/library-favourite-store'
 import { IdbPatchMetaStore } from '@/lib/workspace/patch-meta'
 import { IdbSampleFavouriteStore } from '@/lib/workspace/sample-favourites'
 import { OpfsIdbSampleLibrary } from '@/lib/workspace/sample-library'
@@ -39,6 +40,7 @@ export function createRealDevice(): Device {
     library: new OpfsIdbSampleLibrary(),
     patchMeta: new IdbPatchMetaStore(),
     sampleFavourites: new IdbSampleFavouriteStore(),
+    libraryFavourites: new IdbLibraryFavouriteStore(),
     snapshots: new IdbCardSnapshotStore(),
     sets: new IdbSetStore(),
     download: downloadFile,

@@ -47,6 +47,23 @@ describe('useMonitor', () => {
     expect(result.current.state.monitor.log).toEqual([])
   })
 
+  it('passes every message to subscribers as it arrives, until they unsubscribe', async () => {
+    const { result, device } = await renderMonitor()
+    const seen: string[] = []
+    const unsubscribe = result.current.actions.subscribe((event) =>
+      seen.push(event.type === 'cc' ? `cc${event.controller}` : `${event.type} ${event.bytes[1]}`),
+    )
+    // A tap shorter than a render: both halves still arrive.
+    act(() => {
+      device.md7.press(62, 100)
+      device.md7.release(62)
+    })
+    expect(seen).toEqual(['note-on 62', 'cc1', 'note-off 62', 'cc1'])
+    unsubscribe()
+    act(() => device.md7.press(64))
+    expect(seen).toHaveLength(4)
+  })
+
   it('shows a disconnect and releases held keys', async () => {
     const { result, device } = await renderMonitor()
     act(() => device.md7.press(62))

@@ -1,42 +1,52 @@
 /**
- * What the Library can do to many samples at once: the ones ticked in the list, or with none
- * ticked, every one shown. Put them in free slots, export them, tag or untag them, or remove the
- * ticked ones after asking.
+ * The head of the Library list. With nothing ticked it shows how many samples are listed; with
+ * some ticked, how many, a button to untick them all, and a toolbar of what can be done to just
+ * those: put them in free slots, export them, tag or untag them, or remove them after asking.
  */
-import { Download, ListPlus, Tag, Trash2, X } from 'lucide-react'
-import { useId, useState } from 'react'
+import { Download, ListPlus, Trash2, X } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ImportActions } from '@/hooks/use-import'
 import type { SlotsActions } from '@/hooks/use-slots'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
+import type { TagCount } from '@/lib/workspace/tags'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { buildLibraryZip, libraryZipName } from '@/lib/workspace/sample-bundle'
 import { errorMessage } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { Button, inputClass } from '@/components/ui/controls'
+import { Button } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
+import { IconButton } from '@/components/ui/icon-button'
 import { Toast } from '@/components/ui/toast'
+import { useRoving } from '@/components/ui/use-roving'
+import { cn } from '@/lib/utils'
+import { TagsPopover } from './tags-popover'
 import type { AuditionController } from './types'
 
 /** How many names the remove dialog lists before saying how many more. */
 const NAMES_SHOWN = 6
 
 interface LibraryBulkProps {
-  /** The samples the actions apply to: those ticked, or every one shown when none are. */
+  /** The ticked samples shown. */
   targets: readonly LibrarySample[]
-  /** True when `targets` are the ticked samples rather than all those shown. */
-  ticked: boolean
+  /** How many samples are listed. */
+  shown: number
+  /** Every tag in the library, offered in the Tags popover. */
+  tags: readonly TagCount[]
   actions: ImportActions
   /** Free slots, or null when no card is open. */
   free: number[] | null
   slotActions: SlotsActions
   audition: AuditionController
   usedIn?: ReadonlyMap<string, number>
-  /** Called with the ids removed, so the list can untick them. */
-  onRemoved: (ids: string[]) => void
-  sectionLabel: string
+  /** Called with the ids to untick: those removed, or every one for Untick all. */
+  onUntick: (ids: string[]) => void
+  /** The tick-all box, before the rest of the head. */
+  leading: ReactNode
+  /** The list's own menu, after the rest of the head. */
+  trailing?: ReactNode
 }
 
 type Done =
@@ -46,14 +56,16 @@ type Done =
 
 export function LibraryBulk({
   targets,
-  ticked,
+  shown,
+  tags,
   actions,
   free,
   slotActions,
   audition,
   usedIn,
-  onRemoved,
-  sectionLabel,
+  onUntick,
+  leading,
+  trailing,
 }: LibraryBulkProps) {
   const { t, i18n } = useTranslation()
   const device = useDevice()
@@ -61,12 +73,10 @@ export function LibraryBulk({
   const [busy, setBusy] = useState<'export' | 'add' | 'tag' | 'remove' | null>(null)
   const [error, setError] = useState<DeviceErrorCode | null>(null)
   const [done, setDone] = useState<Done | null>(null)
-  const [newTag, setNewTag] = useState('')
-  const [oldTag, setOldTag] = useState('')
   const [confirming, setConfirming] = useState(false)
   const count = targets.length
-  const targetTags = [...new Set(targets.flatMap((sample) => sample.tags))].sort()
-  const untag = targetTags.includes(oldTag) ? oldTag : (targetTags[0] ?? '')
+  const noSlots = free?.length === 0
+  const { itemProps, onKeyDown } = useRoving(free ? 4 : 3)
   const list = (names: string[]) =>
     new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(names)
 
@@ -78,6 +88,7 @@ export function LibraryBulk({
 
   /** Puts the samples into free slots, in order, until the slots run out. */
   const addToSlots = async () => {
+    if (busy || noSlots) return
     start('add')
     let added = 0
     const queue = [...(free ?? [])]
@@ -91,6 +102,7 @@ export function LibraryBulk({
   }
 
   const exportZip = async () => {
+    if (busy) return
     start('export')
     try {
       const zip = await buildLibraryZip(device.library, targets)
@@ -110,7 +122,6 @@ export function LibraryBulk({
       on,
     )
     setDone({ kind: on ? 'tagged' : 'untagged', count: changed, tag: tag.trim() })
-    if (on) setNewTag('')
     setBusy(null)
   }
 
@@ -125,7 +136,7 @@ export function LibraryBulk({
       audition.actions.stop()
     }
     const removed = await actions.removeSamples(ids)
-    onRemoved(ids.slice(0, removed))
+    onUntick(ids.slice(0, removed))
     setDone({ kind: 'removed', count: removed })
     setBusy(null)
   }
@@ -133,13 +144,84 @@ export function LibraryBulk({
   const names = targets.slice(0, NAMES_SHOWN).map((sample) => sample.name)
   if (count > NAMES_SHOWN) names.push(t('library.bulk.more', { count: count - NAMES_SHOWN }))
   const inSets = targets.filter((sample) => usedIn?.get(sample.id))
+  // The toolbar's controls, in order, for the roving tab stop.
+  let item = 0
 
   return (
-    // Kept mounted with nothing shown, so the toast for removing the last samples shown stays.
-    <div hidden={count === 0} className="mt-4 border-t border-border pt-4">
-      <p className={sectionLabel} id={`${id}-label`}>
-        {ticked ? t('library.bulk.ticked', { count }) : t('library.allShown', { count })}
-      </p>
+    <div className="mb-1 flex flex-col gap-2">
+      <div className={cn('flex flex-col gap-2 rounded-sm p-1', count > 0 && 'bg-raised')}>
+        <div className="flex min-h-7 items-center gap-2">
+          {leading}
+          <span
+            className={cn(
+              'flex-1',
+              count > 0 ? 'text-sm text-heading' : 'text-xs text-muted-foreground',
+            )}
+          >
+            {count > 0
+              ? t('library.tickedCount', { count })
+              : t('library.shownCount', { count: shown })}
+          </span>
+          {count > 0 && (
+            <IconButton
+              variant="quiet"
+              size="icon"
+              label={t('library.bulk.untickAll')}
+              icon={<X size={14} aria-hidden />}
+              onClick={() => onUntick(targets.map((sample) => sample.id))}
+            />
+          )}
+          {trailing}
+        </div>
+        {count > 0 && (
+          <div
+            role="toolbar"
+            tabIndex={-1}
+            aria-label={t('library.bulk.toolbar', { count })}
+            onKeyDown={onKeyDown}
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {free && (
+              <Button
+                icon={busy === 'add' ? <DiscIcon turning /> : <ListPlus size={14} aria-hidden />}
+                aria-disabled={noSlots || undefined}
+                aria-describedby={noSlots ? `${id}-no-slots` : undefined}
+                className={cn(noSlots && 'opacity-50')}
+                onClick={() => void addToSlots()}
+                {...itemProps(item++)}
+              >
+                {t('library.bulk.addToSlots')}
+              </Button>
+            )}
+            <Button
+              icon={busy === 'export' ? <DiscIcon turning /> : <Download size={14} aria-hidden />}
+              onClick={() => void exportZip()}
+              {...itemProps(item++)}
+            >
+              {busy === 'export' ? t('library.exporting') : t('library.export')}
+            </Button>
+            <TagsPopover
+              targets={targets}
+              tags={tags}
+              busy={busy !== null}
+              onTag={retag}
+              triggerProps={itemProps(item++)}
+            />
+            <Button
+              icon={<Trash2 size={14} aria-hidden />}
+              onClick={() => {
+                if (!busy) setConfirming(true)
+              }}
+              {...itemProps(item++)}
+            >
+              {t('library.bulk.remove')}
+            </Button>
+            <span id={`${id}-no-slots`} hidden>
+              {t('library.noFreeSlot')}
+            </span>
+          </div>
+        )}
+      </div>
       {error && (
         <Toast tone="error" onDismiss={() => setError(null)}>
           {errorMessage(t, error)}
@@ -159,94 +241,6 @@ export function LibraryBulk({
           {done.kind === 'removed' && t('library.bulk.removed', { count: done.count })}
         </Toast>
       )}
-      <div role="group" aria-labelledby={`${id}-label`} className="flex flex-col gap-3">
-        <div className="flex flex-wrap gap-2">
-          {free && (
-            <Button
-              icon={busy === 'add' ? <DiscIcon turning /> : <ListPlus size={16} aria-hidden />}
-              disabled={busy !== null || free.length === 0}
-              aria-describedby={free.length === 0 ? `${id}-no-slots` : undefined}
-              onClick={() => void addToSlots()}
-            >
-              {ticked ? t('library.bulk.addToSlots', { count }) : t('library.addAll', { count })}
-            </Button>
-          )}
-          <Button
-            icon={busy === 'export' ? <DiscIcon turning /> : <Download size={16} aria-hidden />}
-            disabled={busy !== null}
-            onClick={() => void exportZip()}
-          >
-            {busy === 'export' ? t('library.exporting') : t('library.export', { count })}
-          </Button>
-          <Button
-            icon={<Trash2 size={16} aria-hidden />}
-            disabled={busy !== null || !ticked}
-            aria-describedby={ticked ? undefined : `${id}-tick-hint`}
-            onClick={() => setConfirming(true)}
-          >
-            {t('library.bulk.remove', { count: ticked ? count : 0 })}
-          </Button>
-        </div>
-        {free?.length === 0 && (
-          <p id={`${id}-no-slots`} className="text-xs text-muted-foreground">
-            {t('library.noFreeSlot')}
-          </p>
-        )}
-        {!ticked && (
-          <p id={`${id}-tick-hint`} className="text-xs text-muted-foreground">
-            {t('library.bulk.tickHint')}
-          </p>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="text"
-            aria-label={t('library.bulk.newTag')}
-            placeholder={t('library.bulk.newTagPlaceholder')}
-            className={`${inputClass} min-w-0 flex-1`}
-            value={newTag}
-            onChange={(event) => setNewTag(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && newTag.trim() && busy === null) void retag(newTag, true)
-            }}
-          />
-          <Button
-            icon={<Tag size={14} aria-hidden />}
-            disabled={busy !== null || newTag.trim() === ''}
-            aria-describedby={newTag.trim() === '' ? `${id}-tag-hint` : undefined}
-            onClick={() => void retag(newTag, true)}
-          >
-            {t('library.bulk.addTag', { count })}
-          </Button>
-          <span id={`${id}-tag-hint`} hidden>
-            {t('library.bulk.tagHint')}
-          </span>
-        </div>
-
-        {targetTags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label={t('library.bulk.oldTag')}
-              className={`${inputClass} min-w-0 flex-1`}
-              value={untag}
-              onChange={(event) => setOldTag(event.target.value)}
-            >
-              {targetTags.map((tag) => (
-                <option key={tag} value={tag}>
-                  {tag}
-                </option>
-              ))}
-            </select>
-            <Button
-              icon={<X size={14} aria-hidden />}
-              disabled={busy !== null}
-              onClick={() => void retag(untag, false)}
-            >
-              {t('library.bulk.removeTag', { count })}
-            </Button>
-          </div>
-        )}
-      </div>
 
       <ConfirmDialog
         open={confirming}
