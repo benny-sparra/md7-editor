@@ -8,6 +8,7 @@ import type { MidiAccess, VirtualMd7 } from '@/lib/midi/midi-access'
 import type { SetStore } from '@/lib/sets/types'
 import type {
   CardSnapshotStore,
+  LibraryFavouriteStore,
   PatchMetaStore,
   SampleFavouriteStore,
   SampleLibrary,
@@ -58,6 +59,8 @@ export interface Device {
   readonly library: SampleLibrary
   readonly patchMeta: PatchMetaStore
   readonly sampleFavourites: SampleFavouriteStore
+  /** Starred sound library voices (docs/plan/sound-library.md §4). */
+  readonly libraryFavourites: LibraryFavouriteStore
   readonly snapshots: CardSnapshotStore
   /**
    * The user's Sets (docs/plan/sets-build.md): IndexedDB on the real device, memory seeded from

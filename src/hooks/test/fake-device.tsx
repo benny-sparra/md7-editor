@@ -169,6 +169,7 @@ export interface FakeDevice extends Device {
   readonly library: MemorySampleLibrary
   readonly patchMeta: MemoryPatchMetaStore
   readonly sampleFavourites: MemorySampleFavouriteStore
+  readonly libraryFavourites: MemoryLibraryFavouriteStore
   readonly snapshots: MemorySnapshotStore
   readonly sets: MemorySetStore
   readonly md7: ReturnType<typeof createVirtualMd7>
@@ -211,6 +212,7 @@ export function fakeDevice(options: FakeDeviceOptions = {}): FakeDevice {
     library: new MemorySampleLibrary({ quota: options.quota, now: () => 1_700_000_000_000 }),
     patchMeta: new MemoryPatchMetaStore(),
     sampleFavourites: new MemorySampleFavouriteStore(),
+    libraryFavourites: new MemoryLibraryFavouriteStore(),
     snapshots: new MemorySnapshotStore(),
     sets: new MemorySetStore({ now: () => 1_700_000_000_000 }),
     async openCard() {
