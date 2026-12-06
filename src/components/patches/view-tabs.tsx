@@ -46,7 +46,7 @@ export function ViewTabs<T extends string>({
       aria-label={label}
       tabIndex={-1}
       onKeyDown={onKeyDown}
-      className="flex gap-6 overflow-x-auto border-b border-border"
+      className="flex flex-wrap gap-x-6 border-b border-border"
     >
       {items.map((item) => {
         const selected = item.id === value
