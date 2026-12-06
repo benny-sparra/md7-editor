@@ -11,11 +11,11 @@ describe('searchLibrary', () => {
   })
 
   it('finds voices whose name holds every word, ignoring case', () => {
-    const organs = searchLibrary('organ')
-    expect(organs.length).toBeGreaterThan(1)
-    expect(organs.every((voice) => /organ/i.test(voice.name))).toBe(true)
-    expect(searchLibrary('E.ORGAN 1').map((voice) => voice.id)).toContain('amy-01:10')
-    expect(searchLibrary('gong bali').map((voice) => voice.id)).toEqual(['amy-27:23'])
+    const basses = searchLibrary('bass')
+    expect(basses.length).toBeGreaterThan(1)
+    expect(basses.every((voice) => /bass/i.test(voice.name))).toBe(true)
+    expect(searchLibrary('60-S ORGAN').map((voice) => voice.id)).toEqual(['amy-01:3'])
+    expect(searchLibrary('drum snare').map((voice) => voice.id)).toEqual(['amy-02:15'])
     expect(searchLibrary('no such voice anywhere')).toEqual([])
   })
 
@@ -36,20 +36,21 @@ describe('searchLibrary', () => {
 
   it('keeps the voices the MD-7 plays as written', () => {
     const asWritten = searchLibrary('', { fitWithin: [] })
-    expect(asWritten).toHaveLength(162)
+    expect(asWritten).toHaveLength(143)
     expect(asWritten.every((voice) => voice.fit.length === 0)).toBe(true)
-    expect(asWritten.map((voice) => voice.id)).toContain('amy-10:20')
+    expect(asWritten.map((voice) => voice.id)).toContain('aquanode-4:22')
+    expect(asWritten.every((voice) => groupOf(voice.bank) === 'aquanode')).toBe(true)
   })
 
   it('keeps voices whose ignored settings are all allowed', () => {
     const allowed = searchLibrary('', { fitWithin: ['velocity', 'key-sync'] })
-    expect(allowed.length).toBeGreaterThan(162)
+    expect(allowed.length).toBeGreaterThan(143)
     expect(
       allowed.every((voice) => voice.fit.every((c) => c === 'velocity' || c === 'key-sync')),
     ).toBe(true)
-    expect(allowed.map((voice) => voice.id)).not.toContain('amy-01:10')
-    expect(
-      searchLibrary('e.organ 1', { group: 'amy', fitWithin: ['level-scaling', 'key-sync'] }),
-    ).toEqual([expect.objectContaining({ id: 'amy-01:10' })])
+    expect(allowed.map((voice) => voice.id)).not.toContain('amy-01:3')
+    expect(searchLibrary('', { group: 'amy', fitWithin: ['lfo-delay'] })).toEqual([
+      expect.objectContaining({ id: 'amy-01:3' }),
+    ])
   })
 })

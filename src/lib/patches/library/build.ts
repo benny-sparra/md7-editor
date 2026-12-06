@@ -3,7 +3,7 @@
  * distinct voice once with its MD-7 fit, and writes the catalog module. It lives here, typed with
  * the app, because the script reuses the DX7 codec; the app itself never imports it.
  */
-import { decodeDx7, encodeDx7 } from '../dx7'
+import { decodeDx7, encodeDx7, type Dx7Voice } from '../dx7'
 import { decodeDx7BankSysex, encodeDx7BankSysex } from '../sysex'
 import { md7Fit } from './fit'
 import {
@@ -22,21 +22,57 @@ const PARAMETER_BYTES = 155
 export const AMY_FIRST_LIBRARY_VOICE = 128
 export const AMY_VOICES = 1024
 
-/**
- * Packs AMY's `default-dx7-patches.bin` voices 128–1023 (unpacked, 156 bytes each) into 32-voice
- * bulk dumps, in the file's order.
- */
-export function packAmyBanks(bin: Uint8Array): Uint8Array[] {
+/** The bytes two voices must share to count as one: the 155 parameters, name included. */
+const parameterKey = (voice: Dx7Voice) => encodeDx7(voice).subarray(0, PARAMETER_BYTES).join(',')
+
+/** AMY's `default-dx7-patches.bin` voices 128–1023 (unpacked, 156 bytes each), by file index. */
+function amyLibraryVoices(bin: Uint8Array): { index: number; voice: Dx7Voice }[] {
   if (bin.length !== AMY_VOICES * AMY_VOICE_BYTES) {
     throw new RangeError(`expected ${AMY_VOICES} voices of ${AMY_VOICE_BYTES} bytes`)
   }
-  const voices = Array.from({ length: AMY_VOICES - AMY_FIRST_LIBRARY_VOICE }, (_, i) => {
-    const at = (AMY_FIRST_LIBRARY_VOICE + i) * AMY_VOICE_BYTES
-    return decodeDx7(bin.subarray(at, at + AMY_VOICE_BYTES))
+  return Array.from({ length: AMY_VOICES - AMY_FIRST_LIBRARY_VOICE }, (_, i) => {
+    const index = AMY_FIRST_LIBRARY_VOICE + i
+    const at = index * AMY_VOICE_BYTES
+    return { index, voice: decodeDx7(bin.subarray(at, at + AMY_VOICE_BYTES)) }
   })
+}
+
+/**
+ * Packs AMY's voices 128–1023, less the file indices in `excluded`, into 32-voice bulk dumps in
+ * the file's order. Throws a `RangeError` for an index outside 128–1023, or when what is left
+ * doesn't fill whole banks.
+ */
+export function packAmyBanks(
+  bin: Uint8Array,
+  excluded: ReadonlySet<number> = new Set(),
+): Uint8Array[] {
+  for (const index of excluded) {
+    if (!Number.isInteger(index) || index < AMY_FIRST_LIBRARY_VOICE || index >= AMY_VOICES) {
+      throw new RangeError(`AMY voice ${index} is not a library voice`)
+    }
+  }
+  const voices = amyLibraryVoices(bin)
+    .filter(({ index }) => !excluded.has(index))
+    .map(({ voice }) => voice)
+  if (voices.length % LIBRARY_BANK_VOICES !== 0) {
+    throw new RangeError(`${voices.length} AMY voices don't fill banks of ${LIBRARY_BANK_VOICES}`)
+  }
   return Array.from({ length: voices.length / LIBRARY_BANK_VOICES }, (_, bank) =>
     encodeDx7BankSysex(voices.slice(bank * LIBRARY_BANK_VOICES, (bank + 1) * LIBRARY_BANK_VOICES)),
   )
+}
+
+/**
+ * The file indices of AMY's voices 128–1023 that match a voice in one of `banks` (32-voice bulk
+ * dumps) by `parameterKey`. For pinning voices to leave out, without shipping the banks compared.
+ */
+export function amyVoicesIn(bin: Uint8Array, banks: readonly Uint8Array[]): number[] {
+  const keys = new Set(
+    banks.flatMap((bytes) => decodeDx7BankSysex(bytes).voices.map((voice) => parameterKey(voice))),
+  )
+  return amyLibraryVoices(bin)
+    .filter(({ voice }) => keys.has(parameterKey(voice)))
+    .map(({ index }) => index)
 }
 
 /** A DX7 name as the catalog shows it: printable ASCII, runs of spaces as one, trimmed. */
@@ -70,7 +106,7 @@ export function catalogVoices(banks: readonly BankFile[]): CatalogVoices {
   for (const { bank, bytes } of banks) {
     decodeDx7BankSysex(bytes).voices.forEach((voice, slot) => {
       const id = libraryVoiceId(bank.id, slot)
-      const key = encodeDx7(voice).subarray(0, PARAMETER_BYTES).join(',')
+      const key = parameterKey(voice)
       const first = listed.get(key)
       if (first) {
         duplicates[id] = first

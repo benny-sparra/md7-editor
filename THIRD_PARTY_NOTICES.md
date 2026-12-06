@@ -6,9 +6,10 @@
 factory patches 0–255, taken from [AMY](https://github.com/shorepine/amy) (`amy/juno.py` and
 `amy/default-dx7-patches.bin`) by `scripts/gen-patch-sources.ts`.
 
-The sound library's AMY banks, `public/patch-library/amy/amy-01.syx` to `amy-28.syx`, hold
+The sound library's AMY banks, `public/patch-library/amy/amy-01.syx` and `amy-02.syx`, hold 64 of
 voices 128–1023 of the same `amy/default-dx7-patches.bin`, packed as DX7 bulk dumps by
-`scripts/gen-patch-library.ts`.
+`scripts/gen-patch-library.ts`. They leave out Yamaha's factory voices: the 832 voices that match a
+voice in Yamaha's DX7 ROM 1A–4B or VRC 101–112 cartridges, which AMY's licence doesn't cover.
 
 ```text
 MIT License

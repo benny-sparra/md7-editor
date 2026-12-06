@@ -33,13 +33,14 @@ const sha256 = async (bytes: Uint8Array) =>
 const LICENCES: readonly LibraryLicence[] = ['MIT', 'CC0-1.0']
 
 describe('library catalog', () => {
-  it('bundles 10 Aquanode and 28 AMY banks', () => {
+  it('bundles 10 Aquanode and 2 AMY banks', () => {
     const count = (group: string) => LIBRARY_BANKS.filter((bank) => bank.group === group).length
     expect(LIBRARY_GROUPS.map((group) => group.id)).toEqual(['aquanode', 'amy'])
-    expect([count('aquanode'), count('amy')]).toEqual([10, 28])
-    expect(LIBRARY_BANKS.filter((bank) => bank.group === 'amy').map((bank) => bank.name)).toEqual(
-      Array.from({ length: 28 }, (_, i) => `AMY ${String(i + 1).padStart(2, '0')}`),
-    )
+    expect([count('aquanode'), count('amy')]).toEqual([10, 2])
+    expect(LIBRARY_BANKS.filter((bank) => bank.group === 'amy').map((bank) => bank.name)).toEqual([
+      'AMY 01',
+      'AMY 02',
+    ])
   })
 
   it('credits every group with an https source and a known licence', () => {
@@ -96,7 +97,8 @@ describe('library catalog', () => {
     const built = catalogVoices(files)
     expect(LIBRARY_VOICES).toEqual(built.voices)
     expect(LIBRARY_DUPLICATES).toEqual(built.duplicates)
-    expect(LIBRARY_VOICES.length + Object.keys(LIBRARY_DUPLICATES).length).toBe(38 * 32)
+    expect(LIBRARY_VOICES.length + Object.keys(LIBRARY_DUPLICATES).length).toBe(12 * 32)
+    expect(LIBRARY_VOICES).toHaveLength(339)
   })
 
   it('lists every AMY voice: none repeats a voice in another bank', () => {

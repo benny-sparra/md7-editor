@@ -65,9 +65,9 @@ describe('usePatchLibrary', () => {
 
     act(() => {
       result.current.actions.setQuery('')
-      result.current.actions.setBank('amy-03')
+      result.current.actions.setBank('amy-02')
     })
-    expect(result.current.state.results.every((row) => row.entry.bank === 'amy-03')).toBe(true)
+    expect(result.current.state.results.every((row) => row.entry.bank === 'amy-02')).toBe(true)
 
     // A group the bank isn't in drops the bank filter.
     act(() => result.current.actions.setGroup('aquanode'))

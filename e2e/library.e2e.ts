@@ -15,16 +15,16 @@ test('chooses a bank, finds a voice, stars it and exports it as .syx', async ({ 
   const panel = page.getByRole('tabpanel', { name: 'DX7 libraries' })
   const banks = panel.getByRole('tree', { name: 'Collections and banks' })
   const count = panel.getByRole('status').filter({ hasText: /voices?$/ })
-  await expect(count).toHaveText('1,171 voices')
+  await expect(count).toHaveText('339 voices')
   await expect(banks.getByRole('treeitem')).toHaveCount(3)
 
   // The sidebar is one tab stop: the arrow keys move and open, Enter chooses.
   await banks.getByRole('treeitem', { name: /^All/ }).focus()
   await page.keyboard.press('End')
-  const amy = banks.getByRole('treeitem', { name: 'AMY 896' })
+  const amy = banks.getByRole('treeitem', { name: 'AMY 64' })
   await expect(amy).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(count).toHaveText('896 voices')
+  await expect(count).toHaveText('64 voices')
   await expect(amy).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')
@@ -41,27 +41,26 @@ test('chooses a bank, finds a voice, stars it and exports it as .syx', async ({ 
   expect(top!.y).toBeLessThan(page.viewportSize()!.height)
 
   // Search, above the banks, covers every bank without loading one, so it goes back to All.
-  await panel.getByRole('searchbox', { name: 'Search voices' }).fill('e.organ 1')
+  await panel.getByRole('searchbox', { name: 'Search voices' }).fill('60-s organ')
   await expect(banks.getByRole('treeitem', { name: /^All/ })).toHaveAttribute(
     'aria-selected',
     'true',
   )
   await expect(banks.getByRole('treeitem', { name: 'AMY 1', exact: true })).toBeVisible()
-  const name = table.getByRole('button', { name: 'E.ORGAN 1: settings' })
+  const name = table.getByRole('button', { name: '60-S ORGAN: settings' })
   await expect(name).toHaveCount(1)
-  await expect(table.getByRole('row', { name: /E\.ORGAN 1/ })).toContainText('2 ignored')
+  await expect(table.getByRole('row', { name: /60-S ORGAN/ })).toContainText('1 ignored')
 
   // The name folds out the voice beneath its row.
   await name.click()
   await expect(name).toHaveAttribute('aria-expanded', 'true')
-  await expect(panel.getByRole('region', { name: 'Settings of E.ORGAN 1' })).toBeVisible()
+  await expect(panel.getByRole('region', { name: 'Settings of 60-S ORGAN' })).toBeVisible()
   // The settings the MD-7 ignores are behind a button.
-  const ignored = panel.getByRole('button', { name: '2 settings the MD-7 ignores' })
+  const ignored = panel.getByRole('button', { name: '1 setting the MD-7 ignores' })
   await ignored.click()
   await expect(ignored).toHaveAttribute('aria-expanded', 'true')
-  await expect(panel.getByRole('listitem').filter({ hasText: /scaling|sync/ })).toHaveText([
-    'Keyboard level scaling',
-    'Key sync off',
+  await expect(panel.getByRole('listitem').filter({ hasText: /^LFO delay$/ })).toHaveText([
+    'LFO delay',
   ])
 
   // The close icon folds it away again.
@@ -70,7 +69,7 @@ test('chooses a bank, finds a voice, stars it and exports it as .syx', async ({ 
   await expect(name).toBeFocused()
 
   // Send is in the row's menu, disabled, with its reason.
-  const menu = table.getByRole('button', { name: 'Actions for E.ORGAN 1' })
+  const menu = table.getByRole('button', { name: 'Actions for 60-S ORGAN' })
   await menu.click()
   const send = page.getByRole('menuitem', { name: 'Send to MD-7' })
   await expect(send).toHaveAttribute('aria-disabled', 'true')
@@ -80,14 +79,14 @@ test('chooses a bank, finds a voice, stars it and exports it as .syx', async ({ 
   await page.keyboard.press('Escape')
 
   // A favourite is kept in the browser, so it survives a reload.
-  const star = panel.getByRole('button', { name: 'Favourite E.ORGAN 1' })
+  const star = panel.getByRole('button', { name: 'Favourite 60-S ORGAN' })
   await star.click()
   await expect(star).toHaveAttribute('aria-pressed', 'true')
   await page.reload()
   await page.getByRole('tab', { name: 'DX7 libraries' }).click()
   await panel.getByRole('switch', { name: 'Favourites only' }).check()
   await expect(count).toHaveText('1 voice')
-  await expect(panel.getByRole('button', { name: 'Favourite E.ORGAN 1' })).toHaveAttribute(
+  await expect(panel.getByRole('button', { name: 'Favourite 60-S ORGAN' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
@@ -97,7 +96,7 @@ test('chooses a bank, finds a voice, stars it and exports it as .syx', async ({ 
   await menu.click()
   await page.getByRole('menuitem', { name: 'Export voice' }).click()
   const voice = await voiceDownload
-  expect(voice.suggestedFilename()).toBe('E.ORGAN 1.syx')
+  expect(voice.suggestedFilename()).toBe('60-S ORGAN.syx')
   const voiceBytes = await bytes(voice)
   expect(voiceBytes).toHaveLength(163)
   expect([...voiceBytes.subarray(0, 6)]).toEqual([0xf0, 0x43, 0x00, 0x00, 0x01, 0x1b])

@@ -68,7 +68,7 @@ describe('LibraryView', () => {
     )
     expect(screen.getByRole('status').textContent).toBe('Loading the library…')
     const table = await screen.findByRole('table', { name: 'Voices' }, { timeout: 10_000 })
-    expect(count().textContent).toBe('1,171 voices')
+    expect(count().textContent).toBe('339 voices')
     expect(count().getAttribute('role')).toBe('status')
     expect(
       within(table)
@@ -76,28 +76,28 @@ describe('LibraryView', () => {
         .map((cell) => cell.textContent),
     ).toEqual(['Favourite', 'No.', 'Name', 'Bank', 'MD-7 fit', 'Actions'])
     expect(bodyRows(table)).toHaveLength(200)
-    expect(screen.getByText('Showing 200 of 1,171.')).toBeTruthy()
+    expect(screen.getByText('Showing 200 of 339.')).toBeTruthy()
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Show more voices' }))
-    expect(bodyRows(table)).toHaveLength(400)
+    expect(bodyRows(table)).toHaveLength(339)
+    expect(screen.queryByRole('button', { name: 'Show more voices' })).toBeNull()
 
     await userEvent
       .setup()
-      .type(screen.getByRole('searchbox', { name: 'Search voices' }), 'e.organ 1')
+      .type(screen.getByRole('searchbox', { name: 'Search voices' }), '60-s organ')
     const [organ] = bodyRows(table)
     expect(
       within(organ)
         .getAllByRole('cell')
         .slice(0, 4)
         .map((cell) => cell.textContent),
-    ).toEqual(['', 'E.ORGAN 1', 'AMY 01', '2 ignored'])
-    expect(within(organ).getByRole('rowheader').textContent).toBe('11')
-    expect(screen.queryByRole('button', { name: 'Show more voices' })).toBeNull()
+    ).toEqual(['', '60-S ORGAN', 'AMY 01', '1 ignored'])
+    expect(within(organ).getByRole('rowheader').textContent).toBe('4')
   })
 
   it('lists each collection down the side, closed, with voice counts', async () => {
     const { user } = await renderLibrary()
-    expect(items()).toEqual(['All1,171', 'Aquanode Soundscapes275', 'AMY896'])
+    expect(items()).toEqual(['All339', 'Aquanode Soundscapes275', 'AMY64'])
     expect(treeRow(/^All/).getAttribute('aria-selected')).toBe('true')
     const amy = treeRow(/^AMY/)
     expect(amy.getAttribute('aria-expanded')).toBe('false')
@@ -110,16 +110,16 @@ describe('LibraryView', () => {
     expect(treeRow(/^AMY 01/).textContent).toBe('AMY 0132')
     expect(treeRow(/^AMY 01/).getAttribute('aria-level')).toBe('2')
     expect(treeRow(/^All/).getAttribute('aria-selected')).toBe('true')
-    expect(count().textContent).toBe('1,171 voices')
+    expect(count().textContent).toBe('339 voices')
 
     await user.click(screen.getByTitle('Hide AMY banks'))
-    expect(items()).toEqual(['All1,171', 'Aquanode Soundscapes275', 'AMY896'])
+    expect(items()).toEqual(['All339', 'Aquanode Soundscapes275', 'AMY64'])
 
     // Choosing a collection opens it as well; choosing one of its banks keeps it open.
     await user.click(amy)
     expect(amy.getAttribute('aria-selected')).toBe('true')
     expect(amy.getAttribute('aria-expanded')).toBe('true')
-    expect(count().textContent).toBe('896 voices')
+    expect(count().textContent).toBe('64 voices')
     await user.click(treeRow(/^AMY 02/))
     expect(treeRow(/^AMY 02/).getAttribute('aria-selected')).toBe('true')
     expect(count().textContent).toBe(`${inBank('amy-02').length} voices`)
@@ -139,7 +139,7 @@ describe('LibraryView', () => {
     const aquanode = treeRow(/^Aquanode Soundscapes/)
     expect(document.activeElement).toBe(aquanode)
     // Moving doesn't choose.
-    expect(count().textContent).toBe('1,171 voices')
+    expect(count().textContent).toBe('339 voices')
     await user.keyboard('{ArrowRight}')
     expect(aquanode.getAttribute('aria-expanded')).toBe('true')
     expect(document.activeElement).toBe(aquanode)
@@ -156,17 +156,17 @@ describe('LibraryView', () => {
     expect(document.activeElement).toBe(aquanode)
     await user.keyboard('{ArrowLeft}')
     expect(aquanode.getAttribute('aria-expanded')).toBe('false')
-    expect(items()).toEqual(['All1,171', 'Aquanode Soundscapes275', 'AMY896'])
+    expect(items()).toEqual(['All339', 'Aquanode Soundscapes275', 'AMY64'])
 
     await user.keyboard('{End}')
     expect(document.activeElement).toBe(treeRow(/^AMY/))
     await user.keyboard('{ArrowRight}{End}')
-    expect(document.activeElement).toBe(treeRow(/^AMY 28/))
+    expect(document.activeElement).toBe(treeRow(/^AMY 02/))
     await user.keyboard(' ')
-    expect(count().textContent).toBe(`${inBank('amy-28').length} voices`)
+    expect(count().textContent).toBe(`${inBank('amy-02').length} voices`)
     await user.keyboard('{Home}{Enter}')
     expect(document.activeElement).toBe(all)
-    expect(count().textContent).toBe('1,171 voices')
+    expect(count().textContent).toBe('339 voices')
 
     await user.tab()
     expect(document.activeElement).toBe(
@@ -196,27 +196,27 @@ describe('LibraryView', () => {
     ).toBeTruthy()
 
     // A new search looks in every bank, so the sidebar goes back to All.
-    await user.type(search, 'organ')
-    const organs = LIBRARY_VOICES.filter((voice) => /organ/i.test(voice.name))
-    const inAmy = organs.filter((voice) => voice.bank.startsWith('amy-'))
+    await user.type(search, 'bass')
+    const basses = LIBRARY_VOICES.filter((voice) => /bass/i.test(voice.name))
+    const inAmy = basses.filter((voice) => voice.bank.startsWith('amy-'))
     expect(treeRow(/^All/).getAttribute('aria-selected')).toBe('true')
-    expect(count().textContent).toBe(`${organs.length} voices`)
+    expect(count().textContent).toBe(`${basses.length} voices`)
     // The table is redrawn for each choice, so it's found afresh.
-    expect(bodyRows(screen.getByRole('table', { name: 'Voices' }))).toHaveLength(organs.length)
-    expect(treeRow(/^All/).textContent).toBe(`All${organs.length}`)
+    expect(bodyRows(screen.getByRole('table', { name: 'Voices' }))).toHaveLength(basses.length)
+    expect(treeRow(/^All/).textContent).toBe(`All${basses.length}`)
     expect(treeRow(/^AMY\d/).textContent).toBe(`AMY${inAmy.length}`)
     expect(treeRow(/^AMY 01/).textContent).toBe(
-      `AMY 01${organs.filter((voice) => voice.bank === 'amy-01').length}`,
+      `AMY 01${basses.filter((voice) => voice.bank === 'amy-01').length}`,
     )
 
     // Choosing a bank narrows the search to it, and typing on keeps it.
     await user.click(treeRow(/^AMY 01/))
-    await user.type(search, ' 1')
+    await user.type(search, ' 3')
     expect(treeRow(/^AMY 01/).getAttribute('aria-selected')).toBe('true')
     const narrowed = screen.getByRole('table', { name: 'Voices' })
     expect(within(narrowed).queryByRole('columnheader', { name: 'Bank' })).toBeNull()
-    expect(bodyRows(narrowed).length).toBeLessThan(organs.length)
-    for (const row of bodyRows(narrowed)) expect(row.textContent).toMatch(/organ.*1/i)
+    expect(bodyRows(narrowed).length).toBeLessThan(basses.length)
+    for (const row of bodyRows(narrowed)) expect(row.textContent).toMatch(/bass.*3/i)
   })
 
   it('searches, and keeps only the voices the MD-7 plays as written or favourites', async () => {
@@ -228,7 +228,7 @@ describe('LibraryView', () => {
 
     await user.clear(screen.getByRole('searchbox', { name: 'Search voices' }))
     await user.click(screen.getByRole('switch', { name: 'Plays as written' }))
-    expect(count().textContent).toBe('162 voices')
+    expect(count().textContent).toBe('143 voices')
     for (const row of bodyRows(table)) expect(row.textContent).toContain('Plays as written')
 
     await user.click(screen.getByRole('switch', { name: 'Favourites only' }))
@@ -238,8 +238,8 @@ describe('LibraryView', () => {
 
   it('folds a voice out beneath its row, with the settings the MD-7 ignores behind a button', async () => {
     const { table, user } = await renderLibrary()
-    const settings = await openVoice(user, 'e.organ 1', 'E.ORGAN 1')
-    const name = screen.getByRole('button', { name: 'E.ORGAN 1: settings' })
+    const settings = await openVoice(user, '60-s organ', '60-S ORGAN')
+    const name = screen.getByRole('button', { name: '60-S ORGAN: settings' })
     expect(name.getAttribute('aria-expanded')).toBe('true')
     const details = document.getElementById(name.getAttribute('aria-controls')!)!
     expect(details.tagName).toBe('TR')
@@ -248,7 +248,7 @@ describe('LibraryView', () => {
     // Exports and Send are in the row's menu, not the panel.
     expect(within(details).queryByRole('button', { name: /^Export/ })).toBeNull()
 
-    const ignored = within(details).getByRole('button', { name: '2 settings the MD-7 ignores' })
+    const ignored = within(details).getByRole('button', { name: '1 setting the MD-7 ignores' })
     expect(ignored.getAttribute('aria-expanded')).toBe('false')
     expect(document.getElementById(ignored.getAttribute('aria-controls')!)).toBeNull()
     await user.click(ignored)
@@ -258,30 +258,30 @@ describe('LibraryView', () => {
       within(list)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Keyboard level scaling', 'Key sync off'])
+    ).toEqual(['LFO delay'])
     await user.click(ignored)
     expect(document.getElementById(ignored.getAttribute('aria-controls')!)).toBeNull()
 
     // The close icon, as the sample editor has, folds it away and hands focus back to the name.
     await user.click(within(details).getByRole('button', { name: 'Close' }))
     expect(name.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByRole('region', { name: 'Settings of E.ORGAN 1' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Settings of 60-S ORGAN' })).toBeNull()
     expect(document.activeElement).toBe(name)
 
     await user.clear(screen.getByRole('searchbox', { name: 'Search voices' }))
-    await openVoice(user, 'e. organ 5', 'E. ORGAN 5')
+    await openVoice(user, 'dx fullflu', 'DX FULLFLU')
     expect(screen.getByText('The MD-7 plays this voice as written.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /the MD-7 ignores$/ })).toBeNull()
   })
 
   it('stars a voice in its row and lists only favourites on request', async () => {
     const { device, table, user } = await renderLibrary()
-    await user.type(screen.getByRole('searchbox', { name: 'Search voices' }), 'e.organ 1')
-    const star = screen.getByRole('button', { name: 'Favourite E.ORGAN 1' })
+    await user.type(screen.getByRole('searchbox', { name: 'Search voices' }), '60-s organ')
+    const star = screen.getByRole('button', { name: 'Favourite 60-S ORGAN' })
     expect(star.getAttribute('aria-pressed')).toBe('false')
     await user.click(star)
     expect(star.getAttribute('aria-pressed')).toBe('true')
-    expect(device.libraryFavourites.items.has('amy-01:10')).toBe(true)
+    expect(device.libraryFavourites.items.has('amy-01:3')).toBe(true)
 
     await user.clear(screen.getByRole('searchbox', { name: 'Search voices' }))
     await user.click(screen.getByRole('switch', { name: 'Favourites only' }))
@@ -289,14 +289,14 @@ describe('LibraryView', () => {
       bodyRows(table).map(
         (row) => within(row).getByRole('button', { name: /settings/ }).textContent,
       ),
-    ).toEqual(['E.ORGAN 1'])
+    ).toEqual(['60-S ORGAN'])
   })
 
   it('exports the voice and its bank as .syx downloads from its menu', async () => {
     const { device, user } = await renderLibrary()
-    await user.type(screen.getByRole('searchbox', { name: 'Search voices' }), 'e.organ 1')
-    await user.click(screen.getByRole('button', { name: 'Actions for E.ORGAN 1' }))
-    const menu = screen.getByRole('menu', { name: 'Actions for E.ORGAN 1' })
+    await user.type(screen.getByRole('searchbox', { name: 'Search voices' }), '60-s organ')
+    await user.click(screen.getByRole('button', { name: 'Actions for 60-S ORGAN' }))
+    const menu = screen.getByRole('menu', { name: 'Actions for 60-S ORGAN' })
     expect(
       within(menu)
         .getAllByRole('menuitem')
@@ -307,11 +307,11 @@ describe('LibraryView', () => {
       'Send to MD-7The MD-7 can’t receive patches yet: its firmware reads no MIDI.',
     ])
     await user.click(within(menu).getByRole('menuitem', { name: 'Export voice' }))
-    await user.click(screen.getByRole('button', { name: 'Actions for E.ORGAN 1' }))
+    await user.click(screen.getByRole('button', { name: 'Actions for 60-S ORGAN' }))
     await user.click(screen.getByRole('menuitem', { name: 'Export bank' }))
     await waitFor(() => expect(device.downloads).toHaveLength(2))
-    expect(device.downloads.map((file) => file.fileName)).toEqual(['E.ORGAN 1.syx', 'AMY 01.syx'])
-    expect(decodeDx7VoiceSysex(device.downloads[0].bytes).voice.name.trim()).toBe('E.ORGAN 1')
+    expect(device.downloads.map((file) => file.fileName)).toEqual(['60-S ORGAN.syx', 'AMY 01.syx'])
+    expect(decodeDx7VoiceSysex(device.downloads[0].bytes).voice.name.trim()).toBe('60-S ORGAN')
     expect(device.downloads[1].bytes).toEqual(readFile('public/patch-library/amy/amy-01.syx'))
   })
 
@@ -320,8 +320,8 @@ describe('LibraryView', () => {
     const why = (item: HTMLElement) =>
       document.getElementById(item.getAttribute('aria-describedby') ?? '')?.textContent
 
-    await user.type(screen.getByRole('searchbox', { name: 'Search voices' }), 'e.organ 1')
-    await user.click(screen.getByRole('button', { name: 'Actions for E.ORGAN 1' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Search voices' }), '60-s organ')
+    await user.click(screen.getByRole('button', { name: 'Actions for 60-S ORGAN' }))
     const send = screen.getByRole('menuitem', { name: 'Send to MD-7' })
     expect(send.getAttribute('aria-disabled')).toBe('true')
     expect(why(send)).toBe('The MD-7 can’t receive patches yet: its firmware reads no MIDI.')
@@ -352,12 +352,12 @@ describe('LibraryView', () => {
       vi.fn(async () => new Response('down', { status: 503 })),
     )
     const { user } = await renderLibrary()
-    await user.type(screen.getByRole('searchbox', { name: 'Search voices' }), 'e.organ 1')
-    await user.click(screen.getByRole('button', { name: 'E.ORGAN 1: settings' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Search voices' }), '60-s organ')
+    await user.click(screen.getByRole('button', { name: '60-S ORGAN: settings' }))
     expect((await screen.findByRole('alert')).textContent).toContain(
       'The bank couldn’t be downloaded. Check the connection and try again.',
     )
-    expect(screen.queryByRole('region', { name: 'Settings of E.ORGAN 1' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Settings of 60-S ORGAN' })).toBeNull()
   })
 
   it('credits each collection with a link to its source and its licence', async () => {
@@ -376,6 +376,6 @@ describe('LibraryView', () => {
       expect(link.getAttribute('target')).toBe('_blank')
     }
     expect(credits.textContent).toContain('CC0 1.0 public domain dedication · 10 banks')
-    expect(credits.textContent).toContain('MIT licence · 28 banks')
+    expect(credits.textContent).toContain('MIT licence · 2 banks')
   })
 })

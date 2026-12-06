@@ -4,6 +4,7 @@ import { decodeDx7BankSysex, encodeDx7BankSysex } from '../sysex'
 import {
   AMY_FIRST_LIBRARY_VOICE,
   AMY_VOICES,
+  amyVoicesIn,
   catalogVoices,
   libraryVoiceName,
   packAmyBanks,
@@ -39,6 +40,40 @@ describe('packAmyBanks', () => {
 
   it('refuses a file that is not 1,024 voices', () => {
     expect(() => packAmyBanks(new Uint8Array(156 * 1023))).toThrow(RangeError)
+  })
+
+  it('leaves out the voices excluded, packing the rest in order', () => {
+    const bin = amyBin()
+    // Voices 128–991 out: the last 32 voices make one bank.
+    const excluded = new Set(Array.from({ length: 864 }, (_, i) => 128 + i))
+    const banks = packAmyBanks(bin, excluded)
+    expect(banks).toHaveLength(1)
+    expect(decodeDx7BankSysex(banks[0]).voices.map((voice) => voice.name.trim())).toEqual(
+      Array.from({ length: 32 }, (_, i) => `V${992 + i}`),
+    )
+  })
+
+  it('refuses an excluded voice outside 128–1023, or a remainder that is not whole banks', () => {
+    const bin = amyBin()
+    expect(() => packAmyBanks(bin, new Set([127]))).toThrow('AMY voice 127 is not a library voice')
+    expect(() => packAmyBanks(bin, new Set([1024]))).toThrow(RangeError)
+    expect(() => packAmyBanks(bin, new Set([128]))).toThrow("895 AMY voices don't fill banks of 32")
+  })
+})
+
+describe('amyVoicesIn', () => {
+  it('finds the AMY voices whose 155 parameter bytes match a voice in the banks given', () => {
+    const bin = amyBin()
+    const at = (index: number) => decodeDx7(bin.subarray(index * 156, (index + 1) * 156))
+    const voices = Array.from({ length: 32 }, (_, i) => ({
+      ...dx7FactoryVoice(200),
+      name: `X${i}`,
+    }))
+    voices[0] = at(130)
+    voices[1] = at(1023)
+    voices[2] = at(5) // Not a library voice.
+    voices[3] = { ...at(140), name: 'RENAMED' } // Same settings, another name.
+    expect(amyVoicesIn(bin, [encodeDx7BankSysex(voices)])).toEqual([130, 1023])
   })
 })
 

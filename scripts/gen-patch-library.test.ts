@@ -1,7 +1,16 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BANK_DIR, COPIED, checkPinned, sha256 } from './gen-patch-library.ts'
+import {
+  AMY_YAMAHA_VOICES,
+  AMY_YAMAHA_VOICE_COUNT,
+  BANK_DIR,
+  COPIED,
+  amyYamahaVoices,
+  checkPinned,
+  sha256,
+} from './gen-patch-library.ts'
+import { toRanges } from './find-amy-yamaha-voices.ts'
 
 describe('gen-patch-library', () => {
   it('pins 11 Aquanode banks', () => {
@@ -27,6 +36,26 @@ describe('gen-patch-library', () => {
     const banks = pinned.filter((item) => existsSync(file(item)))
     const found = banks.map((item) => sha256(readFileSync(file(item))))
     expect(found).toEqual(banks.map(({ bank }) => bank.sha256))
+  })
+
+  it("pins 832 of AMY's library voices as Yamaha's, in sorted ranges that don't overlap", () => {
+    const voices = amyYamahaVoices()
+    expect(voices.size).toBe(AMY_YAMAHA_VOICE_COUNT)
+    expect(AMY_YAMAHA_VOICE_COUNT).toBe(832)
+    expect(Math.min(...voices)).toBeGreaterThanOrEqual(128)
+    expect(Math.max(...voices)).toBeLessThanOrEqual(1023)
+    // 896 library voices less 832 leaves two whole banks.
+    expect((896 - voices.size) % 32).toBe(0)
+    expect(toRanges([...voices])).toEqual(AMY_YAMAHA_VOICES)
+  })
+
+  it('writes indices as inclusive ranges', () => {
+    expect(toRanges([])).toEqual([])
+    expect(toRanges([9, 3, 4, 5, 9, 7])).toEqual([
+      [3, 5],
+      [7, 7],
+      [9, 9],
+    ])
   })
 
   it('fails on a file that does not match its pin', () => {

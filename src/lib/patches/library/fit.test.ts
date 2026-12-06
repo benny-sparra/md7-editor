@@ -85,15 +85,15 @@ describe('md7Fit', () => {
   })
 
   it('reads known library voices', () => {
-    // E.ORGAN 1 scales operator 2's level to the right (depth 10) and runs its LFO free.
-    const organ = bankVoices('amy-01')[10]
-    expect(organ.name).toBe('E.ORGAN 1 ')
-    expect(organ.operators[1].levelScaling.rightDepth).toBe(10)
-    expect(organ.lfo.sync).toBe(false)
-    expect(md7Fit(organ)).toEqual(['level-scaling', 'key-sync'])
-    // E. ORGAN 5 uses none of them.
-    const plain = bankVoices('amy-10')[20]
-    expect(plain.name).toBe('E. ORGAN 5')
+    // 60-S ORGAN delays its LFO (14) and uses nothing else the MD-7 ignores.
+    const organ = bankVoices('amy-01')[3]
+    expect(organ.name).toBe('60-S ORGAN')
+    expect(organ.lfo.delay).toBe(14)
+    expect(organ.lfo.sync).toBe(true)
+    expect(md7Fit(organ)).toEqual(['lfo-delay'])
+    // Aquanode's DX BASS uses none of them.
+    const plain = bankVoices('aquanode-4')[22]
+    expect(plain.name).toBe('DX BASS   ')
     expect(md7Fit(plain)).toEqual([])
   })
 })

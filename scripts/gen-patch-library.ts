@@ -3,8 +3,9 @@
  * `public/patch-library/<group>/` and their catalog, `src/lib/patches/library/catalog.ts`.
  *
  * - AMY (MIT): `amy/default-dx7-patches.bin` voices 128–1023, at the commit
- *   `gen-patch-sources.ts` pins, packed into 28 bulk dumps "AMY 01" to "AMY 28" in the file's order.
- *   Voices 0–127 are the MD-7's factory patches, so they stay out.
+ *   `gen-patch-sources.ts` pins, less Yamaha's factory voices (`AMY_YAMAHA_VOICES`), packed into
+ *   bulk dumps "AMY 01", "AMY 02", … in the file's order. Voices 0–127 are the MD-7's factory
+ *   patches, so they stay out.
  * - aquanode-soundscapes (CC0 1.0): its bank files, copied byte for byte. fm1-factory-presets is
  *   left out: its CC0 covers only the capture, and its voices are Yamaha's DX7 ROM and VRC
  *   cartridges (docs/plan/sound-library.md §8).
@@ -30,7 +31,76 @@ const CATALOG = path.join(ROOT, 'src/lib/patches/library/catalog.ts')
 /** The AMY commit `gen-patch-sources.ts` pins. */
 const AMY_COMMIT = '9d437db3c374f7f890c72b3182965f7908e77f56'
 const AMY_SHA256 = '6f631cd7ff70bd9f6c164f8dcce56c054b5064d1843430969491fb92dc94d714'
-const AMY_BANKS = 28
+const AMY_BANKS = 2
+
+/**
+ * AMY voices (file indices, ranges inclusive) left out because they are Yamaha's: AMY's MIT licence
+ * covers its code and packing, not these voices (docs/plan/sound-library.md §8). The list was made
+ * with `scripts/find-amy-yamaha-voices.ts`, which compares AMY with the Yamaha DX7 ROM 1A–4B and
+ * VRC 101–112 banks the FM1 Editor & Librarian bundles, by the catalog's duplicate rule (the same
+ * 155 parameter bytes, name included). Those banks aren't in this repository and the generator
+ * doesn't need them: only the indices are pinned.
+ */
+export const AMY_YAMAHA_VOICES: readonly (readonly [number, number])[] = [
+  [128, 141],
+  [143, 146],
+  [148, 160],
+  [162, 173],
+  [175, 198],
+  [200, 258],
+  [260, 271],
+  [273, 279],
+  [281, 281],
+  [283, 291],
+  [293, 346],
+  [348, 350],
+  [353, 418],
+  [420, 424],
+  [426, 590],
+  [592, 616],
+  [618, 639],
+  [642, 647],
+  [649, 655],
+  [657, 662],
+  [664, 670],
+  [674, 687],
+  [689, 693],
+  [696, 696],
+  [698, 700],
+  [702, 725],
+  [727, 740],
+  [742, 767],
+  [769, 770],
+  [772, 776],
+  [779, 783],
+  [785, 798],
+  [803, 810],
+  [812, 814],
+  [817, 823],
+  [825, 825],
+  [829, 833],
+  [835, 841],
+  [843, 846],
+  [848, 854],
+  [856, 856],
+  [858, 858],
+  [864, 864],
+  [866, 878],
+  [880, 890],
+  [892, 899],
+  [901, 928],
+  [930, 957],
+  [959, 1023],
+]
+export const AMY_YAMAHA_VOICE_COUNT = 832
+
+/** Every index `AMY_YAMAHA_VOICES` covers. */
+export const amyYamahaVoices = (): Set<number> =>
+  new Set(
+    AMY_YAMAHA_VOICES.flatMap(([from, to]) =>
+      Array.from({ length: to - from + 1 }, (_, i) => from + i),
+    ),
+  )
 
 type Licence = 'MIT' | 'CC0-1.0'
 
@@ -153,6 +223,15 @@ export const COPIED: readonly CopiedGroup[] = [
   },
 ]
 
+/** The AMY file, checked against its pin. */
+export async function downloadAmy(): Promise<Uint8Array> {
+  return checkPinned(
+    'amy/default-dx7-patches.bin',
+    await download(rawUrl('shorepine/amy', AMY_COMMIT, 'amy/default-dx7-patches.bin')),
+    AMY_SHA256,
+  )
+}
+
 export const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
 
 /** Fails unless `bytes` hash to `expected`, so a changed upstream file never slips in. */
@@ -185,7 +264,8 @@ interface CatalogVoices {
 
 /** What the script uses of `src/lib/patches/library/build.ts`. */
 interface Builder {
-  packAmyBanks: (bin: Uint8Array) => Uint8Array[]
+  packAmyBanks: (bin: Uint8Array, excluded: ReadonlySet<number>) => Uint8Array[]
+  amyVoicesIn: (bin: Uint8Array, banks: readonly Uint8Array[]) => number[]
   catalogVoices: (banks: readonly { bank: Bank; bytes: Uint8Array }[]) => CatalogVoices
   withoutEmptyBanks: (banks: readonly { bank: Bank; bytes: Uint8Array }[]) => {
     kept: { bank: Bank; bytes: Uint8Array }[]
@@ -204,7 +284,7 @@ interface Builder {
  * Node is shown where the `.ts` files are. Its types are restated above because this tsconfig
  * can't follow `src/` imports.
  */
-async function loadBuilder(): Promise<Builder> {
+export async function loadBuilder(): Promise<Builder> {
   registerHooks({
     resolve: (specifier, context, next) =>
       /^\.\.?\//.test(specifier) && !path.extname(specifier)
@@ -228,12 +308,12 @@ async function main() {
       })
     }
   }
-  const bin = checkPinned(
-    'amy/default-dx7-patches.bin',
-    await download(rawUrl('shorepine/amy', AMY_COMMIT, 'amy/default-dx7-patches.bin')),
-    AMY_SHA256,
-  )
-  const amy = packAmyBanks(bin)
+  const excluded = amyYamahaVoices()
+  if (excluded.size !== AMY_YAMAHA_VOICE_COUNT)
+    throw new Error(
+      `expected ${AMY_YAMAHA_VOICE_COUNT} AMY voices left out, pinned ${excluded.size}`,
+    )
+  const amy = packAmyBanks(await downloadAmy(), excluded)
   if (amy.length !== AMY_BANKS)
     throw new Error(`expected ${AMY_BANKS} AMY banks, made ${amy.length}`)
   amy.forEach((bytes, i) => {
@@ -252,7 +332,8 @@ async function main() {
     'Generated by scripts/gen-patch-library.ts. Do not edit; rerun `node scripts/gen-patch-library.ts`.',
     'Sources, credited in THIRD_PARTY_NOTICES.md:',
     `- AMY (${AMY.sourceUrl}) at ${AMY_COMMIT.slice(0, 7)}, \`amy/default-dx7-patches.bin\``,
-    '  voices 128–1023, MIT licence, Copyright (c) 2022 Brian Whitman and Daniel PW Ellis.',
+    `  voices 128–1023 less ${AMY_YAMAHA_VOICE_COUNT} of Yamaha's factory voices, MIT licence,`,
+    '  Copyright (c) 2022 Brian Whitman and Daniel PW Ellis.',
     ...COPIED.map(
       (c) => `- ${c.group.name} (${c.group.sourceUrl}) at ${c.commit.slice(0, 7)}, CC0 1.0.`,
     ),
