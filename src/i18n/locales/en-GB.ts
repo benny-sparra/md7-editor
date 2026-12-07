@@ -1014,8 +1014,7 @@ const enGB = {
       },
     },
     juno: {
-      readOnly:
-        'As on the Juno-106 panel, in the units the MD-7 plays. Read only for now. HPF and chorus apply to every sound the MD-7 is playing.',
+      readOnly: 'Read only for now.',
       section: {
         lfo: 'LFO',
         dco: 'DCO',

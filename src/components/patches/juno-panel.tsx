@@ -89,7 +89,8 @@ export function JunoPanel({ index, name }: { index: number; name: string }) {
   const sections = useMemo(() => junoPanel(junoFactoryPatch(index)), [index])
   return (
     <section aria-label={t('patches.settingsOf', { name })} className="flex flex-col gap-2">
-      <p id={noteId} className="text-xs text-muted-foreground">
+      {/* Not shown: it tells screen readers why the sliders are disabled. */}
+      <p id={noteId} hidden>
         {t('patches.juno.readOnly')}
       </p>
       <div className="flex flex-wrap gap-2">
