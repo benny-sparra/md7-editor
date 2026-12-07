@@ -134,6 +134,23 @@ describe('useSampleEdit', () => {
     expect(await device.library.readOriginal(sample!.id)).toEqual(before)
   })
 
+  it('gives the saved edit the tags of the sample it was made from', async () => {
+    const { result, device } = await renderEditor()
+    const congaId = result.current.set.state.files[CONGA.toLowerCase()]
+    await device.library.update(congaId, { tags: ['perc', 'Bright'] })
+    act(() => {
+      result.current.edit.actions.apply({ kind: 'delete', range: { start: 0, end: 40 } })
+    })
+    await act(async () => {
+      await result.current.edit.actions.save([SLOT])
+    })
+    const edited = await device.library.get(
+      result.current.set.state.files['kits/perc/conga_hi-edit.wav'],
+    )
+    expect(edited?.tags).toEqual(['perc', 'Bright'])
+    expect((await device.library.get(congaId))?.tags).toEqual(['perc', 'Bright'])
+  })
+
   it('points only the chosen slots at the edit', async () => {
     const { result } = await renderEditor()
     await act(() => result.current.slots.actions.assign(280, CONGA))
