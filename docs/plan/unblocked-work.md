@@ -20,12 +20,14 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 7   | Firefox card fallback                            | Feature                       | Deferred past v1 by the browser policy |
 | 8   | Import a Set from a zip                          | Feature                       | Built                                  |
 | 9   | Record a sample in the browser                   | Feature                       | Not started                            |
-| 10  | Printable kit sheet                              | Feature                       | Not started                            |
+| 10  | Printable kit sheet                              | Feature                       | Built                                  |
 | 11  | More languages                                   | Translation                   | Not started                            |
 | 12  | Hear patches without the device                  | Spike, then a feature         | Not started                            |
 | 13  | Record what you play to a MIDI file              | Feature, useful with the unit | Not started                            |
 | 14  | Play the kit in the browser from the MD-7's keys | Feature, useful with the unit | Built                                  |
 | 15  | Use tags to find samples and build kits          | Feature, three phases         | Phases 1, 1a and 2 built; 2b, 3 open   |
+| 16  | Open your own DX7 and Juno-106 banks             | Feature, IMP0–IMP4            | Planned in `bank-import.md`            |
+| 17  | Tags from the metadata in sample files           | Feature, two phases           | Waits for WP0 to add `music-metadata`  |
 
 ## 1. Slice a loop into a kit
 
@@ -107,9 +109,12 @@ needs to allow `self` (and `src/test/security-headers.test.ts` with it).
 
 ## 10. Printable kit sheet
 
-A print view of a Set: each kit key with its sample's name, slot, tuning and trim, plus the user
-patches. The device's screen shows one key at a time, so a sheet beside it helps. It needs print
-styles and a layout, no new data.
+Built 2026-12-07. Print kit sheet, on the Kit screen, opens the browser's print dialog. The sheet
+(`src/components/kit/kit-sheet.tsx`, rows from `src/lib/sets/kit-sheet.ts`) lists the 13 kit keys
+and every user patch with its slot, name, card path, keys, tuning, trim, length and format, in
+dark ink on white (the `paper` tokens). It renders into `<body>` and shows only in print, where
+`index.css` hides the app beside it, so the browser's own Print on the Kit screen gives it too. The
+device's screen shows one key at a time, so a sheet beside it helps.
 
 ## 11. More languages
 
@@ -156,6 +161,19 @@ from a tag and a layout, with Swap on each key. Phase 1a is built too (`tagging.
 Tags… picker in each Library row, the detail pane, the ticked bar, the import tray (after the
 import) and the slot and kit key menus, and a line that says what tags are for while there are
 none. Phases 2b and 3 are next, with the Slots table's tags and one filter bar (§4.2) later.
+
+## 16. Open your own DX7 and Juno-106 banks
+
+[bank-import.md](bank-import.md) plans opening `.syx` files, headerless DX7 voice memory and zips
+of them as your banks in the libraries view, beside the bundled collections, in packages IMP0–IMP4.
+IMP1 (the readers) and IMP2 (the store) can run at the same time once IMP0's types are in. No new
+package is needed.
+
+## 17. Tags from the metadata in sample files
+
+[import-metadata.md](import-metadata.md) plans reading genre and keywords from WAV and AIFF
+metadata as tags on import, then tempo and key from loop chunks. Phase 1 needs WP0 to add
+`music-metadata` first.
 
 ## Not on this list
 

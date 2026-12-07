@@ -23,7 +23,11 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   come from, and a list naming the sample each key would get or that it stays as it is; Shuffle
   and In order change the picks, a status line says when they're random, and the footer holds
   only Fill the kit, which says why it can't fill while it can't. A key whose sample has a role
-  has Swap for another of that role in its menu, and the result is a toast. Trim
+  has Swap for another of that role in its menu, and the result is a toast. Print kit sheet, on
+  the Kit screen, opens the browser's print dialog with a sheet of the Set: a table of the 13 kit
+  keys and one of every user patch, each with its tuning, trim and length, in dark ink on white
+  whatever the screen's theme. Printing from the Kit screen in any other way gives the same
+  sheet. Trim
   markers take the arrow keys for fine steps, `Page Up` and `Page Down` for coarse ones, and
   `Shift` for ten times either. Mode switches are one tab stop moved with the arrow keys. Knobs
   are native sliders: the arrow keys, `Page Up`, `Page Down`, `Home` and `End` turn them, and a

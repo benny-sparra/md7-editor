@@ -102,6 +102,10 @@ const pairings: Pairing[] = [
   // Key cap legends on the virtual MD-7.
   { foreground: 'key-ink', background: 'key', minimum: TEXT },
   { foreground: 'key-ink-muted', background: 'key', minimum: TEXT },
+  // The printed kit sheet: its ink and table rules on paper.
+  { foreground: 'paper-ink', background: 'paper', minimum: TEXT },
+  { foreground: 'paper-ink-muted', background: 'paper', minimum: TEXT },
+  { foreground: 'paper-rule', background: 'paper', minimum: NON_TEXT },
   // The focus ring, and the edge that marks a text field or select, wherever one sits.
   ...surfaces.map((background) => ({ foreground: 'glow', background, minimum: NON_TEXT })),
   ...['background', 'surface', 'raised', 'well', 'chrome'].map((background) => ({
