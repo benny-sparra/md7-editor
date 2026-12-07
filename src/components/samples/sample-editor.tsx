@@ -895,7 +895,7 @@ export function AudioEditor({
           {trimStart !== null && trimEnd !== null && (
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-y-1 border border-glow"
+              className="pointer-events-none absolute inset-y-0 border-x border-glow"
               style={{
                 left: `${(trimStart / Math.max(frames, 1)) * 100}%`,
                 width: `${((trimEnd - trimStart) / Math.max(frames, 1)) * 100}%`,
@@ -928,8 +928,9 @@ export function AudioEditor({
       )}
       {children}
 
-      {/* One bar: the selection on the left, what happened in the middle, the edit's fate on the right. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      {/* One bar: the selection on the left, what happened in the middle, the edit's fate on the right.
+          Its padding brings the tab to the height of Trim and tune, so switching doesn't jump. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
         <div className="flex items-center gap-1">
           {selected && (
             <p className="mr-1 font-mono text-xs whitespace-nowrap">

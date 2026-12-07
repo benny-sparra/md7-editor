@@ -31,6 +31,7 @@ import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
+import { TagsDialog } from '@/components/samples/tags-dialog'
 import { KitFillDialog, type FilledReport } from './kit-fill-dialog'
 
 const SLOT_MIME = 'application/x-md7-slot'
@@ -121,6 +122,8 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
   const [fillSource, setFillSource] = useState<FillSource>(WHOLE_LIBRARY)
   const [filled, setFilled] = useState<FilledReport | null>(null)
   const [swapNote, setSwapNote] = useState<{ text: string; tone?: 'error' } | null>(null)
+  // The sample whose tags are open from a key's menu, and the key's name for the title.
+  const [tagging, setTagging] = useState<{ sampleId: string; name: string } | null>(null)
   const cratesId = useId()
   const { pads } = kit.state
   const pad = pads[selected]
@@ -128,6 +131,22 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
   const playingAlong = playFromDevice && monitor.connection === 'connected'
   const player = useKitPlayer(store, pads, playingAlong)
   const [playerError, dismissPlayerError] = useDismissable(player.error)
+
+  /** Tags… in a key's menu, which needs the key's file to be a Library sample. */
+  const tagsItem = (file: string, name: string | null) => {
+    const sampleId = set.state.files[file.toLowerCase()]
+    return sampleId
+      ? {
+          label: t('tagPicker.button'),
+          onSelect: () => setTagging({ sampleId, name: name ?? file }),
+        }
+      : {
+          label: t('tagPicker.button'),
+          disabled: true,
+          description: t('tagPicker.notInLibrary'),
+          onSelect: () => {},
+        }
+  }
 
   const used = slots.state.rows.filter((row): row is SlotRow & { record: object } =>
     Boolean(row.record),
@@ -446,6 +465,7 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
                                   },
                                 ]
                               : []),
+                            ...(item.record ? [tagsItem(item.record.file, item.displayName)] : []),
                             { label: t('kit.clear'), onSelect: () => kit.actions.clear(key) },
                           ]}
                         />
@@ -563,6 +583,14 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
           </section>
         </div>
       </div>
+      {tagging && (
+        <TagsDialog
+          key={tagging.sampleId}
+          sampleId={tagging.sampleId}
+          name={tagging.name}
+          onClose={() => setTagging(null)}
+        />
+      )}
       {filling && (
         <KitFillDialog
           fill={fill}

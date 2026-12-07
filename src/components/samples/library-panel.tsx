@@ -34,6 +34,7 @@ import { FacetChips, RoleFilter, SampleRolePicker } from './role-filters'
 import { SampleTags } from './sample-tags'
 import { TagChips } from './tag-chips'
 import { TagManager } from './tag-manager'
+import { TagsPopover } from './tags-popover'
 import type { AuditionController } from './types'
 
 interface LibraryPanelProps {
@@ -267,6 +268,9 @@ export function LibraryPanel({
     state.samples.find((sample) => sample.id === importedId) ??
     state.samples[0]
 
+  // What the Tags… beside "No tags yet" tags: the ticked samples, else the picked one.
+  const firstTargets = tickedShown.length > 0 ? tickedShown : picked ? [picked] : []
+
   /** Asks before removing every sample in the library, shown or not, that no Set uses. */
   const askRemoveUnused = async () => {
     // Cleared first, so asking again brings a fresh toast rather than leaving the old one.
@@ -327,6 +331,29 @@ export function LibraryPanel({
               </Button>
             )}
           </div>
+          {state.tags.length === 0 && count > 0 && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <span>{t('library.noTagsYet')}</span>
+              {firstTargets.length > 0 && (
+                <TagsPopover
+                  targets={firstTargets}
+                  tags={state.tags}
+                  onTag={(tag, on) =>
+                    actions.tagSamples(
+                      firstTargets.map((sample) => sample.id),
+                      tag,
+                      on,
+                    )
+                  }
+                  label={
+                    tickedShown.length > 0
+                      ? t('library.bulk.tagsTitle', { count: tickedShown.length })
+                      : t('tagPicker.title', { name: picked?.name ?? '' })
+                  }
+                />
+              )}
+            </div>
+          )}
           <TagChips
             tags={state.tags}
             facets={state.facets}
@@ -428,7 +455,7 @@ export function LibraryPanel({
               const { info } = sample.md7
               const isPicked = sample.id === picked?.id
               return (
-                <div key={sample.id} className="flex items-center gap-2 pl-1">
+                <div key={sample.id} className="group flex items-center gap-2 pl-1">
                   <input
                     ref={(element) => {
                       tickBoxes.current[index] = element
@@ -469,8 +496,20 @@ export function LibraryPanel({
                         {formatRate(t, info.sampleRate, info.channels, i18n.language)}
                         {usedIn &&
                           ` · ${t('library.usedIn', { count: usedIn.get(sample.id) ?? 0 })}`}
-                        {sample.tags.length > 0 && ` · ${sample.tags.join(', ')}`}
                       </span>
+                      {sample.tags.length > 0 && (
+                        <span className="mt-1 flex flex-wrap gap-1">
+                          {sample.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              title={tag}
+                              className="max-w-48 truncate rounded-full border border-border px-1.5 text-xs text-muted-foreground"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </span>
+                      )}
                     </span>
                     {isPicked && (
                       <Check
@@ -480,6 +519,21 @@ export function LibraryPanel({
                       />
                     )}
                   </label>
+                  <TagsPopover
+                    targets={[sample]}
+                    tags={state.tags}
+                    onTag={(tag, on) => actions.tagSamples([sample.id], tag, on)}
+                    label={t('tagPicker.title', { name: sample.name })}
+                    variant="quiet"
+                    // Shown on the picked row, and on others under the pointer or while open; only
+                    // the picked row's is a tab stop.
+                    className={cn(
+                      'shrink-0 px-2',
+                      !isPicked &&
+                        'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100',
+                    )}
+                    triggerProps={{ tabIndex: isPicked ? 0 : -1 }}
+                  />
                 </div>
               )
             })}
@@ -573,6 +627,7 @@ export function LibraryPanel({
                 <SampleTags
                   key={picked.id}
                   sample={picked}
+                  tags={state.tags}
                   onTag={(tag, on) => actions.tagSamples([picked.id], tag, on)}
                 />
               </dd>

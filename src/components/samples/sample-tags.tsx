@@ -1,5 +1,7 @@
 /**
- * One Library sample's tags as chips, each with a button to take it off, and a field to add one.
+ * One Library sample's tags as chips, each with a button to take it off, and Tags… to add more.
+ * Used in the Library's detail pane and a slot's Tags tab. A long tag is cut short with an
+ * ellipsis.
  * The take-off buttons are one tab stop, moved with the arrow keys, `Home` and `End`; after a
  * removal, focus moves to the button of the tag that took its place.
  */
@@ -10,18 +12,26 @@ import { useTranslation } from 'react-i18next'
 import { useRovingFocus } from '@/hooks/use-roving-focus'
 import { tagKey } from '@/lib/workspace/samples-shared'
 import type { LibrarySample } from '@/lib/workspace/types'
-import { inputClass } from '@/components/ui/controls'
-import { cn } from '@/lib/utils'
+import type { TagCount } from '@/lib/workspace/tags'
+import { TagsPopover, type TagAction } from './tags-popover'
 
 export function SampleTags({
   sample,
+  name = sample.name,
+  tags,
   onTag,
+  picker = true,
 }: {
   sample: LibrarySample
-  onTag: (tag: string, on: boolean) => Promise<unknown>
+  /** What to call the sample in names and titles; its Library name by default. */
+  name?: string
+  /** Every tag in the Library, for the picker. */
+  tags: readonly TagCount[]
+  onTag: TagAction
+  /** False where the tag picker is already shown beside the chips. */
+  picker?: boolean
 }) {
   const { t } = useTranslation()
-  const [newTag, setNewTag] = useState('')
   const roving = useRovingFocus(sample.tags.length)
   // The place of a tag just removed and the tags it was removed from, to focus what took its
   // place once the list has caught up.
@@ -37,7 +47,7 @@ export function SampleTags({
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
       {sample.tags.length > 0 && (
         <ul
-          aria-label={t('library.tagsOf', { name: sample.name })}
+          aria-label={t('library.tagsOf', { name })}
           className="flex flex-wrap items-center gap-1.5"
         >
           {sample.tags.map((tag, index) => {
@@ -45,14 +55,17 @@ export function SampleTags({
             return (
               <li
                 key={tagKey(tag)}
-                className="inline-flex items-center gap-1 rounded-full bg-raised py-0.5 pr-1 pl-2.5 text-xs text-heading"
+                className="inline-flex min-w-0 items-center gap-1 rounded-full border border-border py-0.5 pr-1 pl-2.5 text-xs text-heading"
               >
-                {tag}
+                {/* A long tag is cut short; the whole of it is in the title and the text. */}
+                <span className="max-w-48 truncate" title={tag}>
+                  {tag}
+                </span>
                 <button
                   ref={item.ref}
                   type="button"
                   tabIndex={item.tabIndex}
-                  aria-label={t('library.untagOne', { tag, name: sample.name })}
+                  aria-label={t('library.untagOne', { tag, name })}
                   onFocus={item.onFocus}
                   onKeyDown={item.onKeyDown}
                   onClick={() => {
@@ -68,19 +81,14 @@ export function SampleTags({
           })}
         </ul>
       )}
-      <input
-        type="text"
-        aria-label={t('library.tagOne', { name: sample.name })}
-        placeholder={t('library.addTagPlaceholder')}
-        className={cn(inputClass, 'w-32')}
-        value={newTag}
-        onChange={(event) => setNewTag(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter' || !newTag.trim()) return
-          void onTag(newTag, true)
-          setNewTag('')
-        }}
-      />
+      {picker && (
+        <TagsPopover
+          targets={[sample]}
+          tags={tags}
+          onTag={onTag}
+          label={t('tagPicker.title', { name })}
+        />
+      )}
     </div>
   )
 }

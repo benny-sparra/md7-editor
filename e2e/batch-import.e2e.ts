@@ -38,7 +38,7 @@ test('imports a folder of kits tagged by folder, flags a repeat, and acts on sev
 
   await page.getByRole('link', { name: 'Samples' }).click()
   await page.getByRole('tab', { name: 'Import' }).click()
-  await page.getByRole('textbox', { name: 'Tags for this import' }).fill('drums')
+  await page.getByRole('textbox', { name: 'Tag every file in this import' }).fill('drums')
   await expect(
     page.getByRole('checkbox', { name: 'Also tag each file with the folders it came from' }),
   ).toBeChecked()
@@ -83,10 +83,10 @@ test('imports a folder of kits tagged by folder, flags a repeat, and acts on sev
   const toolbar = page.getByRole('toolbar', { name: 'Actions for the 2 ticked samples' })
   await expect(toolbar).toBeVisible()
 
-  // The Tags popover opens with its new-tag field focused, and Escape returns to its button.
-  const tagsButton = toolbar.getByRole('button', { name: 'Tags' })
+  // The Tags… popover opens with its New tag field focused, and Escape returns to its button.
+  const tagsButton = toolbar.getByRole('button', { name: 'Tags for the 2 ticked samples' })
   await tagsButton.click()
-  const newTag = page.getByRole('textbox', { name: 'Tag to add' })
+  const newTag = page.getByRole('textbox', { name: 'New tag' })
   await expect(newTag).toBeFocused()
   await newTag.fill('kicks')
   await newTag.press('Enter')

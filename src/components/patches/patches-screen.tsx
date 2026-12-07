@@ -33,7 +33,7 @@ import { Dx7Panel } from './dx7-panel'
 import { JunoPanel } from './juno-panel'
 import { LibraryView } from './library-view'
 import { UserPatchRow } from './user-patch-row'
-import { ViewTabs } from './view-tabs'
+import { ViewTabs } from '@/components/ui/view-tabs'
 
 const BANKS = Object.keys(PATCH_BANK_LABEL_KEYS) as PatchBank[]
 const TABS = ['all', ...BANKS, 'user'] as const

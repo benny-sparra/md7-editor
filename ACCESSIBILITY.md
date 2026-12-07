@@ -45,12 +45,24 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   box; the tick boxes are one tab stop moved with the arrow keys, `Home` and `End`, and `Space`
   ticks one. Tick all shown reads as mixed when only some are ticked. While something is ticked, a
   toolbar above the list (one tab stop, moved with the arrow keys, `Home` and `End`) offers Add to
-  slots, Export, Tags and Remove for just those samples, beside an Untick all button. Tags opens a popover with a
-  field for a new tag and a tick box per tag, mixed when only some ticked samples have it; Remove
-  asks first, naming the samples and any a set uses. The picked sample's tags are chips, each with
-  a button named for the tag that takes it off (one tab stop, moved with the arrow keys; focus moves
-  to the next tag's button after a removal), beside a field that adds one; Remove for that sample is
-  in its actions menu.
+  slots, Export, Tags…, Role and Remove for just those samples, beside an Untick all button. Remove
+  asks first, naming the samples and any a set uses. The same tag picker is everywhere: a popover
+  from Tags… beside a Library row, the picked sample, the ticked samples and the import tray; a
+  dialog from Tags… in a slot's menu or a kit key's menu. Its New tag field takes focus. The field
+  filters the tags as you type and adds a new one with `Enter` or the Add tag button; `Down` moves
+  to the tick boxes, one per tag and one tab stop moved with the arrow keys, `Home` and `End`,
+  mixed when only some of the samples have the tag. What each change did is a status line, and
+  `Escape` closes the picker and returns focus to its button. Each Library row's Tags… button is
+  named for its sample; only the picked row's is in the tab order (pick a row, then `Tab`), and
+  the others show on hover. A slot or key whose file isn't in the Library has Tags… disabled,
+  saying why. While the Library has no tags, a line where the tag chips would be says what they
+  are for. The picked sample's tags, and a slot's in the Tags tab of its edit area, are chips,
+  each with a button named for the tag that takes it off (one tab stop, moved with the arrow keys;
+  focus moves to the next tag's button after a removal). That Tags tab has a New tag field above
+  the chips, a combobox that suggests the Library's tags the sample lacks and adds one on `Enter`
+  or when a suggestion is picked, with a status line for what it did. A long tag is cut short on
+  screen but read in full, with the whole name in a tooltip. Remove for that sample is in its
+  actions menu.
   Tag chips under the search filter the Library, one for each of the 12 most used tags. They are
   one tab stop moved with the arrow keys, `Home` and `End`; on a chip, `Enter` or `Space` (or a
   click) requires its tag and `-` or `Delete` excludes it. Each chip also has its own − button to
@@ -68,7 +80,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   look alike once case, spaces and punctuation are ignored are offered as merge buttons, and
   nothing merges until one is pressed. Progress and results are a status line in the dialog,
   failures an alert; the dialog closes with its Close button or `Escape`. The import tray says when a file was
-  already in the Library and lists the tags each file got, from the Tags field and, unless
+  already in the Library and lists the tags each file has, from the Tag every file field, Tag
+  these… after the import and, unless
   unticked, the folders it came from, and the role its name suggests, unless that option is
   unticked. Beside the search, a select filters the Library by role, each option saying how many
   samples it would leave. Kind filters (one-shots, loops, fits the patch sampler, mono, stereo,
@@ -185,7 +198,8 @@ Every change runs `npm run check`, which includes:
   dialog, the slot editor's Edit audio
   tab with its Effects menu and an effect dialog, a Library sample's editor and its discard
   question, the loop slicer, the Library's role and kind filters with the Role menu open, the
-  Fill from tags dialog, the clear-slot question, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
+  Fill from tags dialog, the tag picker from a Library row and from a kit key's menu, the
+  clear-slot question, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text
   colour pairing from the theme tokens in `src/index.css`. jsdom has no layout, so axe cannot
   judge colour.

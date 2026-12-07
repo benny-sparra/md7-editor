@@ -20,6 +20,7 @@ import { ImportPanel } from './import-panel'
 import { LibraryPanel } from './library-panel'
 import { SlotPicker } from './slot-picker'
 import { SlotTable } from './slot-table'
+import { TagsDialog } from './tags-dialog'
 import { TrimEditor } from './trim-editor'
 
 const TABS = ['slots', 'import', 'library'] as const
@@ -43,6 +44,8 @@ export function SamplesScreen({
   const [trimming, setTrimming] = useState<SlotNumber | null>(null)
   const [picking, setPicking] = useState<SlotNumber | null>(null)
   const [clearing, setClearing] = useState<SlotNumber | null>(null)
+  // The sample whose tags are open from a slot's menu, and the slot's name for the title.
+  const [tagging, setTagging] = useState<{ sampleId: string; name: string } | null>(null)
   const [tab, setTab] = useState<Tab>('slots')
   const tabsId = useId()
   const askedPersist = useRef(false)
@@ -146,6 +149,7 @@ export function SamplesScreen({
                                 actions={slots.actions}
                                 audition={audition}
                                 onClose={() => setTrimming(null)}
+                                onTagged={() => void imports.actions.refresh()}
                               />
                             ),
                           }
@@ -161,7 +165,24 @@ export function SamplesScreen({
                       setPicking(slot)
                     }}
                     onClear={setClearing}
+                    onTags={(slot, sampleId) =>
+                      setTagging({
+                        sampleId,
+                        name: slots.state.rows.find((row) => row.slot === slot)?.displayName ?? '',
+                      })
+                    }
                   />
+                  {tagging && (
+                    <TagsDialog
+                      key={tagging.sampleId}
+                      sampleId={tagging.sampleId}
+                      name={tagging.name}
+                      onClose={() => {
+                        setTagging(null)
+                        void imports.actions.refresh()
+                      }}
+                    />
+                  )}
                   <ConfirmDialog
                     open={clearing !== null}
                     title={t('slots.clearTitle', { slot: clearing })}

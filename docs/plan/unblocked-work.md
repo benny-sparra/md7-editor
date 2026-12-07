@@ -22,7 +22,7 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 12  | Hear patches without the device                  | Spike, then a feature         | Not started                            |
 | 13  | Record what you play to a MIDI file              | Feature, useful with the unit | Not started                            |
 | 14  | Play the kit in the browser from the MD-7's keys | Feature, useful with the unit | Built                                  |
-| 15  | Use tags to find samples and build kits          | Feature, three phases         | Phases 1 and 2 built; 1a, 2b, 3 open   |
+| 15  | Use tags to find samples and build kits          | Feature, three phases         | Phases 1, 1a and 2 built; 2b, 3 open   |
 
 ## 1. Slice a loop into a kit
 
@@ -149,7 +149,10 @@ decisions were taken as recommended on 2026-12-04. Phase 1 is built: tags compar
 manager renames, merges and deletes tags and offers likely duplicates, and slices inherit the
 loop's tags. Phase 2 is built too (`tagging.md` §12): roles suggested from names on import,
 role and kind filters in the Library, and Fill from tags on the Kit screen, which fills the 13 keys
-from a tag and a layout, with Swap on each key. Phases 1a, 2b and 3 are next.
+from a tag and a layout, with Swap on each key. Phase 1a is built too (`tagging.md` §4.1): one
+Tags… picker in each Library row, the detail pane, the ticked bar, the import tray (after the
+import) and the slot and kit key menus, and a line that says what tags are for while there are
+none. Phases 2b and 3 are next, with the Slots table's tags and one filter bar (§4.2) later.
 
 ## Not on this list
 

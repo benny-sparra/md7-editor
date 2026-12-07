@@ -169,6 +169,24 @@ describe('KitScreen', () => {
     expect(screen.queryByRole('button', { name: 'Key D4 actions' })).toBeNull()
     expect(screen.queryByRole('combobox', { name: /^Slot on/ })).toBeNull()
   })
+
+  it('tags the Library sample on a key from its menu', async () => {
+    const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
+    await renderKit(device)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Key C4 actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Tags…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Tags for KICK.wav' })
+    const field = await within(dialog).findByRole('textbox', { name: 'New tag' })
+    await waitFor(() => expect(document.activeElement).toBe(field))
+    await user.keyboard('boom{Enter}')
+    await within(dialog).findByText('Tagged 1 sample boom.')
+    expect(within(dialog).getByRole<HTMLInputElement>('checkbox', { name: 'boom' }).checked).toBe(
+      true,
+    )
+    const kick = (await device.library.list()).find((sample) => sample.name === 'KICK')
+    expect(kick?.tags).toContain('boom')
+  })
 })
 
 describe('KitScreen fill from tags', () => {

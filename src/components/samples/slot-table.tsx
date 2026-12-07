@@ -43,6 +43,8 @@ interface SlotTableProps {
   onPick: (slot: SlotNumber) => void
   onClear: (slot: SlotNumber) => void
   onFavourite: (slot: SlotNumber) => void
+  /** Opens the tag picker for the Library sample in a slot. */
+  onTags: (slot: SlotNumber, sampleId: string) => void
   /** A slot's editor, folded out in a row beneath that slot. */
   expanded?: { slot: SlotNumber; content: ReactNode } | null
 }
@@ -85,9 +87,20 @@ export function SlotTable({
   expanded = null,
   onPick,
   onClear,
+  onTags,
   onFavourite,
 }: SlotTableProps) {
   const { t, i18n } = useTranslation()
+  // Tags… in a slot's menu, which needs the slot's file to be a Library sample.
+  const tagsItem = (slot: SlotNumber, sampleId: string | undefined) =>
+    sampleId
+      ? { label: t('tagPicker.button'), onSelect: () => onTags(slot, sampleId) }
+      : {
+          label: t('tagPicker.button'),
+          disabled: true,
+          description: t('tagPicker.notInLibrary'),
+          onSelect: () => {},
+        }
   const foldId = useId()
 
   // The editor folds out beneath its slot, across every column.
@@ -341,6 +354,7 @@ export function SlotTable({
                                     : t('slots.action.favourite'),
                                   onSelect: () => onFavourite(slot),
                                 },
+                                tagsItem(slot, set.state.files[record.file.toLowerCase()]),
                                 { label: t('slots.action.replace'), onSelect: () => onPick(slot) },
                                 {
                                   label: t('slots.action.clear'),
