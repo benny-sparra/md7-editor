@@ -184,6 +184,14 @@ describe('PatchesScreen', () => {
     await user.keyboard('{Enter}')
     expect(name.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('region', { name: /^Settings of/ })).toBeNull()
+
+    // Framed like a slot's edit area: its close button shuts it and hands focus back to the name.
+    await user.click(name)
+    const close = screen.getByRole('button', { name: 'Close the settings of Juno A11 Brass Set 1' })
+    expect(close.closest('tr')?.id).toBe(name.getAttribute('aria-controls'))
+    await user.click(close)
+    expect(screen.queryByRole('region', { name: /^Settings of/ })).toBeNull()
+    expect(document.activeElement).toBe(name)
   })
 
   it('shows a Juno patch’s settings from its menu, and only one at a time', async () => {

@@ -58,6 +58,7 @@ function renderTable(onPick = vi.fn(), onFavourite = vi.fn(), onTrim = vi.fn(), 
       rows={rows}
       audition={audition}
       onTrim={onTrim}
+      onCloseEditor={vi.fn()}
       onPick={onPick}
       onClear={vi.fn()}
       onFavourite={onFavourite}
@@ -159,14 +160,17 @@ describe('SlotTable', () => {
     expect(onTrim).toHaveBeenLastCalledWith(261)
   })
 
-  it('folds the editor out in a row beneath its slot', () => {
+  it('folds the editor out in a row beneath its slot, and its name closes it again', async () => {
+    const onTrim = vi.fn()
+    const onCloseEditor = vi.fn()
     render(
       <SlotTable
         set={set}
         rows={rows}
         audition={audition}
         expanded={{ slot: 258, content: <p>Editor for 258</p> }}
-        onTrim={vi.fn()}
+        onTrim={onTrim}
+        onCloseEditor={onCloseEditor}
         onPick={vi.fn()}
         onClear={vi.fn()}
         onFavourite={vi.fn()}
@@ -176,6 +180,16 @@ describe('SlotTable', () => {
     const fold = screen.getByText('Editor for 258').closest('tr')!
     expect(fold.previousElementSibling?.getAttribute('data-slot')).toBe('258')
     expect(fold.querySelector('td')?.colSpan).toBe(8)
+    const name = screen.getByRole('button', { name: 'KICK.wav: edit slot 258' })
+    expect(name.getAttribute('aria-expanded')).toBe('true')
+    expect(name.getAttribute('aria-controls')).toBe(fold.id)
+    const user = userEvent.setup()
+    await user.click(name)
+    expect(onCloseEditor).toHaveBeenCalledOnce()
+    expect(onTrim).not.toHaveBeenCalled()
+    // Another slot's name opens that one instead.
+    await user.click(screen.getByRole('button', { name: 'SNARE.wav: edit slot 261' }))
+    expect(onTrim).toHaveBeenCalledExactlyOnceWith(261)
   })
 
   it('gives empty slots one cell per column, so narrow tables can hide columns in every row', () => {

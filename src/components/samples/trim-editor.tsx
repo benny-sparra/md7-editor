@@ -5,7 +5,16 @@
  * tags of the Library sample in the slot (docs/plan/tagging.md §4.1), in `SlotTags`.
  */
 import { Play, Square, X, ZoomIn, ZoomOut } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type Ref,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { AuditionController } from '@/components/samples/types'
@@ -44,6 +53,11 @@ interface TrimEditorProps {
   actions: SlotsActions
   audition: AuditionController
   onClose: () => void
+  /**
+   * Set to this editor's close, which asks first when an audio edit isn't saved: for a control
+   * outside the editor that closes it too, such as the slot's name.
+   */
+  closeRef?: Ref<() => void>
   /** Called after the slot's Library sample is tagged here, so the Library can catch up. */
   onTagged?: (() => void) | undefined
 }
@@ -56,6 +70,7 @@ export function TrimEditor({
   actions,
   audition,
   onClose,
+  closeRef,
   onTagged,
 }: TrimEditorProps) {
   const { t, i18n } = useTranslation()
@@ -88,6 +103,7 @@ export function TrimEditor({
     if (editDirty) setConfirming(true)
     else onClose()
   }
+  useImperativeHandle(closeRef, () => close)
 
   const closeConfirm = () => {
     const dialog = confirmRef.current

@@ -407,6 +407,30 @@ describe('SampleEditor', () => {
     expect(screen.queryByRole('group', { name: 'Edit audio' })).toBeNull()
   })
 
+  it('closes from the slot’s name too, asking first about unsaved edits', async () => {
+    const { user } = await openEditAudio()
+    const name = screen.getByRole('button', { name: 'KICK.wav: edit slot 258' })
+    expect(name.getAttribute('aria-expanded')).toBe('true')
+    await effect(user, 'Reverse')
+    await user.click(name)
+    const dialog = screen.getByRole('dialog', { name: 'Discard unsaved edits?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }))
+    expect(screen.getByRole('group', { name: 'Edit audio' })).toBeTruthy()
+    await user.click(name)
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Discard unsaved edits?' })).getByRole('button', {
+        name: 'Discard and close',
+      }),
+    )
+    expect(screen.queryByRole('group', { name: 'Edit audio' })).toBeNull()
+    expect(name.getAttribute('aria-expanded')).toBe('false')
+    // With nothing unsaved, the name opens and closes it at once.
+    await user.click(name)
+    expect(name.getAttribute('aria-expanded')).toBe('true')
+    await user.click(name)
+    expect(name.getAttribute('aria-expanded')).toBe('false')
+  })
+
   it('remembers the zero-crossing snap', async () => {
     const { user } = await openEditAudio()
     const snap = tool('Snap to zero crossings')

@@ -19,6 +19,7 @@ import { usePeaks } from '@/hooks/use-peaks'
 import { useSlots, type SlotsState } from '@/hooks/use-slots'
 import { KIT_FIRST_NOTE, KIT_KEYS, type SlotNumber } from '@/lib/card/types'
 import { CC_ALL_NOTES_OFF } from '@/lib/midi/parse'
+import { matchesEveryWord, searchWords } from '@/lib/text-search'
 import { peaksPath } from '@/lib/wav/peaks'
 import { cn } from '@/lib/utils'
 import { NeedsSet } from '@/components/sets/needs-set'
@@ -156,14 +157,10 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
     favourites: used.filter((row) => row.favourite),
     unused: used.filter((row) => row.kitKeys.length === 0),
   }
-  const needle = query.trim().toLowerCase()
-  const shown = needle
-    ? crates[crate].filter((row) =>
-        [String(row.slot), row.displayName, row.record.file].some((text) =>
-          text?.toLowerCase().includes(needle),
-        ),
-      )
-    : crates[crate]
+  const words = searchWords(query)
+  const shown = crates[crate].filter((row) =>
+    matchesEveryWord(words, [String(row.slot), row.displayName, row.record.file]),
+  )
 
   const play = (key: number) => {
     const record = pads[key]?.record
@@ -486,7 +483,7 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
             <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
               <p className="mr-auto text-sm text-muted-foreground">
                 <span role="status">
-                  {needle
+                  {words.length > 0
                     ? t('kit.matches', { count: shown.length, total: crates[crate].length })
                     : t('kit.count', { count: shown.length })}
                 </span>{' '}

@@ -18,7 +18,6 @@ import {
   countRoles,
   countTags,
   facetTags,
-  hasTag,
   removeTag,
   type TagCount,
 } from '@/lib/workspace/tags'
@@ -98,10 +97,11 @@ export interface ImportActions {
   /** Removes each sample. Resolves to how many went; a failure stops there and sets `error`. */
   removeSamples: (ids: readonly string[]) => Promise<number>
   /**
-   * Adds `tag` to each sample, or takes it off with `on` false. Resolves to how many changed; a
-   * failure stops there and sets `error`.
+   * Adds each tag in `text` (comma-separated, as `normaliseTags` reads it) to each sample, or takes
+   * them off with `on` false. Resolves to how many samples changed; a failure stops there and sets
+   * `error`.
    */
-  tagSamples: (ids: readonly string[], tag: string, on: boolean) => Promise<number>
+  tagSamples: (ids: readonly string[], text: string, on: boolean) => Promise<number>
   /**
    * Gives each sample `role`, or takes its role away with null. Resolves to how many changed; a
    * failure stops there and sets `error`.
@@ -308,15 +308,18 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
   )
 
   const tagSamples = useCallback(
-    async (ids: readonly string[], tag: string, on: boolean) => {
-      const [name] = spell([tag])
-      if (name === undefined) return 0
+    async (ids: readonly string[], text: string, on: boolean) => {
+      const names = spell([text])
+      if (names.length === 0) return 0
       let changed = 0
       try {
         for (const id of ids) {
           const sample = await library.get(id)
-          if (!sample || hasTag(sample.tags, name) === on) continue
-          const next = on ? [...sample.tags, name] : removeTag(sample.tags, name)
+          if (!sample) continue
+          const next = on
+            ? normaliseTags([...sample.tags, ...names])
+            : names.reduce((left, name) => removeTag(left, name), sample.tags)
+          if (next.length === sample.tags.length) continue
           const updated = await library.update(id, { tags: next })
           // The tray shows each import's sample, so it sees the new tags too.
           setItems((current) =>

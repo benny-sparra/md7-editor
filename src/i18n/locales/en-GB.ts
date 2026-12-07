@@ -742,7 +742,7 @@ const enGB = {
   tagPicker: {
     button: 'Tags…',
     field: 'New tag',
-    hint: 'Type to find a tag, or a new one to add it.',
+    hint: 'Type to find a tag, or a new one to add it. Separate several with commas.',
     placeholder: 'Add a tag…',
     suggestions: 'Tags in the Library',
     noneBody: 'Add tags like kick or 808 to find samples and fill kits from them.',
@@ -942,10 +942,12 @@ const enGB = {
     preview: 'Play {{name}}',
     previewNote: 'Playing a patch needs firmware that accepts notes and patch changes over MIDI.',
     tagsFor: 'Tags for {{name}}',
+    untagOne: 'Take {{tag}} off {{name}}',
     menu: 'Actions for {{name}}',
     editSample: '{{name}}: edit user patch {{index}}',
     showSettings: '{{name}}: settings',
     settingsOf: 'Settings of {{name}}',
+    hideSettingsOf: 'Close the settings of {{name}}',
     dx7: {
       readOnly:
         'As on a DX7, read only for now. Carriers are the operators you hear; modulators shape them.',
@@ -1013,8 +1015,7 @@ const enGB = {
       },
     },
     juno: {
-      readOnly:
-        'As on the Juno-106 panel, in the units the MD-7 plays. Read only for now. HPF and chorus apply to every sound the MD-7 is playing.',
+      readOnly: 'Read only for now.',
       section: {
         lfo: 'LFO',
         dco: 'DCO',

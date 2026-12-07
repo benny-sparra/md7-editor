@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { normaliseTags } from '@/lib/workspace/samples-shared'
-import { countTags, hasTag, knownTag, removeTag, type TagCount } from '@/lib/workspace/tags'
+import { countTags, knownTag, removeTag, type TagCount } from '@/lib/workspace/tags'
 import type { LibrarySample } from '@/lib/workspace/types'
 
 export type SampleTagsState =
@@ -36,19 +36,23 @@ export function useSampleTags(sampleId: string) {
     void load()
   }, [load])
 
-  /** Puts `tag` on the sample or takes it off; resolves to 1 if that changed it, else 0. */
+  /**
+   * Puts each tag in `given` (comma-separated) on the sample or takes it off; resolves to 1 if that
+   * changed it, else 0.
+   */
   const tag = useCallback(
     async (given: string, on: boolean) => {
       if (state.status !== 'ready') return 0
-      const [typed] = normaliseTags([given])
-      if (typed === undefined) return 0
-      const name = knownTag(state.tags, typed) ?? typed
+      const names = normaliseTags([given]).map((typed) => knownTag(state.tags, typed) ?? typed)
+      if (names.length === 0) return 0
       try {
         const sample = await library.get(sampleId)
-        if (!sample || hasTag(sample.tags, name) === on) return 0
-        await library.update(sampleId, {
-          tags: on ? [...sample.tags, name] : removeTag(sample.tags, name),
-        })
+        if (!sample) return 0
+        const next = on
+          ? normaliseTags([...sample.tags, ...names])
+          : names.reduce((left, name) => removeTag(left, name), sample.tags)
+        if (next.length === sample.tags.length) return 0
+        await library.update(sampleId, { tags: next })
       } catch (failure) {
         setState({ status: 'error', error: toDeviceErrorCode(failure) })
         return 0

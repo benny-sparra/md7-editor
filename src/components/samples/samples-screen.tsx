@@ -42,6 +42,8 @@ export function SamplesScreen({
   const audition = useAudition()
   const workspace = useWorkspace()
   const [trimming, setTrimming] = useState<SlotNumber | null>(null)
+  // The open editor's close, which asks first about an unsaved edit.
+  const closeEditor = useRef<() => void>(null)
   const [picking, setPicking] = useState<SlotNumber | null>(null)
   const [clearing, setClearing] = useState<SlotNumber | null>(null)
   // The sample whose tags are open from a slot's menu, and the slot's name for the title.
@@ -149,6 +151,7 @@ export function SamplesScreen({
                                 actions={slots.actions}
                                 audition={audition}
                                 onClose={() => setTrimming(null)}
+                                closeRef={closeEditor}
                                 onTagged={() => void imports.actions.refresh()}
                               />
                             ),
@@ -160,6 +163,7 @@ export function SamplesScreen({
                       setPicking(null)
                       setTrimming(slot)
                     }}
+                    onCloseEditor={() => closeEditor.current?.()}
                     onPick={(slot) => {
                       setTrimming(null)
                       setPicking(slot)

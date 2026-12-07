@@ -332,6 +332,8 @@ export function useSampleEdit(
         const folder = parentPath(path)
         const taken = paths.filter((item) => parentPath(item) === folder).map(baseName)
         const newPath = cardFileName(editedName(source.name), folder, taken)
+        // The edit keeps the tags of the sample it was made from, as an edit from the Library does.
+        const from = sampleId ? await device.library.get(sampleId) : undefined
 
         const sample = await device.library.add({
           name: stemOf(newPath),
@@ -340,6 +342,7 @@ export function useSampleEdit(
           originalInfo: source.info,
           md7: bytes,
           md7Info: info,
+          tags: [...(from?.tags ?? [])],
           derivedFrom: { name: source.name, edits: [...edit.edits] },
         })
         bindSample(newPath, sample.id)
@@ -362,7 +365,7 @@ export function useSampleEdit(
         }
         return { path: newPath, trimReset }
       }),
-    [bindSample, device, path, paths, saveDraft, set.state.info.slots, slotActions],
+    [bindSample, device, path, paths, sampleId, saveDraft, set.state.info.slots, slotActions],
   )
 
   const actions = useMemo<SampleEditActions>(

@@ -430,6 +430,29 @@ describe('Patches screen', () => {
     ).toEqual(['big pad', 'intro'])
     await user.type(screen.getByRole('searchbox', { name: 'Search patches' }), 'intro')
     expect(screen.getByText('1 patch')).toBeTruthy()
+
+    // Each chip has a button to take the tag off; the buttons are one tab stop, moved by arrows.
+    const patch = name.replace(/^Tags for /, '')
+    const takeOff = (tag: string) =>
+      within(tags).getByRole('button', { name: `Take ${tag} off ${patch}` })
+    expect(takeOff('big pad').tabIndex).toBe(0)
+    expect(takeOff('intro').tabIndex).toBe(-1)
+    takeOff('big pad').focus()
+    await user.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(takeOff('intro'))
+    await user.keyboard('{Home}')
+    await user.keyboard('{Enter}')
+    // Focus moves to the tag that took its place.
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('list', { name }))
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual(['intro']),
+    )
+    await waitFor(() => expect(document.activeElement).toBe(takeOff('intro')))
+    await user.click(takeOff('intro'))
+    await waitFor(() => expect(screen.queryByRole('list', { name })).toBeNull())
   })
 
   it('explains in an info tip why patches can’t be sent', async () => {

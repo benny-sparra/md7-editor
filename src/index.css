@@ -69,6 +69,8 @@
   --color-tone-patches: #a98bff;
   --color-tone-patches-hover: #bba3ff;
   --color-tone-patches-active: #9473f0;
+  /* The surface with a trace of the patches tone, behind a patch whose settings are open. */
+  --color-tone-patches-wash: #1c1a24;
 
   /* Issue severities (docs/v1-spec.md §4.2): errors, warnings and notes. */
   --color-error: #ff6b7a;

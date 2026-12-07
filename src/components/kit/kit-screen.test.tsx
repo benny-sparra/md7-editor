@@ -123,6 +123,11 @@ describe('KitScreen', () => {
     expect(within(crate).getAllByRole('listitem')).toHaveLength(2)
     expect(within(crate).getByRole('status').textContent).toBe('2 of 9 samples match.')
 
+    // Every word must match, each anywhere: here the folder and the name.
+    await user.clear(search)
+    await user.type(search, 'perc  CONGA')
+    expect(within(crate).getAllByRole('listitem')).toHaveLength(2)
+
     await user.clear(search)
     await user.type(search, 'kits/808')
     expect(within(crate).getAllByRole('listitem')).toHaveLength(5)

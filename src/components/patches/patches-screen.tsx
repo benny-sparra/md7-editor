@@ -2,8 +2,8 @@
  * F4: the 258 factory patches in bank tabs, with search, favourites and tags (§7), followed by
  * the user patches 258–359 from the active Set, which open the sample editor.
  */
-import { ExternalLink, Star } from 'lucide-react'
-import { Fragment, useId, useMemo, useState } from 'react'
+import { ExternalLink, Star, X } from 'lucide-react'
+import { Fragment, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
@@ -17,13 +17,16 @@ import { dx7FactoryVoice } from '@/lib/patches/dx7'
 import type { PatchBank } from '@/lib/patches/factory'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, patchMatcher } from '@/lib/patches/search'
 import { cn } from '@/lib/utils'
+import { removeTag } from '@/lib/workspace/tags'
 import { CardError } from '@/components/card/card-gate'
 import { NeedsSet } from '@/components/sets/needs-set'
 import { FIRMWARE_ISSUE_URL } from '@/components/gated/firmware-note'
 import { AuditionButton } from '@/components/samples/audition-button'
+import { RemovableTags } from '@/components/samples/removable-tags'
 import { TrimEditor } from '@/components/samples/trim-editor'
 import { errorMessage, tKey } from '@/components/messages'
 import { Button, inputClass } from '@/components/ui/controls'
+import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
@@ -137,6 +140,7 @@ function PatchRow({
 }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
+  const nameButton = useRef<HTMLButtonElement>(null)
   const playing = preview.playing === index
   const settingsId = `${foldId}-${index}`
   return (
@@ -144,7 +148,7 @@ function PatchRow({
       <tr
         className={cn(
           'transition-colors',
-          playing ? 'bg-accent/10' : settingsOpen ? 'bg-surface' : 'hover:bg-surface',
+          playing ? 'bg-accent/10' : settingsOpen ? 'bg-tone-patches-wash' : 'hover:bg-surface',
         )}
       >
         <td className="px-2 py-1">
@@ -180,6 +184,7 @@ function PatchRow({
         <td className="max-w-0 px-2 py-1.5">
           {onToggleSettings ? (
             <button
+              ref={nameButton}
               type="button"
               aria-label={t('patches.showSettings', { name })}
               aria-expanded={settingsOpen}
@@ -202,21 +207,13 @@ function PatchRow({
               onDone={() => setEditing(false)}
             />
           ) : (
-            tags.length > 0 && (
-              <ul
-                aria-label={t('patches.tagsFor', { name })}
-                className="mt-0.5 flex flex-wrap gap-1"
-              >
-                {tags.map((tag) => (
-                  <li
-                    key={tag}
-                    className="max-w-full truncate rounded-xs border border-border px-1 text-xs text-muted-foreground"
-                  >
-                    {tag}
-                  </li>
-                ))}
-              </ul>
-            )
+            <RemovableTags
+              tags={tags}
+              label={t('patches.tagsFor', { name })}
+              removeLabel={(tag) => t('patches.untagOne', { tag, name })}
+              onRemove={(tag) => void onSaveTags(index, removeTag(tags, tag))}
+              className="mt-1"
+            />
           )}
         </td>
         {showBank && (
@@ -258,9 +255,22 @@ function PatchRow({
           />
         </td>
       </tr>
-      {settingsOpen && (
-        <tr id={settingsId} className="bg-surface">
+      {settingsOpen && onToggleSettings && (
+        <tr id={settingsId} className="bg-tone-patches-wash">
           <td colSpan={columns} className="px-2 pt-1 pb-3">
+            {/* Framed like a slot's edit area, with its close button at the top right. */}
+            <header className="mb-1 flex justify-end">
+              <IconButton
+                variant="quiet"
+                size="icon"
+                label={t('patches.hideSettingsOf', { name })}
+                icon={<X size={16} aria-hidden />}
+                onClick={() => {
+                  onToggleSettings()
+                  nameButton.current?.focus()
+                }}
+              />
+            </header>
             {bank === 'dx7' ? (
               <Dx7Panel voice={dx7FactoryVoice(index)} name={name} />
             ) : (
@@ -306,6 +316,8 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   const viewsId = useId()
   const [userTab, setUserTab] = useState(false)
   const [editing, setEditing] = useState<SlotNumber | null>(null)
+  // The open sample editor's close, which asks first about an unsaved edit.
+  const closeEditor = useRef<() => void>(null)
   // The factory patch whose settings are folded out.
   const [inspecting, setInspecting] = useState<number | null>(null)
   const tabsId = useId()
@@ -539,10 +551,14 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                             actions={slots.actions}
                             audition={audition}
                             onClose={() => setEditing(null)}
+                            closeRef={closeEditor}
                           />
                         ) : null
                       }
-                      onEdit={() => setEditing(editing === row.slot ? null : row.slot)}
+                      // Closing goes through the editor, which asks first about an unsaved edit.
+                      onEdit={() =>
+                        editing === row.slot ? closeEditor.current?.() : setEditing(row.slot)
+                      }
                       onFavourite={() => void slots.actions.toggleFavourite(row.slot)}
                     />
                   ))}

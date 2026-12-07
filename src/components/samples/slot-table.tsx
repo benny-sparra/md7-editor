@@ -14,6 +14,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
+import { matchesEveryWord, searchWords } from '@/lib/text-search'
 import { cn } from '@/lib/utils'
 import { AuditionButton } from './audition-button'
 import type { AuditionController } from './types'
@@ -40,6 +41,8 @@ interface SlotTableProps {
   rows: SlotRow[]
   audition: AuditionController
   onTrim: (slot: SlotNumber) => void
+  /** Closes the open editor, as its own close button does: a slot's name toggles it. */
+  onCloseEditor: () => void
   onPick: (slot: SlotNumber) => void
   onClear: (slot: SlotNumber) => void
   onFavourite: (slot: SlotNumber) => void
@@ -84,6 +87,7 @@ export function SlotTable({
   rows,
   audition,
   onTrim,
+  onCloseEditor,
   expanded = null,
   onPick,
   onClear,
@@ -115,15 +119,12 @@ export function SlotTable({
   const [filledOnly, setFilledOnly] = useState(false)
   const [favouritesOnly, setFavouritesOnly] = useState(false)
   const [query, setQuery] = useState('')
-  const needle = query.trim().toLowerCase()
+  const words = searchWords(query)
   const shown = rows.filter(
     (row) =>
       (!filledOnly || row.record) &&
       (!favouritesOnly || row.favourite) &&
-      (!needle ||
-        [String(row.slot), row.record && row.displayName, row.record?.file].some((text) =>
-          text?.toLowerCase().includes(needle),
-        )),
+      matchesEveryWord(words, [String(row.slot), row.record && row.displayName, row.record?.file]),
   )
   const store = set.state.source
 
@@ -263,7 +264,7 @@ export function SlotTable({
                               aria-label={t('slots.openEditor', { name: row.displayName, slot })}
                               aria-expanded={open}
                               aria-controls={open ? `${foldId}-${slot}` : undefined}
-                              onClick={() => onTrim(slot)}
+                              onClick={() => (open ? onCloseEditor() : onTrim(slot))}
                               className="min-w-0 cursor-pointer truncate rounded-xs text-left underline-offset-2 hover:underline"
                             >
                               {row.displayName}
