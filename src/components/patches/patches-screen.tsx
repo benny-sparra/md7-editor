@@ -17,10 +17,12 @@ import { dx7FactoryVoice } from '@/lib/patches/dx7'
 import type { PatchBank } from '@/lib/patches/factory'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, patchMatcher } from '@/lib/patches/search'
 import { cn } from '@/lib/utils'
+import { removeTag } from '@/lib/workspace/tags'
 import { CardError } from '@/components/card/card-gate'
 import { NeedsSet } from '@/components/sets/needs-set'
 import { FIRMWARE_ISSUE_URL } from '@/components/gated/firmware-note'
 import { AuditionButton } from '@/components/samples/audition-button'
+import { RemovableTags } from '@/components/samples/removable-tags'
 import { TrimEditor } from '@/components/samples/trim-editor'
 import { errorMessage, tKey } from '@/components/messages'
 import { Button, inputClass } from '@/components/ui/controls'
@@ -202,21 +204,13 @@ function PatchRow({
               onDone={() => setEditing(false)}
             />
           ) : (
-            tags.length > 0 && (
-              <ul
-                aria-label={t('patches.tagsFor', { name })}
-                className="mt-0.5 flex flex-wrap gap-1"
-              >
-                {tags.map((tag) => (
-                  <li
-                    key={tag}
-                    className="max-w-full truncate rounded-xs border border-border px-1 text-xs text-muted-foreground"
-                  >
-                    {tag}
-                  </li>
-                ))}
-              </ul>
-            )
+            <RemovableTags
+              tags={tags}
+              label={t('patches.tagsFor', { name })}
+              removeLabel={(tag) => t('patches.untagOne', { tag, name })}
+              onRemove={(tag) => void onSaveTags(index, removeTag(tags, tag))}
+              className="mt-1"
+            />
           )}
         </td>
         {showBank && (

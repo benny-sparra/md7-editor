@@ -942,6 +942,7 @@ const enGB = {
     preview: 'Play {{name}}',
     previewNote: 'Playing a patch needs firmware that accepts notes and patch changes over MIDI.',
     tagsFor: 'Tags for {{name}}',
+    untagOne: 'Take {{tag}} off {{name}}',
     menu: 'Actions for {{name}}',
     editSample: '{{name}}: edit user patch {{index}}',
     showSettings: '{{name}}: settings',
