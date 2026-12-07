@@ -13,7 +13,7 @@ import { tagKey } from '@/lib/workspace/samples-shared'
 import { tagStates, type TagCount } from '@/lib/workspace/tags'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { inputClass } from '@/components/ui/controls'
-import type { TagAction } from './tags-popover'
+import type { TagAction, TagReport } from './tags-popover'
 
 /** The most tags the menu lists at once; typing more narrows it. */
 const SHOWN = 8
@@ -28,11 +28,17 @@ export function TagField({
   sample,
   tags,
   onTag,
+  report,
+  suggestions,
 }: {
   sample: Pick<LibrarySample, 'tags'>
-  /** Every tag in the Library. */
+  /** Every tag in the Library, or every tag on a patch for a patch's field. */
   tags: readonly TagCount[]
   onTag: TagAction
+  /** What to say after a change, for targets that aren't samples; counts samples by default. */
+  report?: TagReport | undefined
+  /** The menu's name, for tags from somewhere other than the Library. */
+  suggestions?: string | undefined
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -65,7 +71,7 @@ export function TagField({
     setActive(-1)
     setWorking(true)
     const count = await onTag(tag, true).finally(() => setWorking(false))
-    setSaid(t('library.bulk.tagged', { count, tag }))
+    setSaid(report?.(tag, true, count) ?? t('library.bulk.tagged', { count, tag }))
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -111,7 +117,7 @@ export function TagField({
         <div
           id={`${id}-menu`}
           role="listbox"
-          aria-label={t('tagPicker.suggestions')}
+          aria-label={suggestions ?? t('tagPicker.suggestions')}
           hidden={!open}
           className="absolute top-full right-0 left-0 z-20 mt-1 max-h-60 overflow-y-auto rounded-sm border border-border-strong bg-raised py-1 text-sm shadow-[0_6px_16px_rgb(0_0_0/0.5)]"
         >

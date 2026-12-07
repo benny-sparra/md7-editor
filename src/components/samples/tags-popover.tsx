@@ -30,6 +30,9 @@ const POPOVER = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLEleme
 /** Puts a tag on (or takes it off) every target; resolves to how many samples changed. */
 export type TagAction = (tag: string, on: boolean) => Promise<number>
 
+/** What the picker says once a tag went on or came off `count` targets. */
+export type TagReport = (tag: string, on: boolean, count: number) => string
+
 function TagBox({
   tag,
   state,
@@ -73,6 +76,7 @@ export function TagPicker({
   onTag,
   field,
   open = true,
+  report,
 }: {
   targets: readonly Pick<LibrarySample, 'tags'>[]
   /** Every tag in the Library. */
@@ -84,6 +88,8 @@ export function TagPicker({
   field?: RefObject<HTMLInputElement | null>
   /** False while a popover holding it is closed: only the field is rendered, ready for focus. */
   open?: boolean
+  /** What to say after a change, for targets that aren't samples; counts samples by default. */
+  report?: TagReport
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -106,7 +112,10 @@ export function TagPicker({
     setWorking(true)
     const count = await onTag(tag, on).finally(() => setWorking(false))
     const name = tag.trim()
-    setSaid(t(on ? 'library.bulk.tagged' : 'library.bulk.untagged', { count, tag: name }))
+    setSaid(
+      report?.(name, on, count) ??
+        t(on ? 'library.bulk.tagged' : 'library.bulk.untagged', { count, tag: name }),
+    )
   }
 
   const addTyped = async () => {

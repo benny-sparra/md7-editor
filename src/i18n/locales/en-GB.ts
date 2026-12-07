@@ -946,8 +946,18 @@ const enGB = {
     menu: 'Actions for {{name}}',
     editSample: '{{name}}: edit user patch {{index}}',
     showSettings: '{{name}}: settings',
+    open: '{{name}}: settings and tags',
+    openTags: '{{name}}: tags',
+    detailsOf: 'Details of {{name}}',
+    detailsTabs: 'Patch views',
+    tab: {
+      settings: 'Settings',
+      tags: 'Tags',
+    },
+    closeDetailsOf: 'Close the details of {{name}}',
+    tagSuggestions: 'Tags on patches',
+    tagsNone: 'Add tags like pad or brass to find patches by them.',
     settingsOf: 'Settings of {{name}}',
-    hideSettingsOf: 'Close the settings of {{name}}',
     dx7: {
       readOnly:
         'As on a DX7, read only for now. Carriers are the operators you hear; modulators shape them.',
@@ -1077,8 +1087,6 @@ const enGB = {
       editSample: 'Edit sample…',
       showSettings: 'Show settings',
       hideSettings: 'Hide settings',
-      addTags: 'Add tags',
-      editTags: 'Edit tags',
       clearTags: 'Clear tags',
       favourite: 'Add to favourites',
       unfavourite: 'Remove from favourites',
@@ -1091,8 +1099,10 @@ const enGB = {
       bank: 'Bank',
       actions: 'Actions',
     },
-    tagsPlaceholder: 'pad, warm',
-    tagsHint: 'Separate tags with commas. Search finds patches by their tags too.',
+    tagged: 'Tagged {{name}} {{tag}}.',
+    untagged: 'Took {{tag}} off {{name}}.',
+    alreadyTagged: '{{name}} is already tagged {{tag}}.',
+    notTagged: '{{name}} isn’t tagged {{tag}}.',
     sendNote:
       'Sending a patch to the MD-7 needs firmware that accepts patch changes over MIDI. Until then, turn M0 from patch 0 by the patch number: one click per patch.',
     bank: {

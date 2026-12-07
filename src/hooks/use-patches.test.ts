@@ -56,6 +56,35 @@ describe('usePatches', () => {
     expect(result.current.state.results.map((row) => row.patch.index)).toEqual([5, 7])
   })
 
+  it('suggests the tags in use, and tags several at once in their known spelling', async () => {
+    const device = fakeDevice()
+    device.patchMeta.items.set(5, { index: 5, favourite: false, tags: ['Warm', 'pad'] })
+    device.patchMeta.items.set(6, { index: 6, favourite: true, tags: ['pad'] })
+    const { result } = await renderPatches(device)
+    expect(result.current.state.tags).toEqual([
+      { tag: 'pad', count: 2 },
+      { tag: 'Warm', count: 1 },
+    ])
+
+    let changed = 0
+    await act(async () => {
+      changed = await result.current.actions.tag(7, 'warm, bright', true)
+    })
+    expect(changed).toBe(1)
+    expect(device.patchMeta.items.get(7)?.tags).toEqual(['Warm', 'bright'])
+    await act(async () => {
+      changed = await result.current.actions.tag(7, 'WARM', true)
+    })
+    expect(changed).toBe(0)
+    await act(async () => {
+      changed = await result.current.actions.tag(6, 'pad', false)
+    })
+    expect(changed).toBe(1)
+    // Its favourite keeps the patch's record.
+    expect(device.patchMeta.items.get(6)).toEqual({ index: 6, favourite: true, tags: [] })
+    expect(result.current.state.tags.map(({ tag }) => tag)).toEqual(['bright', 'pad', 'Warm'])
+  })
+
   it('finds patches by their tags as well as their names', async () => {
     const device = fakeDevice()
     device.patchMeta.items.set(9, { index: 9, favourite: false, tags: ['Intro pad'] })

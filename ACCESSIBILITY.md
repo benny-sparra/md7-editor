@@ -114,9 +114,11 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   editor in a row beneath it, like Edit… in its menu, and closes it again, as its Close button
   does, asking first about an unsaved audio edit; it says whether the editor is expanded. On the
   Patches screen, a user patch's name (and Edit sample… in its menu) opens and closes the same
-  editor beneath it, and a Juno-106 patch's name (and Show settings in its menu) opens its
-  settings beneath it, framed like the editor with a close button that hands focus back to the
-  name, read only: each panel
+  editor beneath it, and a factory patch's name opens its details beneath it, framed like the
+  editor: tabs for its settings (Juno-106 and DX7 patches, also opened by Show settings in its menu)
+  and its tags, one tab stop moved with the arrow keys, and a close button that hands focus back
+  to the name. The Tags tab works as a slot's does: a New tag field that suggests the tags already
+  on patches, over the patch's tags as chips. The settings are read only: each panel
   section is a named group. Its sliders are knobs, native sliders that are disabled while the
   settings are read only: each is named by its label, gives its value in real units and is
   described by the note saying it's read only. Its switches read as label and the selected
@@ -130,8 +132,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   search comes first, above the banks, and covers every bank: starting a search goes back to All,
   and each bank's count becomes its number of matches, so the bank names say where the matches
   are. A factory patch's tags are chips under its name, each with a button named for the tag that
-  takes it off, one tab stop moved with the arrow keys as in the Library; Add tags or Edit tags in
-  its menu opens a field for them, separated by commas. In DX7 libraries, the collections and their banks run down the side as a tree, one tab stop, each
+  takes it off, one tab stop moved with the arrow keys as in the Library; Tags… in its menu
+  opens the Library's tag picker in a dialog, suggesting the tags already on patches. In DX7 libraries, the collections and their banks run down the side as a tree, one tab stop, each
   named with its count: Up and Down move, Right opens a collection or steps into it, Left
   closes it or steps back out, `Home` and `End` go to the ends, and `Enter` or `Space` chooses.
   Collections start closed and say whether they're expanded. What the libraries are is behind an
