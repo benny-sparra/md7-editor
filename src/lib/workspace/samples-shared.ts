@@ -20,16 +20,23 @@ export const sampleId = (input: Parameters<SampleLibrary['add']>[0]) =>
 /** What tags compare by: trimmed and without case, so `Kick` and `kick` are one tag. */
 export const tagKey = (tag: string) => tag.trim().toLocaleLowerCase('en')
 
-/** Trims tags and drops empty ones and ones repeated in any case, keeping the first spelling. */
+/**
+ * Tidies tags as every store keeps them: splits each entry at commas, as commas separate tags
+ * wherever they're typed, trims each piece, and drops empty ones and ones repeated in any case,
+ * keeping the first spelling. So no stored tag holds a comma: `['drums, 808', 'Drums']` becomes
+ * `['drums', '808']`.
+ */
 export function normaliseTags(tags: readonly string[] = []): string[] {
   const seen = new Set<string>()
   const result: string[] = []
-  for (const raw of tags) {
-    const tag = raw.trim()
-    const key = tagKey(tag)
-    if (tag === '' || seen.has(key)) continue
-    seen.add(key)
-    result.push(tag)
+  for (const entry of tags) {
+    for (const piece of entry.split(',')) {
+      const tag = piece.trim()
+      const key = tagKey(tag)
+      if (tag === '' || seen.has(key)) continue
+      seen.add(key)
+      result.push(tag)
+    }
   }
   return result
 }

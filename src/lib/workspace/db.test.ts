@@ -249,6 +249,37 @@ describe('openWorkspaceDb', () => {
     v7.close()
   })
 
+  it('splits a v7 database’s tags at commas, on samples and patches', async () => {
+    const v7 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 7) })
+    const plain = { ...record('c', ['drums']), role: 'kick' as const }
+    // Written as v7's bulk field could: one tag holding a comma.
+    await v7.put('samples', record('a', ['Kick, 808', 'kick', ' , ']))
+    await v7.put('samples', record('b', ['808,Snare']))
+    await v7.put('samples', plain)
+    await v7.put('patchMeta', { index: 1, favourite: false, tags: ['Pad, warm', 'pad'] })
+    await v7.put('patchMeta', { index: 2, favourite: true, tags: [' , '] })
+    await v7.put('patchMeta', { index: 3, favourite: false, tags: [','] })
+    await v7.put('patchMeta', { index: 4, favourite: false, tags: ['Bass'] })
+    v7.close()
+
+    const v8 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 8) })
+    expect(v8.version).toBe(8)
+    expect(await v8.get('samples', 'a')).toEqual(record('a', ['Kick', '808']))
+    expect(await v8.get('samples', 'b')).toEqual(record('b', ['808', 'Snare']))
+    expect(await v8.get('samples', 'c')).toEqual(plain)
+    expect((await v8.getAllFromIndex('samples', 'tagKey', '808')).map((r) => r.id)).toEqual([
+      'a',
+      'b',
+    ])
+    expect(await v8.getAllFromIndex('samples', 'tagKey', 'kick, 808')).toEqual([])
+    expect(await v8.getAll('patchMeta')).toEqual([
+      { index: 1, favourite: false, tags: ['Pad', 'warm'] },
+      { index: 2, favourite: true, tags: [] },
+      { index: 4, favourite: false, tags: ['Bass'] },
+    ])
+    v8.close()
+  })
+
   it('closes when another tab opens a newer version, so the upgrade is not blocked', async () => {
     const old = await openWorkspaceDb({ migrations: MIGRATIONS })
     const newer = await openWorkspaceDb({ migrations: [...MIGRATIONS, () => undefined] })

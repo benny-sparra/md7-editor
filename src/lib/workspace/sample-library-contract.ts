@@ -158,6 +158,17 @@ export function describeSampleLibrary(name: string, make: MakeSampleLibrary) {
       expect(await library.list({ text: 'kick snare' })).toEqual([])
     })
 
+    it('splits tags at commas on add and update, dropping repeats in any case', async () => {
+      const library = await open()
+      const sample = await library.add(sampleInput(1, { tags: ['Kick, 808', 'kick', ' , '] }))
+      expect(sample.tags).toEqual(['Kick', '808'])
+      const updated = await library.update(sample.id, { tags: ['Snare,snare', 'SNARE , Hats'] })
+      expect(updated.tags).toEqual(['Snare', 'Hats'])
+      expect(await library.get(sample.id)).toEqual(updated)
+      expect(await library.list({ tags: ['hats'] })).toEqual([updated])
+      expect(await library.list({ tags: ['kick'] })).toEqual([])
+    })
+
     it('updates the name and tags', async () => {
       const library = await open()
       const sample = await library.add(sampleInput(1, { tags: ['a'] }))

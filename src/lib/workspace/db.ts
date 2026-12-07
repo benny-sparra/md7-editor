@@ -152,6 +152,39 @@ export const MIGRATIONS: readonly Migration[] = [
   (_db, transaction) => {
     transaction.objectStore('samples').createIndex('role', 'role')
   },
+  // v8: commas separate tags everywhere (`normaliseTags`), so a tag saved with one in it, such as
+  // `drums, 808` from the bulk field, becomes the tags it meant, on samples and on patches. A
+  // patch left with neither a favourite nor a tag is forgotten, as `IdbPatchMetaStore.set` does.
+  (_db, transaction) => {
+    const samples = transaction.objectStore('samples')
+    void samples.openCursor().then(async function step(cursor): Promise<void> {
+      if (!cursor) return
+      if (cursor.value.tags.some((tag) => tag.includes(','))) {
+        const tags = normaliseTags(cursor.value.tags)
+        await cursor.update({ ...cursor.value, tags, tagKeys: tagKeysOf(tags) })
+      }
+      return step(await cursor.continue())
+    })
+    const patches = transaction.objectStore('patchMeta')
+    void patches.openCursor().then(async function step(cursor): Promise<void> {
+      if (!cursor) return
+      // A record from before v4 may still hold a note, not tags: v4 turns it into tags in this
+      // same upgrade, splitting at commas already.
+      const {
+        index,
+        favourite,
+        tags = [],
+      } = cursor.value as Omit<PatchMeta, 'tags'> & {
+        tags?: string[]
+      }
+      if (tags.some((tag) => tag.includes(','))) {
+        const tidy = normaliseTags(tags)
+        if (!favourite && tidy.length === 0) await cursor.delete()
+        else await cursor.update({ index, favourite, tags: tidy })
+      }
+      return step(await cursor.continue())
+    })
+  },
 ]
 
 /**

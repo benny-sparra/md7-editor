@@ -742,7 +742,7 @@ const enGB = {
   tagPicker: {
     button: 'Tags…',
     field: 'New tag',
-    hint: 'Type to find a tag, or a new one to add it.',
+    hint: 'Type to find a tag, or a new one to add it. Separate several with commas.',
     placeholder: 'Add a tag…',
     suggestions: 'Tags in the Library',
     noneBody: 'Add tags like kick or 808 to find samples and fill kits from them.',

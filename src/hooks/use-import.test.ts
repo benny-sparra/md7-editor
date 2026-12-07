@@ -366,6 +366,41 @@ describe('useImport', () => {
     expect(result.current.state.samples.map((sample) => sample.id)).toEqual([b.id])
   })
 
+  it('reads several tags at commas when tagging and untagging', async () => {
+    const { result } = renderImport()
+    act(() =>
+      result.current.actions.add([file('a.wav', md7Wav(10)), file('b.wav', md7Wav(20))], {
+        tags: ['Kick'],
+      }),
+    )
+    await settle(result)
+    await waitFor(() => expect(result.current.state.samples).toHaveLength(2))
+    const [a, b] = result.current.state.samples
+    let count = 0
+    // `kick` is already there as `Kick`, so only `808` and `drums` are new.
+    await act(async () => {
+      count = await result.current.actions.tagSamples([a.id], 'kick, 808,drums', true)
+    })
+    expect(count).toBe(1)
+    await act(async () => {
+      count = await result.current.actions.tagSamples([a.id, b.id], 'KICK, ', true)
+    })
+    expect(count).toBe(0)
+    expect(result.current.state.samples.map((sample) => sample.tags)).toEqual([
+      ['Kick', '808', 'drums'],
+      ['Kick'],
+    ])
+    await act(async () => {
+      count = await result.current.actions.tagSamples([a.id, b.id], 'DRUMS, kick', false)
+    })
+    expect(count).toBe(2)
+    expect(result.current.state.samples.map((sample) => sample.tags)).toEqual([['808'], []])
+    await act(async () => {
+      count = await result.current.actions.tagSamples([a.id], ' , ', true)
+    })
+    expect(count).toBe(0)
+  })
+
   it('stops a bulk removal at the first failure and says why', async () => {
     const { result, device } = renderImport()
     act(() => result.current.actions.add([file('a.wav', md7Wav(10)), file('b.wav', md7Wav(20))]))

@@ -40,6 +40,27 @@ describe('tag case', () => {
       'Snare',
     ])
   })
+
+  it('splits at commas, so no tag holds one', () => {
+    expect(normaliseTags(['drums, 808', ' Kick ,kick,, ', 'DRUMS'])).toEqual([
+      'drums',
+      '808',
+      'Kick',
+    ])
+    expect(normaliseTags([',', ' , , '])).toEqual([])
+  })
+
+  it('copes with hostile text', () => {
+    const huge = 'x'.repeat(100_000)
+    expect(normaliseTags([huge, huge.toUpperCase()])).toEqual([huge])
+    expect(normaliseTags([','.repeat(10_000)])).toEqual([])
+    expect(normaliseTags(['a\u0000b', '<b>x</b>', '../..', '\u202Eevil'])).toEqual([
+      'a\u0000b',
+      '<b>x</b>',
+      '../..',
+      '\u202Eevil',
+    ])
+  })
 })
 
 describe('matchesQuery', () => {
@@ -198,6 +219,15 @@ describe('renaming and removing a tag', () => {
     expect(renameTag(['808', 'kick', 'TR-808'], 'TR-808', '808')).toEqual(['808', 'kick'])
     expect(renameTag(['tr808', 'kick', '808'], 'tr808', 'TR808')).toEqual(['TR808', 'kick', '808'])
     expect(renameTag(['Kick', 'kik'], 'kik', 'kick')).toEqual(['kick'])
+  })
+
+  it('splits a new name with commas into the tags it lists', () => {
+    expect(renameTag(['drums/808', 'kick'], 'drums/808', 'drums, 808')).toEqual([
+      'drums',
+      '808',
+      'kick',
+    ])
+    expect(renameTag(['808', 'x'], 'x', '808, y')).toEqual(['808', 'y'])
   })
 
   it('leaves the tags as they are for a blank name', () => {
