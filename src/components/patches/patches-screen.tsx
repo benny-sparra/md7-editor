@@ -17,7 +17,7 @@ import { dx7FactoryVoice } from '@/lib/patches/dx7'
 import type { PatchBank } from '@/lib/patches/factory'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, patchMatcher } from '@/lib/patches/search'
 import { cn } from '@/lib/utils'
-import { removeTag } from '@/lib/workspace/tags'
+import type { TagCount } from '@/lib/workspace/tags'
 import { CardError } from '@/components/card/card-gate'
 import { NeedsSet } from '@/components/sets/needs-set'
 import { FIRMWARE_ISSUE_URL } from '@/components/gated/firmware-note'
@@ -35,6 +35,7 @@ import { Toast, useDismissable } from '@/components/ui/toast'
 import { Dx7Panel } from './dx7-panel'
 import { JunoPanel } from './juno-panel'
 import { LibraryView } from './library-view'
+import { PatchTags, PatchTagsDialog } from './patch-tags'
 import { UserPatchRow } from './user-patch-row'
 import { ViewTabs } from '@/components/ui/view-tabs'
 
@@ -47,59 +48,13 @@ const headClass = 'px-2 py-1.5'
 /** The screen's two views: the MD-7's own patches, and the sound library. */
 type View = 'factory' | 'library'
 
-/** A patch's tags as comma-separated text, saved when the field loses focus. */
-function TagsField({
-  index,
-  name,
-  tags,
-  hintId,
-  onSave,
-  onDone,
-}: {
-  index: number
-  name: string
-  tags: readonly string[]
-  /** The shared "separate with commas" hint. */
-  hintId: string
-  onSave: (index: number, tags: readonly string[]) => Promise<boolean>
-  onDone: () => void
-}) {
-  const { t } = useTranslation()
-  const text = tags.join(', ')
-  const [draft, setDraft] = useState<string | null>(null)
-  return (
-    <input
-      type="text"
-      // Opened from the row's menu, so it takes focus at once.
-      // oxlint-disable-next-line jsx-a11y/no-autofocus
-      autoFocus
-      aria-label={t('patches.tagsFor', { name })}
-      aria-describedby={hintId}
-      placeholder={t('patches.tagsPlaceholder')}
-      className={cn(inputClass, 'mt-1 w-full')}
-      value={draft ?? text}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={() => {
-        if (draft === null || draft === text) return onDone()
-        void onSave(index, draft.split(',')).then((saved) => saved && onDone())
-      }}
-      onKeyDown={(event) => {
-        // Enter and Escape confirm or cancel an IME conversion, not the tags. Safari reports
-        // isComposing too late, so keyCode 229 catches its confirming keystroke.
-        if (event.nativeEvent.isComposing || event.keyCode === 229) return
-        if (event.key === 'Enter') event.currentTarget.blur()
-        if (event.key === 'Escape') {
-          setDraft(null)
-          onDone()
-        }
-      }}
-    />
-  )
-}
+/** The views of a patch's details: its settings (Juno-106 and DX7 only) and its tags. */
+type DetailsTab = 'settings' | 'tags'
 
 /**
- * One patch: favourite star, number, name with its tags, bank (on the All tab) and its menu. A
- * Juno-106 or DX7 patch's name opens its settings, folded out beneath the row.
+ * One patch: favourite star, number, name with its tags, bank (on the All tab) and its menu. The
+ * name folds out the patch's details beneath the row, framed like a slot's edit area: tabs for its
+ * settings (read only, Juno-106 and DX7 only) and its tags, and a close button.
  */
 function PatchRow({
   index,
@@ -111,13 +66,14 @@ function PatchRow({
   discClicks,
   preview,
   previewWhyId,
-  tagsHintId,
+  knownTags,
   columns,
   foldId,
-  settingsOpen,
-  onToggleSettings,
+  open,
+  onToggle,
   onFavourite,
   onSaveTags,
+  onTag,
 }: {
   index: number
   name: string
@@ -128,27 +84,44 @@ function PatchRow({
   discClicks: number
   preview: PatchPreview
   previewWhyId: string
-  tagsHintId: string
-  /** Columns in the table, so the settings can span them all. */
+  /** Every tag on a factory patch, for the tag picker to suggest. */
+  knownTags: readonly TagCount[]
+  /** Columns in the table, so the details can span them all. */
   columns: number
   foldId: string
-  settingsOpen: boolean
-  /** Shows or hides the settings; absent for patches without a settings view. */
-  onToggleSettings?: () => void
+  /** Whether the details are folded out. */
+  open: boolean
+  onToggle: () => void
   onFavourite: () => void
   onSaveTags: (index: number, tags: readonly string[]) => Promise<boolean>
+  onTag: (index: number, given: string, on: boolean) => Promise<number>
 }) {
   const { t } = useTranslation()
-  const [editing, setEditing] = useState(false)
+  const [tagging, setTagging] = useState(false)
+  const hasSettings = bank === 'juno106' || bank === 'dx7'
+  const [tab, setTab] = useState<DetailsTab>(hasSettings ? 'settings' : 'tags')
+  // The Tags tab is short; it keeps the height of the settings it was opened from.
+  const [tagsFloor, setTagsFloor] = useState<number>()
+  const settingsPanel = useRef<HTMLDivElement>(null)
   const nameButton = useRef<HTMLButtonElement>(null)
+  const tabsId = useId()
+  const headingId = useId()
   const playing = preview.playing === index
-  const settingsId = `${foldId}-${index}`
+  const detailsId = `${foldId}-${index}`
+  const tabs: DetailsTab[] = hasSettings ? ['settings', 'tags'] : ['tags']
+  const showing = hasSettings ? tab : 'tags'
+  const choose = (next: DetailsTab) => {
+    if (next === 'tags' && showing !== 'tags') {
+      setTagsFloor(settingsPanel.current?.offsetHeight || undefined)
+    }
+    setTab(next)
+  }
   return (
     <Fragment>
       <tr
         className={cn(
           'transition-colors',
-          playing ? 'bg-accent/10' : settingsOpen ? 'bg-tone-patches-wash' : 'hover:bg-surface',
+          playing ? 'bg-accent/10' : open ? 'bg-tone-patches-wash' : 'hover:bg-surface',
         )}
       >
         <td className="px-2 py-1">
@@ -182,37 +155,35 @@ function PatchRow({
           <span className="sr-only">{t('patches.discPosition', { count: discClicks })}</span>
         </th>
         <td className="max-w-0 px-2 py-1.5">
-          {onToggleSettings ? (
-            <button
-              ref={nameButton}
-              type="button"
-              aria-label={t('patches.showSettings', { name })}
-              aria-expanded={settingsOpen}
-              aria-controls={settingsOpen ? settingsId : undefined}
-              onClick={onToggleSettings}
-              className="block max-w-full cursor-pointer truncate rounded-xs text-left text-heading underline-offset-2 hover:underline"
-            >
-              {name}
-            </button>
-          ) : (
-            <span className="block truncate text-heading">{name}</span>
-          )}
-          {editing ? (
-            <TagsField
-              index={index}
-              name={name}
-              tags={tags}
-              hintId={tagsHintId}
-              onSave={onSaveTags}
-              onDone={() => setEditing(false)}
-            />
-          ) : (
+          <button
+            ref={nameButton}
+            type="button"
+            aria-label={t(hasSettings ? 'patches.open' : 'patches.openTags', { name })}
+            aria-expanded={open}
+            aria-controls={open ? detailsId : undefined}
+            onClick={onToggle}
+            className="block max-w-full cursor-pointer truncate rounded-xs text-left text-heading underline-offset-2 hover:underline"
+          >
+            {name}
+          </button>
+          {/* The open Tags tab shows the chips instead, so there's one button per tag. */}
+          {!(open && showing === 'tags') && (
             <RemovableTags
               tags={tags}
               label={t('patches.tagsFor', { name })}
               removeLabel={(tag) => t('patches.untagOne', { tag, name })}
-              onRemove={(tag) => void onSaveTags(index, removeTag(tags, tag))}
+              onRemove={(tag) => void onTag(index, tag, false)}
               className="mt-1"
+            />
+          )}
+          {tagging && (
+            <PatchTagsDialog
+              index={index}
+              name={name}
+              tags={tags}
+              known={knownTags}
+              onTag={onTag}
+              onClose={() => setTagging(false)}
             />
           )}
         </td>
@@ -225,20 +196,20 @@ function PatchRow({
           <RowMenu
             label={t('patches.menu', { name })}
             items={[
-              ...(onToggleSettings
+              ...(hasSettings
                 ? [
-                    {
-                      label: settingsOpen
-                        ? t('patches.action.hideSettings')
-                        : t('patches.action.showSettings'),
-                      onSelect: onToggleSettings,
-                    },
+                    open && showing === 'settings'
+                      ? { label: t('patches.action.hideSettings'), onSelect: onToggle }
+                      : {
+                          label: t('patches.action.showSettings'),
+                          onSelect: () => {
+                            choose('settings')
+                            if (!open) onToggle()
+                          },
+                        },
                   ]
                 : []),
-              {
-                label: tags.length > 0 ? t('patches.action.editTags') : t('patches.action.addTags'),
-                onSelect: () => setEditing(true),
-              },
+              { label: t('tagPicker.button'), onSelect: () => setTagging(true) },
               ...(tags.length > 0
                 ? [
                     {
@@ -255,27 +226,66 @@ function PatchRow({
           />
         </td>
       </tr>
-      {settingsOpen && onToggleSettings && (
-        <tr id={settingsId} className="bg-tone-patches-wash">
+      {open && (
+        <tr id={detailsId} className="bg-tone-patches-wash">
           <td colSpan={columns} className="px-2 pt-1 pb-3">
-            {/* Framed like a slot's edit area, with its close button at the top right. */}
-            <header className="mb-1 flex justify-end">
-              <IconButton
-                variant="quiet"
-                size="icon"
-                label={t('patches.hideSettingsOf', { name })}
-                icon={<X size={16} aria-hidden />}
-                onClick={() => {
-                  onToggleSettings()
-                  nameButton.current?.focus()
-                }}
-              />
-            </header>
-            {bank === 'dx7' ? (
-              <Dx7Panel voice={dx7FactoryVoice(index)} name={name} />
-            ) : (
-              <JunoPanel index={index} name={name} />
-            )}
+            <section aria-labelledby={headingId} className="flex flex-col">
+              {/* Framed like a slot's edit area: its views as tabs, its close button at the right. */}
+              <header className="mb-3 flex items-center gap-4">
+                <h3 id={headingId} className="sr-only">
+                  {t('patches.detailsOf', { name })}
+                </h3>
+                <ViewTabs
+                  label={t('patches.detailsTabs')}
+                  idBase={tabsId}
+                  value={showing}
+                  onChange={choose}
+                  items={tabs.map((id) => ({ id, label: t(`patches.tab.${id}`) }))}
+                />
+                <IconButton
+                  variant="quiet"
+                  size="icon"
+                  className="ml-auto"
+                  label={t('patches.closeDetailsOf', { name })}
+                  icon={<X size={16} aria-hidden />}
+                  onClick={() => {
+                    onToggle()
+                    nameButton.current?.focus()
+                  }}
+                />
+              </header>
+              {showing === 'settings' && (
+                <div
+                  ref={settingsPanel}
+                  role="tabpanel"
+                  id={`${tabsId}-settings-panel`}
+                  aria-labelledby={`${tabsId}-settings`}
+                >
+                  {bank === 'dx7' ? (
+                    <Dx7Panel voice={dx7FactoryVoice(index)} name={name} />
+                  ) : (
+                    <JunoPanel index={index} name={name} />
+                  )}
+                </div>
+              )}
+              {showing === 'tags' && (
+                <div
+                  role="tabpanel"
+                  id={`${tabsId}-tags-panel`}
+                  aria-labelledby={`${tabsId}-tags`}
+                  className="flex flex-col"
+                  style={tagsFloor ? { minHeight: tagsFloor } : undefined}
+                >
+                  <PatchTags
+                    index={index}
+                    name={name}
+                    tags={tags}
+                    known={knownTags}
+                    onTag={onTag}
+                  />
+                </div>
+              )}
+            </section>
           </td>
         </tr>
       )}
@@ -318,11 +328,10 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   const [editing, setEditing] = useState<SlotNumber | null>(null)
   // The open sample editor's close, which asks first about an unsaved edit.
   const closeEditor = useRef<() => void>(null)
-  // The factory patch whose settings are folded out.
+  // The factory patch whose details are folded out.
   const [inspecting, setInspecting] = useState<number | null>(null)
   const tabsId = useId()
   const previewWhyId = useId()
-  const tagsHintId = useId()
   const foldId = useId()
   const [error, dismissError] = useDismissable(state.error ?? preview.error)
   const [slotError, dismissSlotError] = useDismissable(slots.state.error)
@@ -451,9 +460,6 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
               {t('patches.previewNote')}
             </p>
           )}
-          <p id={tagsHintId} hidden>
-            {t('patches.tagsHint')}
-          </p>
           {error && (
             <Toast tone="error" onDismiss={dismissError}>
               {errorMessage(t, error)}
@@ -517,17 +523,16 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                       discClicks={discClicks}
                       preview={preview}
                       previewWhyId={previewWhyId}
-                      tagsHintId={tagsHintId}
+                      knownTags={state.tags}
                       columns={columns}
                       foldId={foldId}
-                      settingsOpen={inspecting === patch.index}
-                      onToggleSettings={
-                        patch.bank === 'juno106' || patch.bank === 'dx7'
-                          ? () => setInspecting(inspecting === patch.index ? null : patch.index)
-                          : undefined
+                      open={inspecting === patch.index}
+                      onToggle={() =>
+                        setInspecting(inspecting === patch.index ? null : patch.index)
                       }
                       onFavourite={() => void actions.toggleFavourite(patch.index)}
                       onSaveTags={actions.setTags}
+                      onTag={actions.tag}
                     />
                   ))}
                   {userRows.map((row) => (

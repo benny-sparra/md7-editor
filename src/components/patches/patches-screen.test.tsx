@@ -150,7 +150,7 @@ describe('PatchesScreen', () => {
   it('folds out a Juno patch’s settings from its name, panel by panel', async () => {
     await renderPatches()
     const user = userEvent.setup()
-    const name = screen.getByRole('button', { name: 'Juno A11 Brass Set 1: settings' })
+    const name = screen.getByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' })
     expect(name.getAttribute('aria-expanded')).toBe('false')
     name.focus()
     await user.keyboard('{Enter}')
@@ -187,7 +187,7 @@ describe('PatchesScreen', () => {
 
     // Framed like a slot's edit area: its close button shuts it and hands focus back to the name.
     await user.click(name)
-    const close = screen.getByRole('button', { name: 'Close the settings of Juno A11 Brass Set 1' })
+    const close = screen.getByRole('button', { name: 'Close the details of Juno A11 Brass Set 1' })
     expect(close.closest('tr')?.id).toBe(name.getAttribute('aria-controls'))
     await user.click(close)
     expect(screen.queryByRole('region', { name: /^Settings of/ })).toBeNull()
@@ -200,7 +200,7 @@ describe('PatchesScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Actions for Juno A12 Brass Swell' }))
     await user.click(screen.getByRole('menuitem', { name: 'Show settings' }))
     expect(screen.getByRole('region', { name: 'Settings of Juno A12 Brass Swell' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Juno A13 Trumpet: settings' }))
+    await user.click(screen.getByRole('button', { name: 'Juno A13 Trumpet: settings and tags' }))
     expect(
       screen
         .getAllByRole('region', { name: /^Settings of/ })
@@ -214,7 +214,7 @@ describe('PatchesScreen', () => {
   it('lays out a DX7 patch’s algorithm, LFO, pitch envelope and operators', async () => {
     await renderPatches()
     const user = userEvent.setup()
-    const name = screen.getByRole('button', { name: 'DX7 BRASS 1: settings' })
+    const name = screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' })
     name.focus()
     await user.keyboard('{Enter}')
     const panel = screen.getByRole('region', { name: 'Settings of DX7 BRASS 1' })
@@ -258,10 +258,71 @@ describe('PatchesScreen', () => {
     ).toBeTruthy()
   })
 
+  it('tags a patch from the Tags tab of its details, as a slot’s Tags tab does', async () => {
+    await renderPatches()
+    const user = userEvent.setup()
+    await user.click(
+      screen.getByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' }),
+    )
+    const details = screen.getByRole('region', { name: 'Details of Juno A11 Brass Set 1' })
+    const tabs = within(details).getByRole('tablist', { name: 'Patch views' })
+    const settings = within(tabs).getByRole('tab', { name: 'Settings' })
+    expect(settings.getAttribute('aria-selected')).toBe('true')
+    // One tab stop: the arrow keys move between the views.
+    settings.focus()
+    await user.keyboard('{ArrowRight}')
+    const tagsTab = within(tabs).getByRole('tab', { name: 'Tags' })
+    expect(document.activeElement).toBe(tagsTab)
+    expect(within(details).queryByRole('region', { name: /^Settings of/ })).toBeNull()
+    const panel = within(details).getByRole('tabpanel', { name: 'Tags' })
+    expect(within(panel).getByText(/^Add tags like pad or brass/)).toBeTruthy()
+
+    const field = within(panel).getByRole('combobox', { name: 'New tag' })
+    await user.type(field, 'warm, horns{Enter}')
+    expect(await within(panel).findByText('Tagged Juno A11 Brass Set 1 warm, horns.')).toBeTruthy()
+    const chips = within(panel).getByRole('list', { name: 'Tags for Juno A11 Brass Set 1' })
+    // The row hides its own chips meanwhile, so each tag has one button.
+    expect(screen.getAllByRole('list', { name: 'Tags for Juno A11 Brass Set 1' })).toEqual([chips])
+    expect(
+      within(chips)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['warm', 'horns'])
+    await user.click(
+      within(chips).getByRole('button', { name: 'Take warm off Juno A11 Brass Set 1' }),
+    )
+    await waitFor(() =>
+      expect(
+        within(chips)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual(['horns']),
+    )
+
+    // Another patch's field suggests the tags already on patches.
+    await user.click(screen.getByRole('button', { name: 'dpwe piano: tags' }))
+    const piano = screen.getByRole('region', { name: 'Details of dpwe piano' })
+    // No settings view, so only its Tags tab.
+    expect(
+      within(piano)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual(['Tags'])
+    await user.type(within(piano).getByRole('combobox', { name: 'New tag' }), 'ho')
+    expect(
+      within(within(piano).getByRole('listbox', { name: 'Tags on patches' }))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['horns1'])
+  })
+
   it('has no settings view for the piano and AMYboard patches', async () => {
     await renderPatches()
-    expect(screen.queryByRole('button', { name: 'dpwe piano: settings' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'amyboard default: settings' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'dpwe piano: settings and tags' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'amyboard default: tags' })).toBeTruthy()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Actions for dpwe piano' }))
+    expect(screen.queryByRole('menuitem', { name: 'Show settings' })).toBeNull()
   })
 
   it('stars a user patch’s sample, the same star as on the Samples screen', async () => {

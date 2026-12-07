@@ -416,12 +416,21 @@ describe('Patches screen', () => {
     const user = userEvent.setup()
     await renderApp(fakeDevice(), 'patches')
     const menu = (await screen.findAllByRole('button', { name: /^Actions for / }))[0]!
+    const patch = menu.getAttribute('aria-label')!.replace(/^Actions for /, '')
+    const name = `Tags for ${patch}`
     await user.click(menu)
-    await user.click(screen.getAllByRole('menuitem', { name: 'Add tags' })[0]!)
-    const field = screen.getByRole('textbox', { name: /^Tags for / })
-    expect(field.getAttribute('aria-describedby')).toBeTruthy()
-    const name = field.getAttribute('aria-label')!
+    await user.click(screen.getAllByRole('menuitem', { name: 'Tags…' })[0]!)
+    // The same tag picker as a sample's, in a dialog, its New tag field focused.
+    const dialog = screen.getByRole('dialog', { name })
+    const field = within(dialog).getByRole('textbox', { name: 'New tag' })
+    expect(document.activeElement).toBe(field)
     await user.type(field, 'big pad, intro{Enter}')
+    expect(await within(dialog).findByText(`Tagged ${patch} big pad, intro.`)).toBeTruthy()
+    // The tags now on the patch are ticked; another patch's would be suggested unticked.
+    const ticked = within(dialog).getByRole('checkbox', { name: 'intro' }) as HTMLInputElement
+    expect(ticked.checked).toBe(true)
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name })).toBeNull())
     const tags = await screen.findByRole('list', { name })
     expect(
       within(tags)
@@ -432,7 +441,6 @@ describe('Patches screen', () => {
     expect(screen.getByText('1 patch')).toBeTruthy()
 
     // Each chip has a button to take the tag off; the buttons are one tab stop, moved by arrows.
-    const patch = name.replace(/^Tags for /, '')
     const takeOff = (tag: string) =>
       within(tags).getByRole('button', { name: `Take ${tag} off ${patch}` })
     expect(takeOff('big pad').tabIndex).toBe(0)

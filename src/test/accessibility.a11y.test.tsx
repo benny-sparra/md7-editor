@@ -234,7 +234,7 @@ describe('accessibility', () => {
     await renderApp(withCard(), 'patches')
     await userEvent
       .setup()
-      .click(await screen.findByRole('button', { name: 'Juno A11 Brass Set 1: settings' }))
+      .click(await screen.findByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' }))
     await screen.findByRole('region', { name: 'Settings of Juno A11 Brass Set 1' })
     await expectNoAxeViolations()
   })
@@ -242,8 +242,37 @@ describe('accessibility', () => {
   it('has no axe violations on the Patches screen with a DX7 patch’s settings open', async () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'DX7 BRASS 1: settings' }))
+    await user.click(await screen.findByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
     await user.click(await screen.findByText('Not played by the MD-7'))
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations on a factory patch’s Tags tab, with chips and suggestions', async () => {
+    const device = withCard()
+    device.patchMeta.items.set(0, { index: 0, favourite: false, tags: ['brass'] })
+    device.patchMeta.items.set(1, { index: 1, favourite: false, tags: ['bright'] })
+    await renderApp(device, 'patches')
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' }),
+    )
+    await user.click(screen.getByRole('tab', { name: 'Tags' }))
+    await user.type(screen.getByRole('combobox', { name: 'New tag' }), 'b')
+    await screen.findByRole('option', { name: /^bright/ })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations tagging a factory patch, with chips and the tag picker', async () => {
+    const device = withCard()
+    device.patchMeta.items.set(0, { index: 0, favourite: false, tags: ['brass'] })
+    device.patchMeta.items.set(1, { index: 1, favourite: false, tags: ['bright'] })
+    await renderApp(device, 'patches')
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole('button', { name: 'Actions for Juno A11 Brass Set 1' }),
+    )
+    await user.click(screen.getByRole('menuitem', { name: 'Tags…' }))
+    await screen.findByRole('dialog', { name: 'Tags for Juno A11 Brass Set 1' })
     await expectNoAxeViolations()
   })
 

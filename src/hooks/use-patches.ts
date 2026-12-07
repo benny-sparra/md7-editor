@@ -6,6 +6,7 @@ import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import type { FactoryPatch, PatchBank } from '@/lib/patches/factory'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, searchPatches } from '@/lib/patches/search'
 import { normaliseTags } from '@/lib/workspace/samples-shared'
+import { countTags, knownTag, removeTag, type TagCount } from '@/lib/workspace/tags'
 import type { PatchMeta } from '@/lib/workspace/types'
 
 interface PatchRow {
@@ -27,6 +28,8 @@ export interface PatchesState {
    * choosing it would show.
    */
   counts: Readonly<Record<PatchBank, number>>
+  /** Every tag on a factory patch, with how many carry it: what the tag picker suggests. */
+  tags: readonly TagCount[]
   /** Favourites and tags are still being read. */
   loading: boolean
   error: DeviceErrorCode | null
@@ -39,6 +42,11 @@ export interface PatchesActions {
   setFavouritesOnly: (on: boolean) => void
   toggleFavourite: (index: number) => Promise<boolean>
   setTags: (index: number, tags: readonly string[]) => Promise<boolean>
+  /**
+   * Puts each tag in `given` (comma-separated) on the patch or takes it off, spelt as another
+   * patch already spells it; resolves to 1 if that changed the patch, else 0.
+   */
+  tag: (index: number, given: string, on: boolean) => Promise<number>
 }
 
 const NO_TAGS: readonly string[] = []
@@ -111,6 +119,8 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     return found
   }, [matches])
 
+  const tags = useMemo(() => countTags([...meta.values()]), [meta])
+
   const setQuery = useCallback(
     (next: string) => {
       if (query.trim() === '' && next.trim() !== '') setBank(null)
@@ -126,10 +136,22 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
       setFavouritesOnly,
       toggleFavourite: (index) =>
         change(index, (current) => ({ ...current, favourite: !current.favourite })),
-      setTags: (index, tags) =>
-        change(index, (current) => ({ ...current, tags: normaliseTags(tags) })),
+      setTags: (index, given) =>
+        change(index, (current) => ({ ...current, tags: normaliseTags(given) })),
+      tag: async (index, given, on) => {
+        const names = normaliseTags([given]).map((typed) => knownTag(tags, typed) ?? typed)
+        const current = meta.get(index)?.tags ?? NO_TAGS
+        const next = on
+          ? normaliseTags([...current, ...names])
+          : names.reduce((left, name) => removeTag(left, name), [...current])
+        if (next.length === current.length) return 0
+        return (await change(index, (item) => ({ ...item, tags: next }))) ? 1 : 0
+      },
     }),
-    [setQuery, change],
+    [setQuery, change, meta, tags],
   )
-  return { state: { query, bank, favouritesOnly, results, counts, loading, error }, actions }
+  return {
+    state: { query, bank, favouritesOnly, results, counts, tags, loading, error },
+    actions,
+  }
 }
