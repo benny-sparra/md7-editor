@@ -41,6 +41,8 @@ interface SlotTableProps {
   rows: SlotRow[]
   audition: AuditionController
   onTrim: (slot: SlotNumber) => void
+  /** Closes the open editor, as its own close button does: a slot's name toggles it. */
+  onCloseEditor: () => void
   onPick: (slot: SlotNumber) => void
   onClear: (slot: SlotNumber) => void
   onFavourite: (slot: SlotNumber) => void
@@ -85,6 +87,7 @@ export function SlotTable({
   rows,
   audition,
   onTrim,
+  onCloseEditor,
   expanded = null,
   onPick,
   onClear,
@@ -261,7 +264,7 @@ export function SlotTable({
                               aria-label={t('slots.openEditor', { name: row.displayName, slot })}
                               aria-expanded={open}
                               aria-controls={open ? `${foldId}-${slot}` : undefined}
-                              onClick={() => onTrim(slot)}
+                              onClick={() => (open ? onCloseEditor() : onTrim(slot))}
                               className="min-w-0 cursor-pointer truncate rounded-xs text-left underline-offset-2 hover:underline"
                             >
                               {row.displayName}

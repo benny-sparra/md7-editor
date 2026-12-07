@@ -53,6 +53,7 @@ const surfaces = [
   'well',
   'chrome',
   'tone-samples-wash',
+  'tone-patches-wash',
 ]
 
 type Pairing = { foreground: string; background: string; minimum: number }

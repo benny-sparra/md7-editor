@@ -2,8 +2,8 @@
  * F4: the 258 factory patches in bank tabs, with search, favourites and tags (§7), followed by
  * the user patches 258–359 from the active Set, which open the sample editor.
  */
-import { ExternalLink, Star } from 'lucide-react'
-import { Fragment, useId, useMemo, useState } from 'react'
+import { ExternalLink, Star, X } from 'lucide-react'
+import { Fragment, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
@@ -26,6 +26,7 @@ import { RemovableTags } from '@/components/samples/removable-tags'
 import { TrimEditor } from '@/components/samples/trim-editor'
 import { errorMessage, tKey } from '@/components/messages'
 import { Button, inputClass } from '@/components/ui/controls'
+import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
@@ -139,6 +140,7 @@ function PatchRow({
 }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
+  const nameButton = useRef<HTMLButtonElement>(null)
   const playing = preview.playing === index
   const settingsId = `${foldId}-${index}`
   return (
@@ -146,7 +148,7 @@ function PatchRow({
       <tr
         className={cn(
           'transition-colors',
-          playing ? 'bg-accent/10' : settingsOpen ? 'bg-surface' : 'hover:bg-surface',
+          playing ? 'bg-accent/10' : settingsOpen ? 'bg-tone-patches-wash' : 'hover:bg-surface',
         )}
       >
         <td className="px-2 py-1">
@@ -182,6 +184,7 @@ function PatchRow({
         <td className="max-w-0 px-2 py-1.5">
           {onToggleSettings ? (
             <button
+              ref={nameButton}
               type="button"
               aria-label={t('patches.showSettings', { name })}
               aria-expanded={settingsOpen}
@@ -252,9 +255,22 @@ function PatchRow({
           />
         </td>
       </tr>
-      {settingsOpen && (
-        <tr id={settingsId} className="bg-surface">
+      {settingsOpen && onToggleSettings && (
+        <tr id={settingsId} className="bg-tone-patches-wash">
           <td colSpan={columns} className="px-2 pt-1 pb-3">
+            {/* Framed like a slot's edit area, with its close button at the top right. */}
+            <header className="mb-1 flex justify-end">
+              <IconButton
+                variant="quiet"
+                size="icon"
+                label={t('patches.hideSettingsOf', { name })}
+                icon={<X size={16} aria-hidden />}
+                onClick={() => {
+                  onToggleSettings()
+                  nameButton.current?.focus()
+                }}
+              />
+            </header>
             {bank === 'dx7' ? (
               <Dx7Panel voice={dx7FactoryVoice(index)} name={name} />
             ) : (
@@ -300,6 +316,8 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   const viewsId = useId()
   const [userTab, setUserTab] = useState(false)
   const [editing, setEditing] = useState<SlotNumber | null>(null)
+  // The open sample editor's close, which asks first about an unsaved edit.
+  const closeEditor = useRef<() => void>(null)
   // The factory patch whose settings are folded out.
   const [inspecting, setInspecting] = useState<number | null>(null)
   const tabsId = useId()
@@ -533,10 +551,14 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                             actions={slots.actions}
                             audition={audition}
                             onClose={() => setEditing(null)}
+                            closeRef={closeEditor}
                           />
                         ) : null
                       }
-                      onEdit={() => setEditing(editing === row.slot ? null : row.slot)}
+                      // Closing goes through the editor, which asks first about an unsaved edit.
+                      onEdit={() =>
+                        editing === row.slot ? closeEditor.current?.() : setEditing(row.slot)
+                      }
                       onFavourite={() => void slots.actions.toggleFavourite(row.slot)}
                     />
                   ))}

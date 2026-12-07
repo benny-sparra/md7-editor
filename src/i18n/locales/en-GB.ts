@@ -947,6 +947,7 @@ const enGB = {
     editSample: '{{name}}: edit user patch {{index}}',
     showSettings: '{{name}}: settings',
     settingsOf: 'Settings of {{name}}',
+    hideSettingsOf: 'Close the settings of {{name}}',
     dx7: {
       readOnly:
         'As on a DX7, read only for now. Carriers are the operators you hear; modulators shape them.',
