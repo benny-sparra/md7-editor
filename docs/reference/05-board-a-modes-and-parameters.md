@@ -9,7 +9,7 @@ Source roots. All `file:line` citations are relative to these:
 
 The wire format for each `CMD_*` is in `03-internal-uart-protocol.md`. This page lists only the payload that Board A actually builds (`main/comm/sound_comm.c`, `main/comm/motor_comm.c`).
 
-> **External MIDI is output only.** Board A never parses incoming MIDI or SysEx. Every "editor channel" listed below is an internal UART command or an NVS/SD location. An editor needs new firmware: either a SysEx/USB-CDC handler on Board C that forwards to A, or a handler on A itself.
+> **External MIDI is output only.** (Board C → A MIDI input is in review upstream, with a proposed map for what Board A does with it: see [`../upstream/firmware-progress.md`](../upstream/firmware-progress.md).) Board A never parses incoming MIDI or SysEx. Every "editor channel" listed below is an internal UART command or an NVS/SD location. An editor needs new firmware: either a SysEx/USB-CDC handler on Board C that forwards to A, or a handler on A itself.
 
 ---
 

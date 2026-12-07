@@ -11,6 +11,11 @@ needs one of the following:
 
 See `09-editor-feasibility.md` for options.
 
+> **Since then (2026-12-07):** CC7 and the fixed USB serial are fixed on the sound engine's
+> `main`, and MIDI input with a Device Inquiry reply is in review
+> ([#4](https://github.com/moriarty486/md7_sound_engine_amy/pull/4)). None of it is released yet.
+> This page still describes `a169f97`; see [`../upstream/firmware-progress.md`](../upstream/firmware-progress.md).
+
 Repo paths below are relative to each repo root (`md7_sound_engine_amy` = Board C,
 `md7_display` = Board A).
 
@@ -20,17 +25,17 @@ Repo paths below are relative to each repo root (`md7_sound_engine_amy` = Board 
 
 Source: `md7_sound_engine_amy/main/usb_midi_dev.c`
 
-| Field                       | Value                                                                                                          |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Stack                       | TinyUSB (esp_tinyusb), full-speed                                                                              |
-| VID / PID                   | `0x303A` (Espressif) / `0x4D37` ("M7") — `usb_midi_dev.c:59-60`                                                |
-| bcdDevice                   | `0x0100`                                                                                                       |
-| Strings                     | Manufacturer `"MD-7"`, Product `"MD-7 MIDI + HID"`, Serial `"MD7-0001"` (the serial is the same on every unit) |
-| Class                       | Composite with IAD (`bDeviceClass` MISC/COMMON/IAD)                                                            |
-| Interfaces                  | 0 = Audio Control, 1 = MIDI Streaming (EP OUT 0x01, EP IN 0x81, 64 B), 2 = HID mouse (EP IN 0x82, 8 B, 5 ms)   |
-| Power                       | Bus powered, 500 mA requested                                                                                  |
-| Cable                       | One virtual cable (cable 0)                                                                                    |
-| Name seen by Web MIDI / DAW | `"MD-7 MIDI + HID"` (OS dependent)                                                                             |
+| Field                       | Value                                                                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stack                       | TinyUSB (esp_tinyusb), full-speed                                                                                                                                                     |
+| VID / PID                   | `0x303A` (Espressif) / `0x4D37` ("M7") — `usb_midi_dev.c:59-60`                                                                                                                       |
+| bcdDevice                   | `0x0100`                                                                                                                                                                              |
+| Strings                     | Manufacturer `"MD-7"`, Product `"MD-7 MIDI + HID"`, Serial `"MD7-0001"` (the same on every unit; `MD7-` + MAC since [#2](https://github.com/moriarty486/md7_sound_engine_amy/pull/2)) |
+| Class                       | Composite with IAD (`bDeviceClass` MISC/COMMON/IAD)                                                                                                                                   |
+| Interfaces                  | 0 = Audio Control, 1 = MIDI Streaming (EP OUT 0x01, EP IN 0x81, 64 B), 2 = HID mouse (EP IN 0x82, 8 B, 5 ms)                                                                          |
+| Power                       | Bus powered, 500 mA requested                                                                                                                                                         |
+| Cable                       | One virtual cable (cable 0)                                                                                                                                                           |
+| Name seen by Web MIDI / DAW | `"MD-7 MIDI + HID"` (OS dependent)                                                                                                                                                    |
 
 **Role switching:** the OTG port is _either_ USB-MIDI device _or_ USB-audio host. The choice is
 saved in NVS (`md7_midi/usb` on Board C). Changing it calls `esp_restart()` on Board C
@@ -40,25 +45,35 @@ saved in NVS (`md7_midi/usb` on Board C). Changing it calls `esp_restart()` on B
 `tud_midi_read`/`tud_midi_stream_read` or `tud_midi_available` anywhere in the repo. The OUT
 endpoint exists because the class descriptor requires it, but bytes sent to the device are
 dropped by TinyUSB's FIFO. Web MIDI can open the output port, but anything sent to it has no effect.
+[#4](https://github.com/moriarty486/md7_sound_engine_amy/pull/4) (in review) reads it.
+
+**Output bug (found 2026-12-07):** `usb_midi_dev_write()` passes 4-byte event packets to
+`tud_midi_stream_write()`, which takes raw MIDI bytes, so each message reaches the host after a
+stray single-byte packet holding its CIN (for example `09` before a note on). Fixed in [sound engine #4](https://github.com/moriarty486/md7_sound_engine_amy/pull/4).
 
 ## 2. BLE-MIDI + BLE-HID (Board C)
 
 Source: `md7_sound_engine_amy/main/ble_midi.c`
 
-| Field               | Value                                                               |
-| ------------------- | ------------------------------------------------------------------- |
-| Stack               | Bluedroid GATTS, app id `0x4D37`                                    |
-| Advertised name     | `"MD-7 MIDI"`                                                       |
-| MIDI service        | `03B80E5A-EDE8-4B33-A751-6CE34EC4C700`                              |
-| MIDI characteristic | `7772E5DB-3868-4112-A1A9-F2669D106BF3` (read, write-no-rsp, notify) |
-| HID                 | Service 0x1812 (mouse, same report as USB)                          |
-| Hosts               | One connection at a time                                            |
+| Field               | Value                                                                           |
+| ------------------- | ------------------------------------------------------------------------------- |
+| Stack               | Bluedroid GATTS, app id `0x4D37`                                                |
+| Advertised name     | `"MD-7 MIDI"`                                                                   |
+| MIDI service        | `03B80E5A-EDE8-4B33-A751-6CE34EC4C700`                                          |
+| MIDI characteristic | `7772E5DB-3868-4112-A1A9-F2669D106BF3` (declared read, write-no-rsp; see below) |
+| HID                 | Service 0x1812 (mouse, same report as USB)                                      |
+| Hosts               | One connection at a time                                                        |
 
 Outgoing packets use the standard BLE-MIDI framing:
 `[0x80|ts_hi6][0x80|ts_lo7][status][d1][d2]`, one message per notify (`ble_midi.c:467-476`).
 
 **Input handling: none.** `ESP_GATTS_WRITE_EVT` only stores CCCD writes. Writes to the MIDI
-characteristic are acknowledged and then dropped (`ble_midi.c:386-401`).
+characteristic are acknowledged and then dropped (`ble_midi.c:386-401`). [#4](https://github.com/moriarty486/md7_sound_engine_amy/pull/4)
+(in review) parses them.
+
+The characteristic declaration (`s_decl_128`, `ble_midi.c:68-69`) lists Read and
+Write-without-response but not Notify, which the BLE-MIDI spec requires; notifications are sent
+anyway once the host writes the CCCD. Strict hosts may refuse to subscribe. Raised in [sound engine #4](https://github.com/moriarty486/md7_sound_engine_amy/pull/4).
 
 Web Bluetooth note: an editor could reach this GATT service from Chrome. It would still need
 firmware that parses the writes.
@@ -94,7 +109,8 @@ The MIDI page lets M0 or M1 be set to "MIDI CC7". Board A then sends `CMD_MIDI_C
 to Board C (`md7_display/main/comm/sound_comm.c:1034`, `mode_midi.c:pump_one`). Board C's
 UART dispatcher (`md7_sound_engine_amy/main/comm/uart_slave_c.c`) **has no `case CMD_MIDI_CC`**,
 so the frame is ignored and `midi_out_cc()` is never called with CC7. The manual and spec say
-CC7 works. In practice only CC1 is emitted. Worth reporting upstream.
+CC7 works. In practice only CC1 is emitted. Fixed on `main` by
+[#2](https://github.com/moriarty486/md7_sound_engine_amy/pull/2); not released yet.
 
 ## 5. HID mouse (USB and BLE)
 
@@ -103,13 +119,13 @@ CC7 works. In practice only CC1 is emitted. Worth reporting upstream.
 
 The disc "Feature" settings on the MIDI page (Board A `mode_midi.c:pump_one`):
 
-| Value (enum `MIDI_PC_*`) | UI label  | Output                                                                          |
-| ------------------------ | --------- | ------------------------------------------------------------------------------- |
-| `MIDI_PC_OFF`            | Off       | —                                                                               |
-| `MIDI_PC_WHEEL`          | Scroll Y  | HID wheel, 1 step per 6° of rotation, sign inverted                             |
-| `MIDI_PC_SCROLL_X`       | Scroll X  | HID pan, 1 step per 6°                                                          |
-| `MIDI_PC_POINTER`        | Pointer X | HID dx, 1 px per 1.5°                                                           |
-| `MIDI_PC_CC_VOL`         | MIDI CC7  | CC7 = round(abs_angle/360 × 127), at most every 100 ms (not delivered, see bug) |
+| Value (enum `MIDI_PC_*`) | UI label  | Output                                                                                                 |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------ |
+| `MIDI_PC_OFF`            | Off       | —                                                                                                      |
+| `MIDI_PC_WHEEL`          | Scroll Y  | HID wheel, 1 step per 6° of rotation, sign inverted                                                    |
+| `MIDI_PC_SCROLL_X`       | Scroll X  | HID pan, 1 step per 6°                                                                                 |
+| `MIDI_PC_POINTER`        | Pointer X | HID dx, 1 px per 1.5°                                                                                  |
+| `MIDI_PC_CC_VOL`         | MIDI CC7  | CC7 = round(abs_angle/360 × 127), at most every 100 ms (not delivered before sound engine #2, see bug) |
 
 Disc "Control" (feel) settings (`MIDI_MOTOR_*`): Detents 101, Detents 9, Free spin, Spring return,
 Clicks 24. Default is Detents 101. M0's reported angle is offset by 180° to match the disc marker

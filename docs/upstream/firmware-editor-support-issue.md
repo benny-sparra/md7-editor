@@ -1,7 +1,9 @@
 # Upstream issue: firmware support for a web editor
 
 Target: `moriarty486/md7_sound_engine_amy` (Board C owns the USB-MIDI / BLE-MIDI endpoint).
-Status: posted 2026-12-02 as https://github.com/moriarty486/md7_sound_engine_amy/issues/1
+Status: posted 2026-12-02 as https://github.com/moriarty486/md7_sound_engine_amy/issues/1. The
+owner replied by giving us write access; what has been done since is in
+[`firmware-progress.md`](firmware-progress.md).
 
 ---
 
