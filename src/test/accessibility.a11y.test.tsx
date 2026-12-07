@@ -315,6 +315,35 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the library with role and facet filters and the Role menu', async () => {
+    const device = withCard()
+    await device.openCard()
+    await renderApp(device, 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await user.click(await screen.findByRole('radio', { name: /^KICK/ }))
+    screen.getByRole('combobox', { name: 'Role of KICK' })
+    await user.click(screen.getByRole('button', { name: /^Loops/ }))
+    await user.click(screen.getByRole('checkbox', { name: 'Tick all shown' }))
+    await user.click(screen.getByRole('button', { name: /^Role for the/ }))
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations filling the kit from tags', async () => {
+    const device = withCard()
+    await device.openCard()
+    for (const sample of await device.library.list()) {
+      if (/KICK|SNARE/.test(sample.name)) {
+        await device.library.update(sample.id, { role: sample.name === 'KICK' ? 'kick' : 'snare' })
+      }
+    }
+    await renderApp(device, 'kit')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Fill from tags…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Fill the kit from tags' })
+    await within(dialog).findByRole('list')
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations editing a Library sample, asking before it loses the edit', async () => {
     const device = withCard()
     await device.openCard()

@@ -226,6 +226,105 @@ describe('useImport', () => {
     expect((await device.library.get(first.sample?.id ?? ''))?.tags).toEqual(['pads', 'warm'])
   })
 
+  it('gives each file the role its name or folder suggests, when asked', async () => {
+    const { result, device } = renderImport()
+    const inFolder = (path: string, bytes: Uint8Array): ImportSource => {
+      const source = file(path.slice(path.lastIndexOf('/') + 1), bytes)
+      return { name: source.name, path, arrayBuffer: () => source.arrayBuffer() }
+    }
+    act(() =>
+      result.current.actions.add(
+        [
+          inFolder('808/Kick 1.wav', md7Wav(10)),
+          inFolder('808/Snares/014.wav', md7Wav(20)),
+          inFolder('808/thing.wav', md7Wav(30)),
+        ],
+        { folderTags: true, suggestRoles: true },
+      ),
+    )
+    expect(result.current.state.items.map((item) => item.role)).toEqual([
+      'kick',
+      'snare',
+      undefined,
+    ])
+    await settle(result)
+    expect(result.current.state.items.map((item) => item.sample?.role)).toEqual([
+      'kick',
+      'snare',
+      undefined,
+    ])
+    expect(result.current.state.roles).toMatchObject({ kick: 1, snare: 1, none: 1 })
+    expect(result.current.state.facetCounts['one-shot']).toBe(3)
+
+    // Off, a new file gets none; a file already in the library gets one only if it has none.
+    act(() =>
+      result.current.actions.add(
+        [inFolder('Kicks/new.wav', md7Wav(40)), inFolder('Claps/again.wav', md7Wav(30))],
+        { suggestRoles: false },
+      ),
+    )
+    await settle(result)
+    expect(result.current.state.items[3].sample?.role).toBeUndefined()
+    act(() =>
+      result.current.actions.add(
+        [inFolder('Claps/again.wav', md7Wav(30)), inFolder('Claps/Kick 1.wav', md7Wav(10))],
+        { suggestRoles: true },
+      ),
+    )
+    await settle(result)
+    expect(result.current.state.items[5].sample?.role).toBe('clap')
+    expect(result.current.state.items[6].sample?.role).toBe('kick')
+    const all = await device.library.list()
+    expect(all.find((sample) => sample.name === 'thing')?.role).toBe('clap')
+  })
+
+  it('sets and clears roles, and accepts the suggested ones', async () => {
+    const { result, device } = renderImport()
+    act(() =>
+      result.current.actions.add([
+        file('Kick.wav', md7Wav(10)),
+        file('Snare.wav', md7Wav(20)),
+        file('014.wav', md7Wav(30)),
+      ]),
+    )
+    await settle(result)
+    const ids = Object.fromEntries(
+      result.current.state.items.map((item) => [item.fileName, item.sample?.id ?? '']),
+    )
+    expect(result.current.state.roles.none).toBe(3)
+
+    let changed = 0
+    await act(async () => {
+      changed = await result.current.actions.setRole([ids['014.wav']], 'perc')
+    })
+    expect(changed).toBe(1)
+    expect((await device.library.get(ids['014.wav']))?.role).toBe('perc')
+
+    await act(async () => {
+      changed = await result.current.actions.acceptSuggestedRoles([ids['Kick.wav']])
+    })
+    expect(changed).toBe(1)
+    await act(async () => {
+      changed = await result.current.actions.acceptSuggestedRoles()
+    })
+    // Only the snare was left with a suggestion and no role.
+    expect(changed).toBe(1)
+    expect(result.current.state.roles).toMatchObject({ kick: 1, snare: 1, perc: 1, none: 0 })
+
+    await act(async () => {
+      changed = await result.current.actions.setRole([ids['Kick.wav'], ids['Snare.wav']], null)
+    })
+    expect(changed).toBe(2)
+    await act(async () => {
+      changed = await result.current.actions.setRole([ids['Kick.wav']], null)
+    })
+    expect(changed).toBe(0)
+    act(() => result.current.actions.setQuery({ role: 'none' }))
+    await waitFor(() =>
+      expect(result.current.state.samples.map((sample) => sample.name)).toEqual(['Kick', 'Snare']),
+    )
+  })
+
   it('tags, untags and removes several samples at once', async () => {
     const { result } = renderImport()
     act(() =>

@@ -104,6 +104,7 @@ export function ImportPanel({
   // Samples this tray has already put in slots, so the button doesn't offer them twice.
   const [tagText, setTagText] = useState('')
   const [tagFolders, setTagFolders] = useState(true)
+  const [suggestRoles, setSuggestRoles] = useState(true)
   const [placed, setPlaced] = useState<ReadonlySet<string>>(new Set())
   const [placing, setPlacing] = useState(false)
   const [added, setAdded] = useState<{ added: number; left: number } | null>(null)
@@ -116,7 +117,12 @@ export function ImportPanel({
     if (files.length === 0) return
     onFirstImport()
     setAdded(null)
-    actions.add(files, { ...options, tags: tagText.split(','), folderTags: tagFolders })
+    actions.add(files, {
+      ...options,
+      tags: tagText.split(','),
+      folderTags: tagFolders,
+      suggestRoles,
+    })
   }
 
   const onDrop = (event: DragEvent) => {
@@ -302,6 +308,11 @@ export function ImportPanel({
                     {t('import.itemTags', { tags: item.tags.join(', ') })}
                   </span>
                 )}
+                {(item.sample?.role ?? item.role) && (
+                  <span className="truncate text-xs text-muted-foreground">
+                    {t('import.itemRole', { role: t(`roles.${item.sample?.role ?? item.role!}`) })}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -330,6 +341,15 @@ export function ImportPanel({
                 onChange={(event) => setTagFolders(event.target.checked)}
               />
               {t('import.tagFolders')}
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="accent-accent"
+                checked={suggestRoles}
+                onChange={(event) => setSuggestRoles(event.target.checked)}
+              />
+              {t('import.suggestRoles')}
             </label>
           </fieldset>
         </div>

@@ -18,7 +18,12 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   along the home row, with the row above for the black keys; each key says its letter. With
   Play along on, the MD-7's own keys play the Set too, and its info tip says how. Samples
   go on a key by dragging a tile from the kit's crate, or without dragging by choosing the key
-  and then activating a tile, or with the key's slot select. Trim
+  and then activating a tile, or with the key's slot select. Fill from tags, on the Kit screen,
+  opens a dialog with a layout select, the same tag chips as the Library to choose where samples
+  come from, and a list naming the sample each key would get or that it stays as it is; Shuffle
+  and In order change the picks, a status line says when they're random, and the footer holds
+  only Fill the kit, which says why it can't fill while it can't. A key whose sample has a role
+  has Swap for another of that role in its menu, and the result is a toast. Trim
   markers take the arrow keys for fine steps, `Page Up` and `Page Down` for coarse ones, and
   `Shift` for ten times either. Mode switches are one tab stop moved with the arrow keys. Knobs
   are native sliders: the arrow keys, `Page Up`, `Page Down`, `Home` and `End` turn them, and a
@@ -64,7 +69,14 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   nothing merges until one is pressed. Progress and results are a status line in the dialog,
   failures an alert; the dialog closes with its Close button or `Escape`. The import tray says when a file was
   already in the Library and lists the tags each file got, from the Tags field and, unless
-  unticked, the folders it came from.
+  unticked, the folders it came from, and the role its name suggests, unless that option is
+  unticked. Beside the search, a select filters the Library by role, each option saying how many
+  samples it would leave. Kind filters (one-shots, loops, fits the patch sampler, mono, stereo,
+  edited) are toggle buttons marked pressed, one tab stop moved with the arrow keys, `Home` and
+  `End`, each named with how many samples it would leave. The picked sample's role is a select,
+  with a Use button for the role its name suggests while it has none; the ticked samples' toolbar
+  has a Role menu, and the list's actions menu gives every sample without a role the one its name
+  suggests.
 - **Applying to a card.** Apply to card, in the active set's menu, asks for the card if none is
   open, then compares it with the set in a dialog that lists every file to write with its size and
   reason, the manifest change, the total, a warning if the card changed since the last apply, any
@@ -172,7 +184,8 @@ Every change runs `npm run check`, which includes:
   versions, name and new-set-from-card dialogs, the open set switcher, the card panel's import offer, the apply
   dialog, the slot editor's Edit audio
   tab with its Effects menu and an effect dialog, a Library sample's editor and its discard
-  question, the loop slicer, the clear-slot question, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
+  question, the loop slicer, the Library's role and kind filters with the Role menu open, the
+  Fill from tags dialog, the clear-slot question, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text
   colour pairing from the theme tokens in `src/index.css`. jsdom has no layout, so axe cannot
   judge colour.

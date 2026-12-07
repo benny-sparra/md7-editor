@@ -6,6 +6,7 @@ import App from '@/App'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { suggestSampleRole } from '@/lib/workspace/roles'
 import { typicalCard } from '@/test/fixtures/cards'
 
 async function renderKit(
@@ -167,5 +168,74 @@ describe('KitScreen', () => {
     expect(screen.getByRole('button', { name: 'D4: Empty' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Key D4 actions' })).toBeNull()
     expect(screen.queryByRole('combobox', { name: /^Slot on/ })).toBeNull()
+  })
+})
+
+describe('KitScreen fill from tags', () => {
+  /**
+   * Gives each Library sample the role its name suggests, as the Samples screen would, and tags the
+   * percussion `perc` and the rest `808`.
+   */
+  async function giveRoles(device: FakeDevice) {
+    for (const sample of await device.library.list()) {
+      const role = suggestSampleRole(sample)
+      await device.library.update(sample.id, {
+        tags: [role === 'perc' ? 'perc' : '808'],
+        ...(role ? { role } : {}),
+      })
+    }
+  }
+
+  it('fills the keys from a layout, then swaps one for another sample of its role', async () => {
+    const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
+    await renderKit(device)
+    await giveRoles(device)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Fill from tags…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Fill the kit from tags' })
+    const plan = await within(dialog).findByRole('list')
+    const rows = within(plan).getAllByRole('listitem')
+    expect(rows).toHaveLength(13)
+    expect(rows[0].textContent).toBe('C4KickKICK')
+    expect(rows[1].textContent).toBe('C♯4RimStays as it is: nothing with the role Rim')
+    expect(within(dialog).getByRole('combobox', { name: 'Layout' })).toBeTruthy()
+    within(dialog).getByRole('group', { name: 'Filter by tag' })
+
+    // The kit-folder tag narrows the source to the drums.
+    await user.click(within(dialog).getByRole('button', { name: /^perc, 3 samples/ }))
+    expect(within(plan).getAllByRole('listitem')[0].textContent).toContain('Stays as it is')
+    await user.click(within(dialog).getByRole('button', { name: /^perc, 3 samples/ }))
+
+    await user.click(within(dialog).getByRole('button', { name: 'Shuffle' }))
+    within(dialog).getByText('Picked at random.')
+    await user.click(within(dialog).getByRole('button', { name: 'In order' }))
+
+    await user.click(within(dialog).getByRole('button', { name: 'Fill the kit' }))
+    await screen.findByText(/^Filled 5 keys from the Library\./)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    screen.getByRole('button', { name: 'C4: KICK.wav' })
+    screen.getByRole('button', { name: 'D♯4: CLAP.wav' })
+
+    await user.click(screen.getByRole('button', { name: 'Key C4 actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Swap for another kick' }))
+    await screen.findByText('Nothing else with the role Kick in the Library to swap in.')
+  })
+
+  it('says why it can’t fill while no sample has a role', async () => {
+    await renderKit()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Fill from tags…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Fill the kit from tags' })
+    await within(dialog).findByRole('list')
+    within(dialog).getByText('No sample in the Library has a tag yet, so any sample can go in.')
+    const fill = within(dialog).getByRole('button', { name: 'Fill the kit' })
+    expect(fill.getAttribute('aria-disabled')).toBe('true')
+    expect(
+      document.getElementById(fill.getAttribute('aria-describedby') ?? '')?.textContent,
+    ).toMatch(/^No sample in the Library has a role yet/)
+    await user.click(fill)
+    expect(screen.getByRole('dialog', { name: 'Fill the kit from tags' })).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })

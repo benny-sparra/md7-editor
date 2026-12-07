@@ -13,6 +13,43 @@ interface SampleDerivation {
   edits: EditOp[]
 }
 
+/**
+ * What a sample is for in a kit (docs/plan/tagging.md §5): a fixed list, so a kit template can
+ * rely on it. The ids are stored; their labels come from the locale files.
+ */
+export const SAMPLE_ROLES = [
+  'kick',
+  'snare',
+  'rim',
+  'clap',
+  'closed-hat',
+  'open-hat',
+  'tom',
+  'cymbal',
+  'perc',
+  'bass',
+  'synth',
+  'vox',
+  'fx',
+] as const
+
+export type SampleRole = (typeof SAMPLE_ROLES)[number]
+
+/**
+ * What a sample is, measured from what it stores rather than set by anyone (tagging.md §6).
+ * `edited` means it was made from other audio: an edit or a loop slice.
+ */
+export const SAMPLE_FACETS = [
+  'one-shot',
+  'loop',
+  'fits-sampler',
+  'mono',
+  'stereo',
+  'edited',
+] as const
+
+export type SampleFacet = (typeof SAMPLE_FACETS)[number]
+
 export interface LibrarySample {
   /**
    * SHA-256, hex, of the original file's bytes, so importing the same file twice reuses it. For an
@@ -38,6 +75,8 @@ export interface LibrarySample {
     sha256?: string
   }
   tags: string[]
+  /** What the sample is for in a kit, once the user has chosen or accepted one. */
+  role?: SampleRole
   addedAt: number
   /** Set when this sample was made by editing other audio (docs/plan/sample-editing.md §5). */
   derivedFrom?: SampleDerivation
@@ -49,6 +88,17 @@ export interface SampleQuery {
   tags?: string[]
   /** Tags a sample must carry none of. */
   notTags?: string[]
+  /** The role a sample must have, or `none` for samples without one. */
+  role?: SampleRole | 'none'
+  /** Facets a sample must all have (`sampleFacets`). */
+  facets?: SampleFacet[]
+}
+
+/** What `SampleLibrary.update` can change. A `role` of null takes the sample's role away. */
+export interface SampleChanges {
+  name?: string
+  tags?: string[]
+  role?: SampleRole | null
 }
 
 export interface StorageUsage {
@@ -67,13 +117,14 @@ export interface SampleLibrary {
     md7: Uint8Array
     md7Info: WavInfo
     tags?: string[]
+    role?: SampleRole
     derivedFrom?: SampleDerivation
   }): Promise<LibrarySample>
   get(id: string): Promise<LibrarySample | undefined>
   list(query?: SampleQuery): Promise<LibrarySample[]>
   readMd7(id: string): Promise<Uint8Array>
   readOriginal(id: string): Promise<Uint8Array>
-  update(id: string, changes: Partial<Pick<LibrarySample, 'name' | 'tags'>>): Promise<LibrarySample>
+  update(id: string, changes: SampleChanges): Promise<LibrarySample>
   /**
    * Stores `md7.sha256` for a sample added before it existed, once Sets sync has worked it out
    * (docs/plan/sets-build.md §2). Does nothing for a sample that already has one or is gone.

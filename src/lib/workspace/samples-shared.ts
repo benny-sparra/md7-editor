@@ -1,4 +1,5 @@
 /** Rules both sample libraries share, so the OPFS one and the in-memory fake behave the same. */
+import { hasFacet } from './facets'
 import type { LibrarySample, SampleLibrary, SampleQuery, StorageUsage } from './types'
 
 /** SHA-256 of `bytes`, as lower-case hex. */
@@ -33,10 +34,13 @@ export function normaliseTags(tags: readonly string[] = []): string[] {
 }
 
 /**
- * A sample matches when it carries every tag in `tags` and none in `notTags`, ignoring case, and
- * `text` matches, ignoring case, part of the name, the original file name or a tag.
+ * A sample matches when it carries every tag in `tags` and none in `notTags`, ignoring case, has
+ * the `role` (or none, for `none`) and every facet in `facets`, and `text` matches, ignoring case,
+ * part of the name, the original file name or a tag.
  */
 export function matchesQuery(sample: LibrarySample, query: SampleQuery = {}): boolean {
+  if (query.role !== undefined && (sample.role ?? 'none') !== query.role) return false
+  if (query.facets?.some((facet) => !hasFacet(sample, facet))) return false
   if (query.tags?.length || query.notTags?.length) {
     const keys = new Set(sample.tags.map(tagKey))
     if (query.tags?.some((tag) => !keys.has(tagKey(tag)))) return false
@@ -84,6 +88,7 @@ export function cloneSample(sample: LibrarySample): LibrarySample {
       ...(sample.md7.sha256 === undefined ? {} : { sha256: sample.md7.sha256 }),
     },
     tags: [...sample.tags],
+    ...(sample.role === undefined ? {} : { role: sample.role }),
     addedAt: sample.addedAt,
     ...(sample.derivedFrom && {
       derivedFrom: {

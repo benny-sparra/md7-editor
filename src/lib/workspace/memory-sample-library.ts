@@ -11,7 +11,13 @@ import {
   sampleId,
   sha256Hex,
 } from './samples-shared'
-import type { LibrarySample, SampleLibrary, SampleQuery, StorageUsage } from './types'
+import type {
+  LibrarySample,
+  SampleChanges,
+  SampleLibrary,
+  SampleQuery,
+  StorageUsage,
+} from './types'
 
 interface Entry {
   sample: LibrarySample
@@ -50,6 +56,7 @@ export class MemorySampleLibrary implements SampleLibrary {
       },
       md7: { info: input.md7Info, bytes: input.md7.byteLength, sha256: await sha256Hex(input.md7) },
       tags: normaliseTags(input.tags),
+      ...(input.role === undefined ? {} : { role: input.role }),
       addedAt: this.#now(),
       ...(input.derivedFrom && { derivedFrom: input.derivedFrom }),
     }
@@ -85,13 +92,12 @@ export class MemorySampleLibrary implements SampleLibrary {
     return this.#entry(id).original.slice()
   }
 
-  async update(
-    id: string,
-    changes: Partial<Pick<LibrarySample, 'name' | 'tags'>>,
-  ): Promise<LibrarySample> {
+  async update(id: string, changes: SampleChanges): Promise<LibrarySample> {
     const { sample } = this.#entry(id)
     if (changes.name !== undefined) sample.name = changes.name
     if (changes.tags !== undefined) sample.tags = normaliseTags(changes.tags)
+    if (changes.role === null) delete sample.role
+    else if (changes.role !== undefined) sample.role = changes.role
     return cloneSample(sample)
   }
 

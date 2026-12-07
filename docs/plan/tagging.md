@@ -1,6 +1,6 @@
 # Tags: finding samples and building kits from them
 
-Status: phase 1 built, 2026-12-04; phases 1a, 2 and 3 to do. Follows batch import (PR #54,
+Status: phase 1 built, 2026-12-04; phase 2 built, 2026-12-06 (§12); phases 1a, 2b and 3 to do. Follows batch import (PR #54,
 [batch-import.md](batch-import.md)), which made tags visible. Nothing here needs the device or new
 firmware. All ten decisions (§11) were taken as recommended on 2026-12-04. Suggestions from sound
 (§5.1, phase 2b) added the same day. Tags in the slots and the tag menu (§4.1–4.2, phase 1a) added
@@ -403,3 +403,37 @@ All ten taken as recommended on 2026-12-04.
 15. **Tag menu order:** names only, or the most-used first once there are many?
     **Recommended: names up to twenty tags, then the most-used first**, with the filter box for
     the rest.
+
+## 12. Phase 2 as built
+
+Built 2026-12-06, with decisions 5–10 as recommended: roles are a field, suggestions are applied on
+import while Suggest roles is ticked (on by default), one-shots are under 2 seconds, the two
+built-in layouts only, one source per fill, and favourites stay apart from tags.
+
+- **Types (WP0).** `SAMPLE_ROLES` and `SampleRole`, `SAMPLE_FACETS` and `SampleFacet`,
+  `LibrarySample.role`, `SampleQuery.role` (a role or `none`) and `SampleQuery.facets`, and
+  `SampleChanges` for `update`, where a `role` of null takes the role away. Database v7 adds a
+  `role` index; `list` uses it when no tag is required.
+- **Suggestions** (`src/lib/workspace/roles.ts`). The §5 table, with three rules it left open: when
+  a name has words for two roles, the order kick, snare, rim, clap, open hat, closed hat, tom,
+  cymbal, perc, bass, synth, vox, fx decides (`Sub Kick` is a kick, `Synth Bass` a bass); `bass` or
+  `sub` with `drum` is a kick; and a plural word counts (`Kicks`). A Library sample with no role is
+  offered the one from its name, else from its original file name with its tags standing in for
+  the folders it came from.
+- **Library.** A role select beside the search, kind toggles under the tag chips (turning on one of
+  a pair, one-shot or loop and mono or stereo, turns the other off), the role in each row's
+  details, a role select and a Use button for the suggestion on the picked sample, a Role menu for
+  ticked samples, and Give samples their suggested roles in the list's menu. The **Used** facet was
+  left out: each row already says how many Sets use the sample, and Remove unused samples does the
+  rest.
+- **Fill** (`src/lib/card/kit-templates.ts`, `useKitFill`). The dialog previews what each key gets
+  before anything is placed, so Shuffle re-picks in the preview rather than using slots up; In
+  order puts the natural order back. The source can exclude tags as well as require them. A sample
+  the Set already holds keeps its slot; the rest take the lowest free slots (`planFreeSlots`) in a
+  card folder named after the first required tag, or in `samples/` for the whole Library.
+- **Swap.** Takes from the last fill's source, or the whole Library before any fill. A slot only
+  that key plays takes the new sample in place, so swapping uses no slots up; otherwise it takes a
+  free slot.
+
+Left for later: slices don't inherit their loop's role, and a role that's wrong can only be changed
+by hand until phase 2b.

@@ -5,6 +5,7 @@ import {
   clearKitKey,
   clearSlot,
   firstFreeSlot,
+  planFreeSlots,
   planKitPlacement,
   setKitKey,
   setTrim,
@@ -242,5 +243,18 @@ describe('planKitPlacement', () => {
     }
     expect(planKitPlacement(info, 2)).toEqual({ slots: [358, 359], keys: [0, 1] })
     expect(planKitPlacement(info, 3)).toBe('kit.not-enough-slots')
+  })
+})
+
+describe('planFreeSlots', () => {
+  it('takes the lowest free slots, all or none', () => {
+    expect(planFreeSlots(load(firmwareExampleCard()), 2)).toEqual([260, 261])
+    expect(planFreeSlots(emptyLoadInfo(), 0)).toEqual([])
+    let info = emptyLoadInfo()
+    for (let index = 0; index < SLOT_COUNT - 1; index++) {
+      info = assignSlot(info, SLOT_MIN + index, `${index}.wav`, wav(1))
+    }
+    expect(planFreeSlots(info, 1)).toEqual([359])
+    expect(planFreeSlots(info, 2)).toBe('kit.not-enough-slots')
   })
 })

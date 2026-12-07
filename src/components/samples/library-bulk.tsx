@@ -1,9 +1,10 @@
 /**
  * The head of the Library list. With nothing ticked it shows how many samples are listed; with
  * some ticked, how many, a button to untick them all, and a toolbar of what can be done to just
- * those: put them in free slots, export them, tag or untag them, or remove them after asking.
+ * those: put them in free slots, export them, tag or untag them, set their role, or remove them
+ * after asking.
  */
-import { Download, ListPlus, Trash2, X } from 'lucide-react'
+import { Download, ListPlus, Shapes, Trash2, X } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -12,13 +13,14 @@ import type { SlotsActions } from '@/hooks/use-slots'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import type { TagCount } from '@/lib/workspace/tags'
-import type { LibrarySample } from '@/lib/workspace/types'
+import { SAMPLE_ROLES, type LibrarySample, type SampleRole } from '@/lib/workspace/types'
 import { buildLibraryZip, libraryZipName } from '@/lib/workspace/sample-bundle'
 import { errorMessage } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
 import { IconButton } from '@/components/ui/icon-button'
+import { RowMenu } from '@/components/ui/row-menu'
 import { Toast } from '@/components/ui/toast'
 import { useRoving } from '@/components/ui/use-roving'
 import { cn } from '@/lib/utils'
@@ -52,6 +54,8 @@ interface LibraryBulkProps {
 type Done =
   | { kind: 'added'; added: number; left: number }
   | { kind: 'tagged' | 'untagged'; count: number; tag: string }
+  | { kind: 'role'; count: number; role: SampleRole | null }
+  | { kind: 'suggested'; count: number }
   | { kind: 'removed'; count: number }
 
 export function LibraryBulk({
@@ -70,13 +74,13 @@ export function LibraryBulk({
   const { t, i18n } = useTranslation()
   const device = useDevice()
   const id = useId()
-  const [busy, setBusy] = useState<'export' | 'add' | 'tag' | 'remove' | null>(null)
+  const [busy, setBusy] = useState<'export' | 'add' | 'tag' | 'role' | 'remove' | null>(null)
   const [error, setError] = useState<DeviceErrorCode | null>(null)
   const [done, setDone] = useState<Done | null>(null)
   const [confirming, setConfirming] = useState(false)
   const count = targets.length
   const noSlots = free?.length === 0
-  const { itemProps, onKeyDown } = useRoving(free ? 4 : 3)
+  const { itemProps, onKeyDown } = useRoving(free ? 5 : 4)
   const list = (names: string[]) =>
     new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(names)
 
@@ -122,6 +126,22 @@ export function LibraryBulk({
       on,
     )
     setDone({ kind: on ? 'tagged' : 'untagged', count: changed, tag: tag.trim() })
+    setBusy(null)
+  }
+
+  const setRole = async (role: SampleRole | null) => {
+    if (busy) return
+    start('role')
+    const ids = targets.map((sample) => sample.id)
+    setDone({ kind: 'role', count: await actions.setRole(ids, role), role })
+    setBusy(null)
+  }
+
+  const applySuggested = async () => {
+    if (busy) return
+    start('role')
+    const ids = targets.map((sample) => sample.id)
+    setDone({ kind: 'suggested', count: await actions.acceptSuggestedRoles(ids) })
     setBusy(null)
   }
 
@@ -207,6 +227,22 @@ export function LibraryBulk({
               onTag={retag}
               triggerProps={itemProps(item++)}
             />
+            <RowMenu
+              label={t('library.bulk.roleFor', { count })}
+              text={t('library.bulk.role')}
+              icon={busy === 'role' ? <DiscIcon turning /> : <Shapes size={14} aria-hidden />}
+              variant="secondary"
+              className=""
+              triggerProps={itemProps(item++)}
+              items={[
+                { label: t('library.bulk.suggestedRoles'), onSelect: () => void applySuggested() },
+                { label: t('library.bulk.clearRole'), onSelect: () => void setRole(null) },
+                ...SAMPLE_ROLES.map((role) => ({
+                  label: t(`roles.${role}`),
+                  onSelect: () => void setRole(role),
+                })),
+              ]}
+            />
             <Button
               icon={<Trash2 size={14} aria-hidden />}
               onClick={() => {
@@ -238,6 +274,11 @@ export function LibraryBulk({
           {done.kind === 'tagged' && t('library.bulk.tagged', { count: done.count, tag: done.tag })}
           {done.kind === 'untagged' &&
             t('library.bulk.untagged', { count: done.count, tag: done.tag })}
+          {done.kind === 'role' &&
+            (done.role
+              ? t('library.bulk.roleSet', { count: done.count, role: t(`roles.${done.role}`) })
+              : t('library.bulk.roleCleared', { count: done.count }))}
+          {done.kind === 'suggested' && t('library.bulk.suggested', { count: done.count })}
           {done.kind === 'removed' && t('library.bulk.removed', { count: done.count })}
         </Toast>
       )}
