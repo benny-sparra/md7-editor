@@ -10,7 +10,9 @@ lays out the screens and code so that live sound editing can be switched on once
 supports it (§9).
 
 The MD-7 has no remote parameter interface today. Its MIDI is output-only (ref 02), so v1 is
-built on two things that do work:
+built on two things that do work. (MIDI input is in review upstream; see
+[`upstream/firmware-progress.md`](upstream/firmware-progress.md). It changes nothing in v1 until a
+firmware with it is released.)
 
 1. The **SD card** (`load_info.json` and the WAV files). It holds all of the device's persistent
    sampler state, and Board C re-reads it at every boot (ref 06).
@@ -169,7 +171,8 @@ The encoder (`src/lib/wav/`) is pure TypeScript and unit-tested. Decoding uses `
 - Parsing lives in `src/lib/midi/` (pure functions over byte arrays), independent of `webmidi`
   so it can be unit-tested.
 - Known limitation, shown in the UI: CC7 from the discs is advertised but not sent by current
-  firmware (ref 02 §4).
+  firmware (ref 02 §4). Fixed upstream in [sound engine #2](https://github.com/moriarty486/md7_sound_engine_amy/pull/2); keep the notice until a released
+  firmware has it, then show it only for older versions.
 
 ## 9. F6: Firmware-gated features (designed in v1, enabled later)
 

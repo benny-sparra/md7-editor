@@ -3,7 +3,10 @@
 Status: list, 2026-12-04. The firmware request
 ([moriarty486/md7_sound_engine_amy#1](https://github.com/moriarty486/md7_sound_engine_amy/issues/1))
 is open with no reply, so everything behind it stays gated: the Sound, Effects, Patch select,
-Settings and Patterns screens (`docs/v1-spec.md` §9). This page lists what can still be built
+Settings and Patterns screens (`docs/v1-spec.md` §9). Update 2026-12-07: the owner gave us write
+access to the sound engine and MIDI input is now in review, but the screens stay gated until
+Board A acts on it and a firmware ships
+([`../upstream/firmware-progress.md`](../upstream/firmware-progress.md)). This page lists what can still be built
 and tested with the fakes, fixtures and the emulated device alone (`testing.md`).
 
 | #   | Work                                             | Kind                          | State                                  |

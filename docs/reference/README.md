@@ -26,7 +26,9 @@ commits: display `a58eecc`, foc `f144708`, sound engine `a169f97`, protocol `03a
 ## Key facts at a glance
 
 - No MIDI input, no SysEx and no CC parameter control exist in current firmware. MIDI out is
-  notes plus CC1 (velocity mirror), and CC7 is advertised but broken.
+  notes plus CC1 (velocity mirror), and CC7 is advertised but broken. Upstream work since then
+  (CC7 and three other fixes merged; MIDI input in review) is tracked in
+  [`../upstream/firmware-progress.md`](../upstream/firmware-progress.md).
 - USB-MIDI device: VID `0x303A` PID `0x4D37`, product "MD-7 MIDI + HID". BLE name "MD-7 MIDI".
 - Board A exposes a USB-Serial-JTAG text console (`303A:1001`) on the Power-In port, reachable via Web Serial.
 - 258 factory patches (0–127 Juno-106, 128–255 DX7, 256 piano, 257 amyboard) plus user WAV slots 258–359.

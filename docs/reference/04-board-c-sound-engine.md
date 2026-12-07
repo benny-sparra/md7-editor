@@ -16,7 +16,9 @@ Key files:
 | `main/sd_card_bridge.cpp`, `main/load_info.c`    | SD card, WAV banks, slot manifest (see doc 06)                                           |
 | `main/amy/`                                      | Vendored AMY engine (locally patched: 48 kHz, file-streamed PCM, reverse play, trim)     |
 
-External MIDI on Board C is output-only (see doc 02). This document does not repeat that.
+External MIDI on Board C is output-only at `a169f97` (see doc 02, and
+[`../upstream/firmware-progress.md`](../upstream/firmware-progress.md) for the MIDI input in
+review). This document does not repeat that.
 
 ---
 
@@ -536,7 +538,8 @@ save, Board A must send `CMD_SLOT_SET` to bind the take to a slot. File details 
 **Bug:** `s_ring` is declared `uint8_t *` (`mic_recorder.c:29`) but holds int16 frames
 (`:220`, `:243`). Every sample is truncated to its low byte, so saved takes should contain
 garbage/near-silence. The allocation is sized for int16, so this is not memory corruption, just
-data loss.
+data loss. Fixed on `main` by [#2](https://github.com/moriarty486/md7_sound_engine_amy/pull/2)
+(`s_ring` is `int16_t *`); not released yet.
 
 ---
 

@@ -20,7 +20,8 @@ From ref 06 §5–6:
 - **One-shot only.** `smpl` and `cue` chunks are ignored, so there is no loop editor. Loop points
   would do nothing on the hardware.
 - **16-bit PCM, tag 1.** `encodeMd7Wav` already writes the canonical form. Extensible headers pass
-  the slot probe but play silent, so edited files must never be written any other way.
+  the slot probe but play silent on released firmware (16-bit PCM extensible plays since
+  [sound engine #2](https://github.com/moriarty486/md7_sound_engine_amy/pull/2), unreleased), so edited files must never be written any other way.
 - **Patch sampler limit.** A slot longer than `LIMITS.patchSamplerMaxFrames` (524 288 frames)
   after trim only works streamed. Edits that lengthen a sample can't exist in v1 (§3), but an edit
   can still change the trimmed length, so the warning the trim editor shows must update live.
