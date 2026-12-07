@@ -317,7 +317,11 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
           const sample = await library.get(id)
           if (!sample || hasTag(sample.tags, name) === on) continue
           const next = on ? [...sample.tags, name] : removeTag(sample.tags, name)
-          await library.update(id, { tags: next })
+          const updated = await library.update(id, { tags: next })
+          // The tray shows each import's sample, so it sees the new tags too.
+          setItems((current) =>
+            current.map((item) => (item.sample?.id === id ? { ...item, sample: updated } : item)),
+          )
           changed++
         }
       } catch (failure) {

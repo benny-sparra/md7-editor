@@ -195,3 +195,40 @@ export function countFacets(
     }),
   ) as Record<SampleFacet, number>
 }
+
+/** Whether every target carries a tag, some do, or none do. */
+export type TagState = 'all' | 'some' | 'none'
+
+/** The tag picker lists up to this many tags by name; past it, the most used come first. */
+export const TAGS_BY_NAME_MAX = 20
+
+/**
+ * What the tag picker lists (docs/plan/tagging.md §4.1): every tag in `known` plus any the targets
+ * carry that `known` lacks, each with whether all, some or none of the targets carry it. Tags come
+ * in name order, or most used first once there are more than `TAGS_BY_NAME_MAX` (decision 15).
+ * With `filter`, only tags containing it, in any case.
+ */
+export function tagStates(
+  known: readonly TagCount[],
+  targets: readonly Pick<LibrarySample, 'tags'>[],
+  filter = '',
+): { tag: string; state: TagState }[] {
+  const extra = countTags(targets).filter(({ tag }) => !known.some((each) => sameTag(each, tag)))
+  const all = [...known, ...extra]
+  const byName = (a: TagCount, b: TagCount) => collator.compare(a.tag, b.tag)
+  all.sort(all.length > TAGS_BY_NAME_MAX ? (a, b) => b.count - a.count || byName(a, b) : byName)
+  const needle = tagKey(filter)
+  return all
+    .filter(({ tag }) => tagKey(tag).includes(needle))
+    .map(({ tag }) => {
+      const having = targets.filter((sample) => hasTag(sample.tags, tag)).length
+      const state = having === 0 ? 'none' : having === targets.length ? 'all' : 'some'
+      return { tag, state }
+    })
+}
+
+const sameTag = (entry: TagCount, tag: string) => tagKey(entry.tag) === tagKey(tag)
+
+/** The spelling `known` already uses for `tag`, or `undefined` when it's a new tag. */
+export const knownTag = (known: readonly TagCount[], tag: string) =>
+  known.find((each) => sameTag(each, tag))?.tag

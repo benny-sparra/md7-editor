@@ -1,10 +1,10 @@
 # Tags: finding samples and building kits from them
 
-Status: phase 1 built, 2026-12-04; phase 2 built, 2026-12-06 (§12); phases 1a, 2b and 3 to do. Follows batch import (PR #54,
-[batch-import.md](batch-import.md)), which made tags visible. Nothing here needs the device or new
-firmware. All ten decisions (§11) were taken as recommended on 2026-12-04. Suggestions from sound
-(§5.1, phase 2b) added the same day. Tags in the slots and the tag menu (§4.1–4.2, phase 1a) added
-2026-12-05.
+Status: phase 1 built, 2026-12-04; phase 2 built, 2026-12-06 (§12); phase 1a built, 2026-12-07
+(§4.1); phases 2b and 3 to do. Follows batch import (PR #54, [batch-import.md](batch-import.md)),
+which made tags visible. Nothing here needs the device or new firmware. All ten decisions (§11) were
+taken as recommended on 2026-12-04. Suggestions from sound (§5.1, phase 2b) added the same day. Tags
+in the slots and the tag menu (§4.1–4.2, phase 1a) added 2026-12-05.
 
 ## 1. Problem
 
@@ -90,68 +90,66 @@ a tag, so a sliced break stays together and can be filtered back out.
 **Typed filters (optional).** `tag:808 kick` in the search box sets the tag and the text. Useful for
 keyboard users but easy to get wrong; not built (decision 4).
 
-### 4.1 Tags in the Slots tab, the picker and the detail pane
+### 4.1 Adding tags: one Tags… control everywhere
 
-Added 2026-12-05. Tags only exist in the Library tab today. Once a sample is in a slot, its tags
-stop helping: the Slots table filters by _Filled_ and _Favourites_ only, and the slot picker by text
-only. The detail pane shows a sample's tags as plain text, so one sample's tags can only be changed
-through the bulk area.
+**Built** in phase 1a (2026-12-07), as described here. Revised 2026-12-07, after phase 2: finding
+samples by tag worked, but adding tags didn't. With no tags yet the Library showed no sign of them;
+one sample's tags were changed from a field far down its detail pane; bulk tagging only appeared
+once rows were ticked; the import's tag field had to be filled in before the drop, with a
+placeholder that looked like a value; and the Slots tab and Kit screen had no way to tag at all.
+Each place also used its own words.
 
-**One tag chip.** A `TagChips` component in `src/components/samples/` shows a sample's tags as
-small chips. It is used wherever a sample is listed:
+Phase 1a replaces those with one control, **Tags…**, which opens the same tag picker wherever a
+sample is shown:
 
-| Where        | Shows                                                                                                                            |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Library rows | The tags, in place of the text in the row's details                                                                              |
-| Slots table  | A **Tags** column on wide screens, under the name on narrow ones, from the slot's Library sample (card path → `SetRecord.files`) |
-| Slot picker  | The tags of each Library sample; card files that aren't in the Library have none                                                 |
-| Detail pane  | An editable field (below)                                                                                                        |
+- **The tag picker.** A field at the top, labelled **New tag**, filters the list of every tag in
+  the Library as you type. Each tag has a tick box: ticked when every target carries it, mixed
+  (`indeterminate`) when some do, clear when none do; ticking puts it on them all, clearing takes
+  it off. When the typed text is no tag yet, the picker offers **Add tag "_text_"**, and `Enter`
+  does the same; when it names a tag, `Enter` ticks that one. Tags are in name order, the most used
+  first once there are more than twenty (decision 15). The rules (which tags show, in what order,
+  and each tag's all, some or none) are `tagStates` in `src/lib/workspace/tags.ts`.
+- **As a popover** (a native `popover`, anchored to its button) where the samples are in view:
+  each Library row, the detail pane, the bar for ticked samples, and the import tray.
+- **Its own Tags tab** in a slot's edit area on the Slots tab, with a field and chips only.
+- **As a dialog** (the shared `Dialog`) from a menu: a slot's menu on the Slots tab and a key's
+  menu on the Kit screen. It edits the Library sample behind the slot or key, so every Set using it
+  sees the change. A slot whose file isn't in the Library (put there from the card, or a Set made
+  before the Library) disables the item and says why in its description.
 
-A slot whose file isn't in the Library (put there from the card, or a Set made before the Library)
-shows no chips, and its tag actions say why in their accessible description.
+Where it shows:
 
-**Editing one sample.** The detail pane's Tags row becomes a chip field: each chip has a remove
-button ("Remove tag 808"), and a text box after the chips adds a tag on `Enter` or `,`. While you
-type, the box suggests tags already in the Library as a combobox (`role="combobox"` over a
-listbox), with case folded as in §4. `Backspace` in an empty box moves focus to the last chip's
-remove button rather than removing it, so nothing goes by accident. The same field opens from a
-slot's menu as **Edit tags…**, in a small native `<dialog>`, and edits the sample behind the
-slot, so every Set using that sample sees the change. The dialog says so when the sample is in
-more than one Set.
+| Where                   | What changes                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Library rows            | The tags as chips under the name, and a **Tags…** button that shows on hover and on the picked row. Only the picked row's button is a tab stop.                                                                                                                                                                                                                                                                                                                           |
+| Library, no tags yet    | Where the tag chips would be: "No tags yet. Tag samples to find them quickly and fill kits from them", with a **Tags…** button for the ticked samples, or the picked one.                                                                                                                                                                                                                                                                                                 |
+| Detail pane             | The chips keep their remove buttons; **Tags…** replaces the Add tag field.                                                                                                                                                                                                                                                                                                                                                                                                |
+| Ticked samples          | The bar's Tags button becomes **Tags…**, the same picker.                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Import tray             | Once files are in, **Tag these _n_…** tags everything the tray imported, and each file's line shows its current tags.                                                                                                                                                                                                                                                                                                                                                     |
+| Import options          | The field before the drop stays, for a folder that's all one kind, renamed **Tag every file in this import** with an example in its hint, not a placeholder.                                                                                                                                                                                                                                                                                                              |
+| Slot menu, kit key menu | **Tags…** opens the picker as a dialog for the sample behind the slot or key.                                                                                                                                                                                                                                                                                                                                                                                             |
+| Slot edit area          | A **Tags** tab beside Trim and tune and Edit audio: a New tag field that opens a menu of the Library's tags as you type (an ARIA combobox: arrows move through it, Enter or a click adds one, Escape closes it), over the slot's tags as chips, each with a remove button, or a short note on a lighter panel while it has none. The tab keeps the height of the tab it was opened from. No tick-box list, which only repeated the chips. Added after review, 2026-12-07. |
 
-**One filter bar.** The tag chips of §4 (require, exclude) sit above the Library list, the Slots
-table and the slot picker, as the same component. The filter belongs to the Samples screen, not
-to each tab, so choosing `808` in the Library and switching to Slots keeps it (decision 14). In
-the Slots table it combines with _Filled_ and _Favourites_. A required tag hides empty slots and
-slots with no Library sample. An excluded tag hides only slots whose sample carries it. The
-count above the table says how many slots the filter hides, so a slot never vanishes without a
-clue.
+The same words everywhere: **Tags…** for the button, **New tag** for the field. A long tag is cut
+short with an ellipsis (at 12rem), its whole name in a tooltip and in the accessible text, so one
+tag can't crowd out the rest. Chips wrap onto further lines rather than hiding behind a count.
 
-### 4.2 The tag menu for many samples
+No shared type changes: tags still go through `SampleLibrary.update`, and a slot's sample comes
+from the Set's `files`.
 
-The bulk area's always-visible "New tag / Tag _n_" and "_tag_ / Untag _n_" rows go. In their place:
+### 4.2 Later: tags in the Slots table, the picker and one filter bar
 
-- **A selection toolbar.** Ticking rows shows a toolbar above the list: "3 ticked", **Tag…**,
-  and the actions `library-bulk.tsx` already has (add to free slots, export, remove). With nothing
-  ticked, the actions apply to every sample shown, as today, and the toolbar says so ("All 12
-  shown").
-- **The Tag… menu.** A native `popover` listing every tag in the Library, each with a checkbox:
-  ticked if all targets carry it, mixed (`indeterminate`, read as "some") if some do, clear if none
-  do. Ticking or clearing one applies it to all targets at once through `SampleLibrary.update`, as
-  the bulk actions do now, with progress as `role="status"`. A text box at the top filters the list.
-  When the typed text matches no tag, it offers **Create "_text_"**, which adds that tag to all
-  targets. Tags are listed in name order, the most-used first once there are more than twenty
-  (decision 15).
-- **The same toolbar on the Slots tab.** The Slots table gains a tick box per row and the same
-  toolbar, with **Tag…** acting on the ticked slots' samples. Slots with no Library sample are
-  skipped, and the menu says how many ("2 ticked slots have no Library sample and keep no tags").
-  Other slot actions stay in each row's menu. Bulk slot actions beyond tagging (clear, move) are
-  out of scope.
+Not in phase 1a, kept for later:
 
-These are UI changes only. Tags already go through `SampleLibrary.update`, and a slot's sample
-comes from the Set's `files`, so no shared type changes. The one new piece of logic,
-`tagStates(samples)` (each tag's all, some or none over the targets), is a pure function in
-`src/lib/workspace/` with its own table test.
+- **Chips in the Slots table and the slot picker.** A Tags column on wide screens (under the name
+  on narrow ones), from the slot's Library sample, and the tags of each sample in the picker.
+- **One filter bar.** The tag chips of §4 (require, exclude) above the Library list, the Slots
+  table and the slot picker, as one filter that belongs to the Samples screen, so choosing `808`
+  in the Library and switching to Slots keeps it (decision 14). In the Slots table it combines with
+  _Filled_ and _Favourites_; a required tag hides empty slots and slots with no Library sample, and
+  the count above the table says how many slots the filter hides.
+- **Ticking slots.** A tick box per slot and the same bar as the Library, with **Tags…** acting on
+  the ticked slots' samples, skipping (and counting) slots with no Library sample.
 
 ## 5. B. Roles
 
@@ -333,9 +331,9 @@ No new packages.
 
 1. **Phase 1, tidy and search** (§4): multi-tag and exclude, case folding, the tag manager, slice
    tags. Small, useful at once, and needed before roles.
-   **Phase 1a, tags in the slots** (§4.1–4.2): the chip component, the detail pane's chip field,
-   the shared filter bar on Library, Slots and the picker, and the tag menu with its toolbar. It
-   can land before phase 1, filtering by one tag until phase 1 adds several.
+   **Phase 1a, adding tags** (§4.1): one Tags… picker in the Library rows, the detail pane, the
+   ticked bar, the import tray and the slot and kit key menus. The Slots table's tags and the
+   shared filter bar (§4.2) come later.
 2. **Phase 2, roles and kit fill** (§5–7): roles, suggestions, facets, templates, fill and swap.
    One feature: roles are only worth adding once something builds kits from them.
 3. **Phase 2b, suggestions from sound** (§5.1): the accuracy test first, then features,

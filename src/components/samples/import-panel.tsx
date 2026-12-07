@@ -15,6 +15,7 @@ import { errorMessage } from '@/components/messages'
 import { Badge, Button, inputClass } from '@/components/ui/controls'
 import { DiscIcon, DiscProgress } from '@/components/ui/disc'
 import { Toast } from '@/components/ui/toast'
+import { TagsPopover } from './tags-popover'
 
 const OPTIONS = ['keep44100', 'mono', 'normalise', 'trimSilence', 'convertPlayable'] as const
 type Option = (typeof OPTIONS)[number]
@@ -145,6 +146,17 @@ export function ImportPanel({
           : [],
       ),
     ),
+  ]
+
+  // Every sample the tray brought in, placed or not, for Tag these….
+  const brought = [
+    ...new Map(
+      state.items.flatMap((item) =>
+        (item.status === 'done' || item.status === 'duplicate') && item.sample
+          ? [[item.sample.id, item.sample] as const]
+          : [],
+      ),
+    ).values(),
   ]
 
   /** Puts the tray's new samples into free slots, in order, until the slots run out. */
@@ -303,9 +315,9 @@ export function ImportPanel({
                     {t('import.duplicateOf', { name: item.sample.name })}
                   </span>
                 )}
-                {item.tags.length > 0 && (
+                {(item.sample?.tags ?? item.tags).length > 0 && (
                   <span className="truncate text-xs text-muted-foreground">
-                    {t('import.itemTags', { tags: item.tags.join(', ') })}
+                    {t('import.itemTags', { tags: (item.sample?.tags ?? item.tags).join(', ') })}
                   </span>
                 )}
                 {(item.sample?.role ?? item.role) && (
@@ -317,6 +329,23 @@ export function ImportPanel({
             ))}
           </ul>
         )}
+        {brought.length > 0 && (
+          <div className="mt-2">
+            <TagsPopover
+              targets={brought}
+              tags={state.tags}
+              onTag={(tag, on) =>
+                actions.tagSamples(
+                  brought.map((sample) => sample.id),
+                  tag,
+                  on,
+                )
+              }
+              label={t('import.tagTheseTitle', { count: brought.length })}
+              text={t('import.tagThese', { count: brought.length })}
+            />
+          </div>
+        )}
 
         <div className="mt-4 border-t border-border pt-4">
           <fieldset className="flex flex-col gap-2 text-sm">
@@ -325,7 +354,6 @@ export function ImportPanel({
               type="text"
               aria-label={t('import.tags')}
               aria-describedby={tagHintId}
-              placeholder={t('import.tagsPlaceholder')}
               className={inputClass}
               value={tagText}
               onChange={(event) => setTagText(event.target.value)}

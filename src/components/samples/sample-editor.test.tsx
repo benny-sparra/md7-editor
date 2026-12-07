@@ -173,6 +173,67 @@ describe('SampleEditor', () => {
     expect(document.querySelector('[data-playhead]')).toBeNull()
   })
 
+  it('tags the slot’s Library sample from the Tags tab, and the Library catches up', async () => {
+    const { user, device } = await openEditAudio()
+    const area = screen.getByRole('region', { name: 'Edit KICK.wav' })
+    // The tabs are one tab stop: the arrow keys reach Tags.
+    expect(document.activeElement).toBe(within(area).getByRole('tab', { name: 'Edit audio' }))
+    await user.keyboard('{ArrowRight}')
+    const panel = within(area).getByRole('tabpanel', { name: 'Tags' })
+    expect(within(panel).queryByRole('list', { name: 'Tags on KICK.wav' })).toBeNull()
+    // With no tags, a note says what they are for, until the first one is added.
+    await within(panel).findByText(/^Add tags like kick or 808/)
+    const field = await within(panel).findByRole('combobox', { name: 'New tag' })
+    await user.type(field, 'boom{Enter}')
+    await within(panel).findByText('Tagged 1 sample boom.')
+    expect((field as HTMLInputElement).value).toBe('')
+    expect(within(panel).queryByText(/^Add tags like kick or 808/)).toBeNull()
+    // No list of every tag: the sample's own are the chips.
+    expect(within(panel).queryByRole('checkbox')).toBeNull()
+    const chips = await within(panel).findByRole('list', { name: 'Tags on KICK.wav' })
+    expect(chips.textContent).toBe('boom')
+    // The title is for screen readers only, so the tabs line up on the left.
+    expect(within(area).getByRole('heading', { name: 'Edit KICK.wav' }).className).toContain(
+      'sr-only',
+    )
+    const kick = (await device.library.list()).find((sample) => sample.name === 'KICK')
+    expect(kick?.tags).toEqual(['boom'])
+
+    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await screen.findByRole('button', { name: /^boom, 1 sample/ })
+  })
+
+  it('takes a tag off the slot’s sample from its chip in the Tags tab', async () => {
+    const { user, device } = await openEditAudio()
+    const kick = (await device.library.list()).find((sample) => sample.name === 'KICK')!
+    await device.library.update(kick.id, { tags: ['boom', 'a very long tag name for a kick drum'] })
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit…' }))
+    const area = screen.getByRole('region', { name: 'Edit KICK.wav' })
+    await user.click(within(area).getByRole('tab', { name: 'Tags' }))
+    const chips = await within(area).findByRole('list', { name: 'Tags on KICK.wav' })
+    const long = within(chips).getByText('a very long tag name for a kick drum')
+    expect([long.className.includes('truncate'), long.title]).toEqual([
+      true,
+      'a very long tag name for a kick drum',
+    ])
+    await user.click(within(chips).getByRole('button', { name: 'Take boom off KICK.wav' }))
+    await waitFor(async () =>
+      expect((await device.library.get(kick.id))?.tags).toEqual([
+        'a very long tag name for a kick drum',
+      ]),
+    )
+    // Focus moves to the tag that took its place.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(area).getByRole('button', {
+          name: 'Take a very long tag name for a kick drum off KICK.wav',
+        }),
+      ),
+    )
+  })
+
   it('plays the trim from the trim tab’s tool row, with a playhead', async () => {
     const { user, device } = await openEditAudio()
     await user.click(screen.getByRole('tab', { name: 'Trim and tune' }))
@@ -221,6 +282,7 @@ describe('SampleEditor', () => {
     expect(items.map((item) => item.textContent)).toEqual([
       'Edit…',
       'Add to favourites',
+      'Tags…',
       'Replace file…',
       'Clear slot',
     ])

@@ -53,7 +53,6 @@ interface LibraryBulkProps {
 
 type Done =
   | { kind: 'added'; added: number; left: number }
-  | { kind: 'tagged' | 'untagged'; count: number; tag: string }
   | { kind: 'role'; count: number; role: SampleRole | null }
   | { kind: 'suggested'; count: number }
   | { kind: 'removed'; count: number }
@@ -74,7 +73,7 @@ export function LibraryBulk({
   const { t, i18n } = useTranslation()
   const device = useDevice()
   const id = useId()
-  const [busy, setBusy] = useState<'export' | 'add' | 'tag' | 'role' | 'remove' | null>(null)
+  const [busy, setBusy] = useState<'export' | 'add' | 'role' | 'remove' | null>(null)
   const [error, setError] = useState<DeviceErrorCode | null>(null)
   const [done, setDone] = useState<Done | null>(null)
   const [confirming, setConfirming] = useState(false)
@@ -116,17 +115,6 @@ export function LibraryBulk({
     } finally {
       setBusy(null)
     }
-  }
-
-  const retag = async (tag: string, on: boolean) => {
-    start('tag')
-    const changed = await actions.tagSamples(
-      targets.map((sample) => sample.id),
-      tag,
-      on,
-    )
-    setDone({ kind: on ? 'tagged' : 'untagged', count: changed, tag: tag.trim() })
-    setBusy(null)
   }
 
   const setRole = async (role: SampleRole | null) => {
@@ -224,7 +212,14 @@ export function LibraryBulk({
               targets={targets}
               tags={tags}
               busy={busy !== null}
-              onTag={retag}
+              onTag={(tag, on) =>
+                actions.tagSamples(
+                  targets.map((sample) => sample.id),
+                  tag,
+                  on,
+                )
+              }
+              label={t('library.bulk.tagsTitle', { count })}
               triggerProps={itemProps(item++)}
             />
             <RowMenu
@@ -271,9 +266,6 @@ export function LibraryBulk({
               {done.left > 0 && t('library.notAdded', { count: done.left })}
             </>
           )}
-          {done.kind === 'tagged' && t('library.bulk.tagged', { count: done.count, tag: done.tag })}
-          {done.kind === 'untagged' &&
-            t('library.bulk.untagged', { count: done.count, tag: done.tag })}
           {done.kind === 'role' &&
             (done.role
               ? t('library.bulk.roleSet', { count: done.count, role: t(`roles.${done.role}`) })

@@ -3,7 +3,7 @@ import type { KeyboardEvent } from 'react'
 import { cn } from '@/lib/utils'
 
 /*
- * The Patches screen's views as underline tabs, lettered like the top nav: display face, bold,
+ * Views as underline tabs (the Patches screen's views, a slot's edit area), lettered like the top nav: display face, bold,
  * uppercase, muted until chosen. The chosen tab is underlined in the screen's accent over a hairline
  * that runs under the group. One tab stop: the arrow keys, `Home` and `End` move and choose. It
  * renders the tablist only; the caller renders each panel with `id={`${idBase}-${id}-panel`}` and

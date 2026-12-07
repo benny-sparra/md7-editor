@@ -44,7 +44,7 @@ test('filters the Library by tags, adds one from More tags, untags a sample and 
   await expect(tray.getByText('Ready as-is')).toHaveCount(5)
   // One more sample with eight tags of its own, so there are more tags than chips.
   await page
-    .getByRole('textbox', { name: 'Tags for this import' })
+    .getByRole('textbox', { name: 'Tag every file in this import' })
     .fill('bright, cymbal, live, long, metal, open, ride, wash')
   await page.getByLabel('Choose files').setInputFiles({
     name: 'Ride.wav',
@@ -109,8 +109,13 @@ test('filters the Library by tags, adds one from More tags, untags a sample and 
   await page.getByRole('searchbox', { name: 'Search the library' }).fill('Rim')
   await expect(list.getByRole('radio')).toHaveCount(1)
   await list.getByRole('radio', { name: /^Rim/ }).check()
-  await page.getByRole('textbox', { name: 'Add a tag to Rim' }).fill('zzz rim')
-  await page.getByRole('textbox', { name: 'Add a tag to Rim' }).press('Enter')
+  await page
+    .getByRole('region', { name: 'Rim' })
+    .getByRole('button', { name: 'Tags for Rim' })
+    .click()
+  await page.getByRole('textbox', { name: 'New tag' }).fill('zzz rim')
+  await page.getByRole('textbox', { name: 'New tag' }).press('Enter')
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Take zzz rim off Rim' })).toBeVisible()
   await page.getByRole('searchbox', { name: 'Search the library' }).fill('')
   await chips.getByRole('button', { name: 'More tags…' }).click()

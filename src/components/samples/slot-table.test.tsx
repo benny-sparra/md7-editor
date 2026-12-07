@@ -46,9 +46,12 @@ const audition = {
   actions: { stop: vi.fn(), playSlot: vi.fn(async () => {}) },
 } as unknown as AuditionController
 
-const set = { state: { source: {} } } as unknown as SetController
+// KICK is a Library sample; SNARE came from the card and isn't.
+const set = {
+  state: { source: {}, files: { 'kits/808/kick.wav': 'kick-id' } },
+} as unknown as SetController
 
-function renderTable(onPick = vi.fn(), onFavourite = vi.fn(), onTrim = vi.fn()) {
+function renderTable(onPick = vi.fn(), onFavourite = vi.fn(), onTrim = vi.fn(), onTags = vi.fn()) {
   render(
     <SlotTable
       set={set}
@@ -58,6 +61,7 @@ function renderTable(onPick = vi.fn(), onFavourite = vi.fn(), onTrim = vi.fn()) 
       onPick={onPick}
       onClear={vi.fn()}
       onFavourite={onFavourite}
+      onTags={onTags}
     />,
   )
 }
@@ -166,6 +170,7 @@ describe('SlotTable', () => {
         onPick={vi.fn()}
         onClear={vi.fn()}
         onFavourite={vi.fn()}
+        onTags={vi.fn()}
       />,
     )
     const fold = screen.getByText('Editor for 258').closest('tr')!
@@ -220,5 +225,24 @@ describe('SlotTable', () => {
     await user.keyboard(' ')
     expect(screen.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual(['258'])
     expect(screen.getByRole('status').textContent).toBe('1 slot (1 filled)')
+  })
+
+  it('opens Tags… for a slot whose file is a Library sample, and says why not otherwise', async () => {
+    const user = userEvent.setup()
+    const onTags = vi.fn()
+    renderTable(vi.fn(), vi.fn(), vi.fn(), onTags)
+
+    await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Tags…' }))
+    expect(onTags).toHaveBeenCalledExactlyOnceWith(258, 'kick-id')
+
+    await user.click(screen.getByRole('button', { name: 'Slot 261 actions' }))
+    const item = screen.getByRole('menuitem', { name: 'Tags…' })
+    expect(item.getAttribute('aria-disabled')).toBe('true')
+    expect(document.getElementById(item.getAttribute('aria-describedby')!)?.textContent).toBe(
+      'Its file isn’t in the Library, so it can’t have tags.',
+    )
+    await user.click(item)
+    expect(onTags).toHaveBeenCalledOnce()
   })
 })

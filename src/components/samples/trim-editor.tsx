@@ -1,7 +1,8 @@
 /**
  * Edit one slot. Trim and tune (docs/v1-spec.md §5.3): a waveform from `computePeaks` with
  * draggable, keyboard-operable start and end markers, zoom, audition, and transpose. Edit audio
- * (docs/plan/sample-editing.md §6) changes the file itself, in `SampleEditor`.
+ * (docs/plan/sample-editing.md §6) changes the file itself, in `SampleEditor`. Tags changes the
+ * tags of the Library sample in the slot (docs/plan/tagging.md §4.1), in `SlotTags`.
  */
 import { Play, Square, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
@@ -21,17 +22,18 @@ import { Button, Notice, inputClass, labelClass } from '@/components/ui/controls
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Knob } from '@/components/ui/knob'
-import { Rocker } from '@/components/ui/rocker'
+import { ViewTabs } from '@/components/ui/view-tabs'
 import { LoopToggle, readLoop, writeLoop } from './loop-toggle'
 import { Playhead } from './playhead'
 import { SampleEditor } from './sample-editor'
+import { SlotTags } from './slot-tags'
 
 /** Waveform columns at 1× zoom; the view stretches them to the panel width. */
 const BASE_BUCKETS = 720
 const ZOOMS = [1, 2, 4, 8, 16, 32]
 
 type Marker = 'start' | 'end'
-type Tab = 'trim' | 'edit'
+type Tab = 'trim' | 'edit' | 'tags'
 
 interface TrimEditorProps {
   set: SetController
@@ -42,6 +44,8 @@ interface TrimEditorProps {
   actions: SlotsActions
   audition: AuditionController
   onClose: () => void
+  /** Called after the slot's Library sample is tagged here, so the Library can catch up. */
+  onTagged?: (() => void) | undefined
 }
 
 export function TrimEditor({
@@ -52,6 +56,7 @@ export function TrimEditor({
   actions,
   audition,
   onClose,
+  onTagged,
 }: TrimEditorProps) {
   const { t, i18n } = useTranslation()
   const headingId = useId()
@@ -64,6 +69,11 @@ export function TrimEditor({
   // The edit tab loads the audio when first opened, then stays mounted so its draft survives.
   const [editOpened, setEditOpened] = useState(false)
   const [editDirty, setEditDirty] = useState(false)
+  // The Tags tab is short; it keeps the height of the tab it was opened from, so nothing below
+  // the edit area jumps up.
+  const trimPanel = useRef<HTMLDivElement>(null)
+  const editPanel = useRef<HTMLDivElement>(null)
+  const [tagsFloor, setTagsFloor] = useState<number | undefined>(undefined)
   const [confirming, setConfirming] = useState(false)
   const confirmRef = useRef<HTMLDialogElement>(null)
 
@@ -250,19 +260,24 @@ export function TrimEditor({
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col">
-      <header className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 id={headingId} className="min-w-0 truncate text-base text-heading">
+      <header className="mb-3 flex items-center gap-4">
+        {/* The tabs say what the area is for; the slot's name is read out with it. */}
+        <h2 id={headingId} className="sr-only">
           {t('trim.title', { name })}
         </h2>
-        <Rocker
+        <ViewTabs
           label={t('trim.tabs')}
           idBase={tabsId}
           value={tab}
           onChange={(next) => {
+            if (next === 'tags' && tab !== 'tags') {
+              const shown = (tab === 'trim' ? trimPanel : editPanel).current
+              setTagsFloor(shown?.offsetHeight || undefined)
+            }
             setTab(next)
             if (next === 'edit') setEditOpened(true)
           }}
-          items={(['trim', 'edit'] as const).map((item) => ({
+          items={(['trim', 'edit', 'tags'] as const).map((item) => ({
             id: item,
             label: t(`trim.tab.${item}`),
           }))}
@@ -281,8 +296,24 @@ export function TrimEditor({
           {errorMessage(t, audition.state.error)}
         </Notice>
       )}
+      {tab === 'tags' && (
+        <div
+          role="tabpanel"
+          id={`${tabsId}-tags-panel`}
+          aria-labelledby={`${tabsId}-tags`}
+          className="flex flex-col"
+          style={tagsFloor ? { minHeight: tagsFloor } : undefined}
+        >
+          <SlotTags
+            sampleId={set.state.files[record.file.toLowerCase()]}
+            name={name}
+            onTagged={onTagged}
+          />
+        </div>
+      )}
       {editOpened && (
         <div
+          ref={editPanel}
           role="tabpanel"
           id={`${tabsId}-edit-panel`}
           aria-labelledby={`${tabsId}-edit`}
@@ -301,6 +332,7 @@ export function TrimEditor({
         </div>
       )}
       <div
+        ref={trimPanel}
         role="tabpanel"
         id={`${tabsId}-trim-panel`}
         aria-labelledby={`${tabsId}-trim`}

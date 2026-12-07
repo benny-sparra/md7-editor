@@ -163,7 +163,7 @@ describe('ImportPanel', () => {
       name: 'Also tag each file with the folders it came from',
     }) as HTMLInputElement
     expect(folders.checked).toBe(true)
-    const field = screen.getByRole('textbox', { name: 'Tags for this import' })
+    const field = screen.getByRole('textbox', { name: 'Tag every file in this import' })
     expect(field.getAttribute('aria-describedby')).toBeTruthy()
     await user.type(field, 'drums, 808')
     const kick = new File(['x'], 'kick.wav', { type: 'audio/wav' })
@@ -192,6 +192,37 @@ describe('ImportPanel', () => {
       folderTags: false,
       suggestRoles: false,
     })
+  })
+
+  it('tags everything the tray brought in from Tag these…, and shows each file’s tags', async () => {
+    const add = actions()
+    vi.mocked(add.tagSamples).mockResolvedValue(2)
+    const items: ImportState['items'] = [
+      { ...done[0]!, sample: { ...sample('a'), tags: ['808'] } },
+      { ...done[1]!, sample: { ...sample('b'), tags: [] } },
+      done[2]!,
+    ]
+    render(
+      <ImportPanel
+        state={{ ...state(items), tags: [{ tag: '808', count: 1 }] }}
+        actions={add}
+        slots={null}
+        slotActions={slotActions()}
+        onFirstImport={vi.fn()}
+      />,
+    )
+    const user = userEvent.setup()
+    expect(screen.getByRole('list', { name: 'Import queue' }).textContent).toContain('Tags: 808')
+    // The button's text is its name.
+    await user.click(screen.getByRole('button', { name: 'Tag these 2…' }))
+    const popover = screen.getByRole('dialog', {
+      name: 'Tags for the 2 samples this import brought in',
+    })
+    const box = screen.getByRole<HTMLInputElement>('checkbox', { name: '808' })
+    expect(box.indeterminate).toBe(true)
+    await user.click(box)
+    expect(add.tagSamples).toHaveBeenCalledWith(['a', 'b'], '808', true)
+    expect(popover.textContent).toContain('Tagged 2 samples 808.')
   })
 
   it('lists the role each file was given', () => {

@@ -11,7 +11,10 @@ import {
   looseTagKey,
   queryAfterTagChange,
   removeTag,
+  knownTag,
   renameTag,
+  tagStates,
+  TAGS_BY_NAME_MAX,
   topTags,
   withFacet,
 } from './tags'
@@ -244,5 +247,44 @@ describe('countRoles', () => {
     expect(counts.loop).toBe(0)
     expect(counts.stereo).toBe(0)
     expect(countFacets(samples, { tags: ['909'] }).mono).toBe(1)
+  })
+})
+
+describe('tagStates', () => {
+  const known = [
+    { tag: 'kick', count: 5 },
+    { tag: '808', count: 2 },
+    { tag: 'Loop', count: 9 },
+  ]
+
+  it('says whether all, some or none of the targets carry each tag, in name order', () => {
+    const targets = [sample(['KICK', '808']), sample(['kick', 'dusty'])]
+    expect(tagStates(known, targets)).toEqual([
+      { tag: '808', state: 'some' },
+      { tag: 'dusty', state: 'some' },
+      { tag: 'kick', state: 'all' },
+      { tag: 'Loop', state: 'none' },
+    ])
+  })
+
+  it('filters without case and lists nothing for a tag no one has', () => {
+    expect(tagStates(known, [sample([])], 'LO').map(({ tag }) => tag)).toEqual(['Loop'])
+    expect(tagStates(known, [sample([])], 'snare')).toEqual([])
+    expect(tagStates(known, [sample([])], '  ')).toHaveLength(3)
+  })
+
+  it('puts the most used first once there are more than twenty', () => {
+    const many = Array.from({ length: TAGS_BY_NAME_MAX + 1 }, (_, index) => ({
+      tag: `t${index}`,
+      count: index === 7 ? 50 : 1,
+    }))
+    const listed = tagStates(many, []).map(({ tag }) => tag)
+    expect(listed.slice(0, 3)).toEqual(['t7', 't0', 't1'])
+    expect(tagStates(many.slice(0, TAGS_BY_NAME_MAX), [])[0]?.tag).toBe('t0')
+  })
+
+  it('finds the spelling the Library uses', () => {
+    expect(knownTag(known, ' LOOP ')).toBe('Loop')
+    expect(knownTag(known, 'snare')).toBeUndefined()
   })
 })
