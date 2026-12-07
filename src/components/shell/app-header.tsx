@@ -19,7 +19,7 @@ import { SetSwitcher } from '@/components/sets/set-switcher'
  */
 function SideSlot() {
   return (
-    <span aria-hidden className="w-1.5 shrink-0 rounded-xs border border-border-strong bg-well" />
+    <span aria-hidden className="w-1.5 shrink-0 rounded-full border border-field-edge bg-well" />
   )
 }
 
@@ -65,7 +65,7 @@ export function AppHeader({
         <div className="flex items-center gap-3">
           <Md7Wireframe className="h-20 w-44 shrink-0" />
           <div className="flex flex-col gap-2">
-            <h1 className="flex items-stretch gap-3 text-chrome-ink">
+            <h1 className="flex items-stretch gap-5 text-chrome-ink">
               <SideSlot />
               <a
                 href={routeHref('home')}
