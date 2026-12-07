@@ -1,3 +1,4 @@
+import { matchesEveryWord, searchWords } from '@/lib/text-search'
 import { LIBRARY_BANKS, LIBRARY_VOICES } from './catalog'
 import type { LibraryFitCode, LibraryVoiceEntry } from './types'
 
@@ -24,13 +25,13 @@ export function searchLibrary(
   query: string,
   filters: LibrarySearchFilters = {},
 ): LibraryVoiceEntry[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const words = searchWords(query)
   const allowed = filters.fitWithin && new Set(filters.fitWithin)
   return LIBRARY_VOICES.filter(
     (voice) =>
       (filters.bank === undefined || voice.bank === filters.bank) &&
       (filters.group === undefined || groupOf.get(voice.bank) === filters.group) &&
       (!allowed || voice.fit.every((code) => allowed.has(code))) &&
-      words.every((word) => voice.name.toLowerCase().includes(word)),
+      matchesEveryWord(words, [voice.name]),
   )
 }

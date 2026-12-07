@@ -14,6 +14,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
+import { matchesEveryWord, searchWords } from '@/lib/text-search'
 import { cn } from '@/lib/utils'
 import { AuditionButton } from './audition-button'
 import type { AuditionController } from './types'
@@ -115,15 +116,12 @@ export function SlotTable({
   const [filledOnly, setFilledOnly] = useState(false)
   const [favouritesOnly, setFavouritesOnly] = useState(false)
   const [query, setQuery] = useState('')
-  const needle = query.trim().toLowerCase()
+  const words = searchWords(query)
   const shown = rows.filter(
     (row) =>
       (!filledOnly || row.record) &&
       (!favouritesOnly || row.favourite) &&
-      (!needle ||
-        [String(row.slot), row.record && row.displayName, row.record?.file].some((text) =>
-          text?.toLowerCase().includes(needle),
-        )),
+      matchesEveryWord(words, [String(row.slot), row.record && row.displayName, row.record?.file]),
   )
   const store = set.state.source
 

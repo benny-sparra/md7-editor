@@ -1,4 +1,5 @@
 import { SLOT_MAX } from '@/lib/card/types'
+import { matchesEveryWord, searchWords } from '@/lib/text-search'
 import { FACTORY_PATCHES, type FactoryPatch, type PatchBank } from './factory'
 
 /** i18n label keys for the factory banks. */
@@ -38,13 +39,8 @@ export function searchPatches(query: string, options: PatchSearchOptions = {}): 
 export function patchMatcher(
   query: string,
 ): (index: number, ...texts: readonly (string | null | undefined)[]) => boolean {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  return (index, ...texts) => {
-    const haystack = texts.filter(Boolean).map((text) => text!.toLowerCase())
-    return words.every(
-      (word) => word === String(index) || haystack.some((text) => text.includes(word)),
-    )
-  }
+  const words = searchWords(query)
+  return (index, ...texts) => matchesEveryWord(words, texts, (word) => word === String(index))
 }
 
 /**

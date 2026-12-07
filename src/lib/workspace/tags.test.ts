@@ -58,6 +58,13 @@ describe('matchesQuery', () => {
     expect(matchesQuery(kick, { tags: ['808'], notTags: ['808'] })).toBe(false)
   })
 
+  it('needs every word of the text, each in the name, the file name or a tag', () => {
+    expect(matchesQuery(kick, { text: '808 kick' })).toBe(true)
+    expect(matchesQuery(kick, { text: '  KICK\t1 ' })).toBe(true)
+    expect(matchesQuery(loop, { text: '808 kick' })).toBe(false)
+    expect(matchesQuery(loop, { text: ' ' })).toBe(true)
+  })
+
   it('combines tags with text, which still matches tags as well as names', () => {
     expect(matchesQuery(kick, { text: 'kick', notTags: ['loop'] })).toBe(true)
     expect(matchesQuery(loop, { text: 'LOO', tags: ['808'] })).toBe(true)

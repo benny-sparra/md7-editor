@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import type { SetController } from '@/hooks/use-set'
 import type { SlotsActions } from '@/hooks/use-slots'
 import type { SlotNumber } from '@/lib/card/types'
+import { matchesEveryWord, searchWords } from '@/lib/text-search'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { formatSeconds } from '@/components/format'
 import { Button, inputClass } from '@/components/ui/controls'
@@ -48,7 +49,8 @@ export function SlotPicker({
   const [chosen, setChosen] = useState<Choice | null>(null)
   const filterRef = useRef<HTMLInputElement>(null)
 
-  const match = (text: string) => text.toLowerCase().includes(filter.toLowerCase())
+  const words = searchWords(filter)
+  const match = (text: string) => matchesEveryWord(words, [text])
   // The files the active Set already uses, which it can share with another slot.
   const wavs = set.state.entries.filter(
     (entry) =>

@@ -1,4 +1,5 @@
 /** Rules both sample libraries share, so the OPFS one and the in-memory fake behave the same. */
+import { matchesEveryWord, searchWords } from '@/lib/text-search'
 import { hasFacet } from './facets'
 import type { LibrarySample, SampleLibrary, SampleQuery, StorageUsage } from './types'
 
@@ -35,8 +36,8 @@ export function normaliseTags(tags: readonly string[] = []): string[] {
 
 /**
  * A sample matches when it carries every tag in `tags` and none in `notTags`, ignoring case, has
- * the `role` (or none, for `none`) and every facet in `facets`, and `text` matches, ignoring case,
- * part of the name, the original file name or a tag.
+ * the `role` (or none, for `none`) and every facet in `facets`, and every word of `text` appears,
+ * ignoring case, in the name, the original file name or a tag (`matchesEveryWord`).
  */
 export function matchesQuery(sample: LibrarySample, query: SampleQuery = {}): boolean {
   if (query.role !== undefined && (sample.role ?? 'none') !== query.role) return false
@@ -46,13 +47,11 @@ export function matchesQuery(sample: LibrarySample, query: SampleQuery = {}): bo
     if (query.tags?.some((tag) => !keys.has(tagKey(tag)))) return false
     if (query.notTags?.some((tag) => keys.has(tagKey(tag)))) return false
   }
-  const text = query.text?.trim().toLowerCase()
-  if (!text) return true
-  return (
-    sample.name.toLowerCase().includes(text) ||
-    sample.source.fileName.toLowerCase().includes(text) ||
-    sample.tags.some((tag) => tag.toLowerCase().includes(text))
-  )
+  return matchesEveryWord(searchWords(query.text ?? ''), [
+    sample.name,
+    sample.source.fileName,
+    ...sample.tags,
+  ])
 }
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })

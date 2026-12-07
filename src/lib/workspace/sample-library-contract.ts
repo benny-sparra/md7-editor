@@ -152,6 +152,10 @@ export function describeSampleLibrary(name: string, make: MakeSampleLibrary) {
       expect(await library.list({ tags: ['missing'] })).toEqual([])
       // Search text finds tags too, so a folder name typed into search finds what came from it.
       expect(await library.list({ text: 'DRUM' })).toEqual([two, ten])
+      // Every word must match, each anywhere: here one in a tag and one in the name.
+      expect(await library.list({ text: 'drums 10' })).toEqual([ten])
+      expect(await library.list({ text: 'KICK  drums' })).toEqual([two, ten])
+      expect(await library.list({ text: 'kick snare' })).toEqual([])
     })
 
     it('updates the name and tags', async () => {
