@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ImportActions, ImportState } from '@/hooks/use-import'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
+import { countFacets, countRoles } from '@/lib/workspace/tags'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { ImportPanel } from './import-panel'
 
@@ -20,6 +21,8 @@ function state(items: ImportState['items']): ImportState {
     samples: [],
     tags: [],
     facets: [],
+    roles: countRoles([], {}),
+    facetCounts: countFacets([], {}),
     query: {},
     error: null,
   }
@@ -33,6 +36,8 @@ const actions = (): ImportActions => ({
   removeSample: vi.fn(async () => true),
   removeSamples: vi.fn(async () => 0),
   tagSamples: vi.fn(async () => 0),
+  setRole: vi.fn(async () => 0),
+  acceptSuggestedRoles: vi.fn(async () => 0),
 })
 
 const slotActions = (): SlotsActions =>
@@ -169,12 +174,50 @@ describe('ImportPanel', () => {
     expect([...files].map((file) => [file.name, file.path])).toEqual([
       ['kick.wav', 'Kits/808/kick.wav'],
     ])
-    expect(options).toMatchObject({ tags: ['drums', ' 808'], folderTags: true })
+    expect(options).toMatchObject({
+      tags: ['drums', ' 808'],
+      folderTags: true,
+      suggestRoles: true,
+    })
 
     await user.click(folders)
+    await user.click(
+      screen.getByRole('checkbox', {
+        name: 'Give each file the role its name suggests, such as kick or snare',
+      }),
+    )
     await user.upload(screen.getByLabelText('Choose files or zips'), new File(['y'], 'hat.wav'))
     await vi.waitFor(() => expect(add.add).toHaveBeenCalledTimes(2))
-    expect(vi.mocked(add.add).mock.calls[1]![1]).toMatchObject({ folderTags: false })
+    expect(vi.mocked(add.add).mock.calls[1]![1]).toMatchObject({
+      folderTags: false,
+      suggestRoles: false,
+    })
+  })
+
+  it('lists the role each file was given', () => {
+    render(
+      <ImportPanel
+        state={state([
+          { id: 0, fileName: 'Kick.wav', status: 'queued', tags: [], role: 'kick' },
+          {
+            id: 1,
+            fileName: 'x.wav',
+            status: 'done',
+            tags: [],
+            sample: { ...sample('x'), role: 'clap' },
+          },
+          { id: 2, fileName: 'y.wav', status: 'done', tags: [], sample: sample('y') },
+        ])}
+        actions={actions()}
+        slots={null}
+        slotActions={slotActions()}
+        onFirstImport={() => {}}
+      />,
+    )
+    expect(screen.getAllByText(/^Role: /).map((line) => line.textContent)).toEqual([
+      'Role: Kick',
+      'Role: Clap',
+    ])
   })
 
   it('says why it can’t place samples when the card is full', () => {

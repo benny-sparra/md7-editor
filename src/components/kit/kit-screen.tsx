@@ -4,7 +4,7 @@
  * filters the crate, as the bank rail does on the Patches screen, and the search narrows it by
  * slot number, name or path. Tiles are one line each, so all 102 user slots stay browsable.
  */
-import { Star, Usb } from 'lucide-react'
+import { Grid3x3, Star, Usb } from 'lucide-react'
 import { useEffect, useId, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -12,6 +12,7 @@ import { useAudition } from '@/hooks/use-audition'
 import type { SetController } from '@/hooks/use-set'
 import { useComputerKeys } from '@/hooks/use-computer-keys'
 import { useKit } from '@/hooks/use-kit'
+import { useKitFill, type FillSource } from '@/hooks/use-kit-fill'
 import { useKitPlayer } from '@/hooks/use-kit-player'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { usePeaks } from '@/hooks/use-peaks'
@@ -30,8 +31,10 @@ import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
+import { KitFillDialog, type FilledReport } from './kit-fill-dialog'
 
 const SLOT_MIME = 'application/x-md7-slot'
+const WHOLE_LIBRARY: FillSource = { tags: [], notTags: [] }
 const CRATES = ['all', 'favourites', 'unused'] as const
 type Crate = (typeof CRATES)[number]
 /** Waveform columns on a tile. */
@@ -98,7 +101,7 @@ function TileWave({ set, row }: { set: SetController; row: SlotRow & { record: o
 }
 
 function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const kit = useKit(set)
   const slots = useSlots(set)
   const audition = useAudition()
@@ -112,6 +115,12 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
   const [playFromDevice, setPlayFromDevice] = useState(true)
   const [crate, setCrate] = useState<Crate>('all')
   const [query, setQuery] = useState('')
+  const fill = useKitFill(set, slots.actions)
+  const [filling, setFilling] = useState(false)
+  // Where the last fill took samples from; Swap takes from the same place.
+  const [fillSource, setFillSource] = useState<FillSource>(WHOLE_LIBRARY)
+  const [filled, setFilled] = useState<FilledReport | null>(null)
+  const [swapNote, setSwapNote] = useState<{ text: string; tone?: 'error' } | null>(null)
   const cratesId = useId()
   const { pads } = kit.state
   const pad = pads[selected]
@@ -183,6 +192,31 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
     }
   }
 
+  const listFormat = new Intl.ListFormat(i18n.language, { type: 'conjunction' })
+  const sourceName = (source: FillSource) =>
+    source.tags.length > 0 ? listFormat.format(source.tags) : t('kitFill.everything')
+
+  const swap = async (key: number) => {
+    setSwapNote(null)
+    const role = fill.roleOf(key)
+    const outcome = await fill.swap(key, fillSource)
+    if (outcome === null) return
+    if (typeof outcome === 'string') {
+      setSwapNote({
+        tone: 'error',
+        text:
+          outcome === 'kit.swap-no-other' && role
+            ? t('kitFill.swapNoOther', { role: t(`roles.${role}`), source: sourceName(fillSource) })
+            : t('kitFill.notEnoughSlots'),
+      })
+    } else if ('error' in outcome) {
+      setSwapNote({ tone: 'error', text: errorMessage(t, outcome.error) })
+    } else {
+      setSwapNote({ text: t('kitFill.swapped', { name: outcome.name, note: kitKeyName(key) }) })
+      setLanded((current) => ({ key, count: (current?.count ?? 0) + 1 }))
+    }
+  }
+
   const emptyCrate =
     used.length === 0
       ? t('kit.noSlots')
@@ -208,6 +242,30 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
       {slotError && (
         <Toast tone="error" onDismiss={dismissSlotError}>
           {errorMessage(t, slotError.code)}
+        </Toast>
+      )}
+      {filled && (
+        <Toast onDismiss={() => setFilled(null)} autoDismiss={filled.result.complete}>
+          {filled.result.complete ? (
+            <>
+              {t('kitFill.filled', {
+                count: filled.result.filled.length,
+                source: sourceName(filled.source),
+              })}{' '}
+              {filled.left > 0 && t('kitFill.left', { count: filled.left })}
+            </>
+          ) : (
+            t('kitFill.incomplete', { count: filled.result.filled.length })
+          )}
+        </Toast>
+      )}
+      {swapNote && (
+        <Toast
+          {...(swapNote.tone ? { tone: swapNote.tone } : {})}
+          onDismiss={() => setSwapNote(null)}
+          autoDismiss={!swapNote.tone}
+        >
+          {swapNote.text}
         </Toast>
       )}
       <div className="grid gap-4 md:-mb-4 md:flex-1 md:grid-cols-[9rem_minmax(0,1fr)] md:gap-6">
@@ -249,6 +307,15 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
                 </li>
               ))}
             </ol>
+            <Button
+              icon={<Grid3x3 size={14} aria-hidden />}
+              onClick={() => {
+                setFilled(null)
+                setFilling(true)
+              }}
+            >
+              {t('kitFill.open')}
+            </Button>
             {monitor.connection !== 'connected' && (
               <Button
                 variant="quiet"
@@ -371,6 +438,14 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
                             ...(item.record
                               ? [{ label: t('kit.audition'), onSelect: () => play(key) }]
                               : []),
+                            ...(fill.roleOf(key)
+                              ? [
+                                  {
+                                    label: t(`kitFill.swap.${fill.roleOf(key)!}`),
+                                    onSelect: () => void swap(key),
+                                  },
+                                ]
+                              : []),
                             { label: t('kit.clear'), onSelect: () => kit.actions.clear(key) },
                           ]}
                         />
@@ -488,6 +563,18 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
           </section>
         </div>
       </div>
+      {filling && (
+        <KitFillDialog
+          fill={fill}
+          initialSource={fillSource}
+          onClose={() => setFilling(false)}
+          onFilled={(report) => {
+            setFillSource(report.source)
+            setFilled(report)
+            setFilling(false)
+          }}
+        />
+      )}
     </div>
   )
 }

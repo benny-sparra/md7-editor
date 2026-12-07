@@ -10,10 +10,19 @@ import { convertToMd7, type ConvertOptions } from '@/lib/wav/convert'
 import { md7Playable } from '@/lib/wav/md7-compat'
 import { readWavInfo } from '@/lib/wav/read'
 import type { WavInfo } from '@/lib/wav/types'
+import { suggestRole, suggestSampleRole } from '@/lib/workspace/roles'
 import { folderTags } from '@/lib/workspace/sample-bundle'
 import { normaliseTags, sha256Hex, tagKey } from '@/lib/workspace/samples-shared'
-import { countTags, facetTags, hasTag, removeTag, type TagCount } from '@/lib/workspace/tags'
-import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
+import {
+  countFacets,
+  countRoles,
+  countTags,
+  facetTags,
+  hasTag,
+  removeTag,
+  type TagCount,
+} from '@/lib/workspace/tags'
+import type { LibrarySample, SampleFacet, SampleQuery, SampleRole } from '@/lib/workspace/types'
 
 /** A `File`, or anything shaped like one. */
 export interface ImportSource {
@@ -34,6 +43,11 @@ interface ImportOptions extends ConvertOptions {
   tags?: string[]
   /** Also tag each file with the folders it sat in (`folderTags`). */
   folderTags?: boolean
+  /**
+   * Give each file the role its name or folders suggest (`suggestRole`, docs/plan/tagging.md §5).
+   * A file already in the library gets one only if it has none.
+   */
+  suggestRoles?: boolean
 }
 
 interface ImportItem {
@@ -45,6 +59,8 @@ interface ImportItem {
   copied?: boolean
   /** The tags this import gave the file. */
   tags: string[]
+  /** The role this import gives the file, when `suggestRoles` is on and its name suggests one. */
+  role?: SampleRole
   sample?: LibrarySample
   error?: DeviceErrorCode
 }
@@ -63,6 +79,10 @@ export interface ImportState {
    * tag would leave if it alone changed.
    */
   facets: TagCount[]
+  /** How many samples each role filter would leave, the rest of `query` kept (`countRoles`). */
+  roles: Record<SampleRole | 'none', number>
+  /** How many samples each facet would leave if turned on (`countFacets`). */
+  facetCounts: Record<SampleFacet, number>
   query: SampleQuery
   /** A failure listing or removing library samples. */
   error: DeviceErrorCode | null
@@ -82,6 +102,16 @@ export interface ImportActions {
    * failure stops there and sets `error`.
    */
   tagSamples: (ids: readonly string[], tag: string, on: boolean) => Promise<number>
+  /**
+   * Gives each sample `role`, or takes its role away with null. Resolves to how many changed; a
+   * failure stops there and sets `error`.
+   */
+  setRole: (ids: readonly string[], role: SampleRole | null) => Promise<number>
+  /**
+   * Gives each sample without a role the one its name suggests (`suggestSampleRole`): those in
+   * `ids`, or every sample in the library. Resolves to how many changed.
+   */
+  acceptSuggestedRoles: (ids?: readonly string[]) => Promise<number>
 }
 
 interface Job {
@@ -94,6 +124,10 @@ const stem = (fileName: string) => fileName.replace(/\.[^./]*$/, '') || fileName
 
 const isFinished = (status: ImportItem['status']) =>
   status === 'done' || status === 'duplicate' || status === 'error'
+
+/** The role a file gets: the one its name or folders suggest, if the batch asks for it. */
+const roleFor = (source: ImportSource, options: ImportOptions) =>
+  options.suggestRoles ? suggestRole(stem(source.name), folderTags(source.path)) : undefined
 
 /** The tags a file gets: the batch's, then the folders it sat in. */
 const tagsFor = (source: ImportSource, options: ImportOptions) =>
@@ -120,6 +154,8 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
   const [samples, setSamples] = useState<LibrarySample[]>([])
   const [tags, setTags] = useState<TagCount[]>([])
   const [facets, setFacets] = useState<TagCount[]>([])
+  const [roles, setRoles] = useState(() => countRoles([], {}))
+  const [facetCounts, setFacetCounts] = useState(() => countFacets([], {}))
   const [query, setQuery] = useState<SampleQuery>({})
   const [error, setError] = useState<DeviceErrorCode | null>(null)
   const queue = useRef<Job[]>([])
@@ -148,6 +184,8 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       setSamples(list)
       setTags(counted)
       setFacets(facetTags(all, query))
+      setRoles(countRoles(all, query))
+      setFacetCounts(countFacets(all, query))
     } catch (failure) {
       if (mounted.current) setError(toDeviceErrorCode(failure))
     }
@@ -175,6 +213,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
     for (let job = queue.current.shift(); job; job = queue.current.shift()) {
       const { id, source, options } = job
       const fileTags = spell(tagsFor(source, options))
+      const role = roleFor(source, options)
       patch(id, { status: 'converting' })
       try {
         const original = new Uint8Array(await source.arrayBuffer())
@@ -183,9 +222,10 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
         const existing = await library.get(await sha256Hex(original))
         if (existing) {
           const merged = normaliseTags([...existing.tags, ...fileTags])
+          const newRole = role && !existing.role ? { role } : {}
           const sample =
-            merged.length > existing.tags.length
-              ? await library.update(existing.id, { tags: merged })
+            merged.length > existing.tags.length || newRole.role
+              ? await library.update(existing.id, { tags: merged, ...newRole })
               : existing
           patch(id, { status: 'duplicate', sample })
           continue
@@ -205,6 +245,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
           md7: prepared.md7,
           md7Info: prepared.md7Info,
           tags: fileTags,
+          ...(role ? { role } : {}),
         })
         patch(id, { status: 'done', sample })
       } catch (failure) {
@@ -227,6 +268,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
           fileName: source.name,
           status: 'queued',
           tags: spell(tagsFor(source, options)),
+          ...(roleFor(source, options) ? { role: roleFor(source, options) } : {}),
         })),
       ])
       void run()
@@ -287,6 +329,46 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
     [library, refresh, spell],
   )
 
+  const setRole = useCallback(
+    async (ids: readonly string[], role: SampleRole | null) => {
+      let changed = 0
+      try {
+        for (const id of ids) {
+          const sample = await library.get(id)
+          if (!sample || (sample.role ?? null) === role) continue
+          await library.update(id, { role })
+          changed++
+        }
+      } catch (failure) {
+        setError(toDeviceErrorCode(failure))
+      }
+      await refresh()
+      return changed
+    },
+    [library, refresh],
+  )
+
+  const acceptSuggestedRoles = useCallback(
+    async (ids?: readonly string[]) => {
+      let changed = 0
+      try {
+        const wanted = ids && new Set(ids)
+        for (const sample of await library.list()) {
+          if (wanted && !wanted.has(sample.id)) continue
+          const role = suggestSampleRole(sample)
+          if (!role) continue
+          await library.update(sample.id, { role })
+          changed++
+        }
+      } catch (failure) {
+        setError(toDeviceErrorCode(failure))
+      }
+      await refresh()
+      return changed
+    },
+    [library, refresh],
+  )
+
   const finished = items.filter((item) => isFinished(item.status)).length
   const actions = useMemo<ImportActions>(
     () => ({
@@ -301,8 +383,10 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       removeSample,
       removeSamples,
       tagSamples,
+      setRole,
+      acceptSuggestedRoles,
     }),
-    [add, refresh, removeSample, removeSamples, tagSamples],
+    [add, refresh, removeSample, removeSamples, tagSamples, setRole, acceptSuggestedRoles],
   )
   return {
     state: {
@@ -312,6 +396,8 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       samples,
       tags,
       facets,
+      roles,
+      facetCounts,
       query,
       error,
     },

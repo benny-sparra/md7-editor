@@ -30,6 +30,7 @@ import { LibraryBulk } from './library-bulk'
 import { LibrarySampleEditor } from './library-sample-editor'
 import { LoopSlicer } from './loop-slicer'
 import { Playhead } from './playhead'
+import { FacetChips, RoleFilter, SampleRolePicker } from './role-filters'
 import { SampleTags } from './sample-tags'
 import { TagChips } from './tag-chips'
 import { TagManager } from './tag-manager'
@@ -198,6 +199,8 @@ export function LibraryPanel({
   // The unused samples the confirm dialog asks about, and how many the last run removed.
   const [unused, setUnused] = useState<LibrarySample[] | null>(null)
   const [removedUnused, setRemovedUnused] = useState<number | null>(null)
+  // How many samples the last Give samples their suggested roles changed.
+  const [accepted, setAccepted] = useState<number | null>(null)
   const [listError, dismissListError] = useDismissable(state.error)
   const count = state.samples.length
   const tickedShown = state.samples.filter((sample) => ticked.has(sample.id))
@@ -235,6 +238,17 @@ export function LibraryPanel({
 
   const required = state.query.tags ?? []
   const excluded = state.query.notTags ?? []
+  const facets = state.query.facets ?? []
+  const filtering =
+    Boolean(state.query.text?.trim()) ||
+    required.length + excluded.length + facets.length > 0 ||
+    state.query.role !== undefined
+  /** The query with `key` set, or left out when `value` is empty. */
+  const setFilter = <K extends 'role' | 'facets'>(key: K, value: SampleQuery[K]) => {
+    const { [key]: _old, ...rest } = state.query
+    const empty = value === undefined || (Array.isArray(value) && value.length === 0)
+    actions.setQuery(empty ? rest : { ...rest, [key]: value })
+  }
   const setTagFilter = (tags: string[], notTags: string[]) => {
     const { tags: _tags, notTags: _notTags, ...rest } = state.query
     const next: SampleQuery = {
@@ -267,6 +281,11 @@ export function LibraryPanel({
     }
   }
 
+  const acceptSuggested = async () => {
+    setAccepted(null)
+    setAccepted(await actions.acceptSuggestedRoles())
+  }
+
   const removeUnused = async (samples: readonly LibrarySample[]) => {
     let removed = 0
     for (const sample of samples) {
@@ -297,6 +316,11 @@ export function LibraryPanel({
               value={state.query.text ?? ''}
               onChange={(event) => actions.setQuery({ ...state.query, text: event.target.value })}
             />
+            <RoleFilter
+              value={state.query.role}
+              counts={state.roles}
+              onChange={(role) => setFilter('role', role)}
+            />
             {state.tags.length > 0 && (
               <Button icon={<Tags size={14} aria-hidden />} onClick={() => setManaging(true)}>
                 {t('library.manageTags')}
@@ -309,6 +333,11 @@ export function LibraryPanel({
             required={required}
             excluded={excluded}
             onChange={setTagFilter}
+          />
+          <FacetChips
+            value={facets}
+            counts={state.facetCounts}
+            onChange={(next) => setFilter('facets', next)}
           />
           {required.length + excluded.length > 0 && (
             <Button
@@ -329,6 +358,11 @@ export function LibraryPanel({
         {bulkError && (
           <Toast tone="error" onDismiss={() => setBulkError(null)}>
             {errorMessage(t, bulkError)}
+          </Toast>
+        )}
+        {accepted !== null && (
+          <Toast onDismiss={() => setAccepted(null)} autoDismiss>
+            {t('library.acceptedSuggested', { count: accepted })}
           </Toast>
         )}
         {removedUnused !== null && (
@@ -368,24 +402,24 @@ export function LibraryPanel({
               />
             )
           }
-          {...(usedIn
-            ? {
-                trailing: (
-                  <RowMenu
-                    label={t('library.listMenu')}
-                    items={[
-                      { label: t('library.removeUnused'), onSelect: () => void askRemoveUnused() },
-                    ]}
-                  />
-                ),
-              }
-            : {})}
+          trailing={
+            <RowMenu
+              label={t('library.listMenu')}
+              items={[
+                {
+                  label: t('library.acceptSuggested'),
+                  onSelect: () => void acceptSuggested(),
+                },
+                ...(usedIn
+                  ? [{ label: t('library.removeUnused'), onSelect: () => void askRemoveUnused() }]
+                  : []),
+              ]}
+            />
+          }
         />
         {count === 0 ? (
           <p className="text-sm text-muted-foreground">
-            {state.query.text?.trim() || required.length + excluded.length > 0
-              ? t('library.noMatch')
-              : t('library.empty')}
+            {filtering ? t('library.noMatch') : t('library.empty')}
           </p>
         ) : (
           <fieldset className="-mx-1 flex flex-col gap-0.5">
@@ -430,6 +464,7 @@ export function LibraryPanel({
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-heading">{sample.name}</span>
                       <span className="text-xs text-muted-foreground">
+                        {sample.role && `${t(`roles.${sample.role}`)} · `}
                         {formatSeconds(t, info.frames, info.sampleRate, i18n.language)} ·{' '}
                         {formatRate(t, info.sampleRate, info.channels, i18n.language)}
                         {usedIn &&
@@ -526,6 +561,13 @@ export function LibraryPanel({
                   <dd>{t('library.usedIn', { count: usedIn.get(picked.id) ?? 0 })}</dd>
                 </>
               )}
+              <dt className="self-center text-muted-foreground">{t('library.role')}</dt>
+              <dd>
+                <SampleRolePicker
+                  sample={picked}
+                  onChange={(role) => void actions.setRole([picked.id], role)}
+                />
+              </dd>
               <dt className="self-center text-muted-foreground">{t('library.tags')}</dt>
               <dd>
                 <SampleTags

@@ -3,8 +3,16 @@
  * duplicates, and renaming or removing one on a sample's list. Tags compare without case
  * (`tagKey`), so `Kick` and `kick` are one tag.
  */
+import { FACET_PARTNER } from './facets'
 import { matchesQuery, normaliseTags, tagKey } from './samples-shared'
-import type { LibrarySample, SampleQuery } from './types'
+import {
+  SAMPLE_FACETS,
+  SAMPLE_ROLES,
+  type LibrarySample,
+  type SampleFacet,
+  type SampleQuery,
+  type SampleRole,
+} from './types'
 
 export interface TagCount {
   /** The spelling to show: the one most samples use, else the first one seen. */
@@ -149,4 +157,41 @@ export function queryAfterTagChange(
     ...(tags?.length ? { tags } : {}),
     ...(notTags?.length ? { notTags } : {}),
   }
+}
+
+/**
+ * How many samples each role filter would leave, the rest of `query` kept (tagging.md §5): the
+ * count for `none` is the samples without a role.
+ */
+export function countRoles(
+  samples: readonly LibrarySample[],
+  query: SampleQuery,
+): Record<SampleRole | 'none', number> {
+  const { role: _role, ...rest } = query
+  const counts = Object.fromEntries([...SAMPLE_ROLES, 'none'].map((role) => [role, 0])) as Record<
+    SampleRole | 'none',
+    number
+  >
+  for (const sample of samples) if (matchesQuery(sample, rest)) counts[sample.role ?? 'none']++
+  return counts
+}
+
+/** `facets` with `facet` turned on, and the facet it can't hold with (`FACET_PARTNER`) off. */
+export function withFacet(facets: readonly SampleFacet[], facet: SampleFacet): SampleFacet[] {
+  const partner = FACET_PARTNER[facet]
+  return [...facets.filter((each) => each !== facet && each !== partner), facet]
+}
+
+/** How many samples each facet would leave if it were turned on, the rest of `query` kept. */
+export function countFacets(
+  samples: readonly LibrarySample[],
+  query: SampleQuery,
+): Record<SampleFacet, number> {
+  const facets = query.facets ?? []
+  return Object.fromEntries(
+    SAMPLE_FACETS.map((facet) => {
+      const next = { ...query, facets: withFacet(facets, facet) }
+      return [facet, samples.filter((sample) => matchesQuery(sample, next)).length]
+    }),
+  ) as Record<SampleFacet, number>
 }

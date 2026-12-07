@@ -2,7 +2,7 @@ import { EllipsisVertical } from 'lucide-react'
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
-import type { ButtonSize, ButtonVariant } from './controls'
+import { Button, type ButtonSize, type ButtonVariant } from './controls'
 import { IconButton } from './icon-button'
 
 export interface RowMenuItem {
@@ -37,6 +37,8 @@ export function RowMenu({
   className = 'px-1.5 text-muted-foreground hover:text-foreground',
   tabIndex,
   icon = <EllipsisVertical size={16} aria-hidden />,
+  text,
+  triggerProps,
 }: {
   label: string
   items: RowMenuItem[]
@@ -47,6 +49,10 @@ export function RowMenu({
   /** Replaces the trigger's default padding and colours. */
   className?: string
   tabIndex?: number
+  /** Shown beside the icon on the trigger, which then has no tooltip; `label` stays its name. */
+  text?: string
+  /** More props for the trigger, such as a toolbar's roving focus. */
+  triggerProps?: { tabIndex?: number; 'data-roving'?: string; onFocus?: () => void }
 }) {
   const id = useId()
   const menu = useRef<HTMLDivElement>(null)
@@ -78,22 +84,28 @@ export function RowMenu({
     }
   }
 
+  const trigger = {
+    variant,
+    size,
+    className,
+    tabIndex,
+    icon,
+    'aria-haspopup': 'menu' as const,
+    'aria-expanded': open,
+    'aria-controls': id,
+    popoverTarget: POPOVER ? id : undefined,
+    onClick: POPOVER ? undefined : () => setOpen(!open),
+    ...triggerProps,
+  }
   return (
     <>
-      <IconButton
-        variant={variant}
-        size={size}
-        className={className}
-        tabIndex={tabIndex}
-        label={label}
-        tooltip={false}
-        icon={icon}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={id}
-        popoverTarget={POPOVER ? id : undefined}
-        onClick={POPOVER ? undefined : () => setOpen(!open)}
-      />
+      {text === undefined ? (
+        <IconButton label={label} tooltip={false} {...trigger} />
+      ) : (
+        <Button aria-label={label === text ? undefined : label} {...trigger}>
+          {text}
+        </Button>
+      )}
       <div
         ref={menu}
         id={id}

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { matchesQuery, normaliseTags, tagKey } from './samples-shared'
 import {
+  countFacets,
+  countRoles,
   countTags,
   facetTags,
   findLikelyDuplicates,
@@ -11,6 +13,7 @@ import {
   removeTag,
   renameTag,
   topTags,
+  withFacet,
 } from './tags'
 import type { LibrarySample } from './types'
 
@@ -207,5 +210,39 @@ describe('renaming and removing a tag', () => {
     expect(queryAfterTagChange(query, 'loop', null)).toEqual({ text: 'k', tags: ['tr808', 'kick'] })
     expect(queryAfterTagChange({ tags: ['kick'] }, 'kick', 'kick')).toEqual({ tags: ['kick'] })
     expect(queryAfterTagChange({ tags: ['a', 'b'] }, 'a', 'B')).toEqual({ tags: ['B'] })
+  })
+})
+
+describe('countRoles', () => {
+  const wav = { frames: 100, sampleRate: 48_000, channels: 1 } as LibrarySample['md7']['info']
+  const withRole = (name: string, tags: string[], role?: LibrarySample['role']) => ({
+    ...sample(tags, name),
+    md7: { info: wav, bytes: 0 },
+    ...(role ? { role } : {}),
+  })
+  const samples = [
+    withRole('Kick', ['808'], 'kick'),
+    withRole('Kick 2', ['909'], 'kick'),
+    withRole('Snare', ['808'], 'snare'),
+    withRole('Thing', ['808']),
+  ]
+
+  it('counts each role against the rest of the query, ignoring the role filter', () => {
+    const counts = countRoles(samples, { tags: ['808'], role: 'snare' })
+    expect(counts.kick).toBe(1)
+    expect(counts.snare).toBe(1)
+    expect(counts.none).toBe(1)
+    expect(counts.tom).toBe(0)
+    expect(countRoles(samples, {}).kick).toBe(2)
+  })
+
+  it('counts each facet as if it were turned on, its partner off', () => {
+    expect(withFacet(['one-shot', 'mono'], 'loop')).toEqual(['mono', 'loop'])
+    expect(withFacet(['mono'], 'mono')).toEqual(['mono'])
+    const counts = countFacets(samples, { facets: ['loop'] })
+    expect(counts['one-shot']).toBe(4)
+    expect(counts.loop).toBe(0)
+    expect(counts.stereo).toBe(0)
+    expect(countFacets(samples, { tags: ['909'] }).mono).toBe(1)
   })
 })

@@ -46,7 +46,7 @@ interface WorkspaceSchema extends DBSchema {
     key: string
     value: SampleRecord
     /** `tag` is the v1 index on `tags` as spelled; v5 replaced it with `tagKey`. */
-    indexes: { name: string; tag: string; tagKey: string }
+    indexes: { name: string; tag: string; tagKey: string; role: string }
   }
   cardSnapshots: {
     key: [string, string]
@@ -146,6 +146,11 @@ export const MIGRATIONS: readonly Migration[] = [
   // v6: favourite sound library voices (docs/plan/sound-library.md §4), by voice id.
   (db) => {
     db.createObjectStore('libraryFavourites', { keyPath: 'id' })
+  },
+  // v7: sample roles (docs/plan/tagging.md §5). No sample has one yet, so nothing to rewrite; a
+  // sample without a role stays out of the index.
+  (_db, transaction) => {
+    transaction.objectStore('samples').createIndex('role', 'role')
   },
 ]
 

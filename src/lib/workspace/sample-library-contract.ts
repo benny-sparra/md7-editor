@@ -179,6 +179,42 @@ export function describeSampleLibrary(name: string, make: MakeSampleLibrary) {
       expect(await library.list({ tags: [], notTags: [] })).toEqual([hat, kick, loop])
     })
 
+    it('stores a role, filters by it and takes it away again', async () => {
+      const library = await open()
+      const kick = await library.add(sampleInput(1, { name: 'Kick', role: 'kick', tags: ['808'] }))
+      const hat = await library.add(sampleInput(2, { name: 'Hat', tags: ['808'] }))
+      expect(kick.role).toBe('kick')
+      expect(hat.role).toBeUndefined()
+      expect(await library.list({ role: 'kick' })).toEqual([kick])
+      expect(await library.list({ role: 'none' })).toEqual([hat])
+      expect(await library.list({ role: 'kick', tags: ['808'] })).toEqual([kick])
+      expect(await library.list({ role: 'snare' })).toEqual([])
+
+      const hatted = await library.update(hat.id, { role: 'closed-hat' })
+      expect(hatted).toEqual({ ...hat, role: 'closed-hat' })
+      expect(await library.list({ role: 'closed-hat' })).toEqual([hatted])
+      const renamed = await library.update(hat.id, { name: 'Hat 1' })
+      expect(renamed.role).toBe('closed-hat')
+
+      const cleared = await library.update(hat.id, { role: null })
+      expect(cleared).not.toHaveProperty('role')
+      expect(await library.list({ role: 'closed-hat' })).toEqual([])
+      expect(await library.list({ role: 'none' })).toEqual([cleared])
+    })
+
+    it('filters by facets measured from the MD-7 copy', async () => {
+      const library = await open()
+      const short = await library.add(sampleInput(1, { name: 'Short' }))
+      const long = await library.add(
+        sampleInput(2, { name: 'Long', md7Info: info({ frames: 96_000, channels: 2 }) }),
+      )
+      expect(await library.list({ facets: ['one-shot'] })).toEqual([short])
+      expect(await library.list({ facets: ['loop'] })).toEqual([long])
+      expect(await library.list({ facets: ['stereo'] })).toEqual([long])
+      expect(await library.list({ facets: ['mono', 'fits-sampler'] })).toEqual([short])
+      expect(await library.list({ facets: ['edited'] })).toEqual([])
+    })
+
     it('keeps the first spelling of a tag given again in another case', async () => {
       const library = await open()
       const sample = await library.add(sampleInput(1, { tags: ['Kick', 'kick', ' KICK', 'drums'] }))

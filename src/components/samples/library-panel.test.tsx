@@ -7,7 +7,7 @@ import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { readWavInfo } from '@/lib/wav/read'
-import { countTags, facetTags } from '@/lib/workspace/tags'
+import { countFacets, countRoles, countTags, facetTags } from '@/lib/workspace/tags'
 import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
 import { md7Wav } from '@/test/fixtures/wav'
 import { LibraryPanel } from './library-panel'
@@ -38,6 +38,8 @@ const state = (
   samples: list,
   tags: countTags(list),
   facets: facetTags(list, query),
+  roles: countRoles(list, query),
+  facetCounts: countFacets(list, query),
   query,
   error: null,
 })
@@ -50,6 +52,8 @@ const actions = (): ImportActions => ({
   removeSample: vi.fn(async () => true),
   removeSamples: vi.fn(async () => 0),
   tagSamples: vi.fn(async () => 0),
+  setRole: vi.fn(async () => 0),
+  acceptSuggestedRoles: vi.fn(async () => 0),
 })
 
 const audition = {
@@ -188,14 +192,15 @@ describe('LibraryPanel', () => {
       'Add to slots',
       'Export',
       'Tags',
+      'Role',
       'Remove…',
     ])
-    expect(buttons.map((button) => button.tabIndex)).toEqual([0, -1, -1, -1])
+    expect(buttons.map((button) => button.tabIndex)).toEqual([0, -1, -1, -1, -1])
     buttons[0]!.focus()
     await user.keyboard('{ArrowRight}')
     expect(document.activeElement).toBe(buttons[1])
     await user.keyboard('{End}')
-    expect(document.activeElement).toBe(buttons[3])
+    expect(document.activeElement).toBe(buttons[4])
     await user.keyboard('{Home}')
     expect(document.activeElement).toBe(buttons[0])
     await user.click(screen.getByRole('button', { name: 'Untick all' }))
@@ -360,6 +365,8 @@ describe('LibraryPanel', () => {
 
     const user = userEvent.setup()
     await user.click(screen.getByRole('searchbox', { name: 'Search the library' }))
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Filter by role' }))
     await user.tab()
     await user.tab()
     expect(document.activeElement).toBe(chips[0])
@@ -548,5 +555,107 @@ describe('LibraryPanel', () => {
     renderPanel([])
     screen.getByText(/No samples yet/)
     expect(screen.queryByRole('group', { name: 'Library samples' })).toBeNull()
+  })
+})
+
+describe('LibraryPanel roles and facets', () => {
+  afterEach(cleanup)
+
+  it('filters by role and by facets, the facets one tab stop', async () => {
+    const spy = renderPanel(samples)
+    const user = userEvent.setup()
+    const role = screen.getByRole('combobox', { name: 'Filter by role' }) as HTMLSelectElement
+    expect(Array.from(role.options, (option) => option.textContent).slice(0, 3)).toEqual([
+      'Any role',
+      'No role (3)',
+      'Kick (0)',
+    ])
+    await user.selectOptions(role, 'none')
+    expect(spy.setQuery).toHaveBeenLastCalledWith({ role: 'none' })
+
+    const group = screen.getByRole('group', { name: 'Filter by kind' })
+    const toggles = within(group).getAllByRole('button')
+    expect(toggles.map((toggle) => toggle.getAttribute('aria-label'))).toEqual([
+      'One-shots, under 2 s, 3 samples',
+      'Loops, 2 s or longer, 0 samples',
+      'Fits the patch sampler, 3 samples',
+      'Mono, 3 samples',
+      'Stereo, 0 samples',
+      'Edited or sliced, 0 samples',
+    ])
+    expect(toggles.map((toggle) => toggle.tabIndex)).toEqual([0, -1, -1, -1, -1, -1])
+    expect(toggles[0].getAttribute('aria-pressed')).toBe('false')
+    toggles[0].focus()
+    await user.keyboard('{End}')
+    expect(document.activeElement).toBe(toggles[5])
+    await user.keyboard('{Home}{ArrowRight}')
+    expect(document.activeElement).toBe(toggles[1])
+    await user.keyboard('{Enter}')
+    expect(spy.setQuery).toHaveBeenLastCalledWith({ facets: ['loop'] })
+  })
+
+  it('turns a facet on in place of its partner, and off again', async () => {
+    const spy = renderPanel(samples, rows([267]), [], { facets: ['one-shot', 'mono'] })
+    const user = userEvent.setup()
+    const group = screen.getByRole('group', { name: 'Filter by kind' })
+    const loop = within(group).getByRole('button', { name: /^Loops/ })
+    await user.click(loop)
+    expect(spy.setQuery).toHaveBeenLastCalledWith({ facets: ['mono', 'loop'] })
+    const mono = within(group).getByRole('button', { name: /^Mono/ })
+    expect(mono.getAttribute('aria-pressed')).toBe('true')
+    await user.click(mono)
+    expect(spy.setQuery).toHaveBeenLastCalledWith({ facets: ['one-shot'] })
+  })
+
+  it('shows a sample’s role, sets it, and offers the one its name suggests', async () => {
+    const kick = sample('a', 'Kick')
+    const snare = { ...sample('b', 'Snare'), role: 'snare' as const }
+    const spy = renderPanel([kick, snare])
+    const user = userEvent.setup()
+    const picker = screen.getByRole('combobox', { name: 'Role of Kick' }) as HTMLSelectElement
+    expect(picker.value).toBe('')
+    await user.click(
+      screen.getByRole('button', { name: 'Use Kick for Kick, the role its name suggests' }),
+    )
+    expect(spy.setRole).toHaveBeenLastCalledWith(['a'], 'kick')
+    await user.selectOptions(picker, 'tom')
+    expect(spy.setRole).toHaveBeenLastCalledWith(['a'], 'tom')
+
+    await user.click(screen.getByRole('radio', { name: /^Snare/ }))
+    expect(screen.getByRole('radio', { name: /^Snare/ }).closest('label')?.textContent).toContain(
+      'Snare · ',
+    )
+    const snarePicker = screen.getByRole('combobox', { name: 'Role of Snare' }) as HTMLSelectElement
+    expect(snarePicker.value).toBe('snare')
+    expect(screen.queryByRole('button', { name: /the role its name suggests/ })).toBeNull()
+    await user.selectOptions(snarePicker, '')
+    expect(spy.setRole).toHaveBeenLastCalledWith(['b'], null)
+  })
+
+  it('gives ticked samples a role from the bar, and all samples their suggested roles', async () => {
+    const spy = renderPanel(samples)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('checkbox', { name: 'Tick Kick' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Tick Hat' }))
+    await user.click(screen.getByRole('button', { name: 'Role for the 2 ticked samples' }))
+    const menu = screen.getByRole('menu', { name: 'Role for the 2 ticked samples' })
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .slice(0, 3)
+        .map((item) => item.textContent),
+    ).toEqual(['Use the suggested roles', 'No role', 'Kick'])
+    await user.click(within(menu).getByRole('menuitem', { name: 'Closed hat' }))
+    expect(spy.setRole).toHaveBeenLastCalledWith(['a', 'c'], 'closed-hat')
+    await screen.findByText('Gave 0 samples the role Closed hat.')
+
+    await user.click(screen.getByRole('button', { name: 'Role for the 2 ticked samples' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Use the suggested roles' }))
+    expect(spy.acceptSuggestedRoles).toHaveBeenLastCalledWith(['a', 'c'])
+
+    await user.click(screen.getByRole('button', { name: 'Library actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Give samples their suggested roles' }))
+    expect(spy.acceptSuggestedRoles).toHaveBeenLastCalledWith()
+    await screen.findByText('No sample without a role has one its name suggests.')
   })
 })

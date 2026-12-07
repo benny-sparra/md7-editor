@@ -66,7 +66,7 @@ describe('openWorkspaceDb', () => {
       'sets',
     ])
     const tx = db.transaction('samples')
-    expect([...tx.store.indexNames].sort()).toEqual(['name', 'tagKey'])
+    expect([...tx.store.indexNames].sort()).toEqual(['name', 'role', 'tagKey'])
     expect(tx.store.index('tagKey').multiEntry).toBe(true)
     expect(db.transaction('cardSnapshots').store.keyPath).toEqual(['cardLabel', 'manifestHash'])
     expect([...db.transaction('sets').store.indexNames].sort()).toEqual(['bySample', 'byUpdated'])
@@ -231,6 +231,22 @@ describe('openWorkspaceDb', () => {
     await v6.put('libraryFavourites', { id: 'amy-01:0' })
     expect(await v6.getAllKeys('libraryFavourites')).toEqual(['amy-01:0'])
     v6.close()
+  })
+
+  it('adds the role index to a v6 database, keeping its samples', async () => {
+    const v6 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 6) })
+    const plain = record('a', ['drums'])
+    await v6.put('samples', plain)
+    v6.close()
+
+    const v7 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 7) })
+    expect(v7.version).toBe(7)
+    expect(await v7.getAll('samples')).toEqual([plain])
+    expect(await v7.getAllFromIndex('samples', 'role', 'kick')).toEqual([])
+    const kick = { ...record('b', []), role: 'kick' as const }
+    await v7.put('samples', kick)
+    expect(await v7.getAllFromIndex('samples', 'role', 'kick')).toEqual([kick])
+    v7.close()
   })
 
   it('closes when another tab opens a newer version, so the upgrade is not blocked', async () => {

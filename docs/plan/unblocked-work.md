@@ -22,7 +22,7 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 12  | Hear patches without the device                  | Spike, then a feature         | Not started                            |
 | 13  | Record what you play to a MIDI file              | Feature, useful with the unit | Not started                            |
 | 14  | Play the kit in the browser from the MD-7's keys | Feature, useful with the unit | Built                                  |
-| 15  | Use tags to find samples and build kits          | Feature, three phases         | Phase 1 built; phases 2–3 decided      |
+| 15  | Use tags to find samples and build kits          | Feature, three phases         | Phases 1 and 2 built; 1a, 2b, 3 open   |
 
 ## 1. Slice a loop into a kit
 
@@ -147,7 +147,9 @@ and fill the 13 kit keys from a tag and a layout; then tag crates on the Kit scr
 decisions were taken as recommended on 2026-12-04. Phase 1 is built: tags compare without case
 (database v5 folds existing ones), tag chips require and exclude several tags at once, a tag
 manager renames, merges and deletes tags and offers likely duplicates, and slices inherit the
-loop's tags. Phases 2 and 3 are next.
+loop's tags. Phase 2 is built too (`tagging.md` §12): roles suggested from names on import,
+role and kind filters in the Library, and Fill from tags on the Kit screen, which fills the 13 keys
+from a tag and a layout, with Swap on each key. Phases 1a, 2b and 3 are next.
 
 ## Not on this list
 

@@ -19,7 +19,13 @@ import {
   tagKey,
   type StorageManagerLike,
 } from './samples-shared'
-import type { LibrarySample, SampleLibrary, SampleQuery, StorageUsage } from './types'
+import type {
+  LibrarySample,
+  SampleChanges,
+  SampleLibrary,
+  SampleQuery,
+  StorageUsage,
+} from './types'
 
 const MD7_FILE = 'md7.wav'
 
@@ -88,6 +94,7 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
         sha256: await sha256Hex(input.md7),
       },
       tags,
+      ...(input.role === undefined ? {} : { role: input.role }),
       addedAt: this.#now(),
       ...(input.derivedFrom && { derivedFrom: input.derivedFrom }),
       files: { original: originalFile, md7: MD7_FILE },
@@ -114,14 +121,19 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
     return record && toSample(record)
   }
 
-  /** Looks up the first required tag through the index, then filters the rest in memory. */
+  /**
+   * Looks up the first required tag, or else the role, through an index, then filters the rest in
+   * memory.
+   */
   async list(query: SampleQuery = {}): Promise<LibrarySample[]> {
     const db = await this.#open()
     const first = query.tags?.[0]
     const records =
-      first === undefined
-        ? await db.getAll('samples')
-        : await db.getAllFromIndex('samples', 'tagKey', tagKey(first))
+      first !== undefined
+        ? await db.getAllFromIndex('samples', 'tagKey', tagKey(first))
+        : query.role !== undefined && query.role !== 'none'
+          ? await db.getAllFromIndex('samples', 'role', query.role)
+          : await db.getAll('samples')
     return records
       .map(toSample)
       .filter((sample) => matchesQuery(sample, query))
@@ -138,10 +150,7 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
     return this.#blobs.read(id, record.files.original)
   }
 
-  async update(
-    id: string,
-    changes: Partial<Pick<LibrarySample, 'name' | 'tags'>>,
-  ): Promise<LibrarySample> {
+  async update(id: string, changes: SampleChanges): Promise<LibrarySample> {
     const db = await this.#open()
     const tx = db.transaction('samples', 'readwrite')
     const record = await tx.store.get(id)
@@ -155,6 +164,8 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
       record.tags = normaliseTags(changes.tags)
       record.tagKeys = tagKeysOf(record.tags)
     }
+    if (changes.role === null) delete record.role
+    else if (changes.role !== undefined) record.role = changes.role
     await tx.store.put(record)
     await tx.done
     return toSample(record)

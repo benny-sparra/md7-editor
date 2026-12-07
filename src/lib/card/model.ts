@@ -185,11 +185,20 @@ export function planKitPlacement(
 ): { slots: SlotNumber[]; keys: number[] } | PlaceIssueCode {
   assertInt('key', firstKey, 0, KIT_KEYS - 1)
   if (firstKey + count > KIT_KEYS) return 'kit.not-enough-keys'
+  const slots = planFreeSlots(info, count)
+  if (typeof slots === 'string') return slots
+  return { slots, keys: Array.from({ length: count }, (_, index) => firstKey + index) }
+}
+
+/**
+ * The lowest `count` free slots, for samples going onto keys the caller chose (docs/plan/tagging.md
+ * §7), all or none.
+ */
+export function planFreeSlots(info: LoadInfo, count: number): SlotNumber[] | PlaceIssueCode {
   const used = new Set(info.slots.map((item) => item.slot))
   const slots: SlotNumber[] = []
   for (let slot = SLOT_MIN; slot <= SLOT_MAX && slots.length < count; slot++) {
     if (!used.has(slot)) slots.push(slot)
   }
-  if (slots.length < count) return 'kit.not-enough-slots'
-  return { slots, keys: Array.from({ length: count }, (_, index) => firstKey + index) }
+  return slots.length < count ? 'kit.not-enough-slots' : slots
 }
