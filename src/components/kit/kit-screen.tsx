@@ -14,6 +14,7 @@ import { useComputerKeys } from '@/hooks/use-computer-keys'
 import { useKit } from '@/hooks/use-kit'
 import { useKitFill, type FillSource } from '@/hooks/use-kit-fill'
 import { useKitPlayer } from '@/hooks/use-kit-player'
+import { useSetSamples } from '@/hooks/use-set-samples'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { usePeaks } from '@/hooks/use-peaks'
 import { useSlots, type SlotsState } from '@/hooks/use-slots'
@@ -21,6 +22,13 @@ import { KIT_FIRST_NOTE, KIT_KEYS, type SlotNumber } from '@/lib/card/types'
 import { CC_ALL_NOTES_OFF } from '@/lib/midi/parse'
 import { matchesEveryWord, searchWords } from '@/lib/text-search'
 import { peaksPath } from '@/lib/wav/peaks'
+import {
+  crateValue,
+  inTagCrate,
+  parseCrateValue,
+  tagCrates,
+  type TagCrate,
+} from '@/lib/workspace/tag-crates'
 import { cn } from '@/lib/utils'
 import { NeedsSet } from '@/components/sets/needs-set'
 import { errorMessage, kitKeyName } from '@/components/messages'
@@ -118,6 +126,9 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
   const [landed, setLanded] = useState<{ key: number; count: number } | null>(null)
   const [playFromDevice, setPlayFromDevice] = useState(true)
   const [crate, setCrate] = useState<Crate>('all')
+  // A tag or role the crate is narrowed to (docs/plan/tagging.md §8), as the select's value.
+  const [tagCrateValue, setTagCrateValue] = useState('')
+  const setSamples = useSetSamples(set)
   const [query, setQuery] = useState('')
   const fill = useKitFill(set, slots.actions)
   const [filling, setFilling] = useState(false)
@@ -159,8 +170,25 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
     favourites: used.filter((row) => row.favourite),
     unused: used.filter((row) => row.kitKeys.length === 0),
   }
+  /** The Library sample behind a slot, if its file is one. */
+  const sampleOf = (row: (typeof used)[number]) => {
+    const id = set.state.files[row.record.file.toLowerCase()]
+    return id === undefined ? undefined : setSamples.samples.get(id)
+  }
+  const crateOptions = tagCrates(used.flatMap((row) => sampleOf(row) ?? []))
+  const tagCrateOptions = [
+    ...crateOptions.tags.map(({ tag }) => crateValue({ kind: 'tag', tag })),
+    ...crateOptions.roles.map(({ role }) => crateValue({ kind: 'role', role })),
+  ]
+  // A tag no slot carries any longer, after an untag, narrows nothing.
+  const tagCrate: TagCrate | null = tagCrateOptions.includes(tagCrateValue)
+    ? parseCrateValue(tagCrateValue)
+    : null
+  const tagCrateName = (narrow: TagCrate) =>
+    narrow.kind === 'tag' ? narrow.tag : t(`roles.${narrow.role}`)
+  const inCrate = crates[crate].filter((row) => !tagCrate || inTagCrate(sampleOf(row), tagCrate))
   const words = searchWords(query)
-  const shown = crates[crate].filter((row) =>
+  const shown = inCrate.filter((row) =>
     matchesEveryWord(words, [String(row.slot), row.displayName, row.record.file]),
   )
 
@@ -238,11 +266,13 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
   const emptyCrate =
     used.length === 0
       ? t('kit.noSlots')
-      : crates[crate].length > 0
+      : inCrate.length > 0
         ? t('kit.noMatch')
-        : crate === 'favourites'
-          ? t('kit.noFavourites')
-          : t('kit.noUnused')
+        : tagCrate && crates[crate].length > 0
+          ? t('tagCrates.none', { name: tagCrateName(tagCrate) })
+          : crate === 'favourites'
+            ? t('kit.noFavourites')
+            : t('kit.noUnused')
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -306,6 +336,39 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
               ),
             }))}
           />
+          {tagCrateOptions.length > 0 && (
+            <div className="mt-3 flex flex-col gap-1">
+              <label htmlFor={`${cratesId}-tag`} className="text-xs text-muted-foreground">
+                {t('tagCrates.label')}
+              </label>
+              <select
+                id={`${cratesId}-tag`}
+                className={cn(inputClass, 'w-full')}
+                value={tagCrate ? tagCrateValue : ''}
+                onChange={(event) => setTagCrateValue(event.target.value)}
+              >
+                <option value="">{t('tagCrates.any')}</option>
+                {crateOptions.tags.length > 0 && (
+                  <optgroup label={t('tagCrates.tags')}>
+                    {crateOptions.tags.map(({ tag, count }) => (
+                      <option key={tag} value={crateValue({ kind: 'tag', tag })}>
+                        {t('tagCrates.option', { name: tag, count })}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {crateOptions.roles.length > 0 && (
+                  <optgroup label={t('tagCrates.roles')}>
+                    {crateOptions.roles.map(({ role, count }) => (
+                      <option key={role} value={crateValue({ kind: 'role', role })}>
+                        {t('tagCrates.option', { name: t(`roles.${role}`), count })}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </div>
+          )}
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-center justify-end gap-4">
@@ -495,7 +558,7 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
             <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
               <p className="mr-auto text-sm text-muted-foreground">
                 <span role="status">
-                  {words.length > 0
+                  {words.length > 0 || tagCrate
                     ? t('kit.matches', { count: shown.length, total: crates[crate].length })
                     : t('kit.count', { count: shown.length })}
                 </span>{' '}
@@ -514,7 +577,7 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
               <p className="py-6 text-sm text-muted-foreground">{emptyCrate}</p>
             ) : (
               <ul
-                key={crate}
+                key={`${crate} ${tagCrate ? tagCrateValue : ''}`}
                 className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-1 motion-safe:animate-enter"
               >
                 {shown.map((row) => {
@@ -597,7 +660,10 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
           key={tagging.sampleId}
           sampleId={tagging.sampleId}
           name={tagging.name}
-          onClose={() => setTagging(null)}
+          onClose={() => {
+            setTagging(null)
+            setSamples.reload()
+          }}
         />
       )}
       {filling && (

@@ -936,6 +936,14 @@ const enGB = {
     noSlots: 'No slots in use yet. Assign samples on the Samples screen.',
     print: 'Print kit sheet',
   },
+  tagCrates: {
+    label: 'Only slots with',
+    any: 'Any tag or role',
+    tags: 'Tags',
+    roles: 'Roles',
+    option: '{{name}} ({{count}})',
+    none: 'No slots in this crate match {{name}}.',
+  },
   kitSheet: {
     title: '{{name}}: kit sheet',
     printed: 'Printed {{date}} from {{app}}.',

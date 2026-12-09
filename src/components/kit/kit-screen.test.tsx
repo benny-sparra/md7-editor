@@ -270,6 +270,56 @@ describe('KitScreen fill from tags', () => {
     expect(row(patches, '258')).toContain('C4')
   })
 
+  it('narrows the crate to a tag or a role of the samples behind its slots', async () => {
+    const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
+    await renderKit(device)
+    await giveRoles(device)
+    // Coming back to the Kit screen, as from the Samples screen where the tags were given.
+    cleanup()
+    const crate = await renderKit(device)
+    const user = userEvent.setup()
+    const select = await screen.findByRole<HTMLSelectElement>('combobox', {
+      name: 'Only slots with',
+    })
+    await waitFor(() => expect(select.options.length).toBeGreaterThan(1))
+    // The Set's tags and roles with how many slots carry each; the break has neither.
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      'Any tag or role',
+      '808 (6)',
+      'perc (3)',
+      'Kick (1)',
+      'Snare (1)',
+      'Clap (1)',
+      'Closed hat (1)',
+      'Open hat (1)',
+      'Percussion (3)',
+    ])
+    expect(
+      [...select.querySelectorAll('optgroup')].map((group) => group.getAttribute('label')),
+    ).toEqual(['Tags', 'Roles'])
+
+    // From the keyboard: the select is the next tab stop after the crate rail.
+    screen.getByRole('tab', { name: /^All/ }).focus()
+    await user.tab()
+    expect(document.activeElement).toBe(select)
+    await user.selectOptions(select, 'perc (3)')
+    within(crate).getByText('3 of 9 samples match.')
+    const tiles = () =>
+      within(crate)
+        .getAllByRole('button', { name: /^Put slot/ })
+        .map((tile) => tile.getAttribute('aria-label')!.split(', ')[1])
+    expect(tiles()).toEqual(['CONGA_HI.wav', 'CONGA_LO.wav', 'SHAKER.wav'])
+
+    await user.selectOptions(select, 'Kick (1)')
+    expect(tiles()).toEqual(['KICK.wav'])
+    // With the Unused crate too: the kick is on a key.
+    await user.click(screen.getByRole('tab', { name: /^Unused/ }))
+    await screen.findByText('No slots in this crate match Kick.')
+
+    await user.selectOptions(select, 'Any tag or role')
+    within(screen.getByRole('tabpanel', { name: /^Unused/ })).getByText('2 samples.')
+  })
+
   it('says why it can’t fill while no sample has a role', async () => {
     await renderKit()
     const user = userEvent.setup()

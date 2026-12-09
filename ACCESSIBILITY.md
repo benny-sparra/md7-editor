@@ -24,7 +24,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   and In order change the picks, a status line says when they're random, and the footer holds
   only Fill the kit, which says why it can't fill while it can't. A key whose sample has a role
   has Swap for another of that role in its menu, which brings the closest-sounding sample of the
-  role first, and the result is a toast. Print kit sheet, on
+  role first, and the result is a toast. Under the crate rail, once some slot's sample has a tag
+  or role, a labelled select, the next tab stop after the rail, narrows the crate to one tag or
+  role, with the count of slots for each; the status line above the tiles says how many match.
+  Print kit sheet, on
   the Kit screen, opens the browser's print dialog with a sheet of the Set: a table of the 13 kit
   keys and one of every user patch, each with its tuning, trim and length, in dark ink on white
   whatever the screen's theme. Printing from the Kit screen in any other way gives the same

@@ -2,7 +2,7 @@
 
 Status: phase 1 built, 2026-12-04; phase 2 built, 2026-12-06 (§12); phase 1a built, 2026-12-07
 (§4.1); phase 2b built, 2026-12-09 (§13), except showing sound suggestions, which waits for the
-accuracy test on real drums; phase 3 to do. Follows batch import (PR #54, [batch-import.md](batch-import.md)),
+accuracy test on real drums; phase 3 built, 2026-12-09 (§14). Follows batch import (PR #54, [batch-import.md](batch-import.md)),
 which made tags visible. Nothing here needs the device or new firmware. All ten decisions (§11) were
 taken as recommended on 2026-12-04. Suggestions from sound (§5.1, phase 2b) added the same day. Tags
 in the slots and the tag menu (§4.1–4.2, phase 1a) added 2026-12-05.
@@ -484,3 +484,22 @@ run on real drums (§5.1: if the bar isn't met, it doesn't ship).
 Left for later: showing sound suggestions (the import tray, the Library's suggested role and Give
 samples their suggested roles) once the accuracy test passes, by having `suggestSampleRole` fall
 back on `roleBySound` with the Library's confirmed roles.
+
+## 14. Phase 3 as built
+
+Built 2026-12-09.
+
+- **Tag crates.** Under the crate rail on the Kit screen, a select labelled **Only slots with**
+  lists the tags, then the roles, of the Library samples behind the Set's slots, each with how
+  many slots carry it (`tagCrates`, `src/lib/workspace/tag-crates.ts`). Choosing one narrows the
+  crate; it combines with All, Favourites and Unused and with the search, rather than being a
+  crate of its own beside them, since a tag is as useful among the unused slots as among them all.
+  The count above the tiles says how many of the crate match, and an empty result names the tag.
+  Slots whose file isn't a Library sample are in no tag crate. The select only shows once some
+  slot's sample has a tag or a role. A tag taken off every slot stops narrowing.
+- **A Set's tags.** The Sets screen has no details pane to list them in, so the select is where a
+  Set's tags and roles are listed, with counts; roles are listed beside tags for the same reason.
+  A details pane on the Sets screen is left for when there's more to show in it.
+- **Keeping up.** The samples behind the slots are read again when the Set's files change and
+  when a key's Tags… dialog closes (`useSetSamples`); tags given on the Samples screen show when
+  the Kit screen next opens.

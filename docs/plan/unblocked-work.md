@@ -162,8 +162,10 @@ Tags… picker in each Library row, the detail pane, the ticked bar, the import 
 import) and the slot and kit key menus, and a line that says what tags are for while there are
 none. Phase 2b is built too (`tagging.md` §13): sound features, Swap by sound and More like
 this in the Library, with an accuracy test for suggesting roles from sound; those suggestions wait
-for that test to pass on real drums. Phase 3 is next, with the Slots table's tags and one filter
-bar (§4.2) later.
+for that test to pass on real drums. Phase 3 is built too (`tagging.md` §14): the Kit screen's
+crate narrows to one tag or role of the samples behind the Set's slots. Left: running the accuracy
+test on real drums to switch sound suggestions on, and the Slots table's tags and one filter bar
+(§4.2).
 
 ## 16. Open your own DX7 and Juno-106 banks
 
