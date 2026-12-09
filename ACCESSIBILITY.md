@@ -193,17 +193,26 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   without sliding in, and the nav and mode-switch indicators snap into place.
 - **Language.** Every string comes from the locale files and the page's `lang` attribute follows
   the chosen language. British and American English are available so far.
+- **MD-7 screen.** The MD-7 screen button in the header opens a window that mirrors the
+  instrument's own screen, larger, over a USB cable to its Power In port (the emulator shows a
+  sample page). The picture has a text alternative that lists the words on the screen. Under it,
+  help for the page on screen is plain text: a heading, a summary, and a list of what each control
+  does there. Connect, Pause and Disconnect are ordinary buttons, a status line says whether the
+  mirror is live, and errors are announced. Where the browser has no Web Serial, Connect is
+  disabled and says why.
 
 ## Known barriers
 
-- **The MD-7 itself.** The app cannot make the instrument's own screen, keys, or sound more
-  accessible.
+- **The MD-7 itself.** The app cannot make the instrument's own keys or sound more accessible.
+  The screen mirror shows its screen larger and as text, but it needs a second USB cable and
+  reads the firmware's test console, so a firmware update can break it.
 - **Browser support.** The card editor needs the File System Access directory picker and the
-  device link needs Web MIDI, which only Chromium browsers have.
+  device link needs Web MIDI, and the screen mirror Web Serial, which only Chromium browsers have.
 - **One dark theme.** There is no light theme, and the app does not yet adapt to forced colours
   (such as Windows High Contrast).
-- **Moving the virtual MD-7.** Its floating window can only be moved by dragging its title bar
-  with a pointer. It is fully playable from the keyboard where it opens.
+- **Moving the floating windows.** The virtual MD-7 and the MD-7 screen can only be moved by
+  dragging their title bars with a pointer. Both are fully usable from the keyboard where they
+  open.
 
 If something else gets in your way, please report it.
 

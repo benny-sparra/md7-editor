@@ -1,4 +1,4 @@
-import { Keyboard } from 'lucide-react'
+import { Keyboard, ScreenShare } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
@@ -25,12 +25,14 @@ function SideSlot() {
 
 /**
  * The top bar: the name with the MIDI link's state beneath it, and on the right the active Set's
- * switcher above the virtual MD-7 button and the editor settings drop-down.
+ * switcher above the virtual MD-7 and MD-7 screen buttons and the editor settings drop-down.
  */
 export function AppHeader({
   monitor,
   deviceOpen,
   onToggleDevice,
+  screenOpen,
+  onToggleScreen,
   settingsOpen,
   onSettingsOpenChange,
   card,
@@ -40,6 +42,8 @@ export function AppHeader({
   monitor: { state: MonitorState; actions: MonitorActions }
   deviceOpen: boolean
   onToggleDevice: () => void
+  screenOpen: boolean
+  onToggleScreen: () => void
   settingsOpen: boolean
   onSettingsOpenChange: (open: boolean) => void
   card: CardController
@@ -109,6 +113,14 @@ export function AppHeader({
                 onClick={onToggleDevice}
               />
             )}
+            <Button
+              className="flex-1 justify-center"
+              aria-pressed={screenOpen}
+              aria-label={t('app.screenToggle')}
+              title={t('app.screenToggle')}
+              icon={<ScreenShare size={16} aria-hidden />}
+              onClick={onToggleScreen}
+            />
             <SettingsMenu
               open={settingsOpen}
               onOpenChange={onSettingsOpenChange}

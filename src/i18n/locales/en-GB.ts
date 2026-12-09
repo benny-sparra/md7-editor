@@ -12,6 +12,7 @@ const enGB = {
     skip: 'Skip to content',
     loadingScreen: 'Loading…',
     deviceToggle: 'Virtual MD-7',
+    screenToggle: 'MD-7 screen',
     editorSettings: 'Editor settings',
     dragWindow: 'Drag to move',
     midi: {
@@ -50,6 +51,159 @@ const enGB = {
     close: 'Close the virtual MD-7',
     screenIdle: 'Ready',
     screenStatus: 'CH{{channel}} V{{velocity}}',
+  },
+  screen: {
+    window: 'MD-7 screen',
+    close: 'Close the MD-7 screen',
+    intro: 'See what’s on the MD-7’s screen, larger, with help for the page it shows.',
+    cable:
+      'Connect the MD-7’s Power In port to this computer with a USB-C cable. The screen comes over that port, not the Data port used for MIDI.',
+    pickPort:
+      'The browser lists the MD-7’s ports as “USB JTAG/serial debug unit”. If the one you pick doesn’t answer, connect again and pick the other.',
+    demo: 'The emulator shows a sample Free Play page.',
+    experimental:
+      'Experimental: this reads the firmware’s test console, which a firmware update could change.',
+    connect: 'Connect',
+    disconnect: 'Disconnect',
+    pause: 'Pause',
+    resume: 'Resume',
+    status: {
+      idle: 'Not connected',
+      connecting: 'Connecting to the MD-7…',
+      live: 'Live',
+      paused: 'Paused',
+      error: 'Not connected',
+    },
+    error: {
+      unsupported: 'Connecting needs Web Serial, which only Chrome and Edge on a computer have.',
+      'open-failed':
+        'That port couldn’t be opened. Close any other app using it, such as a serial monitor or firmware flasher, then try again.',
+      'not-screen-board':
+        'That port didn’t answer like the MD-7’s screen. Connect again and pick the other MD-7 port.',
+      lost: 'The MD-7 was disconnected.',
+      'no-reply': 'The MD-7 stopped answering. Check the cable, then connect again.',
+    },
+    view: 'MD-7 screen: {{page}}',
+    text: 'Text on screen: {{text}}',
+    textNone: 'No text on screen.',
+    helpHeading: 'Controls on this page',
+    helpCaveat: 'Written for the firmware as of late 2026. Newer firmware may differ.',
+    control: {
+      keys: 'Keys',
+      m0: 'M0 (left disc)',
+      m1: 'M1 (right disc)',
+      aux1: 'AUX1',
+      aux2: 'AUX2',
+      aux3: 'AUX3',
+      fn: 'Fn',
+    },
+    fnDefault: 'Hold for the mode menu.',
+    page: {
+      'free-play': {
+        title: 'Free Play',
+        summary:
+          'Play the sound chosen in the sound browser. The badge at the top left shows the disc mode: Free Play, Strum or Arp.',
+        controls: {
+          keys: 'Play notes. The high C plays the C above.',
+          m0: 'Octave, in five clicks from −2 to +2.',
+          m1: 'Depends on the disc mode: the setting AUX3 picks in Free Play, strumming in Strum, tempo in Arp.',
+          aux1: 'Change the disc mode: Free Play, Strum, Arp.',
+          aux2: 'Open or close the sound browser.',
+          aux3: 'Pick the setting M1 controls: bend, mod, filter, resonance and more.',
+        },
+      },
+      'drum-looper': {
+        title: 'Drum Looper',
+        summary: 'A step drum loop of up to four bars, made from seven drum voices.',
+        controls: {
+          keys: 'White keys turn the selected voice on or off at the current step. In the sound menu, C♯ and D♯ set the voice’s level.',
+          m0: 'Bar, in four clicks.',
+          m1: 'Step, in sixteen clicks.',
+          aux1: 'Sound menu for the selected voice.',
+          aux2: 'Tap for the next tempo preset; hold to set the tempo.',
+          aux3: 'Play or pause.',
+        },
+      },
+      'beat-sampler': {
+        title: 'Beat & Sampler',
+        summary: 'Play a 13-key kit of samples from the card, and load or record new ones.',
+        controls: {
+          keys: 'Play the kit. The high C is the 13th key.',
+          m0: 'Choose a kit key, in 13 clicks.',
+          m1: 'Octave, in five clicks.',
+          aux1: 'Load a WAV, or act in the open loader or picker.',
+          aux2: 'Give the key a patch, or go back.',
+          aux3: 'In the loader, record from a USB mic. In the picker, clear the key.',
+        },
+      },
+      sequencer: {
+        title: 'Sequencer',
+        summary: 'Record up to four tracks of notes or samples over a loop.',
+        controls: {
+          keys: 'Play, record or set steps on the selected track.',
+          m0: 'Left half: choose a track. Right half: choose an effect setting.',
+          m1: 'Move the track head, or set the value in an open popup.',
+          aux1: 'Tap to mute the track, double-tap for its effects, hold to clear it.',
+          aux2: 'Tap to play or stop, double-tap for track settings.',
+          aux3: 'Tap to record, double-tap for master settings, hold to clear every track.',
+        },
+      },
+      turntable: {
+        title: 'Turntable',
+        summary: 'Play WAV files from the card like a record on a deck.',
+        controls: {
+          keys: 'C plays or stops, C♯ stops the deck, D and D♯ step through files, E sets the pitch back to 0 %.',
+          m0: 'Pitch, up to 50 % either way.',
+          m1: 'The platter: spin or scratch.',
+          aux1: 'Next WAV.',
+          aux2: 'Open the WAV browser.',
+          aux3: 'Turn the platter on or off.',
+        },
+      },
+      midi: {
+        title: 'MIDI / USB',
+        summary: 'Set up MIDI over USB and Bluetooth, and what each disc sends.',
+        controls: {
+          keys: 'C and C♯ move between rows. D and D♯ change the value.',
+          m0: 'Sends MIDI as this page sets it.',
+          m1: 'Sends MIDI as this page sets it.',
+          aux1: 'Row down.',
+          aux2: 'Row up.',
+          aux3: 'Change the value.',
+        },
+      },
+      settings: {
+        title: 'Settings',
+        summary: 'Device settings, such as LED brightness, outputs and disc calibration.',
+        controls: {
+          keys: 'C♯ acts on the selected row. Other keys are silent here.',
+          m0: 'Move through the menu.',
+          m1: 'Set the value, from 0 to 100.',
+          aux1: 'Act on the selected row.',
+        },
+      },
+      'mode-menu': {
+        title: 'Mode menu',
+        summary: 'Shown while Fn is held. Choose a mode, then let go.',
+        controls: {
+          m0: 'Choose a mode.',
+          m1: 'Set the chosen mode’s volume for the output in use.',
+          fn: 'Let go to enter the chosen mode.',
+        },
+      },
+      'sound-browser': {
+        title: 'Sound browser',
+        summary: 'Browse the synth sounds.',
+        controls: {
+          m0: 'Choose a sound.',
+          aux2: 'Close the browser.',
+        },
+      },
+      unknown: {
+        title: 'This page',
+        summary: 'The editor doesn’t know this page yet, so there’s no help for it.',
+      },
+    },
   },
   editorSettings: {
     title: 'Settings',
