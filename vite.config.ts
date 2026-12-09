@@ -29,6 +29,16 @@ function deployBranchGuard(): Plugin {
   }
 }
 
+/**
+ * Cross-origin isolation, as `public/_headers` sends it in production: AMY's Audio Worklet shares
+ * a WebAssembly.Memory with the page, which only an isolated page may do. The dev and preview
+ * servers send the same two headers, or the feature would work only once deployed.
+ */
+const isolationHeaders = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // Web MIDI needs a secure context, so `npm run dev` serves HTTPS with the mkcert certificate
@@ -45,9 +55,11 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss(), deployBranchGuard()],
     preview: {
       host: '127.0.0.1',
+      headers: isolationHeaders,
     },
     server: {
       https,
+      headers: isolationHeaders,
     },
     resolve: {
       alias: {
@@ -56,8 +68,9 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'jsdom',
-      // Agent worktrees under .claude/ hold other branches' tests, which must not run here.
-      exclude: [...configDefaults.exclude, '.claude/**', 'e2e/**'],
+      // Agent worktrees under .claude/ hold other branches' tests, which must not run here, and
+      // .amy-build/ holds Emscripten's own test files (scripts/build-amy.sh).
+      exclude: [...configDefaults.exclude, '.claude/**', '.amy-build/**', 'e2e/**'],
       // Repairs the Node 26 / jsdom Web Storage collision. See the setup file.
       setupFiles: ['./src/test/web-storage.ts', './src/test/test-locale.ts'],
       coverage: {

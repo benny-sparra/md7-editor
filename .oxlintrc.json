@@ -8,7 +8,7 @@
     "browser": true,
     "es2024": true
   },
-  "ignorePatterns": ["dist/**", "coverage/**"],
+  "ignorePatterns": ["dist/**", "coverage/**", "public/amy/**"],
   "options": {
     "denyWarnings": true,
     "reportUnusedDisableDirectives": "error",

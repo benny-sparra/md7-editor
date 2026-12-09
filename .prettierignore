@@ -23,3 +23,6 @@ package-lock.json
 skills-lock.json
 
 .impeccable/hook.cache.json
+
+# Emscripten output (scripts/build-amy.sh)
+public/amy/**/*.js
