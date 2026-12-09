@@ -211,6 +211,8 @@ screen silent until MIDI-in firmware ships, and even then only with the unit att
    `ACCESSIBILITY.md`.
 6. **Playwright.** A journey that presses Play and checks the state change. Audio itself can't be
    asserted in headless runs, so test the player in a unit test against the fake.
-7. **DX7.** Either port the older `fm.py` conversion (MIT) to build DX7 strings, or leave DX7
-   patches silent in the browser for now.
+7. **DX7.** Done: `dx7ToAmy` in `src/lib/patches/dx7-amy.ts` ports the older `fm.py` (AMY
+   `9cdf615`, MIT) and builds the MD-7's string for all 128 factory voices byte for byte, checked
+   against `src/test/fixtures/dx7-amy.ts` and, in `conformance/patches.test.ts`, the firmware's
+   table. Edited DX7 voices can be sent to the engine like Juno ones.
 8. **Hardware pass.** Compare recordings of a few patches from the MD-7 and the browser (§6).
