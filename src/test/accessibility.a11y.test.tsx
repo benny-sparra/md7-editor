@@ -373,6 +373,21 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the kit with its crate narrowed to a tag', async () => {
+    const device = withCard()
+    await device.openCard()
+    for (const sample of await device.library.list()) {
+      if (/KICK|SNARE/.test(sample.name)) {
+        await device.library.update(sample.id, { tags: ['808'], role: 'kick' })
+      }
+    }
+    await renderApp(device, 'kit')
+    const select = await screen.findByRole('combobox', { name: 'Only slots with' })
+    await userEvent.setup().selectOptions(select, '808 (2)')
+    await screen.findByText('2 of 9 samples match.')
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations tagging a kit key’s sample from its menu', async () => {
     const device = withCard()
     await device.openCard()

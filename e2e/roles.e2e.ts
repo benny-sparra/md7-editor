@@ -78,10 +78,11 @@ test('imports drums with suggested roles, fills the kit from their tag and swaps
   await expect(page.getByRole('button', { name: 'D4: 014.wav' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'E4: Snare 1.wav' })).toBeVisible()
 
-  // Swap D4 for the next snare from the same source.
+  // Swap D4 for another snare from the same source: the closest-sounding first (phase 2b,
+  // tagging.md §13), which for these generated files is Snare 2.
   await page.getByRole('button', { name: 'D4: 014.wav' }).click()
   await page.getByRole('button', { name: 'Key D4 actions' }).click()
   await page.getByRole('menuitem', { name: 'Swap for another snare' }).click()
-  await expect(page.getByText('Put Snare 1 on D4.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'D4: Snare 1.wav' })).toBeVisible()
+  await expect(page.getByText('Put Snare 2 on D4.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'D4: Snare 2.wav' })).toBeVisible()
 })

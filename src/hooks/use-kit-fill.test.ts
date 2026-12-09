@@ -7,13 +7,22 @@ import { KIT_EMPTY, SLOT_MIN } from '@/lib/card/types'
 import { readWavInfo } from '@/lib/wav/read'
 import { sampleInput } from '@/lib/workspace/sample-library-contract'
 import type { LibrarySample, SampleRole } from '@/lib/workspace/types'
+import { drum } from '@/test/fixtures/drums'
 import { emptySet } from '@/test/fixtures/sets'
+import { audioWav } from '@/test/fixtures/wav'
 import { fakeDevice, type FakeDevice } from './test/fake-device'
 import { renderWithSet } from './test/set-harness'
 import { useKitFill } from './use-kit-fill'
 import { useSlots } from './use-slots'
 
 let seed = 0
+
+/** The `WavInfo` of a fixture that must read. */
+function readOk(bytes: Uint8Array) {
+  const header = readWavInfo(bytes)
+  if (header.status !== 'ok') throw new Error('fixture WAV unreadable')
+  return header.info
+}
 
 async function addSample(
   device: FakeDevice,
@@ -172,5 +181,47 @@ describe('useKitFill', () => {
     expect(await result.current.fill.swap(0, { tags: ['909'], notTags: [] })).toBe(
       'kit.swap-no-other',
     )
+  })
+})
+
+describe('useKitFill swapping by sound', () => {
+  it('offers the closest-sounding sample of the role first, then steps further away', async () => {
+    const voice = (name: string, samples: Float32Array) =>
+      sampleInput(++seed, {
+        name,
+        tags: ['808'],
+        role: 'closed-hat',
+        md7: audioWav([samples]),
+        md7Info: readOk(audioWav([samples])),
+      })
+    let from: LibrarySample | undefined
+    const { result } = await renderFill(async (device) => {
+      from = await device.library.add(voice('Hat 1', drum('closedHat')))
+      // In name order the quiet copy of the same hat comes last, but it sounds the closest.
+      await device.library.add(voice('Hat 2 open', drum('openHat')))
+      await device.library.add(voice('Hat 3 shaker', drum('shaker')))
+      await device.library.add(
+        voice(
+          'Hat 4 quiet',
+          drum('closedHat').map((value) => value * 0.5),
+        ),
+      )
+    })
+    await act(async () => {
+      await result.current.fill.apply([from!.id, ...Array<null>(12).fill(null)], ['808'])
+    })
+    await waitFor(() => expect(result.current.fill.roleOf(0)).toBe('closed-hat'))
+    const names: string[] = []
+    for (let step = 0; step < 4; step++) {
+      await act(async () => {
+        const swapped = await result.current.fill.swap(0, { tags: ['808'], notTags: [] })
+        names.push((swapped as LibrarySample).name)
+      })
+      await waitFor(() => expect(keyFile(result, 0)).toContain(names.at(-1)))
+    }
+    // Closest to the hat the run started from first, each other one once, then round to the start.
+    expect(names[0]).toBe('Hat 4 quiet')
+    expect(names.slice(1, 3).sort()).toEqual(['Hat 2 open', 'Hat 3 shaker'])
+    expect(names[3]).toBe('Hat 1')
   })
 })

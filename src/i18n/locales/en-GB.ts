@@ -858,6 +858,14 @@ const enGB = {
     vox: 'Vocal',
     fx: 'Effect',
   },
+  soundMatch: {
+    moreLikeThis: 'More like this',
+    onlyOneShots: 'Only one-shots, shorter than 2 seconds, are compared by sound.',
+    measuring: 'Listening to the one-shots…',
+    ordered_one: 'Sounds like {{name}}: {{count}} one-shot, closest first.',
+    ordered_other: 'Sounds like {{name}}: {{count}} one-shots, closest first.',
+    nameOrder: 'Back to name order',
+  },
   kitFill: {
     open: 'Fill from tags…',
     title: 'Fill the kit from tags',
@@ -938,6 +946,14 @@ const enGB = {
     assignTo: 'Put slot {{slot}}, {{name}}, on {{note}}',
     noSlots: 'No slots in use yet. Assign samples on the Samples screen.',
     print: 'Print kit sheet',
+  },
+  tagCrates: {
+    label: 'Only slots with',
+    any: 'Any tag or role',
+    tags: 'Tags',
+    roles: 'Roles',
+    option: '{{name}} ({{count}})',
+    none: 'No slots in this crate match {{name}}.',
   },
   kitSheet: {
     title: '{{name}}: kit sheet',

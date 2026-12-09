@@ -4,12 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ImportActions, ImportState } from '@/hooks/use-import'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
-import { fakeDevice } from '@/hooks/test/fake-device'
+import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { readWavInfo } from '@/lib/wav/read'
 import { countFacets, countRoles, countTags, facetTags } from '@/lib/workspace/tags'
 import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
-import { md7Wav } from '@/test/fixtures/wav'
+import { drum, type DrumVoice } from '@/test/fixtures/drums'
+import { audioWav, md7Wav } from '@/test/fixtures/wav'
 import { LibraryPanel } from './library-panel'
 import type { AuditionController } from './types'
 
@@ -69,10 +70,11 @@ function renderPanel(
   slots: SlotsState['rows'] | null = rows([267]),
   items: ImportState['items'] = [],
   query: SampleQuery = {},
+  device: FakeDevice = fakeDevice(),
 ) {
   const remove = actions()
   render(
-    <DeviceProvider device={fakeDevice()}>
+    <DeviceProvider device={device}>
       <LibraryPanel
         state={state(list, items, query)}
         actions={remove}
@@ -698,5 +700,89 @@ describe('LibraryPanel roles and facets', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Give samples their suggested roles' }))
     expect(spy.acceptSuggestedRoles).toHaveBeenLastCalledWith()
     await screen.findByText('No sample without a role has one its name suggests.')
+  })
+})
+
+describe('LibraryPanel More like this', () => {
+  afterEach(cleanup)
+
+  /** Adds generated drums to a device's Library, each at `gain`. */
+  async function drums(device: FakeDevice, voices: [string, DrumVoice | 'loop', number?][]) {
+    const added: LibrarySample[] = []
+    for (const [name, voice, gain = 1] of voices) {
+      const audio =
+        voice === 'loop'
+          ? new Float32Array(48_000 * 3).fill(0.25)
+          : drum(voice).map((value) => value * gain)
+      const bytes = audioWav([audio])
+      const header = readWavInfo(bytes)
+      if (header.status !== 'ok') throw new Error('fixture unreadable')
+      added.push(
+        await device.library.add({
+          name,
+          fileName: `${name}.wav`,
+          original: bytes,
+          originalInfo: header.info,
+          md7: bytes,
+          md7Info: header.info,
+        }),
+      )
+    }
+    return added
+  }
+
+  it('orders the one-shots by how alike they sound, and goes back to name order', async () => {
+    const device = fakeDevice()
+    const list = await drums(device, [
+      ['A hat', 'closedHat'],
+      ['B kick', 'kick'],
+      ['C loop', 'loop'],
+      // Quieter, so not the same audio, which the Library would keep once.
+      ['D kick', 'kick', 0.5],
+      ['E open hat', 'openHat'],
+    ])
+    renderPanel(list, null, [], {}, device)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('radio', { name: /^B kick/ }))
+    // From the keyboard: Enter opens the menu, and More like this is its first item.
+    screen.getByRole('button', { name: 'B kick actions' }).focus()
+    await user.keyboard('{Enter}')
+    const item = screen.getAllByRole('menuitem')[0]
+    expect(item.textContent).toBe('More like this')
+    item.focus()
+    await user.keyboard('{Enter}')
+
+    // The kick first, then the other kick, then the hats; the loop isn't compared.
+    const status = await screen.findByText('Sounds like B kick: 4 one-shots, closest first.')
+    expect(status.getAttribute('role')).toBe('status')
+    const names = () =>
+      screen
+        .getAllByRole('checkbox', { name: /^Tick / })
+        .map((box) => box.getAttribute('aria-label'))
+        .filter((name) => name !== 'Tick all shown')
+    expect(names()).toEqual([
+      'Tick B kick',
+      'Tick D kick',
+      expect.stringMatching(/hat$/),
+      expect.stringMatching(/hat$/),
+    ])
+
+    screen.getByRole('button', { name: 'Back to name order' }).focus()
+    await user.keyboard('{Enter}')
+    expect(screen.queryByText(/Sounds like/)).toBeNull()
+    expect(names()).toHaveLength(5)
+  })
+
+  it('says why a loop can’t be compared', async () => {
+    const device = fakeDevice()
+    const list = await drums(device, [['Loop', 'loop']])
+    renderPanel(list, null, [], {}, device)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Loop actions' }))
+    const item = screen.getByRole('menuitem', { name: 'More like this' })
+    expect(item.getAttribute('aria-disabled')).toBe('true')
+    expect(document.getElementById(item.getAttribute('aria-describedby')!)?.textContent).toBe(
+      'Only one-shots, shorter than 2 seconds, are compared by sound.',
+    )
   })
 })

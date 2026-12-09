@@ -12,10 +12,12 @@ import type { ImportActions, ImportState } from '@/hooks/use-import'
 import type { PlaceResult } from '@/hooks/use-place-on-kit'
 import type { SetController } from '@/hooks/use-set'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
+import { useSoundOrder } from '@/hooks/use-sound-features'
 import type { WorkspaceState } from '@/hooks/use-workspace'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { cn } from '@/lib/utils'
+import { isOneShot } from '@/lib/workspace/facets'
 import { queryAfterTagChange } from '@/lib/workspace/tags'
 import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
 import { computePeaks, peaksPath, type Peaks } from '@/lib/wav/peaks'
@@ -203,8 +205,12 @@ export function LibraryPanel({
   // How many samples the last Give samples their suggested roles changed.
   const [accepted, setAccepted] = useState<number | null>(null)
   const [listError, dismissListError] = useDismissable(state.error)
-  const count = state.samples.length
-  const tickedShown = state.samples.filter((sample) => ticked.has(sample.id))
+  // More like this (docs/plan/tagging.md §5.1): the sample the list is ordered by sound against.
+  const [like, setLike] = useState<LibrarySample | null>(null)
+  const soundOrder = useSoundOrder(like, state.samples)
+  const listed = soundOrder?.status === 'ready' ? soundOrder.samples : state.samples
+  const count = listed.length
+  const tickedShown = listed.filter((sample) => ticked.has(sample.id))
   const tickStop = Math.min(tickFocus, count - 1)
 
   useEffect(() => {
@@ -264,9 +270,9 @@ export function LibraryPanel({
   // The picked sample, else the newest import, else the first one shown when the pick was removed
   // or filtered out.
   const picked =
-    state.samples.find((sample) => sample.id === pickedId) ??
-    state.samples.find((sample) => sample.id === importedId) ??
-    state.samples[0]
+    listed.find((sample) => sample.id === pickedId) ??
+    listed.find((sample) => sample.id === importedId) ??
+    listed[0]
 
   // What the Tags… beside "No tags yet" tags: the ticked samples, else the picked one.
   const firstTargets = tickedShown.length > 0 ? tickedShown : picked ? [picked] : []
@@ -422,7 +428,7 @@ export function LibraryPanel({
                 checked={tickedShown.length === count}
                 onChange={(event) =>
                   tick(
-                    state.samples.map((sample) => sample.id),
+                    listed.map((sample) => sample.id),
                     event.target.checked,
                   )
                 }
@@ -444,6 +450,23 @@ export function LibraryPanel({
             />
           }
         />
+        {like && (
+          <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <span role="status" className="min-w-0 flex-1 text-muted-foreground">
+              {soundOrder?.status === 'ready'
+                ? t('soundMatch.ordered', { name: like.name, count })
+                : t('soundMatch.measuring')}
+            </span>
+            <Button
+              variant="quiet"
+              className="px-1.5"
+              icon={<X size={14} aria-hidden />}
+              onClick={() => setLike(null)}
+            >
+              {t('soundMatch.nameOrder')}
+            </Button>
+          </div>
+        )}
         {count === 0 ? (
           <p className="text-sm text-muted-foreground">
             {filtering ? t('library.noMatch') : t('library.empty')}
@@ -451,7 +474,7 @@ export function LibraryPanel({
         ) : (
           <fieldset className="-mx-1 flex flex-col gap-0.5">
             <legend className="sr-only">{t('library.list')}</legend>
-            {state.samples.map((sample, index) => {
+            {listed.map((sample, index) => {
               const { info } = sample.md7
               const isPicked = sample.id === picked?.id
               return (
@@ -563,6 +586,14 @@ export function LibraryPanel({
               <RowMenu
                 label={t('library.sampleMenu', { name: picked.name })}
                 items={[
+                  isOneShot(picked)
+                    ? { label: t('soundMatch.moreLikeThis'), onSelect: () => setLike(picked) }
+                    : {
+                        label: t('soundMatch.moreLikeThis'),
+                        disabled: true,
+                        description: t('soundMatch.onlyOneShots'),
+                        onSelect: () => {},
+                      },
                   {
                     label: t('library.removeItem'),
                     danger: true,
