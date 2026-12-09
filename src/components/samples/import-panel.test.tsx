@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ImportActions, ImportState } from '@/hooks/use-import'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
+import type { TurntableTracksState } from '@/hooks/use-turntable-tracks'
 import { countFacets, countRoles } from '@/lib/workspace/tags'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { ImportPanel } from './import-panel'
@@ -43,6 +44,18 @@ const actions = (): ImportActions => ({
 const slotActions = (): SlotsActions =>
   ({ assignSample: vi.fn(async () => true) }) as unknown as SlotsActions
 
+const turntable = (
+  card: TurntableTracksState['card'] = 'closed',
+  extra: Partial<TurntableTracksState> = {},
+) => ({
+  state: { card, busy: false, result: null, error: null, ...extra },
+  actions: {
+    send: vi.fn(async (samples: readonly { id: string }[]) => samples.map((item) => item.id)),
+    openCard: vi.fn(),
+    dismiss: vi.fn(),
+  },
+})
+
 const rows = (free: number[], used: number[] = []) =>
   [
     ...used.map((slot) => ({ slot, record: {} })),
@@ -66,6 +79,7 @@ describe('ImportPanel', () => {
         slots={null}
         slotActions={slotActions()}
         onFirstImport={() => {}}
+        turntable={turntable()}
       />,
     )
     screen.getByText('Here’s how it works:')
@@ -82,6 +96,7 @@ describe('ImportPanel', () => {
         slots={null}
         slotActions={slotActions()}
         onFirstImport={() => {}}
+        turntable={turntable()}
       />,
     )
     screen.getByRole('group', { name: 'Processing' })
@@ -99,6 +114,7 @@ describe('ImportPanel', () => {
         slots={rows([260, 261])}
         slotActions={slots}
         onFirstImport={() => {}}
+        turntable={turntable()}
       />,
     )
     const queue = screen.getByRole('list', { name: 'Import queue' })
@@ -133,6 +149,7 @@ describe('ImportPanel', () => {
         slots={rows([260])}
         slotActions={slots}
         onFirstImport={() => {}}
+        turntable={turntable()}
       />,
     )
     const queue = screen.getByRole('list', { name: 'Import queue' })
@@ -155,6 +172,7 @@ describe('ImportPanel', () => {
         slots={null}
         slotActions={slotActions()}
         onFirstImport={onFirstImport}
+        turntable={turntable()}
       />,
     )
     const user = userEvent.setup()
@@ -209,6 +227,7 @@ describe('ImportPanel', () => {
         slots={null}
         slotActions={slotActions()}
         onFirstImport={vi.fn()}
+        turntable={turntable()}
       />,
     )
     const user = userEvent.setup()
@@ -243,6 +262,7 @@ describe('ImportPanel', () => {
         slots={null}
         slotActions={slotActions()}
         onFirstImport={() => {}}
+        turntable={turntable()}
       />,
     )
     expect(screen.getAllByText(/^Role: /).map((line) => line.textContent)).toEqual([
@@ -259,6 +279,7 @@ describe('ImportPanel', () => {
         slots={rows([], [260])}
         slotActions={slotActions()}
         onFirstImport={() => {}}
+        turntable={turntable()}
       />,
     )
     const button = screen.getByRole('button', { name: 'Add 2 to free slots' })
@@ -275,9 +296,103 @@ describe('ImportPanel', () => {
         slots={null}
         slotActions={slotActions()}
         onFirstImport={() => {}}
+        turntable={turntable()}
       />,
     )
     screen.getByText(/Choose a set to put these in slots/)
     expect(screen.queryByRole('button', { name: /to free slots?$/ })).toBeNull()
+  })
+  it('copies the tray’s samples to the card for the Turntable, once', async () => {
+    const tracks = turntable('ready')
+    const items: ImportState['items'] = [
+      { ...done[0]!, sample: { ...sample('a'), name: 'Groove' } },
+      { ...done[1]!, sample: { ...sample('b'), name: 'Intro' } },
+      done[2]!,
+    ]
+    render(
+      <ImportPanel
+        state={state(items)}
+        actions={actions()}
+        slots={null}
+        slotActions={slotActions()}
+        onFirstImport={() => {}}
+        turntable={tracks}
+      />,
+    )
+    const button = screen.getByRole('button', { name: 'Copy 2 to the card for the Turntable' })
+    const hint = document.getElementById(button.getAttribute('aria-describedby') ?? '')
+    expect(hint?.textContent).toMatch(/top folder of the card, and lists 32 items/)
+    button.focus()
+    await userEvent.setup().keyboard('{Enter}')
+    expect(tracks.actions.send).toHaveBeenCalledWith([
+      { id: 'a', name: 'Groove' },
+      { id: 'b', name: 'Intro' },
+    ])
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('button', { name: /for the Turntable$/ })).toBeNull(),
+    )
+  })
+
+  it('offers to open a card for the Turntable when none is open', async () => {
+    const tracks = turntable('closed')
+    render(
+      <ImportPanel
+        state={state(done)}
+        actions={actions()}
+        slots={null}
+        slotActions={slotActions()}
+        onFirstImport={() => {}}
+        turntable={tracks}
+      />,
+    )
+    const button = screen.getByRole('button', { name: 'Open card for the Turntable' })
+    const hint = document.getElementById(button.getAttribute('aria-describedby') ?? '')
+    expect(hint?.textContent).toBe('Open the MD-7’s SD card to copy these to it for the Turntable.')
+    await userEvent.setup().click(button)
+    expect(tracks.actions.openCard).toHaveBeenCalled()
+  })
+
+  it('says why it can’t copy to a read-only card', () => {
+    render(
+      <ImportPanel
+        state={state(done)}
+        actions={actions()}
+        slots={null}
+        slotActions={slotActions()}
+        onFirstImport={() => {}}
+        turntable={turntable('read-only')}
+      />,
+    )
+    const button = screen.getByRole('button', { name: 'Copy 2 to the card for the Turntable' })
+    expect((button as HTMLButtonElement).disabled).toBe(true)
+    const hint = document.getElementById(button.getAttribute('aria-describedby') ?? '')
+    expect(hint?.textContent).toBe('The card is open read only, so nothing can be copied to it.')
+  })
+
+  it('reports what was copied and what didn’t fit, and a failure', () => {
+    const { rerender } = render(
+      <ImportPanel
+        state={state(done)}
+        actions={actions()}
+        slots={null}
+        slotActions={slotActions()}
+        onFirstImport={() => {}}
+        turntable={turntable('ready', { result: { written: 1, left: 1 } })}
+      />,
+    )
+    screen.getByText(
+      /Copied 1 track to the top folder of the card\. 1 didn’t fit: the Turntable lists 32 items/,
+    )
+    rerender(
+      <ImportPanel
+        state={state(done)}
+        actions={actions()}
+        slots={null}
+        slotActions={slotActions()}
+        onFirstImport={() => {}}
+        turntable={turntable('ready', { error: 'card.quota' })}
+      />,
+    )
+    expect(screen.getByRole('alert').textContent).toMatch(/Couldn’t copy every track to the card\./)
   })
 })

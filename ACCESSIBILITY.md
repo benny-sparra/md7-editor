@@ -96,7 +96,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   already in the Library and lists the tags each file has, from the Tag every file field, Tag
   these… after the import and, unless
   unticked, the folders it came from, and the role its name suggests, unless that option is
-  unticked. Beside the search, a select filters the Library by role, each option saying how many
+  unticked. Its Copy to the card for the Turntable button has a description that says
+  the Turntable plays tracks from the card's top folder and lists 32 items there, or why it can't
+  copy; with no card open it is Open card for the Turntable instead. The result is a status line,
+  a failure an alert. Beside the search, a select filters the Library by role, each option saying how many
   samples it would leave. Kind filters (one-shots, loops, fits the patch sampler, mono, stereo,
   edited) are toggle buttons marked pressed, one tab stop moved with the arrow keys, `Home` and
   `End`, each named with how many samples it would leave. The picked sample's role is a select,
