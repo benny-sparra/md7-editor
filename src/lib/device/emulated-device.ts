@@ -12,6 +12,7 @@ import type { CardStore } from '@/lib/card/card-store'
 import { parseLoadInfo } from '@/lib/card/parse'
 import { MANIFEST_PATH } from '@/lib/card/types'
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
+import { createSilentSynth } from '@/lib/patches/synth'
 import { importCard } from '@/lib/sets/import-card'
 import { MemorySetStore } from '@/lib/sets/memory-set-store'
 import { readCardState } from '@/lib/sets/plan-apply'
@@ -34,7 +35,7 @@ export const DEMO_CARD_FOLDER = 'demo-card'
 export interface EmulatedDeviceOptions {
   /** OPFS root for the demo card and the sample library. Tests pass a fake handle. */
   opfsRoot?: FsaDirectoryHandle
-  /** Replace any workspace store, the download or the audio context, as tests do. */
+  /** Replace any workspace store, the download, the audio context or the synth, as tests do. */
   overrides?: Partial<
     Pick<
       Device,
@@ -46,6 +47,7 @@ export interface EmulatedDeviceOptions {
       | 'sets'
       | 'download'
       | 'createAudioContext'
+      | 'synth'
     >
   >
 }
@@ -174,6 +176,7 @@ export function createEmulatedDevice(options: EmulatedDeviceOptions = {}): Devic
     sets,
     download: overrides.download ?? downloadFile,
     createAudioContext: overrides.createAudioContext ?? browserAudioContext,
+    synth: overrides.synth ?? createSilentSynth(),
     emulator: { md7 },
   }
 }

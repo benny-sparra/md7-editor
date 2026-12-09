@@ -101,7 +101,7 @@ const pairings: Pairing[] = [
     background,
     minimum: TEXT,
   })),
-  // Key cap legends on the virtual MD-7.
+  // Key cap legends on the virtual MD-7, and a patch switch's selected position.
   { foreground: 'key-ink', background: 'key', minimum: TEXT },
   { foreground: 'key-ink-muted', background: 'key', minimum: TEXT },
   // A lit key: its legend on the octave's colour, and the lit cap against the page.
@@ -109,6 +109,8 @@ const pairings: Pairing[] = [
     { foreground: 'on-accent', background: octave, minimum: TEXT },
     ...surfaces.map((background) => ({ foreground: octave, background, minimum: NON_TEXT })),
   ]),
+  // The key cap marking a patch switch's position, in its well.
+  { foreground: 'key', background: 'well', minimum: NON_TEXT },
   // The printed kit sheet: its ink and table rules on paper.
   { foreground: 'paper-ink', background: 'paper', minimum: TEXT },
   { foreground: 'paper-ink-muted', background: 'paper', minimum: TEXT },

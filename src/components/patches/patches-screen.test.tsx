@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -7,17 +7,20 @@ import { fakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { FACTORY_PATCHES } from '@/lib/patches/factory'
+import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
+import { junoToAmy } from '@/lib/patches/juno-amy'
 import { typicalCard } from '@/test/fixtures/cards'
 
-async function renderPatches({ withCard = true } = {}) {
+const patchesDevice = ({ withCard = true } = {}) =>
+  fakeDevice({
+    seedSet: true,
+    card: withCard ? new MemoryCardStore(typicalCard().files) : null,
+  })
+
+async function renderPatches({ withCard = true, device = patchesDevice({ withCard }) } = {}) {
   window.history.replaceState(null, '', '/patches')
   render(
-    <DeviceProvider
-      device={fakeDevice({
-        seedSet: true,
-        card: withCard ? new MemoryCardStore(typicalCard().files) : null,
-      })}
-    >
+    <DeviceProvider device={device}>
       <App />
     </DeviceProvider>,
   )
@@ -50,16 +53,162 @@ afterEach(() => {
 })
 
 describe('PatchesScreen', () => {
-  it('gives each factory patch a play button, disabled with the firmware reason', async () => {
+  it('plays Juno patches in the browser, and says why it can’t play the others', async () => {
     await renderPatches()
-    const play = await screen.findByRole<HTMLButtonElement>('button', {
+    const description = (button: HTMLElement) =>
+      document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent
+    const juno = await screen.findByRole<HTMLButtonElement>('button', {
       name: 'Play Juno A11 Brass Set 1',
     })
-    expect(play.disabled).toBe(true)
-    const why = document.getElementById(play.getAttribute('aria-describedby') ?? '')
-    expect(why?.textContent).toBe(
-      'Playing a patch needs firmware that accepts notes and patch changes over MIDI.',
+    expect(juno.disabled).toBe(false)
+    expect(description(juno)).toMatch(/It isn’t a recording of the MD-7\.$/)
+    for (const name of ['Play DX7 BRASS 1', 'Play dpwe piano']) {
+      const other = screen.getByRole<HTMLButtonElement>('button', { name })
+      expect(other.disabled).toBe(true)
+      expect(description(other)).toMatch(/^The browser can only preview Juno-106 patches so far\./)
+    }
+  })
+
+  it('loads the synth on the first Play, announcing it, then plays the patch', async () => {
+    const device = patchesDevice()
+    device.synth.slow = true
+    await renderPatches({ device })
+    const user = userEvent.setup()
+    // Nothing is loaded by opening the screen.
+    expect(device.synth.loads).toBe(0)
+
+    const play = screen.getByRole('button', { name: 'Play Juno A11 Brass Set 1' })
+    play.focus()
+    await user.keyboard('{Enter}')
+    expect(
+      screen.getAllByRole('status').some((status) => status.textContent === 'Loading the synth…'),
+    ).toBe(true)
+    expect(play.getAttribute('aria-pressed')).toBe('true')
+    expect(play.getAttribute('aria-label')).toBe('Stop')
+
+    device.synth.finishLoading()
+    await waitFor(() => expect(device.synth.notes).toContain(48))
+    expect(screen.queryByText('Loading the synth…')).toBeNull()
+    expect(device.synth.patches).toEqual([junoToAmy(junoFactoryPatch(0))])
+
+    // Stop releases the note and gives the button back its name.
+    await user.keyboard('{Enter}')
+    expect(play.getAttribute('aria-pressed')).toBe('false')
+    expect(play.getAttribute('aria-label')).toBe('Play Juno A11 Brass Set 1')
+    expect(device.synth.sounding.size).toBe(0)
+  })
+
+  it('plays nothing when stopped while the synth is still loading', async () => {
+    const device = patchesDevice()
+    device.synth.slow = true
+    await renderPatches({ device })
+    const user = userEvent.setup()
+    const play = screen.getByRole('button', { name: 'Play Juno A11 Brass Set 1' })
+    await user.click(play)
+    await user.click(play)
+    expect(screen.queryByText('Loading the synth…')).toBeNull()
+    await act(async () => device.synth.finishLoading())
+    expect(device.synth.patches).toEqual([])
+  })
+
+  it('says in an alert why the synth couldn’t play', async () => {
+    const device = patchesDevice()
+    device.synth.failWith = 'synth.start-failed'
+    await renderPatches({ device })
+    const user = userEvent.setup()
+    const play = screen.getByRole('button', { name: 'Play Juno A11 Brass Set 1' })
+    await user.click(play)
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The synth loaded, but audio didn’t start.',
     )
+    expect(play.getAttribute('aria-pressed')).toBe('false')
+
+    // Dismissed, it comes back if the next try fails too.
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.click(play)
+    expect(await screen.findByRole('alert')).toBeTruthy()
+  })
+
+  it('edits a Juno patch from the keyboard, saves it and plays the edit', async () => {
+    const device = patchesDevice()
+    await renderPatches({ device })
+    const user = userEvent.setup()
+    await user.click(
+      screen.getByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' }),
+    )
+    const panel = screen.getByRole('region', { name: 'Settings of Juno A11 Brass Set 1' })
+    expect(within(panel).queryByRole('button', { name: 'Reset to factory' })).toBeNull()
+
+    // A slider is a native range input, so the browser gives it the arrow keys, Home and End;
+    // jsdom doesn't, so the change they make is sent directly.
+    const env = within(panel).getByRole('group', { name: 'ENV' })
+    const attack = within(env).getByRole('slider', { name: 'Attack' })
+    attack.focus()
+    expect(document.activeElement).toBe(attack)
+    fireEvent.change(attack, { target: { value: '127' } })
+    expect(attack.getAttribute('aria-valuetext')).toBe('1.0 s')
+
+    // A switch is one tab stop: the arrow keys, Home and End move between its positions.
+    const range = within(panel).getByRole('radiogroup', { name: 'Range' })
+    const [sixteen, eight, four] = within(range).getAllByRole<HTMLInputElement>('radio')
+    expect(sixteen.checked).toBe(true)
+    sixteen.focus()
+    await user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(eight)
+    expect(eight.checked).toBe(true)
+    await user.keyboard('{End}')
+    expect(document.activeElement).toBe(four)
+    expect(four.checked).toBe(true)
+    await user.keyboard('{Home}')
+    expect(document.activeElement).toBe(sixteen)
+    await user.keyboard('{End}')
+    await user.tab()
+    expect(range.contains(document.activeElement)).toBe(false)
+    await user.tab({ shift: true })
+    expect(document.activeElement).toBe(four)
+
+    const edited = { ...junoFactoryPatch(0), envAttack: 127, range: 4 as const }
+    await waitFor(() => expect(device.patchMeta.items.get(0)?.juno).toBe(junoToHex(edited)))
+    expect(
+      within(panel).getByText('Your version of this patch, saved in this browser.'),
+    ).toBeTruthy()
+    expect(screen.getByText('Edited')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Play Juno A11 Brass Set 1' }))
+    await waitFor(() => expect(device.synth.patches).toEqual([junoToAmy(edited)]))
+  })
+
+  it('shows a saved edit again, and resets it to the factory patch after asking', async () => {
+    const device = patchesDevice()
+    const edited = { ...junoFactoryPatch(0), vcfFreq: 5 }
+    device.patchMeta.items.set(0, {
+      index: 0,
+      favourite: false,
+      tags: [],
+      juno: junoToHex(edited),
+    })
+    await renderPatches({ device })
+    const user = userEvent.setup()
+    await screen.findByText('Edited')
+    await user.click(
+      screen.getByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' }),
+    )
+    const panel = screen.getByRole('region', { name: 'Settings of Juno A11 Brass Set 1' })
+    const cutoff = within(within(panel).getByRole('group', { name: 'VCF' })).getByRole('slider', {
+      name: 'Cutoff',
+    })
+    expect(cutoff).toHaveProperty('value', '5')
+
+    await user.click(within(panel).getByRole('button', { name: 'Reset to factory' }))
+    const dialog = screen.getByRole('dialog', { name: 'Reset Juno A11 Brass Set 1?' })
+    expect(device.patchMeta.items.get(0)?.juno).toBeDefined()
+    await user.click(within(dialog).getByRole('button', { name: 'Reset to factory' }))
+    expect(cutoff).toHaveProperty('value', String(junoFactoryPatch(0).vcfFreq))
+    await waitFor(() => expect(device.patchMeta.items.get(0)?.juno).toBeUndefined())
+    expect(screen.queryByText('Edited')).toBeNull()
+    // The button is gone, so focus goes to the panel it was in.
+    await waitFor(() => expect(document.activeElement).toBe(panel))
   })
 
   it('lists the card’s user patches after the factory ones, as the MD-7 does', async () => {
@@ -169,17 +318,24 @@ describe('PatchesScreen', () => {
     // Sliders read as label then value; switches as label then the selected position.
     expect(item('ENV', 'Attack')).toBe('Attack30 ms')
     expect(item('ENV', 'Decay')).toBe('Decay1.4 s')
-    expect(item('DCO', 'Range')).toMatch(/Range16′$/)
-    expect(item('Chorus', 'Chorus')).toMatch(/ChorusI$/)
-    // Sliders are the site's rotaries, read only and saying why.
+    const position = (label: string) =>
+      within(within(panel).getByRole('radiogroup', { name: label })).getByRole<HTMLInputElement>(
+        'radio',
+        { checked: true },
+      ).labels?.[0].textContent
+    expect(position('Range')).toBe('16′')
+    expect(position('Chorus')).toBe('I')
+    // Sliders are the site's rotaries, each named and open to change.
+    const sliders = within(panel).getAllByRole<HTMLInputElement>('slider')
+    expect(sliders).toHaveLength(16)
+    for (const slider of sliders) {
+      expect(slider.disabled).toBe(false)
+      expect(slider.labels?.[0].textContent).toBeTruthy()
+    }
     const attack = within(within(panel).getByRole('group', { name: 'ENV' })).getByRole('slider', {
       name: 'Attack',
     })
     expect(attack.getAttribute('aria-valuetext')).toBe('30 ms')
-    expect((attack as HTMLInputElement).disabled).toBe(true)
-    expect(attack.getAttribute('aria-describedby')).toBe(
-      within(panel).getByText(/Read only for now/).id,
-    )
 
     await user.keyboard('{Enter}')
     expect(name.getAttribute('aria-expanded')).toBe('false')

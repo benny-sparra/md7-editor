@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { FACTORY_PATCHES } from '@/lib/patches/factory'
+import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
 import { fakeDevice, withDevice, type FakeDevice } from './test/fake-device'
 import { usePatches } from './use-patches'
 
@@ -35,6 +36,64 @@ describe('usePatches', () => {
     for (const row of result.current.state.results) {
       expect(row.patch.name.toLowerCase()).toContain('brass')
     }
+  })
+
+  it('saves an edited Juno patch as the user’s own, and loads it again', async () => {
+    const device = fakeDevice()
+    device.patchMeta.items.set(0, { index: 0, favourite: true, tags: ['brass'] })
+    const { result } = await renderPatches(device)
+    const factory = junoFactoryPatch(0)
+    expect(result.current.state.results[0].junoEdit).toBeNull()
+
+    // Two changes in one tick, as a knob being turned makes them: neither loses the other.
+    await act(() =>
+      Promise.all([
+        result.current.actions.editJuno(0, { ...factory, vcfFreq: 10 }),
+        result.current.actions.editJuno(0, { ...factory, vcfFreq: 11 }),
+      ]),
+    )
+    const edited = { ...factory, vcfFreq: 11 }
+    expect(device.patchMeta.items.get(0)).toEqual({
+      index: 0,
+      favourite: true,
+      tags: ['brass'],
+      juno: junoToHex(edited),
+    })
+    // The factory data is as it was.
+    expect(junoFactoryPatch(0)).toEqual(factory)
+
+    await act(() => result.current.actions.toggleFavourite(0))
+    expect(result.current.state.results[0].junoEdit).toEqual(edited)
+
+    const again = await renderPatches(device)
+    expect(again.result.current.state.results[0].junoEdit).toEqual(edited)
+  })
+
+  it('forgets an edit put back to the factory settings, or reset', async () => {
+    const { result, device } = await renderPatches()
+    const factory = junoFactoryPatch(3)
+    await act(() => result.current.actions.editJuno(3, { ...factory, vcfFreq: 1 }))
+    await act(() => result.current.actions.editJuno(3, factory))
+    expect(device.patchMeta.items.get(3)?.juno).toBeUndefined()
+    await act(() => result.current.actions.editJuno(3, { ...factory, vcfFreq: 1 }))
+    await act(() => result.current.actions.editJuno(3, null))
+    expect(result.current.state.results[3].junoEdit).toBeNull()
+  })
+
+  it('keeps an edit on screen when it can’t be stored, and says so', async () => {
+    const { result, device } = await renderPatches()
+    device.patchMeta.failWith = 'quota'
+    const edited = { ...junoFactoryPatch(0), vcfFreq: 1 }
+    await act(() => result.current.actions.editJuno(0, edited))
+    expect(result.current.state.results[0].junoEdit).toEqual(edited)
+    expect(result.current.state.error).toBe('workspace.quota')
+  })
+
+  it('ignores a stored edit that isn’t a patch', async () => {
+    const device = fakeDevice()
+    device.patchMeta.items.set(0, { index: 0, favourite: false, tags: [], juno: 'not a patch' })
+    const { result } = await renderPatches(device)
+    expect(result.current.state.results[0].junoEdit).toBeNull()
   })
 
   it('loads, toggles and stores favourites and tags', async () => {

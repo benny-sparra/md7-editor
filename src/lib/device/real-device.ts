@@ -1,6 +1,8 @@
 import { cardSupport } from '@/lib/card/adapters/capabilities'
 import { openCardWithPicker } from '@/lib/card/adapters/fsa-card-store'
 import type { MidiAccess } from '@/lib/midi/midi-access'
+import { loadAmyEngine } from '@/lib/patches/amy-engine'
+import { createAmySynth } from '@/lib/patches/synth'
 import { IdbCardSnapshotStore } from '@/lib/workspace/card-snapshots'
 import { IdbLibraryFavouriteStore } from '@/lib/workspace/library-favourite-store'
 import { IdbPatchMetaStore } from '@/lib/workspace/patch-meta'
@@ -45,5 +47,6 @@ export function createRealDevice(): Device {
     sets: new IdbSetStore(),
     download: downloadFile,
     createAudioContext: browserAudioContext,
+    synth: createAmySynth(() => loadAmyEngine()),
   }
 }

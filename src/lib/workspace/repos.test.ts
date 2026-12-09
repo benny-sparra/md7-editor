@@ -24,6 +24,17 @@ describe('IdbPatchMetaStore', () => {
     ])
   })
 
+  it('keeps an edited Juno patch, with or without a favourite or tags, until it’s reset', async () => {
+    const store = new IdbPatchMetaStore(openWorkspaceDb())
+    const juno = '14310066002366053a00566c03312d20001a'
+    await store.set({ index: 0, favourite: false, tags: [], juno })
+    expect(await new IdbPatchMetaStore().all()).toEqual([
+      { index: 0, favourite: false, tags: [], juno },
+    ])
+    await store.set({ index: 0, favourite: false, tags: [], juno: undefined })
+    expect(await store.all()).toEqual([])
+  })
+
   it('forgets a patch that is no longer a favourite and has no tags', async () => {
     const store = new IdbPatchMetaStore(openWorkspaceDb())
     await store.set({ index: 1, favourite: true, tags: [] })

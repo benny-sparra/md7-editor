@@ -1173,7 +1173,12 @@ const enGB = {
     discPosition_other: 'Disc position: {{count}} clicks from patch 0',
     favourite: 'Favourite {{name}}',
     preview: 'Play {{name}}',
-    previewNote: 'Playing a patch needs firmware that accepts notes and patch changes over MIDI.',
+    previewNote:
+      'Play previews a Juno-106 patch in your browser, as AMY, the MD-7’s synth engine, plays it. It isn’t a recording of the MD-7.',
+    previewUnavailable:
+      'The browser can only preview Juno-106 patches so far. Playing this one needs firmware that accepts notes and patch changes over MIDI.',
+    synthLoading: 'Loading the synth…',
+    edited: 'Edited',
     tagsFor: 'Tags for {{name}}',
     untagOne: 'Take {{tag}} off {{name}}',
     menu: 'Actions for {{name}}',
@@ -1258,7 +1263,12 @@ const enGB = {
       },
     },
     juno: {
-      readOnly: 'Read only for now.',
+      unedited:
+        'Changes are saved in this browser as your own version of the patch. Press Play to hear them.',
+      edited: 'Your version of this patch, saved in this browser.',
+      reset: 'Reset to factory',
+      resetTitle: 'Reset {{name}}?',
+      resetBody: 'This deletes your version of the patch and goes back to the factory settings.',
       section: {
         lfo: 'LFO',
         dco: 'DCO',
@@ -1630,6 +1640,13 @@ const enGB = {
   },
   errors: {
     unknown: 'Something went wrong.',
+    synth: {
+      'not-isolated':
+        'The synth can’t run: this page isn’t cross-origin isolated. Reload the page, or try an up-to-date browser.',
+      'load-failed': 'The synth couldn’t be loaded. Check your connection and press Play again.',
+      'start-failed':
+        'The synth loaded, but audio didn’t start. Check your sound output and press Play again.',
+    },
     card: {
       'not-found': 'The file or folder wasn’t found.',
       'not-allowed': 'The browser wasn’t given permission. Open the card again and allow access.',

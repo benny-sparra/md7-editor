@@ -10,6 +10,7 @@ import {
   junoPanel,
   junoReleaseMs,
   junoResonanceQ,
+  setJunoSwitch,
   type JunoSliderView,
   type JunoSwitchView,
 } from './juno-view'
@@ -115,5 +116,24 @@ describe('junoPanel', () => {
         .map((c) => `${index} ${c.id}`),
     ).flat()
     expect(unset).toEqual([])
+  })
+})
+
+describe('setJunoSwitch', () => {
+  it('moves each switch to each of its positions and no further', () => {
+    const patch = junoFactoryPatch(0)
+    const switches = junoPanel(patch).flatMap((section) =>
+      section.controls.filter((control) => control.kind === 'switch'),
+    )
+    expect(switches).toHaveLength(8)
+    for (const control of switches) {
+      control.options.forEach((_, position) => {
+        const moved = junoPanel(setJunoSwitch(patch, control.id, position))
+          .flatMap((section) => section.controls)
+          .find((other) => other.id === control.id)
+        expect(moved).toMatchObject({ position })
+      })
+      expect(setJunoSwitch(patch, control.id, 9)).toBe(patch)
+    }
   })
 })

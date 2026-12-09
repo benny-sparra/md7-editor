@@ -134,15 +134,23 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   editor: tabs for its settings (Juno-106 and DX7 patches, also opened by Show settings in its menu)
   and its tags, one tab stop moved with the arrow keys, and a close button that hands focus back
   to the name. The Tags tab works as a slot's does: a New tag field that suggests the tags already
-  on patches, over the patch's tags as chips. The settings are read only: each panel
-  section is a named group. Its sliders are knobs, native sliders that are disabled while the
-  settings are read only: each is named by its label, gives its value in real units and is
-  described by the note saying it's read only. Its switches read as label and the selected
-  position; the switch drawings are decoration. A DX7 patch's name opens its settings the same
-  way: the algorithm diagram is an image whose name says which operators are heard, which
-  modulate which and where the feedback goes; the algorithm, feedback, LFO and each operator's
-  output, detune and amp mod are read-only knobs as on the Juno-106; each operator is a named
-  group in a list; each envelope trace is decoration beside a sentence of its rates and levels; and the settings the MD-7 doesn't play sit in a disclosure.
+  on patches, over the patch's tags as chips. A Juno-106 patch's settings can be changed: each
+  panel section is a named group. Its sliders are knobs, native sliders, each named by its label
+  and giving its value in real units. Each switch is a group of radio buttons named by its label,
+  one tab stop moved with the arrow keys, `Home` and `End`. A change is saved as your own version
+  of the patch, which the list marks Edited in text; Reset to factory asks first, with the
+  dialog's Close button focused, and then returns focus to the settings. A DX7 patch's name opens
+  its settings the same way, read only: the algorithm diagram is an image whose name says which
+  operators are heard, which modulate which and where the feedback goes; the algorithm, feedback,
+  LFO and each operator's output, detune and amp mod are knobs, disabled and described by a note
+  saying they're read only; each operator is a named group in a list; each envelope trace is
+  decoration beside a sentence of its rates and levels; and the settings the MD-7 doesn't play sit
+  in a disclosure.
+  Each Juno-106 patch has a Play button that plays three notes in the browser; it's marked pressed
+  and named Stop while it plays, and its description says the sound is a preview from the MD-7's
+  synth engine, not a recording of the instrument. The first Play loads the synth, announced as a
+  status, and if it can't play, an alert says why. Play is disabled on other patches, and says why
+  in its description.
   The Patches screen's two views, MD-7 patches and DX7 libraries, are one tab group moved with
   the arrow keys, `Home` and `End`; the chosen one is underlined as well as coloured. In both views
   search comes first, above the banks, and covers every bank: starting a search goes back to All,
@@ -235,8 +243,9 @@ Every change runs `npm run check`, which includes:
   tab with its Effects menu and an effect dialog, a Library sample's editor and its discard
   question, the loop slicer, the Library's role and kind filters with the Role menu open, the
   Fill from tags dialog, the tag picker from a Library row and from a kit key's menu, the
-  clear-slot question, the editor settings, the MIDI log, the footer while recording, and the virtual MD-7
-  (`npm run test:a11y`).
+  clear-slot question, the editor settings, the MIDI log, the footer while recording, the virtual
+  MD-7, an edited Juno-106 patch and its reset question, and a patch preview loading, playing and
+  failing (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text
   colour pairing from the theme tokens in `src/index.css`. jsdom has no layout, so axe cannot
   judge colour.

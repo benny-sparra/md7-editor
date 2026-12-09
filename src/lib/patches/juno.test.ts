@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { JUNO_SOURCES } from './factory-sources'
 import { fromHex } from './hex'
-import { JUNO_SLIDERS, decodeJuno, encodeJuno, junoFactoryPatch } from './juno'
+import {
+  JUNO_SLIDERS,
+  decodeJuno,
+  encodeJuno,
+  junoFactoryPatch,
+  junoFromHex,
+  junoToHex,
+} from './juno'
 
 describe('Juno tone data', () => {
   it('has 18 bytes of tone data for every Juno factory patch', () => {
@@ -44,5 +51,32 @@ describe('Juno tone data', () => {
   it('rejects the wrong length and patches outside the bank', () => {
     expect(() => decodeJuno(new Uint8Array(17))).toThrow(RangeError)
     expect(() => junoFactoryPatch(128)).toThrow(RangeError)
+  })
+})
+
+describe('Juno patches as hex', () => {
+  it('reads back every factory patch', () => {
+    for (let index = 0; index < 128; index++) {
+      const patch = junoFactoryPatch(index)
+      expect(junoFromHex(junoToHex(patch))).toEqual(patch)
+    }
+  })
+
+  it('refuses anything that isn’t 18 bytes of tone data', () => {
+    const good = junoToHex(junoFactoryPatch(0))
+    for (const hostile of [
+      '',
+      'zz'.repeat(18),
+      good.slice(2),
+      `${good}00`,
+      `${good}\n`,
+      // A slider past 127.
+      `ff${good.slice(2)}`,
+      // No DCO range selected.
+      `${good.slice(0, 32)}00${good.slice(34)}`,
+      '00'.repeat(100_000),
+    ]) {
+      expect(junoFromHex(hostile)).toBeNull()
+    }
   })
 })

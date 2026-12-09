@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { zipSync } from 'fflate'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +7,7 @@ import App from '@/App'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
 import { expectNoAxeViolations } from '@/test/accessibility'
 import { readWavInfo } from '@/lib/wav/read'
 import { brokenCard, typicalCard } from '@/test/fixtures/cards'
@@ -33,6 +34,15 @@ async function renderApp(device: FakeDevice, route: string) {
       if (screen.queryByText(busy)) throw new Error('still loading')
     }
   })
+}
+
+/**
+ * Searches the Patches list down to a few rows, so a test that runs axe more than once isn't
+ * walking all 258 each time. The full list has its own test.
+ */
+async function showOnly(query: string) {
+  const search = await screen.findByRole('searchbox', { name: 'Search patches' })
+  fireEvent.change(search, { target: { value: query } })
 }
 
 const withCard = (files = typicalCard().files) =>
@@ -248,6 +258,45 @@ describe('accessibility', () => {
       .setup()
       .click(await screen.findByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' }))
     await screen.findByRole('region', { name: 'Settings of Juno A11 Brass Set 1' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations on an edited Juno patch, and asking before it is reset', async () => {
+    const device = withCard()
+    const juno = junoToHex({ ...junoFactoryPatch(0), vcfFreq: 5 })
+    device.patchMeta.items.set(0, { index: 0, favourite: false, tags: [], juno })
+    await renderApp(device, 'patches')
+    const user = userEvent.setup()
+    await screen.findByText('Edited')
+    await showOnly('Brass Set 1')
+    await user.click(
+      screen.getByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' }),
+    )
+    await screen.findByRole('button', { name: 'Reset to factory' })
+    await expectNoAxeViolations()
+    await user.click(screen.getByRole('button', { name: 'Reset to factory' }))
+    await screen.findByRole('dialog', { name: 'Reset Juno A11 Brass Set 1?' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations while a patch’s synth loads, plays and fails', async () => {
+    const device = withCard()
+    device.synth.slow = true
+    await renderApp(device, 'patches')
+    const user = userEvent.setup()
+    await showOnly('Brass Set 1')
+    const play = screen.getByRole('button', { name: 'Play Juno A11 Brass Set 1' })
+    await user.click(play)
+    await screen.findByText('Loading the synth…')
+    await expectNoAxeViolations()
+    await act(async () => device.synth.finishLoading())
+    await waitFor(() => expect(play.getAttribute('aria-pressed')).toBe('true'))
+    await expectNoAxeViolations()
+    // The preview ends by itself after a second and a half.
+    await waitFor(() => expect(play.getAttribute('aria-pressed')).toBe('false'), { timeout: 3000 })
+    device.synth.failWith = 'synth.load-failed'
+    await user.click(play)
+    await screen.findByRole('alert')
     await expectNoAxeViolations()
   })
 

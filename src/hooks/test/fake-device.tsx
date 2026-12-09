@@ -10,6 +10,8 @@ import { seedSetFromCard } from '@/lib/device/emulated-device'
 import type { AudioContextLike, AudioSourceLike, Device, GainLike } from '@/lib/device/types'
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
 import type { LibraryVoiceId } from '@/lib/patches/library/types'
+import type { PatchSynth, PatchSynthErrorCode } from '@/lib/patches/synth'
+import { PatchSynthError } from '@/lib/patches/synth'
 import { MemorySetStore } from '@/lib/sets/memory-set-store'
 import { MemorySampleLibrary } from '@/lib/workspace/memory-sample-library'
 import { WorkspaceError, type WorkspaceErrorCode } from '@/lib/workspace/errors'
@@ -185,7 +187,46 @@ export class FakeAudioContext implements AudioContextLike {
   }
 }
 
+/** A synth that records what it was asked to play. */
+class FakeSynth implements PatchSynth {
+  /** Each patch string given to `playPatch`. */
+  readonly patches: string[] = []
+  /** The notes started, in order. */
+  readonly notes: number[] = []
+  readonly sounding = new Set<number>()
+  loads = 0
+  /** What `load` fails with, if anything. */
+  failWith: PatchSynthErrorCode | null = null
+  /** While true, `load` stays unresolved until `finishLoading` is called. */
+  slow = false
+  #waiting: (() => void)[] = []
+
+  async load(): Promise<void> {
+    this.loads++
+    if (this.slow) await new Promise<void>((resolve) => this.#waiting.push(resolve))
+    if (this.failWith) throw new PatchSynthError(this.failWith)
+  }
+  finishLoading() {
+    this.slow = false
+    for (const resolve of this.#waiting.splice(0)) resolve()
+  }
+  playPatch(wire: string) {
+    this.patches.push(wire)
+  }
+  noteOn(note: number) {
+    this.notes.push(note)
+    this.sounding.add(note)
+  }
+  noteOff(note: number) {
+    this.sounding.delete(note)
+  }
+  stop() {
+    this.sounding.clear()
+  }
+}
+
 export interface FakeDevice extends Device {
+  readonly synth: FakeSynth
   readonly library: MemorySampleLibrary
   readonly patchMeta: MemoryPatchMetaStore
   readonly sampleFavourites: MemorySampleFavouriteStore
@@ -225,6 +266,7 @@ export function fakeDevice(options: FakeDeviceOptions = {}): FakeDevice {
     card: options.card ?? null,
     midiError: null,
     webAudio: true,
+    synth: new FakeSynth(),
     audio: [],
     downloads: [],
     md7,

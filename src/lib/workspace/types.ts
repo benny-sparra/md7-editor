@@ -140,6 +140,11 @@ export interface PatchMeta {
   favourite: boolean
   /** The user's own labels, trimmed, without empty or repeated ones. */
   tags: string[]
+  /**
+   * The user's own version of a Juno-106 factory patch: its tone data in hex (`junoToHex`). The
+   * factory data is never changed; without this the patch plays as the factory made it.
+   */
+  juno?: string
 }
 
 export interface PatchMetaStore {

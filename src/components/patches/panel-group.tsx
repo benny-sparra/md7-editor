@@ -45,12 +45,13 @@ export function PanelGroup({
 
 /** Rotaries line up at this diameter, and switches stand in a well as tall as the tallest. */
 const KNOB_SIZE = 40
-export const controlHeight = 'h-18'
+export const controlHeight = 'h-20'
 export const itemClass = 'flex w-16 flex-col items-center gap-1 text-center'
 
 /**
- * A read-only setting on a knob, as a list item: the knob, then its label and value. Readers hear
- * the label, the value as `valueText` and, through `describedBy`, why it can't be changed.
+ * A setting on a knob, as a list item: the knob, then its label and value. Readers hear the label
+ * and the value as `valueText`. Without `onChange` the knob is read only, and `describedBy` should
+ * say why.
  */
 export function PanelKnob({
   control,
@@ -60,6 +61,7 @@ export function PanelKnob({
   max,
   valueText,
   describedBy,
+  onChange,
 }: {
   /** Marks the item for tests and styling. */
   control?: string
@@ -68,7 +70,8 @@ export function PanelKnob({
   min: number
   max: number
   valueText: string
-  describedBy: string
+  describedBy?: string
+  onChange?: (value: number) => void
 }) {
   const id = useId()
   return (
@@ -76,7 +79,8 @@ export function PanelKnob({
       <div className={cn('flex items-center', controlHeight)}>
         <Knob
           id={id}
-          readOnly
+          readOnly={!onChange}
+          onValueChange={onChange}
           size={KNOB_SIZE}
           min={min}
           max={max}

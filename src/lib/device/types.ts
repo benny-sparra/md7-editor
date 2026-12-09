@@ -5,6 +5,7 @@
 import type { CardSupport } from '@/lib/card/adapters/capabilities'
 import type { CardStore } from '@/lib/card/card-store'
 import type { MidiAccess, VirtualMd7 } from '@/lib/midi/midi-access'
+import type { PatchSynth } from '@/lib/patches/synth'
 import type { SetStore } from '@/lib/sets/types'
 import type {
   CardSnapshotStore,
@@ -78,6 +79,11 @@ export interface Device {
   download(bytes: Uint8Array, fileName: string, type: string): void
   /** A new audio context, or `null` when the browser has no Web Audio. Call from a user gesture. */
   createAudioContext(): AudioContextLike | null
+  /**
+   * Plays patches in the browser when there's no MD-7 to play them: AMY on the real device, silent
+   * on the emulator. It loads nothing until asked.
+   */
+  readonly synth: PatchSynth
   /** Only on the emulated device: the virtual MD-7, for on-screen pads and tests. */
   readonly emulator?: { readonly md7: VirtualMd7 }
 }
