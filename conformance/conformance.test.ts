@@ -83,6 +83,18 @@ function verdict(result: WavResult): Verdict {
  */
 const KNOWN_DIFFERENCES: Record<string, string> = {}
 
+/**
+ * `brokenCard()` WAVs the pinned firmware plays but the editor still refuses, on purpose. Units run
+ * whatever firmware they were last flashed with, so the editor keeps the rule of the released
+ * firmware until it can tell which firmware a unit runs (docs/upstream/firmware-progress.md).
+ * Delete an entry when the editor's rule changes.
+ */
+const STRICTER_THAN_FIRMWARE: Record<string, string> = {
+  // Sound engine #2 (ca129de) lets AMY play WAVE_FORMAT_EXTENSIBLE files holding 16-bit PCM.
+  // Earlier firmware lists them but plays them silent, so import still converts them.
+  'bad/EXTENSIBLE.wav': 'wav.extensible',
+}
+
 const cards: CardFixture[] = [
   emptyCard(),
   firmwareExampleCard(),
@@ -157,18 +169,28 @@ describe.skipIf(!built)('firmware conformance', () => {
           plays: playable?.ok ?? false,
           probeAccepts: playable?.probeAccepts ?? false,
         }
-        expect.soft(editor, file).toEqual({ plays: probe.ok && amy.ok, probeAccepts: probe.ok })
+        const plays = probe.ok && amy.ok && !(file in STRICTER_THAN_FIRMWARE)
+        expect.soft(editor, file).toEqual({ plays, probeAccepts: probe.ok })
       }
     })
 
     it('rejects every file behind a wav.* trigger in at least one firmware parser', () => {
       const triggered = Object.entries(broken.triggers).filter(([code]) => code.startsWith('wav.'))
       for (const [code, file] of triggered) {
+        if (String(file) in STRICTER_THAN_FIRMWARE) continue
         expect
           .soft(verdict(results.get(String(file))!), `${code} (${String(file)})`)
           .not.toBe('both')
       }
     })
+
+    it.each(Object.entries(STRICTER_THAN_FIRMWARE))(
+      'plays %s, which the editor still flags as %s',
+      (file, code) => {
+        expect(verdict(results.get(file)!)).toBe('both')
+        expect(broken.triggers).toHaveProperty(code, file)
+      },
+    )
 
     it('plays every brokenCard() WAV outside bad/', () => {
       for (const file of wavs.filter((name) => !name.startsWith('bad/'))) {

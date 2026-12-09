@@ -1,5 +1,5 @@
 {
-  "bad/EXTENSIBLE.wav": "probe-only",
+  "bad/EXTENSIBLE.wav": "both",
   "bad/BITS24.wav": "neither",
   "bad/FLOAT32.wav": "neither",
   "bad/BITS8.wav": "neither",

@@ -4,7 +4,9 @@ This folder compiles the MD-7 sound-engine firmware's own manifest and WAV code 
 and checks that the editor reads and writes SD cards the same way. It needs no hardware.
 
 The firmware is [moriarty486/md7_sound_engine_amy](https://github.com/moriarty486/md7_sound_engine_amy),
-pinned at `a169f97`, the commit `docs/reference/` cites.
+pinned at `b40ebb4` (2026-12-09, after sound engine #4 and #5). `docs/reference/` still cites
+`a169f97`; [`docs/upstream/firmware-progress.md`](../docs/upstream/firmware-progress.md) lists what
+has changed since.
 
 ## Build and run
 
@@ -38,8 +40,8 @@ The `Firmware conformance` workflow runs all three steps on pull requests that t
 | `wav_parse_stream` (`sd_card_bridge.cpp`) | Copied verbatim by `extract.sh`: the rest of the file needs the SD/VFS drivers   |
 | `wave_parse_header` and helpers (AMY)     | Copied verbatim by `extract.sh`: the rest of `transfer.c` needs the AMY engine   |
 
-At `a169f97` the extracted ranges are `main/sd_card_bridge.cpp:438-476`, `main/amy/transfer.h:26-29`
-(`wave_info_t`) and `main/amy/transfer.c:705-814` (`read_u16_le`, `read_u32_le`, `read_exact`,
+At `b40ebb4` the extracted ranges are `main/sd_card_bridge.cpp:438-476`, `main/amy/transfer.h:26-29`
+(`wave_info_t`) and `main/amy/transfer.c:705-828` (`read_u16_le`, `read_u32_le`, `read_exact`,
 `skip_bytes`, `wave_parse_header`). `extract.sh` finds the functions by name, prints each range,
 and writes it into the generated file's comments.
 
@@ -83,6 +85,14 @@ accept" and `probeAccepts` must match the slot probe.
 `file` cut mid-character, empty `file`) are fixed, and their cards are asserted like the rest. Add an
 entry when a new edge case shows a difference. Its tests use `it.fails`: they pass while the
 difference stands and fail once it's fixed, which is the signal to delete the entry.
+
+`STRICTER_THAN_FIRMWARE` lists the `brokenCard()` WAVs the pinned firmware plays but the editor
+still refuses on purpose. A unit runs whatever firmware it was last flashed with, so the editor
+keeps the released firmware's rule until it can tell which firmware a unit runs. The one entry is
+`bad/EXTENSIBLE.wav`: AMY plays 16-bit PCM extensible files since sound engine #2, but earlier
+firmware plays them silent, so `wav.extensible` stays an error and import still converts them.
+The suite checks that the firmware plays each listed file. Delete the entry when the editor's rule
+changes.
 
 The edge cases avoid negative or out-of-range numbers on purpose. `load_info.c` casts JSON doubles
 straight to `uint32_t`, `uint8_t` and `int16_t`, which is undefined behaviour in C for those

@@ -1,6 +1,6 @@
 # Firmware progress
 
-Status: 2026-12-07. What has changed upstream since the commits `docs/reference/` cites
+Status: 2026-12-09. What has changed upstream since the commits `docs/reference/` cites
 (sound engine `a169f97`), and what it means for the editor. The request that started it is
 [moriarty486/md7_sound_engine_amy#1](https://github.com/moriarty486/md7_sound_engine_amy/issues/1)
 (`firmware-editor-support-issue.md`). We have write access to the sound engine (Board C) repo;
@@ -13,26 +13,31 @@ old behaviour until it can tell which firmware a unit runs (Device Inquiry, belo
 
 ## Merged into the sound engine `main`
 
-| Change                                                                       | PR                                                               | Ref 09 bug | Editor impact once released                                                                  |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------- |
-| `CMD_MIDI_CC` handled: the MIDI page's "MIDI CC7" disc feature sends CC7     | [#2](https://github.com/moriarty486/md7_sound_engine_amy/pull/2) | 1          | The monitor's "CC7 is not sent" limitation (v1-spec §8) no longer applies                    |
-| Mic ring buffer holds int16: takes are no longer truncated to their low byte | [#2](https://github.com/moriarty486/md7_sound_engine_amy/pull/2) | 4          | `MIC_TAKE_*` files from new firmware are usable samples                                      |
-| USB serial is `MD7-` + the factory MAC instead of `MD7-0001` on every unit   | [#2](https://github.com/moriarty486/md7_sound_engine_amy/pull/2) | 11         | Two units on one computer can be told apart                                                  |
-| AMY plays `WAVE_FORMAT_EXTENSIBLE` files holding 16-bit PCM                  | [#2](https://github.com/moriarty486/md7_sound_engine_amy/pull/2) | 10 (part)  | The `wav.extensible` error can become a warning for 16-bit PCM; 24-bit and float stay errors |
-| Removed two components that pointed at the author's machine                  | [#3](https://github.com/moriarty486/md7_sound_engine_amy/pull/3) | —          | Anyone can build the firmware (ESP-IDF v5.5.3, `md7_protocol` checked out alongside)         |
+| Change                                                                                                                                                   | PR                                                               | Ref 09 bug | Editor impact once released                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------- |
+| `CMD_MIDI_CC` handled: the MIDI page's "MIDI CC7" disc feature sends CC7                                                                                 | [#2](https://github.com/moriarty486/md7_sound_engine_amy/pull/2) | 1          | The monitor's "CC7 is not sent" limitation (v1-spec §8) no longer applies                          |
+| Mic ring buffer holds int16: takes are no longer truncated to their low byte                                                                             | [#2](https://github.com/moriarty486/md7_sound_engine_amy/pull/2) | 4          | `MIC_TAKE_*` files from new firmware are usable samples                                            |
+| USB serial is `MD7-` + the factory MAC instead of `MD7-0001` on every unit                                                                               | [#2](https://github.com/moriarty486/md7_sound_engine_amy/pull/2) | 11         | Two units on one computer can be told apart                                                        |
+| AMY plays `WAVE_FORMAT_EXTENSIBLE` files holding 16-bit PCM                                                                                              | [#2](https://github.com/moriarty486/md7_sound_engine_amy/pull/2) | 10 (part)  | The `wav.extensible` error can become a warning for 16-bit PCM; 24-bit and float stay errors       |
+| Removed two components that pointed at the author's machine                                                                                              | [#3](https://github.com/moriarty486/md7_sound_engine_amy/pull/3) | —          | Anyone can build the firmware (ESP-IDF v5.5.3, `md7_protocol` checked out alongside)               |
+| **MIDI input** on USB and BLE: parsed on Board C and forwarded to Board A as `CMD_MIDI_IN`. Board C answers **Device Inquiry** with its firmware version | [#4](https://github.com/moriarty486/md7_sound_engine_amy/pull/4) | —          | Nothing yet: Board A ignores `CMD_MIDI_IN` until it handles it. Device Inquiry needs SysEx (below) |
+| USB MIDI out sends event packets, so no stray byte goes out before each message                                                                          | [#4](https://github.com/moriarty486/md7_sound_engine_amy/pull/4) | 12         | Notes and CCs from the unit arrive clean; the MIDI monitor and recorder see no junk byte           |
+| Proposed MIDI implementation for Board A (`doc/midi_implementation.md`)                                                                                  | [#5](https://github.com/moriarty486/md7_sound_engine_amy/pull/5) | —          | A plan, not code: Board A work is the owner's                                                      |
 
-Both merged on 2026-12-07 (merge commits `ca129de`, `50b1d90`). The conformance harness still
-pins `a169f97`; moving the pin to `ca129de` flips the extensible verdict in
-`src/lib/wav/md7-compat.test.ts` and the `brokenCard()` expectations, which is the point at which
-the editor rule above changes.
+#2 and #3 merged on 2026-12-07 (merge commits `ca129de`, `50b1d90`), #4 and #5 on 2026-12-09
+(`b40ebb4`, `f29b0da`).
+
+The conformance harness pins `b40ebb4` (`conformance/fetch.sh`). The only rule that moved for the
+code it compiles is the extensible one: the firmware now plays `bad/EXTENSIBLE.wav`. The editor
+still refuses it on purpose, since released firmware plays it silent, and `STRICTER_THAN_FIRMWARE`
+in `conformance/conformance.test.ts` records that. When the editor can tell new firmware apart, the
+error becomes a warning for 16-bit PCM and that entry goes.
 
 ## Open
 
-| Change                                                                                                                                                                                                 | PR                                                                   | State                                  |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------------------------------- |
-| `CMD_MIDI_IN` (`0x8F`, Board C → A: source + 1–3 MIDI bytes)                                                                                                                                           | [md7_protocol#1](https://github.com/moriarty486/md7_protocol/pull/1) | In review; merge first                 |
-| **MIDI input** on USB and BLE: parsed on Board C and forwarded to Board A. Board C answers **Device Inquiry** with its firmware version. USB MIDI out no longer sends a stray byte before each message | [#4](https://github.com/moriarty486/md7_sound_engine_amy/pull/4)     | In review; needs md7_protocol#1        |
-| Proposed MIDI implementation for Board A (`doc/midi_implementation.md`)                                                                                                                                | [#5](https://github.com/moriarty486/md7_sound_engine_amy/pull/5)     | In review; Board A work is the owner's |
+| Change                                                       | PR                                                                   | State                                                                                                                           |
+| ------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `CMD_MIDI_IN` (`0x8F`, Board C → A: source + 1–3 MIDI bytes) | [md7_protocol#1](https://github.com/moriarty486/md7_protocol/pull/1) | In review. Sound engine #4 is merged and uses it, so sound engine `main` doesn't build against protocol `main` until this lands |
 
 ### What sound engine #4 and #5 give the editor
 
@@ -58,7 +63,9 @@ firmware features nobody has started (ref 09, "Firmware prerequisites").
 ## Building and testing the firmware locally
 
 Install ESP-IDF v5.5.3 (Espressif's default location is `~/esp/esp-idf`) and clone
-`md7_protocol` next to `md7_sound_engine_amy`. Then, from the sound engine folder:
+`md7_protocol` next to `md7_sound_engine_amy`. Until md7_protocol#1 is merged, check out its
+branch (`feat/midi-in` on the `benny-sparra` fork) in `md7_protocol`, or the build fails on
+`CMD_MIDI_IN`. Then, from the sound engine folder:
 
 ```bash
 . ~/esp/esp-idf/export.sh && idf.py set-target esp32s3 && idf.py build

@@ -34,7 +34,8 @@ const probeAccepts = (info: WavInfo) =>
 export function md7Playable(info: WavInfo): Md7Playability {
   const reasons: IssueCode[] = []
   // AMY reads the format tag from the header itself, so an extensible header fails even when its
-  // sub-format is PCM.
+  // sub-format is PCM. Sound engine `main` plays 16-bit PCM extensible since #2, but no released
+  // firmware is known to, so this stays an error (STRICTER_THAN_FIRMWARE in conformance).
   if (info.extensible) reasons.push('wav.extensible')
   if (info.formatTag !== WAV_FORMAT.pcm) reasons.push('wav.not-pcm')
   if (info.bitsPerSample !== 16) reasons.push('wav.not-16-bit')
