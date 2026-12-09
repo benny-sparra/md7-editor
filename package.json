@@ -14,6 +14,7 @@
     "dev:http": "vite",
     "setup:https": "bash scripts/setup-https.sh",
     "build": "vite build",
+    "build:amy": "bash scripts/build-amy.sh",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run deps:check && npm test && npm run build",
     "deps:audit:prod": "npm audit --omit=dev --audit-level=high",
     "deps:check": "knip --no-config-hints",

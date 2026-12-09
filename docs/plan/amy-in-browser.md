@@ -1,7 +1,8 @@
 # AMY in the browser
 
-Status: spike done 2026-12-09, slim build measured the same day (§3.1). Item 12 of
-[unblocked-work.md](unblocked-work.md). Nothing in `src/` changed and no package was added. **Recommendation: adopt AMY, built for this app from a pinned
+Status: spike done 2026-12-09, slim build measured the same day (§3.1), and the build, headers and
+notices landed the same day (§8, item 1 to 3). Item 12 of
+[unblocked-work.md](unblocked-work.md). No player code or UI yet, and no package was added. **Recommendation: adopt AMY, built for this app from a pinned
 upstream commit (§7), not upstream's prebuilt web files.** Adopting it is WP0's call.
 
 ## 1. Question
@@ -75,7 +76,14 @@ The JS glue is 78 KB raw in every build. The smallest build played everything §
 one did: built-in Juno 0, DX7 128 and piano 256, and our `junoToAmy` strings as user patches, with
 levels within a few per cent of the stock build's. The MD-7's patches use no ROM PCM, so nothing is
 lost. These builds still carry `src/patches.h` (§3, second bullet); leaving it out would shrink them
-further and is untested.
+further, and it did (below).
+
+| Build                                                                         | WASM raw | gzip -9 | brotli -11 |
+| ----------------------------------------------------------------------------- | -------- | ------- | ---------- |
+| **Committed: no built-in PCM, `-Os`, one-patch table (`-DAMY_ONLY_PATCH=0`)** | 371 KB   | 179 KB  | 148 KB     |
+
+The committed `amy.js` is 54 KB raw and 15 KB gzipped (the 78 KB of §3.1 included upstream's connector
+and generated JS API). In total that is 425 KB raw, 194 KB gzipped.
 
 **Emscripten version.** Upstream CI pins emsdk **4.0.22** (`.github/workflows/c-cpp.yml`). The
 current release (7.0.4 when tried) fails the link with undefined `pthread_*` symbols from miniaudio
@@ -170,16 +178,30 @@ screen silent until MIDI-in firmware ships, and even then only with the unit att
 
 ## 8. Follow-up work (if adopted)
 
-1. **WP0: the build.** A script that builds AMY at a pinned commit with emsdk 4.0.22 (§3.1):
-   no `-DGAMMA9001` and no drum blob, `-DAMY_NO_BUILTIN_PCM -Os`, an empty or Juno-only patch
-   table, `-sEXPORT_ES6`, and only the exports we call (`amy_add_event`/the wire sender, start and
-   stop). On a Mac, upstream's `make web` passes `-DMACOS` and `src/macos_midi.m` through to `emcc`
-   (its filter only drops the Linux ones); the spike filtered both out, so the script should call
-   `emcc` with its own source list rather than `make web`. Decide whether CI builds it or the output is committed
-   (it is a binary, so CI is preferable). Expect about 200 KB gzipped before the patch table goes.
-2. **WP0: headers.** `'wasm-unsafe-eval'` and COEP in `public/_headers`,
-   `src/test/security-headers.test.ts`, and Vite's dev and preview `server.headers`.
-3. **Notices.** AMY, miniaudio and Emscripten in `THIRD_PARTY_NOTICES.md`, naming the build script.
+1. **WP0: the build. Done.** `scripts/build-amy.sh` (`npm run build:amy`) fetches AMY at the
+   pinned commit `9c739c7` and emsdk 4.0.22 into the git-ignored `.amy-build/`, then calls `emcc`
+   directly with AMY's own source list, `CFLAGS` and `EMSCRIPTEN_OPTIONS` minus the Linux and macOS
+   MIDI layers (§3.1), `-DAMY_NO_BUILTIN_PCM -Os` and no Gamma9001. Its output, `amy.js` and
+   `amy.wasm`, is **committed** in `public/amy/9c739c7/` (with a README naming the commit, emsdk and
+   flags), so Cloudflare's `npm run build` needs no Emscripten. It is not built in CI: the
+   `AMY build` workflow reruns the script on pull requests that touch the script or those files and
+   fails if the bytes differ. Upstream's `amy_connector.js` is not appended, so nothing here enables
+   Web MIDI with `sysex: true`.
+
+   The built-in patch table is gone without patching AMY's source: `-DAMY_ONLY_PATCH=0` (a switch
+   in `src/patches.c` for flash-starved targets) leaves only Juno patch 0, and the optimiser drops
+   the other 390 strings, DX7 voices included. Sending built-in patch numbers other than 0 now logs
+   "not built in" and does nothing; we send our own strings as user patches (`K1024u…`).
+
+   Final size: **`amy.wasm` 370,742 bytes (178,858 gzipped, 148,465 brotli), `amy.js` 54,242 bytes
+   (14,757 gzipped)**. Rebuilt twice, the bytes are identical. Startup, as upstream's
+   connector does it: `amy_start_web()` once the module has loaded, then `amy_live_start_web()`
+   (asynchronous, from a user gesture) to start audio.
+
+2. **WP0: headers. Done.** `'wasm-unsafe-eval'` and COEP in `public/_headers`,
+   `src/test/security-headers.test.ts`, and Vite's dev and preview `server.headers`. The AMY folder
+   also gets an immutable `Cache-Control`, as its name holds the commit.
+3. **Notices. Done.** AMY, miniaudio and Emscripten in `THIRD_PARTY_NOTICES.md`, naming the build script.
 4. **`src/lib/patches/`: a player.** A small module, behind an interface so tests use a fake, that
    loads the engine on first use, sends `K1024u…` and `i1K1024iv4`, and plays the preview's notes.
    It reuses `playPatchPreview`'s timing with a different sender.

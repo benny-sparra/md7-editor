@@ -46,3 +46,6 @@ coverage
 # Design review screenshots (local only)
 .impeccable/review/
 .wrangler/
+
+# AMY and Emscripten sources fetched by scripts/build-amy.sh
+.amy-build

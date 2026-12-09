@@ -12,7 +12,7 @@ const expectedPolicy = {
   'frame-ancestors': ["'none'"],
   'frame-src': ["'none'"],
   'form-action': ["'self'"],
-  'script-src': ["'self'"],
+  'script-src': ["'self'", "'wasm-unsafe-eval'"],
   'script-src-attr': ["'none'"],
   'connect-src': ["'self'"],
   'style-src': ["'self'"],
@@ -30,6 +30,7 @@ const expectedHeaders = {
   'Strict-Transport-Security': 'max-age=86400',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
   'Permissions-Policy':
     'midi=(self), camera=(), microphone=(), geolocation=(), usb=(), serial=(self), hid=(), bluetooth=(), payment=()',
 }

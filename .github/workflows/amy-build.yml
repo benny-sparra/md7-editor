@@ -1,0 +1,35 @@
+name: AMY build
+
+# The AMY engine for the browser (public/amy/) is built by scripts/build-amy.sh and committed, so a
+# deploy needs no Emscripten. This job rebuilds it and fails if the bytes differ from what's committed.
+on:
+  pull_request:
+    paths:
+      - scripts/build-amy.sh
+      - public/amy/**
+      - .github/workflows/amy-build.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amy-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reproduce:
+    name: Rebuild AMY and compare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build AMY
+        run: scripts/build-amy.sh
+      - name: Fail if the committed build differs
+        run: |
+          git status --short public/amy
+          git diff --exit-code -- public/amy
+          test -z "$(git status --porcelain -- public/amy)"
