@@ -108,6 +108,16 @@ export class ScreenMirror {
     if (this.state.status === 'paused') this.set({ status: 'live' })
   }
 
+  /**
+   * Sends one control command (from `controls.ts`) while connected. The next tree shows what it
+   * did. Does nothing when there is no link.
+   */
+  async press(command: string): Promise<void> {
+    const connected = this.state.status === 'live' || this.state.status === 'paused'
+    if (!this.link || !connected) return
+    await this.link.send(command).catch(() => {})
+  }
+
   async disconnect(): Promise<void> {
     this.generation++
     await this.closeLink()

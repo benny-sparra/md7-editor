@@ -199,7 +199,11 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   help for the page on screen is plain text: a heading, a summary, and a list of what each control
   does there. Connect, Pause and Disconnect are ordinary buttons, a status line says whether the
   mirror is live, and errors are announced. Where the browser has no Web Serial, Connect is
-  disabled and says why.
+  disabled and says why. While connected, Remote control presses the MD-7's own controls: the
+  mode buttons, the AUX and Fn buttons, and the 13 keys are each one tab stop moved with the arrow
+  keys, `Home` and `End`. The current mode reads as pressed. `Space` or `Enter` holds a key or Fn
+  for as long as it is down, as on the device. An AUX button the browser can't press on the
+  current page says so in its description.
 
 ## Known barriers
 

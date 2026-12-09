@@ -94,6 +94,21 @@ describe('ScreenMirror', () => {
     await mirror.disconnect()
   })
 
+  it('presses controls only while connected', async () => {
+    const link = fakeLink()
+    const mirror = new ScreenMirror(link.opener, FAST)
+    await mirror.press('kh60')
+    expect(link.sent).toEqual([])
+    await mirror.connect()
+    mirror.pause()
+    await mirror.press('kh60')
+    expect(link.sent).toContain('kh60')
+    await mirror.disconnect()
+    const count = link.sent.length
+    await mirror.press('kx60')
+    expect(link.sent.length).toBe(count)
+  })
+
   it('returns to idle when the port chooser is dismissed', async () => {
     const mirror = new ScreenMirror(async () => {
       throw new ScreenLinkError('cancelled')

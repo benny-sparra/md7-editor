@@ -98,6 +98,15 @@ const enGB = {
       fn: 'Fn',
     },
     fnDefault: 'Hold for the mode menu.',
+    controls: {
+      heading: 'Remote control',
+      mode: 'Mode',
+      buttons: 'Buttons',
+      keys: 'MD-7 keys',
+      key: 'Key {{note}}',
+      unavailable: 'The browser can’t press this button on this page.',
+      discs: 'Turn the discs on the MD-7 itself: the browser can’t turn them safely yet.',
+    },
     page: {
       'free-play': {
         title: 'Free Play',

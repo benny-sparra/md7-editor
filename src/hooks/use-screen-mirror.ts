@@ -9,6 +9,8 @@ export interface ScreenMirrorController {
   disconnect: () => void
   pause: () => void
   resume: () => void
+  /** Presses a control on the MD-7: a command from `@/lib/screen/controls`. */
+  press: (command: string) => void
 }
 
 /** Mirrors Board A's screen through `opener`, and lets go of the link on unmount. */
@@ -27,5 +29,6 @@ export function useScreenMirror(opener: LinkOpener): ScreenMirrorController {
     disconnect: () => void mirror.disconnect(),
     pause: () => mirror.pause(),
     resume: () => mirror.resume(),
+    press: (command) => void mirror.press(command),
   }
 }

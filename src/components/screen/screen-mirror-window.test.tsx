@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -32,10 +32,12 @@ describe('ScreenMirrorWindow', () => {
       /^Text on screen: FREE PLAY, Demo Patch/,
     )
     expect(screen.getByRole('status').textContent).toBe('Live')
-    expect(screen.getByRole('heading', { name: 'Free Play' })).toBeTruthy()
-    expect(screen.getByText('Open or close the sound browser.')).toBeTruthy()
+    const help = screen.getByRole('region', { name: 'Free Play' })
+    expect(within(help).getByText('Open or close the sound browser.')).toBeTruthy()
     // Fn has no Free Play entry of its own, so it shows the general one.
-    expect(screen.getByText('Hold for the mode menu.')).toBeTruthy()
+    expect(within(help).getByText('Hold for the mode menu.')).toBeTruthy()
+    // While connected, the device's controls can be pressed from here.
+    expect(screen.getByRole('region', { name: 'Remote control' })).toBeTruthy()
 
     const pause = screen.getByRole('button', { name: 'Pause' })
     pause.focus()
@@ -47,6 +49,7 @@ describe('ScreenMirrorWindow', () => {
     await user.keyboard('{Enter}')
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Not connected'))
     expect(screen.queryByRole('img')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Remote control' })).toBeNull()
   })
 
   it('says why Connect is unavailable without Web Serial', () => {

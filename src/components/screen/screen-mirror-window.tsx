@@ -12,6 +12,7 @@ import { demoOpener } from '@/lib/screen/demo'
 import { webSerial, webSerialOpener } from '@/lib/screen/link'
 import { Button, Notice } from '@/components/ui/controls'
 import { FloatingWindow } from '@/components/shell/floating-window'
+import { ScreenControls } from './screen-controls'
 import { ScreenHelp } from './screen-help'
 import { ScreenView } from './screen-view'
 
@@ -21,7 +22,7 @@ export function ScreenMirrorWindow({ onClose }: { onClose: () => void }) {
   const emulated = device.kind === 'emulated'
   const [opener] = useState(() => (emulated ? demoOpener : webSerialOpener()))
   const supported = emulated || webSerial() !== null
-  const { state, connect, disconnect, pause, resume } = useScreenMirror(opener)
+  const { state, connect, disconnect, pause, resume, press } = useScreenMirror(opener)
   const { status, error, tree, page } = state
   const connected = status === 'live' || status === 'paused'
   const reasonId = useId()
@@ -96,6 +97,8 @@ export function ScreenMirrorWindow({ onClose }: { onClose: () => void }) {
             {t(`screen.error.${error}`)}
           </Notice>
         )}
+
+        {connected && <ScreenControls page={page} press={press} />}
 
         {tree && <ScreenHelp page={page} />}
 
