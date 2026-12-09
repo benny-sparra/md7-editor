@@ -167,7 +167,7 @@ The disc mode is RAM only and starts at FREE PLAY on every boot. In STRUM and AR
 | Variable | `s_synth_state.current_octave` (i8)                                                                                                                                                                                                |
 | Range    | −2..+2 (M0 has 5 detents. Board B computes the octave and reports it in `CMD_MOTOR_STATUS` / `CMD_OCTAVE_SHIFT`, `main/comm/motor_comm.c:238-241`)                                                                                 |
 | Effect   | Free Play sends absolute MIDI notes `60+key+12·oct`, clamped 0..127 (`main/core/synthesizer_app.c:1629-1667`). The octave is **not** forwarded as `CMD_SET_OCTAVE` in Free Play (`:2484-2487`, `main/state/synth_state.c:388-410`) |
-| UI       | 5-segment octave meter, colours −2 purple, −1 blue, 0 white, +1 yellow, +2 orange (`mode_freeplay.c:221-225`)                                                                                                                      |
+| UI       | 5-segment octave meter, colours −2 purple, −1 blue, 0 white, +1 yellow, +2 orange (`mode_freeplay.c:221-225`); +1 shows green on the unit                                                                                          |
 | Persist  | NVS `synth/octave` (i8) is written by `synth_state_save_presets` but **forced to 0 at boot** (`main/state/synth_state.c:93-95`). Effectively not persisted                                                                         |
 
 ### 2.4 AUX3 parameter menu (M1 roles) — `m1_role_t` (`mode_freeplay.c:62-91`)

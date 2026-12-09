@@ -205,6 +205,8 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
     setSelected(key)
     play(key)
   })
+  const deviceOctave = monitor.monitor.heldKeys.at(-1)?.octave
+  const signed = new Intl.NumberFormat(i18n.language, { signDisplay: 'exceptZero' })
   const selectedName =
     pad.displayName ?? (pad.slot === null ? t('kit.empty') : t('kit.missing', { slot: pad.slot }))
 
@@ -439,12 +441,19 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
                 <>
                   <span>{kitKeyName(selected)}</span>
                   <span className="truncate text-glow/70">{selectedName}</span>
+                  {/* The octave the lit keys' colour stands for, while the device plays shifted. */}
+                  {deviceOctave ? (
+                    <span className="truncate text-glow/70">
+                      {t('kit.screenOctave', { octave: signed.format(deviceOctave) })}
+                    </span>
+                  ) : null}
                 </>
               }
               renderKey={(key, black) => {
                 const item = pads[key]
-                const held =
-                  monitor.monitor.heldNotes.includes(item.note) || typing.held.includes(key)
+                // The device's own key, wherever its octave is, else the computer's.
+                const fromDevice = monitor.monitor.heldKeys.findLast((held) => held.key === key)
+                const held = fromDevice !== undefined || typing.held.includes(key)
                 const letter = typing.label(key)
                 const target = selected === key || dropTarget === key
                 const note = kitKeyName(key)
@@ -482,7 +491,7 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
                       className={cn(
                         'relative flex w-full min-w-0 flex-col items-start justify-between p-1.5 text-left text-[11px] leading-tight outline-offset-2',
                         black ? 'h-20' : 'h-28',
-                        keyCapClass(black, held, item.slot === null),
+                        keyCapClass(black, held, item.slot === null, fromDevice?.octave),
                         target && 'outline-2 outline-glow outline-solid',
                         !target && dragging && 'outline-1 outline-glow/60 outline-dashed',
                       )}
