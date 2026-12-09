@@ -22,7 +22,7 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 9   | Record a sample in the browser                   | Feature                       | Not started                            |
 | 10  | Printable kit sheet                              | Feature                       | Built                                  |
 | 11  | More languages                                   | Translation                   | Not started                            |
-| 12  | Hear patches without the device                  | Spike, then a feature         | Not started                            |
+| 12  | Hear patches without the device                  | Spike, then a feature         | Spike done: adopt, own build           |
 | 13  | Record what you play to a MIDI file              | Feature, useful with the unit | Built                                  |
 | 14  | Play the kit in the browser from the MD-7's keys | Feature, useful with the unit | Built                                  |
 | 15  | Use tags to find samples and build kits          | Feature, three phases         | Phases 1, 1a and 2 built; 2b, 3 open   |
@@ -129,6 +129,12 @@ The MD-7's sound engine is AMY (ref 04). If AMY can run in the browser, the Patc
 play factory patches with no MD-7 attached, using the AMY strings the Juno-106 conversion already
 makes. A browser build of AMY hasn't been confirmed, so this starts as a spike: find one, check its
 licence and size, and play one patch. Adopting it is a new dependency, which is WP0's call.
+
+Spike done 2026-12-09: [amy-in-browser.md](amy-in-browser.md). Upstream AMY's web build (1.2.222,
+MIT) plays our Juno strings in Chromium as user patches, at the right pitch. It needs
+`'wasm-unsafe-eval'` in `script-src` and COEP for cross-origin isolation. Upstream's prebuilt files
+are 3.8 MB gzipped, nearly all drum samples, so the recommendation is to adopt AMY with our own
+synth-only build from a pinned commit. Whether it sounds like the MD-7 waits for a hardware pass.
 
 ## 13. Record what you play to a MIDI file
 
