@@ -78,7 +78,7 @@ A pragmatic plan: build **D first**, since it needs no firmware. In parallel, pr
 | 9   | Board A                     | MIDI knob-PC actions not loaded at boot until MIDI page opened; Settings LED hints off-by-row; keys always vel 100               | 05       | Not rechecked                                                               |
 | 10  | Board C                     | WAVE_FORMAT_EXTENSIBLE WAVs probe OK but play silent; `load_info.json` format fields not re-measured                             | 06       | 16-bit PCM extensible fixed on `main` (sound engine #2); format fields open |
 | 11  | USB descriptor              | Serial string hard-coded `MD7-0001`, so two units on one host can't be told apart                                                | 02       | Fixed on `main` (sound engine #2)                                           |
-| 12  | Board C `usb_midi_dev.c`    | Event packets passed to `tud_midi_stream_write()`, so a stray CIN byte goes out before every USB MIDI message (found 2026-12-07) | 02       | Fix in review (sound engine #4)                                             |
+| 12  | Board C `usb_midi_dev.c`    | Event packets passed to `tud_midi_stream_write()`, so a stray CIN byte goes out before every USB MIDI message (found 2026-12-07) | 02       | Fixed on `main` (sound engine #4)                                           |
 
 ## Editor-ready data (no firmware needed)
 

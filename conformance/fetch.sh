@@ -6,7 +6,7 @@
 set -euo pipefail
 
 FIRMWARE_REPO=https://github.com/moriarty486/md7_sound_engine_amy.git
-FIRMWARE_SHA=a169f971958741e50cc57e63d0ab83364e8418fc
+FIRMWARE_SHA=b40ebb4a36ab0117a9c44366094f19e6845d33b8
 
 # The firmware builds with ESP-IDF v5.5.3 (`.vscode/settings.json` in the firmware repo), whose
 # `components/json` uses cJSON as a submodule pinned at v1.7.19.
