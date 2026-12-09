@@ -9,6 +9,7 @@ import { useAudition } from '@/hooks/use-audition'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useImport } from '@/hooks/use-import'
 import { useSlots } from '@/hooks/use-slots'
+import { useTurntableTracks } from '@/hooks/use-turntable-tracks'
 import { useWorkspace } from '@/hooks/use-workspace'
 import type { SlotNumber } from '@/lib/card/types'
 import { CardError } from '@/components/card/card-gate'
@@ -39,6 +40,7 @@ export function SamplesScreen({
   const slots = useSlots(set)
   const [slotError, dismissSlotError] = useDismissable(slots.state.error)
   const imports = useImport()
+  const turntable = useTurntableTracks(card)
   const audition = useAudition()
   const workspace = useWorkspace()
   const [trimming, setTrimming] = useState<SlotNumber | null>(null)
@@ -222,6 +224,7 @@ export function SamplesScreen({
               slots={ready ? slots.state.rows : null}
               slotActions={slots.actions}
               onFirstImport={onFirstImport}
+              turntable={turntable}
             />
           )}
           {tab === 'library' && (

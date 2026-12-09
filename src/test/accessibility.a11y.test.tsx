@@ -87,6 +87,18 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the import tray after copying tracks for the Turntable', async () => {
+    await renderApp(withCard(), 'samples')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: 'Import' }))
+    const wav = new File([md7Wav(4800).slice()], 'Groove.wav', { type: 'audio/wav' })
+    await user.upload(screen.getByLabelText('Choose files or zips'), wav)
+    await screen.findByText('Ready as-is')
+    await user.click(screen.getByRole('button', { name: 'Copy 1 to the card for the Turntable' }))
+    await screen.findByText(/Copied 1 track to the top folder of the card/)
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations on the library with samples ticked, asking before it removes them', async () => {
     const device = withCard()
     for (const [index, name] of ['Kick', 'Snare'].entries()) {

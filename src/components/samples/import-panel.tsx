@@ -1,14 +1,23 @@
 /**
  * Drag in or pick audio files, zips of them or whole folders; each file is converted to an MD-7 WAV
  * and kept in the library (§5.2). A drop zone on the left, and a tray on the right that shows how
- * each file went and puts the new samples in free slots.
+ * each file went, puts the new samples in free slots and copies them to the card for the Turntable.
  */
-import { CheckCircle2, CircleAlert, Copy, FileAudio, FolderOpen, ListPlus } from 'lucide-react'
+import {
+  CheckCircle2,
+  CircleAlert,
+  Copy,
+  Disc3,
+  FileAudio,
+  FolderOpen,
+  ListPlus,
+} from 'lucide-react'
 import { useId, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ImportActions, ImportState } from '@/hooks/use-import'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
+import type { TurntableTracksActions, TurntableTracksState } from '@/hooks/use-turntable-tracks'
 import { cn } from '@/lib/utils'
 import { expandSources, type BundleSource } from '@/lib/workspace/sample-bundle'
 import { errorMessage } from '@/components/messages'
@@ -78,6 +87,7 @@ interface ImportPanelProps {
   slotActions: SlotsActions
   /** Called before the first files are added, so the workspace can ask to persist. */
   onFirstImport: () => void
+  turntable: { state: TurntableTracksState; actions: TurntableTracksActions }
 }
 
 export function ImportPanel({
@@ -86,6 +96,7 @@ export function ImportPanel({
   slots,
   slotActions,
   onFirstImport,
+  turntable,
 }: ImportPanelProps) {
   const { t } = useTranslation()
   const inputId = useId()
@@ -93,6 +104,7 @@ export function ImportPanel({
   const headingId = useId()
   const placeHintId = useId()
   const tagHintId = useId()
+  const turntableHintId = useId()
   const [left, setLeft] = useState<{ unreadable: string[]; skipped: number } | null>(null)
   const [over, setOver] = useState(false)
   const [options, setOptions] = useState<Record<Option, boolean>>({
@@ -109,6 +121,8 @@ export function ImportPanel({
   const [placed, setPlaced] = useState<ReadonlySet<string>>(new Set())
   const [placing, setPlacing] = useState(false)
   const [added, setAdded] = useState<{ added: number; left: number } | null>(null)
+  // Samples this tray has already copied for the Turntable, so they aren't copied twice.
+  const [sent, setSent] = useState<ReadonlySet<string>>(new Set())
 
   const add = async (sources: Iterable<BundleSource>) => {
     // Cleared first, so skipping files again brings a fresh toast rather than leaving the old one.
@@ -158,6 +172,15 @@ export function ImportPanel({
       ),
     ).values(),
   ]
+
+  const unsent = brought.filter((sample) => !sent.has(sample.id))
+
+  const sendToTurntable = async () => {
+    const written = await turntable.actions.send(
+      unsent.map((sample) => ({ id: sample.id, name: sample.name })),
+    )
+    setSent((current) => new Set([...current, ...written]))
+  }
 
   /** Puts the tray's new samples into free slots, in order, until the slots run out. */
   const placeAll = async () => {
@@ -406,27 +429,76 @@ export function ImportPanel({
           </Toast>
         )}
 
-        {ready.length > 0 && (
-          <div className="mt-auto flex flex-col items-end gap-1 pt-3">
-            {slots ? (
-              <>
-                <Button
-                  variant="primary"
-                  icon={placing ? <DiscIcon turning muted /> : <ListPlus size={16} aria-hidden />}
-                  disabled={placing || free.length === 0}
-                  aria-describedby={free.length === 0 ? placeHintId : undefined}
-                  onClick={() => void placeAll()}
-                >
-                  {t('import.addToSlots', { count: ready.length })}
-                </Button>
-                {free.length === 0 && (
-                  <p id={placeHintId} className="text-xs text-muted-foreground">
-                    {t('import.noFreeSlots')}
-                  </p>
+        {turntable.state.result && (
+          <Toast onDismiss={turntable.actions.dismiss} autoDismiss>
+            {t('import.turntable.copied', { count: turntable.state.result.written })}{' '}
+            {turntable.state.result.left > 0 &&
+              t('import.turntable.left', { count: turntable.state.result.left })}
+          </Toast>
+        )}
+        {turntable.state.error && (
+          <Toast tone="error" onDismiss={turntable.actions.dismiss}>
+            {t('import.turntable.failed')} {errorMessage(t, turntable.state.error)}
+          </Toast>
+        )}
+
+        {(ready.length > 0 || unsent.length > 0) && (
+          <div className="mt-auto flex flex-col items-end gap-3 pt-3">
+            {ready.length > 0 && (
+              <div className="flex flex-col items-end gap-1">
+                {slots ? (
+                  <>
+                    <Button
+                      variant="primary"
+                      icon={
+                        placing ? <DiscIcon turning muted /> : <ListPlus size={16} aria-hidden />
+                      }
+                      disabled={placing || free.length === 0}
+                      aria-describedby={free.length === 0 ? placeHintId : undefined}
+                      onClick={() => void placeAll()}
+                    >
+                      {t('import.addToSlots', { count: ready.length })}
+                    </Button>
+                    {free.length === 0 && (
+                      <p id={placeHintId} className="text-xs text-muted-foreground">
+                        {t('import.noFreeSlots')}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-xs text-muted-foreground">{t('import.noCard')}</p>
                 )}
-              </>
-            ) : (
-              <p className="text-xs text-muted-foreground">{t('import.noCard')}</p>
+              </div>
+            )}
+            {unsent.length > 0 && (
+              <div className="flex flex-col items-end gap-1">
+                {turntable.state.card === 'closed' ? (
+                  <Button aria-describedby={turntableHintId} onClick={turntable.actions.openCard}>
+                    {t('import.turntable.openCard')}
+                  </Button>
+                ) : (
+                  <Button
+                    icon={
+                      turntable.state.busy ? (
+                        <DiscIcon turning muted />
+                      ) : (
+                        <Disc3 size={16} aria-hidden />
+                      )
+                    }
+                    disabled={turntable.state.busy || turntable.state.card === 'read-only'}
+                    aria-describedby={turntableHintId}
+                    onClick={() => void sendToTurntable()}
+                  >
+                    {t('import.turntable.copy', { count: unsent.length })}
+                  </Button>
+                )}
+                <p
+                  id={turntableHintId}
+                  className="max-w-xs text-right text-xs text-muted-foreground"
+                >
+                  {t(`import.turntable.hint.${turntable.state.card}`)}
+                </p>
+              </div>
             )}
           </div>
         )}

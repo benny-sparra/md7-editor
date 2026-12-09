@@ -740,6 +740,22 @@ const enGB = {
     addToSlots_other: 'Add {{count}} to free slots',
     noCard: 'Choose a set to put these in slots. They’re in the Library meanwhile.',
     noFreeSlots: 'Every slot in this set is in use.',
+    turntable: {
+      copy_one: 'Copy {{count}} to the card for the Turntable',
+      copy_other: 'Copy {{count}} to the card for the Turntable',
+      openCard: 'Open card for the Turntable',
+      hint: {
+        ready:
+          'The Turntable plays WAVs from the top folder of the card, and lists 32 items there at most.',
+        'read-only': 'The card is open read only, so nothing can be copied to it.',
+        closed: 'Open the MD-7’s SD card to copy these to it for the Turntable.',
+      },
+      copied_one: 'Copied {{count}} track to the top folder of the card.',
+      copied_other: 'Copied {{count}} tracks to the top folder of the card.',
+      left_one: '{{count}} didn’t fit: the Turntable lists 32 items there at most.',
+      left_other: '{{count}} didn’t fit: the Turntable lists 32 items there at most.',
+      failed: 'Couldn’t copy every track to the card.',
+    },
     tagsTitle: 'Tags',
     tags: 'Tag every file in this import',
     tagsHint:
