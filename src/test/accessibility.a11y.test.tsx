@@ -565,4 +565,15 @@ describe('accessibility', () => {
     screen.getByRole('complementary', { name: 'Virtual MD-7' })
     await expectNoAxeViolations()
   })
+
+  it('has no axe violations with the MD-7 screen mirroring a page, with its help', async () => {
+    await renderApp(withCard(), 'kit')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'MD-7 screen' }))
+    const mirror = await screen.findByRole('complementary', { name: 'MD-7 screen' })
+    await expectNoAxeViolations()
+    await user.click(within(mirror).getByRole('button', { name: 'Connect' }))
+    await within(mirror).findByRole('img', { name: 'MD-7 screen: Free Play' })
+    await expectNoAxeViolations()
+  })
 })

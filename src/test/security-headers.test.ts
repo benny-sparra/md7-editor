@@ -31,7 +31,7 @@ const expectedHeaders = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Permissions-Policy':
-    'midi=(self), camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=()',
+    'midi=(self), camera=(), microphone=(), geolocation=(), usb=(), serial=(self), hid=(), bluetooth=(), payment=()',
 }
 
 /** The headers of each rule in a `_headers` file, keyed by its path pattern. */

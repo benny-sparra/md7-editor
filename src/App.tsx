@@ -30,6 +30,11 @@ const KitScreen = lazy(() =>
 const PatchesScreen = lazy(() =>
   import('@/components/patches/patches-screen').then((m) => ({ default: m.PatchesScreen })),
 )
+const ScreenMirrorWindow = lazy(() =>
+  import('@/components/screen/screen-mirror-window').then((m) => ({
+    default: m.ScreenMirrorWindow,
+  })),
+)
 const GatedScreen = lazy(() =>
   import('@/components/gated/gated-screen').then((m) => ({ default: m.GatedScreen })),
 )
@@ -75,6 +80,8 @@ export default function App() {
   }, [route, navigate])
   // The virtual MD-7 floats over the screen, so it starts closed; the header button opens it.
   const [deviceOpen, setDeviceOpen] = useState(false)
+  // The MD-7 screen mirror floats too, and only talks to the device once Connect is pressed.
+  const [screenOpen, setScreenOpen] = useState(false)
 
   // A new screen starts at the top, as a new page would. Newer Chromium returns a promise from
   // `scrollTo`, which an effect must not return.
@@ -100,6 +107,8 @@ export default function App() {
           monitor={monitor}
           deviceOpen={deviceOpen}
           onToggleDevice={() => setDeviceOpen(!deviceOpen)}
+          screenOpen={screenOpen}
+          onToggleScreen={() => setScreenOpen(!screenOpen)}
           settingsOpen={settingsOpen}
           onSettingsOpenChange={setSettingsOpen}
           card={card}
@@ -149,6 +158,11 @@ export default function App() {
           }
           onClose={() => setLogOpen(false)}
         />
+        {screenOpen && (
+          <Suspense fallback={null}>
+            <ScreenMirrorWindow onClose={() => setScreenOpen(false)} />
+          </Suspense>
+        )}
         {device.emulator && deviceOpen && (
           <VirtualMd7Panel md7={device.emulator.md7} onClose={() => setDeviceOpen(false)} />
         )}
