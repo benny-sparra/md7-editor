@@ -4,7 +4,7 @@
  * filters the crate, as the bank rail does on the Patches screen, and the search narrows it by
  * slot number, name or path. Tiles are one line each, so all 102 user slots stay browsable.
  */
-import { Grid3x3, Star, Usb } from 'lucide-react'
+import { Grid3x3, Printer, Star, Usb } from 'lucide-react'
 import { useEffect, useId, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -26,6 +26,7 @@ import { NeedsSet } from '@/components/sets/needs-set'
 import { errorMessage, kitKeyName } from '@/components/messages'
 import { AuditionButton } from '@/components/samples/audition-button'
 import { Button, inputClass } from '@/components/ui/controls'
+import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
@@ -34,6 +35,7 @@ import { Toast, useDismissable } from '@/components/ui/toast'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
 import { TagsDialog } from '@/components/samples/tags-dialog'
 import { KitFillDialog, type FilledReport } from './kit-fill-dialog'
+import { KitSheet } from './kit-sheet'
 
 const SLOT_MIME = 'application/x-md7-slot'
 const WHOLE_LIBRARY: FillSource = { tags: [], notTags: [] }
@@ -332,6 +334,16 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
             >
               {t('kitFill.open')}
             </Button>
+            <IconButton
+              label={t('kit.print')}
+              // A text line tall, so it matches Fill from tags beside it.
+              icon={
+                <span aria-hidden className="flex h-5 items-center">
+                  <Printer size={14} />
+                </span>
+              }
+              onClick={() => window.print()}
+            />
             {monitor.connection !== 'connected' && (
               <Button
                 variant="quiet"
@@ -600,6 +612,7 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
           }}
         />
       )}
+      <KitSheet name={set.state.record?.name ?? ''} info={set.state.info} />
     </div>
   )
 }

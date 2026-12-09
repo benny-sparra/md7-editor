@@ -52,6 +52,12 @@
   --color-key-ink-muted: #5b6166;
   --color-key-dark: #25292d;
 
+  /* Paper: the printed kit sheet, dark ink on white, whatever the screen's theme. */
+  --color-paper: #ffffff;
+  --color-paper-ink: #1a1a1a;
+  --color-paper-ink-muted: #595959;
+  --color-paper-rule: #767676;
+
   /*
    * Screen tones: each main screen's colour, for its bar and track number in the nav and, through
    * `data-tone` on `<main>`, for the accent and glow inside the screen. Card keeps signal orange.
@@ -248,6 +254,23 @@
     --color-accent-hover: var(--color-tone-patches-hover);
     --color-accent-active: var(--color-tone-patches-active);
     --color-glow: var(--color-tone-patches);
+  }
+}
+
+/*
+ * Print: while a print sheet (`data-print-sheet`, such as the Kit screen's kit sheet) sits in
+ * `<body>`, it is all that prints, on white paper; the app beside it is hidden.
+ */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html:has(body > [data-print-sheet]),
+  body:has(> [data-print-sheet]) {
+    background: var(--color-paper);
+  }
+  body:has(> [data-print-sheet]) > :not([data-print-sheet]) {
+    display: none !important;
   }
 }
 
