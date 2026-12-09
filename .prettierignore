@@ -26,3 +26,7 @@ skills-lock.json
 
 # Emscripten output (scripts/build-amy.sh)
 public/amy/**/*.js
+
+# Conformance harness build output and fetched firmware (git-ignored in conformance/.gitignore)
+conformance/build
+conformance/vendor

@@ -59,12 +59,21 @@ export function Md7Device({
   )
 }
 
+/** A lit key's colour for each octave, as the device lights its keys (ref 05 §2.3). */
+const OCTAVE_CLASS: Record<number, string> = {
+  [-2]: 'key-octave-down-2',
+  [-1]: 'key-octave-down-1',
+  0: 'key-octave-0',
+  1: 'key-octave-up-1',
+  2: 'key-octave-up-2',
+}
+
 /**
- * Class names for a key cap in a given state: lit while it plays, dashed when nothing is on it.
- * Every cap with something on it has the key's dish.
+ * Class names for a key cap in a given state: lit while it plays, in the colour of the octave it
+ * plays in, and dashed when nothing is on it. Every cap with something on it has the key's dish.
  */
-export function keyCapClass(black: boolean, lit: boolean, empty = false) {
-  if (lit) return 'key-cap-lit key-dish'
+export function keyCapClass(black: boolean, lit: boolean, empty = false, octave = 0) {
+  if (lit) return `key-cap-lit ${OCTAVE_CLASS[octave] ?? OCTAVE_CLASS[0]} key-dish`
   if (empty) return 'key-cap-empty'
   return black ? 'key-cap-dark key-dish' : 'key-cap key-dish'
 }

@@ -56,6 +56,8 @@ const surfaces = [
   'tone-patches-wash',
 ]
 
+const OCTAVES = ['octave-down-2', 'octave-down-1', 'octave-0', 'octave-up-1', 'octave-up-2']
+
 type Pairing = { foreground: string; background: string; minimum: number }
 
 const pairings: Pairing[] = [
@@ -102,6 +104,11 @@ const pairings: Pairing[] = [
   // Key cap legends on the virtual MD-7.
   { foreground: 'key-ink', background: 'key', minimum: TEXT },
   { foreground: 'key-ink-muted', background: 'key', minimum: TEXT },
+  // A lit key: its legend on the octave's colour, and the lit cap against the page.
+  ...OCTAVES.flatMap((octave) => [
+    { foreground: 'on-accent', background: octave, minimum: TEXT },
+    ...surfaces.map((background) => ({ foreground: octave, background, minimum: NON_TEXT })),
+  ]),
   // The printed kit sheet: its ink and table rules on paper.
   { foreground: 'paper-ink', background: 'paper', minimum: TEXT },
   { foreground: 'paper-ink-muted', background: 'paper', minimum: TEXT },

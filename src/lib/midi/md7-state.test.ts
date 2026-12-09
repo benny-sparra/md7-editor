@@ -4,6 +4,7 @@ import { byteStreamFixtures, flatten } from '@/lib/midi/fixtures'
 import {
   initialMd7MonitorState,
   KEY_BED,
+  keyForNote,
   LOG_CAPACITY,
   md7MonitorReducer,
   type Md7MonitorAction,
@@ -80,6 +81,27 @@ describe('md7MonitorReducer', () => {
     expect(state.noteCount).toBe(5)
   })
 
+  it('follows the octave a key plays in, and drops the key when it is let go', () => {
+    // E at −1, then C-HIGH at −1 (60, which is also C at 0), then E at +2.
+    const shifted = run([0x90, 52, 1, 0x90, 60, 1].flat())
+    expect(shifted.heldKeys).toEqual([
+      { note: 52, key: 4, octave: -1 },
+      { note: 60, key: 12, octave: -1 },
+    ])
+    expect(shifted.outsideNotes).toEqual([52])
+    const higher = run([0x80, 52, 0, 0x90, 88, 1], shifted)
+    expect(higher.heldKeys).toEqual([
+      { note: 60, key: 12, octave: -1 },
+      { note: 88, key: 4, octave: 2 },
+    ])
+    expect(higher.octave).toBe(2)
+    expect(run([0xb0, 123, 0], higher)).toMatchObject({ heldKeys: [], octave: 2 })
+    expect(md7MonitorReducer(higher, { type: 'disconnected' })).toMatchObject({
+      heldKeys: [],
+      octave: 0,
+    })
+  })
+
   it('logs other messages without touching the channel', () => {
     const state = run([0xf8, 0xc4, 3])
     expect(state.channel).toBeNull()
@@ -97,5 +119,24 @@ describe('md7MonitorReducer', () => {
   it('resets to the initial state', () => {
     const state = run(flatten(fixture('chord').messages))
     expect(md7MonitorReducer(state, { type: 'reset' })).toBe(initialMd7MonitorState)
+  })
+})
+
+describe('keyForNote', () => {
+  it('finds the key and octave, keeping the octave in use for a C', () => {
+    expect(keyForNote(61, 0)).toEqual({ note: 61, key: 1, octave: 0 })
+    expect(keyForNote(72, 0)).toEqual({ note: 72, key: 12, octave: 0 })
+    expect(keyForNote(72, 1)).toEqual({ note: 72, key: 0, octave: 1 })
+    expect(keyForNote(73, 0)).toEqual({ note: 73, key: 1, octave: 1 })
+    expect(keyForNote(48, 0)).toEqual({ note: 48, key: 0, octave: -1 })
+  })
+
+  it('reaches C two octaves down and C-HIGH two up, and nothing beyond', () => {
+    expect(keyForNote(36, 0)).toEqual({ note: 36, key: 0, octave: -2 })
+    expect(keyForNote(96, 0)).toEqual({ note: 96, key: 12, octave: 2 })
+    expect(keyForNote(35, 0)).toBeNull()
+    expect(keyForNote(97, 2)).toBeNull()
+    expect(keyForNote(0, 0)).toBeNull()
+    expect(keyForNote(127, 0)).toBeNull()
   })
 })

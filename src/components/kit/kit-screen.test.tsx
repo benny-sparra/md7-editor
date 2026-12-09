@@ -101,11 +101,19 @@ describe('KitScreen', () => {
     act(() => device.md7.release(60))
     expect(context.sources[0].stopped).toBe(true)
 
-    // Octave-shifted notes aren't kit keys.
+    expect(screen.queryByText(/^Octave/)).toBeNull()
+
+    // Octave-shifted notes aren't kit keys, but light their key in the octave's colour.
     act(() => device.md7.press(48))
     await act(async () => {})
     expect(context.sources).toHaveLength(1)
+    const c4 = screen.getByRole('button', { name: 'C4: KICK.wav' })
+    expect(c4.className).toContain('key-cap-lit')
+    expect(c4.className).toContain('key-octave-down-1')
+    expect(screen.getByText(/^Octave [−-]1$/)).toBeTruthy()
     act(() => device.md7.release(48))
+    expect(c4.className).not.toContain('key-cap-lit')
+    expect(screen.queryByText(/^Octave/)).toBeNull()
 
     await user.click(along)
     act(() => device.md7.press(60))

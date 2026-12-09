@@ -1098,6 +1098,7 @@ const enGB = {
       'The MD-7 reads the kit when it starts. Save, put the card back in the MD-7 and switch it on for the changes to take effect.',
     pads: 'Kit keys',
     pad: '{{note}}: {{name}}',
+    screenOctave: 'Octave {{octave}}',
     empty: 'Empty',
     missing: 'Slot {{slot}} (unused)',
     keyMenu: 'Key {{note}} actions',
