@@ -1,7 +1,7 @@
 # AMY in the browser
 
-Status: spike done 2026-12-09. Item 12 of [unblocked-work.md](unblocked-work.md). Nothing in `src/`
-changed and no package was added. **Recommendation: adopt AMY, built for this app from a pinned
+Status: spike done 2026-12-09, slim build measured the same day (§3.1). Item 12 of
+[unblocked-work.md](unblocked-work.md). Nothing in `src/` changed and no package was added. **Recommendation: adopt AMY, built for this app from a pinned
 upstream commit (§7), not upstream's prebuilt web files.** Adopting it is WP0's call.
 
 ## 1. Question
@@ -55,9 +55,32 @@ stock build are worth leaving out:
 | `amy.wasm` | 4.88 MB | 3.77 MB |
 | **Total**  | 4.96 MB | 3.79 MB |
 
-About 3.9 MiB of the WASM is the Gamma9001 PCM (155 samples, 2,056,252 frames at 16 bits). A
-synth-only build should be under 1 MB raw. That is an estimate: Emscripten isn't installed here, so
-it wasn't built. The engine also reserves 128 MiB of shared memory when it starts.
+About 3.9 MiB of the WASM is the Gamma9001 PCM (155 samples, 2,056,252 frames at 16 bits). The
+engine also reserves 128 MiB of shared memory when it starts.
+
+### 3.1 Slim builds, measured
+
+Built from the same commit (`9c739c7`) with upstream's `EMSCRIPTEN_OPTIONS` unchanged, varying only
+the sample set and optimisation level. Rebuilding the stock configuration first gave a WASM of
+exactly the prebuilt file's size (4,878,509 bytes), so the toolchain matches upstream's.
+
+| Build                                      | Flags                        | WASM raw | gzip -9 | brotli -11 |
+| ------------------------------------------ | ---------------------------- | -------- | ------- | ---------- |
+| Stock (`make web`)                         | `-DGAMMA9001 -O3`, drum blob | 4.88 MB  | 3.77 MB | 3.20 MB    |
+| AMY's small default PCM set (`pcm_tiny.h`) | `-O3`                        | 877 KB   | 440 KB  | 375 KB     |
+| No built-in PCM                            | `-DAMY_NO_BUILTIN_PCM -O3`   | 609 KB   | 225 KB  | 180 KB     |
+| **No built-in PCM, optimised for size**    | `-DAMY_NO_BUILTIN_PCM -Os`   | 508 KB   | 203 KB  | 167 KB     |
+
+The JS glue is 78 KB raw in every build. The smallest build played everything §5 tried as the stock
+one did: built-in Juno 0, DX7 128 and piano 256, and our `junoToAmy` strings as user patches, with
+levels within a few per cent of the stock build's. The MD-7's patches use no ROM PCM, so nothing is
+lost. These builds still carry `src/patches.h` (§3, second bullet); leaving it out would shrink them
+further and is untested.
+
+**Emscripten version.** Upstream CI pins emsdk **4.0.22** (`.github/workflows/c-cpp.yml`). The
+current release (7.0.4 when tried) fails the link with undefined `pthread_*` symbols from miniaudio
+under `-sAUDIO_WORKLET -sWASM_WORKERS`, as upstream's comment there says. Our build must pin the
+same version and move only when upstream does.
 
 Either way it loads only when someone presses Play with no MD-7 connected, so it never touches the
 first page load.
@@ -109,6 +132,7 @@ node beside the output measured the result in Chromium, with the context at 48 k
 | Our patch 0 against AMY's built-in 0   | Same pitch and main harmonics; level within 0.8 dB      |
 | Release                                | Back to −68 dB after the last note off                  |
 | Built-in DX7 128 and piano 256         | Both sound                                              |
+| Patch 0 edited (VCF 20, attack 90)     | Fades in over ~0.5 s where the original starts at full  |
 
 Our strings must be sent as user patches. Upstream's built-in table is no longer the MD-7's: 31 of
 the 128 Juno strings differ from ours (and so from the MD-7's), the loud patches that upstream has
@@ -135,6 +159,7 @@ A hardware pass should record a few patches from the MD-7 and from the browser a
 two well-understood changes. But don't vendor upstream's `docs/amy.js` and `amy.wasm` as they are:
 
 - They are 3.8 MB gzipped, nearly all drum samples we don't need and whose source isn't stated.
+  Without them the engine is 203 KB gzipped (§3.1).
 - They carry the built-in DX7 table derived from Yamaha's voices.
 - `amy.js` is a classic script that sets globals and includes upstream's demo connector, whose
   start function calls `WebMidi.enable({ sysex: true })` when the webmidi library is on the page.
@@ -145,10 +170,13 @@ screen silent until MIDI-in firmware ships, and even then only with the unit att
 
 ## 8. Follow-up work (if adopted)
 
-1. **WP0: the build.** A script that builds AMY at a pinned commit with a pinned Emscripten:
-   no `-DGAMMA9001`, the small PCM set, an empty or Juno-only patch table, `-sEXPORT_ES6`, and only
-   the exports we call (`amy_add_event`/the wire sender, start and stop). Decide whether CI builds
-   it or the output is committed (it is a binary, so CI is preferable). Measure the real size.
+1. **WP0: the build.** A script that builds AMY at a pinned commit with emsdk 4.0.22 (§3.1):
+   no `-DGAMMA9001` and no drum blob, `-DAMY_NO_BUILTIN_PCM -Os`, an empty or Juno-only patch
+   table, `-sEXPORT_ES6`, and only the exports we call (`amy_add_event`/the wire sender, start and
+   stop). On a Mac, upstream's `make web` passes `-DMACOS` and `src/macos_midi.m` through to `emcc`
+   (its filter only drops the Linux ones); the spike filtered both out, so the script should call
+   `emcc` with its own source list rather than `make web`. Decide whether CI builds it or the output is committed
+   (it is a binary, so CI is preferable). Expect about 200 KB gzipped before the patch table goes.
 2. **WP0: headers.** `'wasm-unsafe-eval'` and COEP in `public/_headers`,
    `src/test/security-headers.test.ts`, and Vite's dev and preview `server.headers`.
 3. **Notices.** AMY, miniaudio and Emscripten in `THIRD_PARTY_NOTICES.md`, naming the build script.
