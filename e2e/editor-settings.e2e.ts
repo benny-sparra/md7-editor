@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 test('opens the editor settings, switches to American English and closes', async ({ page }) => {
   // The emulator's demo set is open on Samples, so the card's backup shows too.
-  await page.goto('/samples')
+  await page.goto('/samples?emulator=1')
   const trigger = page.getByRole('button', { name: 'Editor settings' })
   await trigger.click()
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
@@ -46,7 +46,7 @@ test('opens the editor settings, switches to American English and closes', async
 })
 
 test('closes the editor settings on a press outside', async ({ page }) => {
-  await page.goto('/kit')
+  await page.goto('/kit?emulator=1')
   await page.getByRole('button', { name: 'Editor settings' }).click()
   const settings = page.getByRole('dialog', { name: 'Settings' })
   await expect(settings).toBeVisible()

@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test'
 
 test('opens an info tip from the keyboard and the pointer', async ({ page }) => {
-  await page.goto('/kit')
+  await page.goto('/kit?emulator=1')
   const button = page.getByRole('button', { name: 'More information' })
   const tip = page.getByRole('note').filter({ hasText: 'The MD-7 reads the kit when it starts.' })
   await expect(tip).toBeHidden()
@@ -27,7 +27,7 @@ test('opens an info tip from the keyboard and the pointer', async ({ page }) => 
 })
 
 test('moves through the Samples views with the arrow keys, Home and End', async ({ page }) => {
-  await page.goto('/samples')
+  await page.goto('/samples?emulator=1')
   const views = page.getByRole('tablist', { name: 'Samples views' })
   const tab = (name: RegExp) => views.getByRole('tab', { name })
   await expect(tab(/^Slots/)).toHaveAttribute('aria-selected', 'true')
@@ -62,7 +62,7 @@ test('moves through the Samples views with the arrow keys, Home and End', async 
 })
 
 test('switches the Kit crates with the arrow keys, Home and End', async ({ page }) => {
-  await page.goto('/kit')
+  await page.goto('/kit?emulator=1')
   const crates = page.getByRole('tablist', { name: 'Slot crates' })
   const tab = (name: RegExp) => crates.getByRole('tab', { name })
   const panel = page.getByRole('tabpanel')

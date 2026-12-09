@@ -42,10 +42,9 @@ hardware disagrees.
 - **`VirtualMidiAccess`** plus **`VirtualMd7`** (architecture §4) emit exactly what `midi_out.c`
   sends: note on, then `Bn 01 vel`; note off, then `Bn 01 00`; panic `Bn 7B 00`. The port names are
   the real ones. Scripts can simulate playing, connecting, disconnecting and changing channel.
-- **Emulator mode in the app:** a dev-only switch (`?emulator=1`, on by default under `npm run dev`
-  until the unit arrives) swaps in the virtual adapters and shows a small 13-key panel that "plays"
-  the virtual MD-7. This lets you click through the whole app without hardware. It is excluded from
-  production builds.
+- **Emulator mode in the app:** a switch (`?emulator=1`, off by default, in every build) swaps in
+  the virtual adapters and shows a small 13-key panel that "plays" the virtual MD-7. This lets you
+  click through the whole app without hardware.
 - **Real Web MIDI path:** tested by hand, with the hardware or with any MIDI keyboard or DAW
   output named `MD-7 MIDI + HID` (on macOS, an IAC Driver bus). Node has no MIDI without a native
   dependency, so there's no Node-side virtual port for now. This covers permission prompts, port
