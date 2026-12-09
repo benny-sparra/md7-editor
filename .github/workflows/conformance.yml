@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - src/lib/card/**
+      - src/lib/patches/**
       - src/lib/wav/**
       - src/test/fixtures/**
       - conformance/**

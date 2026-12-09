@@ -133,6 +133,11 @@ Velocity instead scales the whole voice through osc 0. Upstream AMY now supports
 except transpose and sync. Using them would mean the MD-7 updating its vendored AMY and
 regenerating `patches.h`.
 
+`dx7ToAmy` (`src/lib/patches/dx7-amy.ts`) is a port of that older `fm.py` (AMY `9cdf615`, the
+parent of the `dx7_scale` commit; `fm.py` unchanged since `b695f8e`). It reproduces all 128 factory
+strings byte for byte, against a fixture generated from upstream's Python
+(`scripts/gen-dx7-amy.ts`) and, at test time, the firmware's table (`conformance/patches.test.ts`).
+
 The conversion is one-way: EG breakpoints and the rounded amps can't be turned back into DX7 bytes
 exactly. An editor should edit the 156-byte voice and generate the AMY string from it.
 
@@ -142,8 +147,8 @@ exactly. An editor should edit the 156-byte voice and generate the AMY string fr
   `src/lib/patches/factory-sources.ts`, generated from AMY (MIT, credited in
   `THIRD_PARTY_NOTICES.md`) by `scripts/gen-patch-sources.ts`, not from the firmware (GPL-3.0).
   `juno.ts` and `dx7.ts` decode them to named parameters and encode them back byte for byte.
-  Still to write: the bytes-to-AMY-string conversion, the formulas in §1.2 for Juno, and a port
-  of `fm.py` at the MD-7's older behaviour (the §2.2 subset) for DX7.
+  Both bytes-to-AMY-string conversions now exist: `junoToAmy` (§1.2) and `dx7ToAmy`, a port of
+  `fm.py` at the MD-7's older behaviour (the §2.2 subset).
 - **Transport**: none. AMY can store a user patch (`u` with `K1024+`, doc 04 §13), but nothing
   feeds incoming USB/BLE MIDI or SysEx to it (doc 09). The Free Play overrides (doc 04 §5) would
   still sit on top of any patch sent.

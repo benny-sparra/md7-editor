@@ -6,6 +6,11 @@
 factory patches 0–255, taken from [AMY](https://github.com/shorepine/amy) (`amy/juno.py` and
 `amy/default-dx7-patches.bin`) by `scripts/gen-patch-sources.ts`.
 
+`src/lib/patches/dx7-amy.ts` ports `AMYPatch.from_dx7` and `send_to_AMY` from `amy/fm.py` as of AMY
+commit `b695f8e` (unchanged up to `9cdf615`), and `junoToAmy` ports `amy/juno.py`; the number
+formatting follows `amy/__init__.py`. `scripts/gen-dx7-amy.ts` runs `fm.py` at `9cdf615` to build the
+expected strings in `src/test/fixtures/dx7-amy.ts`.
+
 The editor also plays patches in the browser with AMY's engine, compiled to WebAssembly by
 `scripts/build-amy.sh` from AMY commit `9c739c7` into `public/amy/9c739c7/` (see the licence text
 below, which covers it). The build leaves out AMY's drum samples and its built-in patch table. It

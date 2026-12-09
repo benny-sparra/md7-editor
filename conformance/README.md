@@ -29,7 +29,11 @@ npx vitest run conformance
 (git-ignored). `make` builds `conformance/build/harness` (also git-ignored). Without the harness,
 `conformance.test.ts` skips itself, so `npm run check` passes on machines that haven't built it.
 The `Firmware conformance` workflow runs all three steps on pull requests that touch
-`src/lib/card`, `src/lib/wav`, `src/test/fixtures` or this folder.
+`src/lib/card`, `src/lib/patches`, `src/lib/wav`, `src/test/fixtures` or this folder.
+
+`patches.test.ts` needs only `fetch.sh`, not the harness. It reads the firmware's
+`main/amy/patches.h` (GPL-3.0, so only ever at test time) and checks that its 128 DX7 strings equal
+the `dx7ToAmy` output and the upstream `fm.py` fixture.
 
 ## What's compiled
 

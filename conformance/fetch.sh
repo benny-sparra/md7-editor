@@ -20,6 +20,7 @@ FIRMWARE_FILES=(
   main/sd_card_bridge.h
   main/amy/transfer.c
   main/amy/transfer.h
+  main/amy/patches.h
 )
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

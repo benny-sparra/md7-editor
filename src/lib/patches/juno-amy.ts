@@ -6,6 +6,7 @@
  * Every number is formatted the way Python's `%` operator formats it, so the strings match
  * upstream's byte for byte.
  */
+import { exactDigits, fixed, int, stripZeros, trunc } from './amy-format'
 import type { JunoPatch } from './juno'
 
 /** The DCO's 8′ pitch, AMY's `ZERO_LOGFREQ_IN_HZ` in the MD-7's vendored engine. */
@@ -19,41 +20,8 @@ const CHORUS = { off: '0', I: '1,,0.5,0.5', II: '1,,0.83,0.5' } as const
 const FILTER_LPF = 1
 const FILTER_LPF24 = 4
 
-/**
- * The whole and fraction digits of |x|'s exact binary value, which needs up to ~60 decimals here.
- * ES2018 raised `toFixed`'s limit from 20 to 100; the lint rule still checks the old one.
- */
-const exactDigits = (x: number) =>
-  // oxlint-disable-next-line number-arg-out-of-range
-  Math.abs(x).toFixed(100).split('.') as [string, string]
-
-/**
- * Python's `'%.Nf' % x`: the double's exact value rounded to `places` decimals, ties to even, and
- * the sign kept on negative zero.
- */
-function fixed(x: number, places: number): string {
-  const negative = x < 0 || Object.is(x, -0)
-  const [whole, fraction] = exactDigits(x)
-  const rest = fraction.slice(places)
-  const half = '5'.padEnd(rest.length, '0')
-  let digits = BigInt(whole + fraction.slice(0, places))
-  if (rest > half || (rest === half && digits % 2n === 1n)) digits += 1n
-  const text = digits.toString().padStart(places + 1, '0')
-  const point = text.length - places
-  return (negative ? '-' : '') + text.slice(0, point) + (places ? '.' + text.slice(point) : '')
-}
-
-const stripZeros = (text: string) =>
-  text.includes('.') ? text.replace(/0+$/, '').replace(/\.$/, '') : text
-
 /** `float('%.3f' % x)` */
 const round3 = (x: number) => Number(fixed(x, 3))
-
-/** `amy.trunc`: at most 6 decimals, trailing zeros dropped. */
-const trunc = (x: number) => stripZeros(fixed(x, 6))
-
-/** Python's `'%d' % x` for a float. */
-const int = (x: number) => String(Math.trunc(x))
 
 /**
  * `juno.ffmt`: `'%.5g' % float('%.3f' % x)`. Every value here is below 1e5, where `%g` is plain
