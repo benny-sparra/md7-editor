@@ -11,6 +11,7 @@ import type { AudioContextLike, AudioSourceLike, Device, GainLike } from '@/lib/
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
 import type { LibraryVoiceId } from '@/lib/patches/library/types'
 import { MemorySetStore } from '@/lib/sets/memory-set-store'
+import type { SetStore } from '@/lib/sets/types'
 import { MemorySampleLibrary } from '@/lib/workspace/memory-sample-library'
 import { WorkspaceError, type WorkspaceErrorCode } from '@/lib/workspace/errors'
 import type {
@@ -210,8 +211,8 @@ interface FakeDeviceOptions {
   card?: CardStore | null
   quota?: number
   /**
-   * Before the card is first handed out, import it as a Set when there are none, as the emulator
-   * seeds its demo Set, so the whole app has a Set to edit.
+   * Before the Sets are first listed or the card handed out, import the card as a Set when there
+   * are none, as the emulator seeds its demo Set, so the whole app has a Set to edit.
    */
   seedSet?: boolean
 }
@@ -237,9 +238,7 @@ export function fakeDevice(options: FakeDeviceOptions = {}): FakeDevice {
     sets: new MemorySetStore({ now: () => 1_700_000_000_000 }),
     async openCard() {
       if (device.card instanceof Error) throw device.card
-      if (options.seedSet && device.card) {
-        await seedSetFromCard(device.sets, device.library, device.card)
-      }
+      await seed()
       return device.card
     },
     async requestMidi() {
@@ -256,6 +255,22 @@ export function fakeDevice(options: FakeDeviceOptions = {}): FakeDevice {
       return context
     },
     emulator: { md7 },
+  }
+  const list = device.sets.list.bind(device.sets)
+  let seeding: Promise<void> | undefined
+  const seed = async () => {
+    const card = device.card
+    if (!options.seedSet || !card || card instanceof Error) return
+    const unseeded = { list, put: device.sets.put.bind(device.sets) } as SetStore
+    seeding ??= seedSetFromCard(unseeded, device.library, card)
+    await seeding
+  }
+  // Only when seeding: the extra tick would shift the timing of every other test.
+  if (options.seedSet) {
+    device.sets.list = async () => {
+      await seed()
+      return list()
+    }
   }
   return device
 }

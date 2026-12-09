@@ -318,6 +318,7 @@ const enGB = {
     renameTitle: 'Rename {{name}}',
     duplicateTitle: 'Duplicate {{name}}',
     defaultName: 'New set',
+    firstName: 'My MD-7',
     copyName: '{{name}} copy',
     save: 'Save',
     removeTitle: 'Delete {{name}}?',

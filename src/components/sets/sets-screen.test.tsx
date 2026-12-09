@@ -321,13 +321,22 @@ describe('SetsScreen', () => {
     )
   })
 
-  it('says what to do when there are no sets', async () => {
+  it('starts a first visit with a set, and says what to do once it is deleted', async () => {
     window.history.replaceState(null, '', '/')
+    const device = fakeDevice()
     render(
-      <DeviceProvider device={fakeDevice()}>
+      <DeviceProvider device={device}>
         <App />
       </DeviceProvider>,
     )
+    const user = userEvent.setup()
+    expect(await screen.findByRole('radio', { name: 'My MD-7', checked: true })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Set: My MD-7' })).toBeTruthy()
+    expect(await device.sets.list()).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Actions for My MD-7' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Delete set' }))
     expect(await screen.findByText(/^No sets yet\. Make a new one/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Set: No set' })).toBeTruthy()
   })

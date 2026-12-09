@@ -65,7 +65,7 @@ test('exports a set, imports the zip as a new set and finds the card already hol
 
 test('refuses a zip with a path outside it, saying why', async ({ page }) => {
   await page.goto('/?emulator=0')
-  await expect(page.getByText(/^No sets yet\. Make a new one/)).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'My MD-7' })).toBeChecked()
   const zip = zipSync({
     'load_info.json': new TextEncoder().encode('{}'),
     '../escape.wav': new Uint8Array(4),
@@ -74,5 +74,5 @@ test('refuses a zip with a path outside it, saying why', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText(
     'Couldn’t import the zip. The zip has a file whose path leads outside it, so it wasn’t opened.',
   )
-  await expect(page.getByText(/^No sets yet\. Make a new one/)).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Your sets' }).getByRole('radio')).toHaveCount(1)
 })
