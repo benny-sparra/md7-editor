@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import type { MidiRecorder } from '@/hooks/use-midi-recorder'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/controls'
+import { Grille } from '@/components/ui/grille'
 import { Toast, useDismissable } from '@/components/ui/toast'
 
 const REPO_URL = 'https://github.com/benny-sparra/md7-editor'
@@ -92,7 +93,9 @@ export function AppFooter({
             {t(`footer.recordResult.${shownResult}`)}
           </Toast>
         )}
-        <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:ml-auto">
+        {/* The MD-7's side grille as a vent, centred in the room between the actions and the links. */}
+        <Grille slots={12} className="hidden h-4 md:mx-auto md:flex" />
+        <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:ml-auto md:ml-0">
           {links.map(([href, label, Icon]) => (
             <li key={href}>
               <a

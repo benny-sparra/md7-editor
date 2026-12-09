@@ -59,9 +59,12 @@ export function Md7Device({
   )
 }
 
-/** Class names for a key cap in a given state: lit while it plays, dashed when nothing is on it. */
+/**
+ * Class names for a key cap in a given state: lit while it plays, dashed when nothing is on it.
+ * Every cap with something on it has the key's dish.
+ */
 export function keyCapClass(black: boolean, lit: boolean, empty = false) {
-  if (lit) return 'key-cap-lit'
+  if (lit) return 'key-cap-lit key-dish'
   if (empty) return 'key-cap-empty'
-  return black ? 'key-cap-dark' : 'key-cap'
+  return black ? 'key-cap-dark key-dish' : 'key-cap key-dish'
 }

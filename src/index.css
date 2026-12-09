@@ -5,7 +5,9 @@
  * Ink and signal orange: a flat, warm near-black workspace with bone-white type and one signal-orange
  * accent. Surfaces are solid fills and hairlines, with no gloss. Only the virtual MD-7 keeps its
  * aluminium, because it depicts the hardware. Change the look here, in one place.
- * Edges are machined, not round: use the `rounded-xs` / `rounded-sm` radii only.
+ * Edges are machined: panels, fields and buttons take the `rounded-xs` / `rounded-sm` radii. Only
+ * key caps take the MD-7's softer key corner, `rounded-key`, with a dish pressed into the face.
+ * The side grille's rounded slots (`Grille` in `src/components/ui/grille.tsx`) mark grips and meters.
  */
 @theme {
   --font-sans: 'Sora', ui-sans-serif, system-ui, sans-serif;
@@ -14,6 +16,8 @@
 
   --radius-xs: 2px;
   --radius-sm: 4px;
+  /* The MD-7's key caps: a corner about an eighth of the key's width. */
+  --radius-key: 9px;
 
   /* Warm ink ground, from the deepest well to raised controls. */
   --color-background: #0c0c0d;
@@ -349,31 +353,62 @@
 
 /* The MD-7's key caps, drawn as keylines so they match none of the device's colourways: an
    outlined key on the app's surface, a lighter fill for the accidentals, a dashed edge for a key
-   with nothing on it, and a solid fill in the screen's accent while it plays. */
+   with nothing on it, and a solid fill in the screen's accent while it plays. The corner is the
+   device's soft key corner; every cap but an empty one has the dish (`key-dish`). */
 @utility key-cap {
-  border-radius: 4px;
+  border-radius: var(--radius-key);
   color: var(--color-heading);
   background-color: var(--color-surface);
   border: 1px solid var(--color-field-edge);
 }
 @utility key-cap-empty {
-  border-radius: 4px;
+  border-radius: var(--radius-key);
   color: var(--color-muted-foreground);
   background-color: var(--color-background);
   border: 1px dashed var(--color-field-edge);
 }
 @utility key-cap-dark {
-  border-radius: 4px;
+  border-radius: var(--radius-key);
   color: var(--color-heading);
   background-color: var(--color-raised);
   border: 1px solid var(--color-field-edge);
 }
 @utility key-cap-lit {
-  border-radius: 4px;
+  border-radius: var(--radius-key);
   color: var(--color-on-accent);
   background-color: var(--color-accent);
   border: 1px solid var(--color-accent);
   box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 45%, transparent);
+  --dish-shade: transparent;
+  --dish-light: rgb(255 255 255 / 0.4);
+  --dish-hollow: rgb(255 255 255 / 0.16);
+}
+
+/*
+ * The dish pressed into an MD-7 key: a shallow round hollow as wide as the key's short side, in
+ * shade at its top lip and catching the light at its bottom one. Decoration. It runs under the
+ * legends, so it may only push their contrast up: on a key with light ink it darkens, and a lit
+ * key (dark ink) sets the `--dish-*` colours to light ones (`src/test/colour-contrast.test.ts`).
+ */
+@utility key-dish {
+  background-image:
+    radial-gradient(
+      closest-side circle at 50% 46%,
+      transparent 86%,
+      var(--dish-shade, rgb(0 0 0 / 0.3)) 93%,
+      transparent 100%
+    ),
+    radial-gradient(
+      closest-side circle at 50% 54%,
+      transparent 86%,
+      var(--dish-light, rgb(255 255 255 / 0.1)) 93%,
+      transparent 100%
+    ),
+    radial-gradient(
+      closest-side circle,
+      var(--dish-hollow, rgb(0 0 0 / 0.14)) 0 90%,
+      transparent 97%
+    );
 }
 
 /* The MD-7's body: an outline round the drawing. */
@@ -454,7 +489,7 @@
 
 /* The clear Fn key: hatched, as it is decoration. */
 @utility key-cap-clear {
-  border-radius: 4px;
+  border-radius: var(--radius-key);
   border: 1px solid var(--color-border-strong);
   background-image: repeating-linear-gradient(
     135deg,
