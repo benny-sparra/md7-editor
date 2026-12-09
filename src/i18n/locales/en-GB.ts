@@ -847,6 +847,14 @@ const enGB = {
     vox: 'Vocal',
     fx: 'Effect',
   },
+  soundMatch: {
+    moreLikeThis: 'More like this',
+    onlyOneShots: 'Only one-shots, shorter than 2 seconds, are compared by sound.',
+    measuring: 'Listening to the one-shots…',
+    ordered_one: 'Sounds like {{name}}: {{count}} one-shot, closest first.',
+    ordered_other: 'Sounds like {{name}}: {{count}} one-shots, closest first.',
+    nameOrder: 'Back to name order',
+  },
   kitFill: {
     open: 'Fill from tags…',
     title: 'Fill the kit from tags',

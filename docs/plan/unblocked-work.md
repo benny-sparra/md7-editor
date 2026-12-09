@@ -160,7 +160,10 @@ role and kind filters in the Library, and Fill from tags on the Kit screen, whic
 from a tag and a layout, with Swap on each key. Phase 1a is built too (`tagging.md` §4.1): one
 Tags… picker in each Library row, the detail pane, the ticked bar, the import tray (after the
 import) and the slot and kit key menus, and a line that says what tags are for while there are
-none. Phases 2b and 3 are next, with the Slots table's tags and one filter bar (§4.2) later.
+none. Phase 2b is built too (`tagging.md` §13): sound features, Swap by sound and More like
+this in the Library, with an accuracy test for suggesting roles from sound; those suggestions wait
+for that test to pass on real drums. Phase 3 is next, with the Slots table's tags and one filter
+bar (§4.2) later.
 
 ## 16. Open your own DX7 and Juno-106 banks
 

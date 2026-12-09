@@ -23,7 +23,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   come from, and a list naming the sample each key would get or that it stays as it is; Shuffle
   and In order change the picks, a status line says when they're random, and the footer holds
   only Fill the kit, which says why it can't fill while it can't. A key whose sample has a role
-  has Swap for another of that role in its menu, and the result is a toast. Print kit sheet, on
+  has Swap for another of that role in its menu, which brings the closest-sounding sample of the
+  role first, and the result is a toast. Print kit sheet, on
   the Kit screen, opens the browser's print dialog with a sheet of the Set: a table of the 13 kit
   keys and one of every user patch, each with its tuning, trim and length, in dark ink on white
   whatever the screen's theme. Printing from the Kit screen in any other way gives the same
@@ -65,8 +66,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   focus moves to the next tag's button after a removal). That Tags tab has a New tag field above
   the chips, a combobox that suggests the Library's tags the sample lacks and adds one on `Enter`
   or when a suggestion is picked, with a status line for what it did. A long tag is cut short on
-  screen but read in full, with the whole name in a tooltip. Remove for that sample is in its
-  actions menu.
+  screen but read in full, with the whole name in a tooltip. More like this and Remove for that
+  sample are in its actions menu. More like this orders the list's one-shots by how alike they
+  sound, the sample itself first, says so in a status line above the list, and Back to name order
+  puts the list back; for a loop the item is disabled and says why.
   Tag chips under the search filter the Library, one for each of the 12 most used tags. They are
   one tab stop moved with the arrow keys, `Home` and `End`; on a chip, `Enter` or `Space` (or a
   click) requires its tag and `-` or `Delete` excludes it. Each chip also has its own − button to

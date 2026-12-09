@@ -3,7 +3,7 @@
  * source of tagged Library samples, or swap one key for the next sample of its role. Everything is
  * a Set edit, so it autosaves, validates and can be undone through Set versions.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { sliceFolder } from '@/lib/device/card-file-name'
 import { useDevice } from '@/lib/device/device-provider'
@@ -14,6 +14,7 @@ import { KIT_EMPTY, type LoadInfo, type SlotNumber } from '@/lib/card/types'
 import type { LibrarySample, SampleRole } from '@/lib/workspace/types'
 
 import type { SetController } from './use-set'
+import { loadSoundFeatures, orderBySound } from './use-sound-features'
 import type { SlotsActions } from './use-slots'
 
 /** Where a fill or swap takes samples from: those with every tag in `tags` and none in `notTags`. */
@@ -51,9 +52,11 @@ export interface KitFill {
   /** The role of the sample on `key`, if it has one, for "Swap for another kick". */
   roleOf: (key: number) => SampleRole | undefined
   /**
-   * Puts the next sample of the key's role from the source on `key` (`nextSwap`). A slot only this
-   * key plays is reused; otherwise a free slot is taken. Null when the sample couldn't be put in
-   * its slot: the slots' error says why.
+   * Puts the next sample of the key's role from the source on `key` (`nextSwap`), the
+   * closest-sounding first (tagging.md §5.1): closest to the sample the key had before the first
+   * of a run of swaps, so swapping again steps further away rather than back and forth. A slot only
+   * this key plays is reused; otherwise a free slot is taken. Null when the sample couldn't be put
+   * in its slot: the slots' error says why.
    */
   swap: (
     key: number,
@@ -91,6 +94,8 @@ export function useKitFill(set: SetController, slotActions: SlotsActions): KitFi
   }, [library, files])
   const { edit } = set.actions
   const { assignSample } = slotActions
+  // Per key, the sample a run of swaps started from and the one it last put there.
+  const runs = useRef(new Map<number, { from: string; last: string }>())
 
   const candidates = useCallback<KitFill['candidates']>(async () => {
     try {
@@ -152,12 +157,21 @@ export function useKitFill(set: SetController, slotActions: SlotsActions): KitFi
       } catch (failure) {
         return { error: toDeviceErrorCode(failure) }
       }
-      const nextId = nextSwap(
+      const run = runs.current.get(key)
+      const from = run?.last === current.id ? run.from : current.id
+      const anchor =
+        others.find((sample) => sample.id === from) ??
+        (await library.get(from).catch(() => undefined))
+      const features = await loadSoundFeatures(library, anchor ? [anchor, ...others] : others)
+      const order = orderBySound(
+        from,
         others.map((sample) => sample.id),
-        current.id,
+        features,
       )
+      const nextId = nextSwap(order, current.id)
       const next = others.find((sample) => sample.id === nextId)
       if (!next) return 'kit.swap-no-other'
+      runs.current.set(key, { from, last: next.id })
 
       const held = slotHolding(info, files, next.id)
       if (held !== undefined) {

@@ -1,7 +1,8 @@
 # Tags: finding samples and building kits from them
 
 Status: phase 1 built, 2026-12-04; phase 2 built, 2026-12-06 (§12); phase 1a built, 2026-12-07
-(§4.1); phases 2b and 3 to do. Follows batch import (PR #54, [batch-import.md](batch-import.md)),
+(§4.1); phase 2b built, 2026-12-09 (§13), except showing sound suggestions, which waits for the
+accuracy test on real drums; phase 3 to do. Follows batch import (PR #54, [batch-import.md](batch-import.md)),
 which made tags visible. Nothing here needs the device or new firmware. All ten decisions (§11) were
 taken as recommended on 2026-12-04. Suggestions from sound (§5.1, phase 2b) added the same day. Tags
 in the slots and the tag menu (§4.1–4.2, phase 1a) added 2026-12-05.
@@ -324,8 +325,8 @@ Everything is a Set edit, so it autosaves, validates and can be undone through S
 | `SampleQuery.role?` and facet filters                                              | WP0   | 2     |
 | Database: a `role` index, through a new entry in `MIGRATIONS`                      | WP6   | 2     |
 | Kit templates and per-key placement in `src/lib/card/`                             | WP1   | 2     |
-| `soundFeatures` and the comparison in `src/lib/wav/`                               | WP3   | 2b    |
-| Database: stored features per sample, through a new entry in `MIGRATIONS`          | WP6   | 2b    |
+| `soundFeatures` and the comparison in `src/lib/wav/` (done)                        | WP3   | 2b    |
+| Stored features per sample: a store on `Device` (WP0), not built (§13)             | WP0   | 2b    |
 
 No new packages.
 
@@ -435,3 +436,51 @@ built-in layouts only, one source per fill, and favourites stay apart from tags.
 
 Left for later: slices don't inherit their loop's role, and a role that's wrong can only be changed
 by hand until phase 2b.
+
+## 13. Phase 2b as built
+
+Built 2026-12-09. Features, comparison, the accuracy test, Swap by sound and More like this are in;
+suggesting roles from sound is built and tested but not shown anywhere until the accuracy test has
+run on real drums (§5.1: if the bar isn't met, it doesn't ship).
+
+- **Features** (`soundFeatures`, `src/lib/wav/features.ts`). As §5.1, over the first 500 ms, with
+  three changes found while testing. The bands are 20 fixed in hertz (40 Hz to 16 kHz, spaced in log
+  frequency) rather than onset detection's bins, whose width follows the sample rate, so one sound
+  at 32 and 44.1 kHz measured differently. Every spectral measure stops at 16 kHz for the same
+  reason. Hits are counted on the audio's first difference over a 4 ms window, which ignores a
+  kick's ripple and a cowbell's beating but counts a clap's bursts.
+- **Comparing** (`src/lib/wav/sound-match.ts`). Each feature is scaled by its spread across the
+  samples compared, but never by less than a smallest difference worth hearing (a quarter octave
+  of brightness, for one), so three hats to swap between don't make a trifle look large. The bands
+  together weigh as much as two of the six other features. The vote takes every confirmed sample,
+  and a role must have five confirmed for its win to count; otherwise the rules stand in, and only
+  for a role with fewer than five. The first version let only roles with five vote, so a hat whose
+  own role had four was out-voted by its neighbours.
+- **Thresholds and rules.** Provisional, from the generated drums: the five nearest vote, the
+  winner needs 60 % of the vote and a sample within 2.5 spreads. The rules: most energy below
+  150 Hz is a kick; three or more hits in 40 ms is a clap; bright (centroid over 6 kHz), with no
+  low end and not noise-flat is a closed hat if it decays within 150 ms, else an open hat; noisy
+  and not low is a snare. They fit the generated drums, whose hats are tonal; real hats are
+  noisier, which is what the accuracy test is for.
+- **Accuracy test** (`src/lib/wav/role-accuracy.ts`). It runs through Vitest rather than as a
+  script in `scripts/`, whose TypeScript setup has no `@/` alias for the app's code. Over the
+  generated drums it runs with the unit tests; pointed at a folder outside the repo with one
+  folder per role, it prints precision, coverage and confusions for each pair of thresholds and
+  the rules alone:
+  `SOUND_ROLES_DIR=/path/to/drums npx vitest run role-accuracy --silent=false`. Not yet run on a
+  CC0 pack or a Library export (decision 12): that's the next step, and the thresholds it picks
+  go here.
+- **Features aren't stored.** They're measured when first needed and kept for the session, by
+  sample id (the hash of the audio, so never stale). Storing them in IndexedDB, as §5.1 planned,
+  needs a store the app can reach, which means a new member of `Device` (WP0); measuring is quick
+  enough for now (a few milliseconds a sample).
+- **Swap** takes the closest-sounding sample of the role first, closest to the sample the key had
+  when a run of swaps began, so swapping again steps further away rather than back and forth, and
+  comes round to where it started. Samples that can't be compared (loops) follow in name order.
+- **More like this** is in the picked sample's menu in the Library. It orders the one-shots the
+  filters show by how alike they sound, the sample first, with a status line above the list and
+  Back to name order. Loops aren't compared: the item is disabled for one and says why.
+
+Left for later: showing sound suggestions (the import tray, the Library's suggested role and Give
+samples their suggested roles) once the accuracy test passes, by having `suggestSampleRole` fall
+back on `roleBySound` with the Library's confirmed roles.
