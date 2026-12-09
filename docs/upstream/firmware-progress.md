@@ -35,9 +35,11 @@ error becomes a warning for 16-bit PCM and that entry goes.
 
 ## Open
 
-| Change                                                       | PR                                                                   | State                                                                                                                           |
-| ------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `CMD_MIDI_IN` (`0x8F`, Board C → A: source + 1–3 MIDI bytes) | [md7_protocol#1](https://github.com/moriarty486/md7_protocol/pull/1) | In review. Sound engine #4 is merged and uses it, so sound engine `main` doesn't build against protocol `main` until this lands |
+| Change                                                                                                           | PR                                                                   | State                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `CMD_MIDI_IN` (`0x8F`, Board C → A: source + 1–3 MIDI bytes)                                                     | [md7_protocol#1](https://github.com/moriarty486/md7_protocol/pull/1) | In review. Sound engine #4 is merged and uses it, so sound engine `main` doesn't build against protocol `main` until this lands |
+| Pitch bend, vibrato and octave shift sent to AMY in octaves, not semitones (ref 09 bug 3). Not tried on hardware | [#6](https://github.com/moriarty486/md7_sound_engine_amy/pull/6)     | In review                                                                                                                       |
+| BLE-MIDI characteristic declares Notify. Not tried on hardware                                                   | [#7](https://github.com/moriarty486/md7_sound_engine_amy/pull/7)     | In review                                                                                                                       |
 
 ### What sound engine #4 and #5 give the editor
 
@@ -53,8 +55,7 @@ error becomes a warning for 16-bit PCM and that entry goes.
   - Read-back: CC119 asks for the current state, which comes back as the same CCs and Program
     Change; knob changes on the device are echoed as CCs.
 - **To settle with the owner:** the CC1 velocity mirror Board C sends with every note clashes
-  with MOD on CC1 (sound engine #5, §4), and the BLE-MIDI characteristic declaration lacks the Notify property
-  the BLE-MIDI spec requires (noted in sound engine #4, unchanged).
+  with MOD on CC1 (sound engine #5, §4).
 
 These map onto the gated screens in `docs/v1-spec.md` §9: Sound and Patch select need sound engine #4 and
 Board A's Phase 1; showing real values needs Phase 2. Effects, Settings and Patterns still need
