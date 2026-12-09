@@ -2,12 +2,13 @@
  * A window that floats over the screens and drags by its aluminium title bar, like the virtual
  * MD-7 and the live monitor. The last one touched comes to the front.
  */
-import { GripHorizontal, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/controls'
+import { Grille } from '@/components/ui/grille'
 
 /** Keeps the title bar on screen. */
 const MARGIN = 8
@@ -112,7 +113,7 @@ export function FloatingWindow({
         className="sticky top-0 z-10 flex cursor-move touch-none items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-3 select-none"
       >
         <span className="flex items-center gap-2" title={t('app.dragWindow')}>
-          <GripHorizontal size={16} aria-hidden className="text-chrome-ink-muted" />
+          <Grille slots={4} className="h-3.5" />
           <h2 className="text-sm text-chrome-ink">{title}</h2>
         </span>
         <Button

@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('trims a slot with the pointer and the keyboard, plays it and shortens the slot', async ({
   page,
 }) => {
-  await page.goto('/samples')
+  await page.goto('/samples?emulator=1')
   const row = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '258' }) })
   // The cells after the slot number: favourite, play, name and file, then length.
   const length = row.getByRole('cell').nth(3)

@@ -13,9 +13,13 @@ import { formatBytes } from '@/components/format'
 import { Button, Notice } from '@/components/ui/controls'
 import { Dialog } from '@/components/ui/dialog'
 import { DiscIcon } from '@/components/ui/disc'
+import { Grille } from '@/components/ui/grille'
 import { IssueList } from './issue-list'
 
 const noFixes = () => null
+
+/** Slots in the progress grille, one for each 1/24 of the write. */
+const METER_SLOTS = 24
 
 export function ApplyDialog({
   plan,
@@ -148,11 +152,15 @@ export function ApplyDialog({
                   })
                 : t('card.apply.starting')}
             </p>
-            <progress
-              aria-hidden
-              className="h-1.5 w-full accent-accent"
-              value={progress?.done ?? 0}
-              max={Math.max(progress?.total ?? plan.totalBytes, 1)}
+            {/* The write's progress as the MD-7's side grille, filling from the left. */}
+            <Grille
+              size="md"
+              slots={METER_SLOTS}
+              lit={Math.floor(
+                (METER_SLOTS * (progress?.done ?? 0)) /
+                  Math.max(progress?.total ?? plan.totalBytes, 1),
+              )}
+              className="h-5 w-full justify-between"
             />
           </div>
         )}

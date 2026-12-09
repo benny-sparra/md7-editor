@@ -125,6 +125,17 @@ describe('colour contrast', () => {
     },
   )
 
+  // The key dish runs under the legends, so it may only raise their contrast: it darkens behind
+  // light ink, and the lit key, whose ink is dark, swaps every dish colour for a light one.
+  it('only lightens the dish behind the dark ink of a lit key', () => {
+    const lit = stylesheet.match(/@utility key-cap-lit \{([^}]*)\}/)?.[1] ?? ''
+    for (const part of ['shade', 'light', 'hollow']) {
+      expect(lit).toMatch(
+        new RegExp(`--dish-${part}: (transparent|rgb\\(255 255 255 / [\\d.]+\\));`),
+      )
+    }
+  })
+
   it('draws text fields and selects with the visible field edge', () => {
     expect(stylesheet).toMatch(/@utility field \{[^}]*border: 1px solid var\(--color-field-edge\)/)
   })

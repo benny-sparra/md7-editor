@@ -2,11 +2,11 @@ import { createRealDevice } from './real-device'
 import type { Device } from './types'
 
 /**
- * Emulator mode: on by default for now, in every build; `?emulator=0` turns it off for real
- * hardware and `?emulator=1` turns it back on.
+ * Emulator mode: off by default, so the editor talks to a real MD-7; `?emulator=1` turns it on, in
+ * every build.
  */
 export function isEmulatorMode(search: string): boolean {
-  return new URLSearchParams(search).get('emulator') !== '0'
+  return new URLSearchParams(search).get('emulator') === '1'
 }
 
 /** The device for this page: the emulator (loaded as its own chunk) or the real browser APIs. */

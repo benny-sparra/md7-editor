@@ -42,8 +42,8 @@ Then start the dev server and open the HTTPS address Vite prints:
 npm run dev
 ```
 
-`npm run dev:http` skips HTTPS, which is enough for the emulator. You don't need an MD-7: the editor
-starts with a virtual MD-7 and a demo card. Add `?emulator=0` to the address to use real hardware.
+`npm run dev:http` skips HTTPS, which is enough for the emulator. You don't need an MD-7: add
+`?emulator=1` to the address for a virtual MD-7 and a demo card.
 
 Use Chrome, Edge or another Chromium browser. The card editor needs the File System Access
 directory picker, which only Chromium has.

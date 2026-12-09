@@ -46,7 +46,7 @@ describe('DeviceProvider', () => {
   })
 
   it('loads the device from the URL when none is given', async () => {
-    window.history.replaceState(null, '', '/?emulator=0')
+    window.history.replaceState(null, '', '/')
     await act(async () => {
       render(
         <DeviceProvider>
@@ -66,16 +66,16 @@ describe('DeviceProvider', () => {
 })
 
 describe('loadDevice', () => {
-  it('turns the emulator on unless ?emulator=0', () => {
+  it('turns the emulator on only with ?emulator=1', () => {
     expect(isEmulatorMode('?emulator=1')).toBe(true)
     expect(isEmulatorMode('?emulator=0')).toBe(false)
-    expect(isEmulatorMode('')).toBe(true)
-    expect(isEmulatorMode('?other=1')).toBe(true)
+    expect(isEmulatorMode('')).toBe(false)
+    expect(isEmulatorMode('?other=1')).toBe(false)
   })
 
   it('loads the emulator chunk or the real device', async () => {
-    expect((await loadDevice('')).kind).toBe('emulated')
-    expect((await loadDevice('?emulator=0')).kind).toBe('real')
+    expect((await loadDevice('?emulator=1')).kind).toBe('emulated')
+    expect((await loadDevice('')).kind).toBe('real')
   })
 })
 

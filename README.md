@@ -38,8 +38,8 @@ loads the editor and explains what it can't do there.
 
 ## Try it without an MD-7
 
-For now the editor starts with the emulator: a virtual MD-7 and a demo card in place of hardware.
-Add `?emulator=0` to the address to use a real MD-7.
+Add `?emulator=1` to the address to start the emulator: a virtual MD-7 and a demo card in place
+of hardware.
 
 ## Contributing
 
