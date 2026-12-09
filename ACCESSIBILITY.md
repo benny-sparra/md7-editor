@@ -27,7 +27,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   the Kit screen, opens the browser's print dialog with a sheet of the Set: a table of the 13 kit
   keys and one of every user patch, each with its tuning, trim and length, in dark ink on white
   whatever the screen's theme. Printing from the Kit screen in any other way gives the same
-  sheet. Trim
+  sheet. Record MIDI, in the footer, records what you play on the MD-7 on any screen and becomes
+  Stop and save, which downloads the take as a MIDI file; a status line says when recording
+  starts and how the take ended, and while the MD-7 isn't connected the button says why it can't
+  record. Trim
   markers take the arrow keys for fine steps, `Page Up` and `Page Down` for coarse ones, and
   `Shift` for ten times either. Mode switches are one tab stop moved with the arrow keys. Knobs
   are native sliders: the arrow keys, `Page Up`, `Page Down`, `Home` and `End` turn them, and a
@@ -210,7 +213,8 @@ Every change runs `npm run check`, which includes:
   tab with its Effects menu and an effect dialog, a Library sample's editor and its discard
   question, the loop slicer, the Library's role and kind filters with the Role menu open, the
   Fill from tags dialog, the tag picker from a Library row and from a kit key's menu, the
-  clear-slot question, the editor settings, the MIDI log, and the virtual MD-7 (`npm run test:a11y`).
+  clear-slot question, the editor settings, the MIDI log, the footer while recording, and the virtual MD-7
+  (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text
   colour pairing from the theme tokens in `src/index.css`. jsdom has no layout, so axe cannot
   judge colour.

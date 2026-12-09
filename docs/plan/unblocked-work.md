@@ -23,7 +23,7 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 10  | Printable kit sheet                              | Feature                       | Built                                  |
 | 11  | More languages                                   | Translation                   | Not started                            |
 | 12  | Hear patches without the device                  | Spike, then a feature         | Spike done: adopt, own build           |
-| 13  | Record what you play to a MIDI file              | Feature, useful with the unit | Not started                            |
+| 13  | Record what you play to a MIDI file              | Feature, useful with the unit | Built                                  |
 | 14  | Play the kit in the browser from the MD-7's keys | Feature, useful with the unit | Built                                  |
 | 15  | Use tags to find samples and build kits          | Feature, three phases         | Phases 1, 1a and 2 built; 2b, 3 open   |
 | 16  | Open your own DX7 and Juno-106 banks             | Feature, IMP0–IMP4            | Planned in `bank-import.md`            |
@@ -138,9 +138,15 @@ synth-only build from a pinned commit. Whether it sounds like the MD-7 waits for
 
 ## 13. Record what you play to a MIDI file
 
-The device already sends its notes over USB-MIDI, and the monitor parses them (`src/lib/midi/`).
-Record that stream and save it as a Standard MIDI File for a DAW. The virtual MD-7 is enough to
-build and test it; it's only useful once the unit is connected.
+Built 2026-12-09. Record MIDI, in the footer, records what the MD-7 plays on any screen, through
+the monitor's subscription (`src/hooks/use-midi-recorder.ts`). While a take runs, a toast shows the
+note count with Stop and save, so stopping doesn't need the footer in view. Stop and save downloads
+a format 0 Standard MIDI File (`src/lib/midi/smf.ts`): 120 bpm at 960 ticks per quarter, the first
+note at time zero, channel messages only, without the CC1 velocity mirrors (ref 02 §4), which a DAW
+would play as mod wheel moves. Notes still held at the stop get a note off there. A take with no
+notes saves nothing and says so, and one that reaches 100 000 messages stops and saves itself. The
+button needs a connected MD-7 and says so otherwise. Check against the unit in the hardware pass:
+that a take's timing and velocities match what was played.
 
 ## 14. Play the kit in the browser from the MD-7's keys
 

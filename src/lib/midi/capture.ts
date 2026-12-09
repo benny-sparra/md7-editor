@@ -26,10 +26,15 @@ export function captureJson(events: readonly MidiEvent[], input: string, savedAt
   return `{\n${header.join(',\n')},\n  "messages": ${messages}\n}\n`
 }
 
-/** `md7-midi-20261205-231500.json`, in local time. */
-export function captureFileName(savedAt: Date): string {
+/** `20261205-231500` for a saved file's name, in local time. */
+export function fileStamp(savedAt: Date): string {
   const two = (value: number) => String(value).padStart(2, '0')
   const date = `${savedAt.getFullYear()}${two(savedAt.getMonth() + 1)}${two(savedAt.getDate())}`
   const time = `${two(savedAt.getHours())}${two(savedAt.getMinutes())}${two(savedAt.getSeconds())}`
-  return `md7-midi-${date}-${time}.json`
+  return `${date}-${time}`
+}
+
+/** `md7-midi-20261205-231500.json`, in local time. */
+export function captureFileName(savedAt: Date): string {
+  return `md7-midi-${fileStamp(savedAt)}.json`
 }
