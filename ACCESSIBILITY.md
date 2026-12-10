@@ -48,7 +48,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
 - **MIDI link.** Until MIDI access is granted, the line under the app's name is a Connect MIDI
   button, described as asking the browser for permission; once connected, focus moves to the
   state that replaces it. If permission is refused it becomes MIDI blocked, which opens the editor
-  settings, where the reason is given.
+  settings, where the reason is given with a button to try again. Once access is granted, the
+  settings also hold the choice of MIDI input.
 - **Sets.** The header names the active set on a button that opens a list of every set: the
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
   closes it and returns focus to the button. When the active set isn't on a card yet, or has

@@ -1,6 +1,7 @@
 /**
- * The MD-7's MIDI link (docs/v1-spec.md §8), in the editor settings: asking for MIDI, the input,
- * and whether the MD-7 is heard. The kit's keys light as the MD-7 plays them.
+ * The MD-7's MIDI link (docs/v1-spec.md §8), in the editor settings: why MIDI was refused and
+ * trying again, or the input and whether the MD-7 is heard. Asking the first time is the header's
+ * job. The kit's keys light as the MD-7 plays them.
  */
 import { Usb } from 'lucide-react'
 import { useId } from 'react'
@@ -67,7 +68,6 @@ export function Md7Link({
               {errorMessage(t, state.error)}
             </Notice>
           )}
-          <p>{t('monitor.connectIntro')}</p>
           <ConnectMidiButton monitor={monitor} />
         </div>
       ) : (
