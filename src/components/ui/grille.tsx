@@ -1,7 +1,7 @@
 /**
  * The grille cut into the MD-7's side: a row of upright slots with round ends, drawn as keylines
- * like the header's side slots. It marks a grip (a window's title bar), stands as a vent in the
- * footer, and lights from the left as a meter. Always decoration: whatever it shows is said in
+ * like the header's side slots. It marks a grip (a window's title bar) and lights from the left
+ * as a meter. Always decoration: whatever it shows is said in
  * text nearby, so it is hidden from assistive technology.
  */
 import type { Ref } from 'react'

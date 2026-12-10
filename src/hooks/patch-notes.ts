@@ -4,6 +4,7 @@
  */
 import type { Device } from '@/lib/device/types'
 import { findMd7Inputs } from '@/lib/midi/detect'
+import { sendMidi } from '@/lib/midi/sent'
 import { midiNotes, type NoteSender } from '@/lib/patches/preview'
 import type { PatchSynth } from '@/lib/patches/synth'
 
@@ -30,7 +31,7 @@ export async function openPatchNotes(
       if (cancelled()) return null
       // Outputs carry the same port names as inputs, so the input matcher finds them too.
       const output = findMd7Inputs(midi.outputs())[0]?.input
-      if (output) return midiNotes((bytes) => midi.send(output.id, bytes))
+      if (output) return midiNotes((bytes) => sendMidi(midi, output.id, bytes))
     } catch {
       // With no MIDI there is still the browser to play it in.
       if (cancelled()) return null

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/device/device-provider'
 import { findMd7Inputs } from '@/lib/midi/detect'
 import { md7PatchSelect, md7SoundChange, type Md7SoundControl } from '@/lib/midi/md7-control'
+import { sendMidi } from '@/lib/midi/sent'
 import type { MonitorState } from './use-monitor'
 
 export function useMd7Control(monitor: MonitorState, patch: number | null) {
@@ -26,7 +27,7 @@ export function useMd7Control(monitor: MonitorState, patch: number | null) {
         // Outputs carry the same port names as inputs, so the input matcher finds them too.
         const output = findMd7Inputs(midi.outputs())[0]?.input
         if (!output) return false
-        for (const message of messages) midi.send(output.id, message)
+        for (const message of messages) sendMidi(midi, output.id, message)
         return true
       } catch {
         // The port went away; the connection state says so.

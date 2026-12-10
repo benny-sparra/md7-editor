@@ -15,6 +15,7 @@ const enGB = {
     screenToggle: 'MD-7 screen',
     editorSettings: 'Editor settings',
     dragWindow: 'Drag to move',
+    meter: { in: 'MIDI in', out: 'MIDI out' },
     midi: {
       connected: 'MD-7 connected',
       disconnected: 'MD-7 disconnected',

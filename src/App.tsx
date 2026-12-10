@@ -163,7 +163,6 @@ export default function App() {
           onOpenLog={() => setLogOpen(true)}
           recorder={recorder}
           connected={monitor.state.connection === 'connected'}
-          subscribeMidi={monitor.actions.subscribe}
         />
         <MidiLogDialog
           open={logOpen}
