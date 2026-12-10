@@ -33,6 +33,7 @@ import { errorMessage, tKey } from '@/components/messages'
 import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { Button, inputClass } from '@/components/ui/controls'
 import { IconButton } from '@/components/ui/icon-button'
+import { InfoTip } from '@/components/ui/info-tip'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
@@ -520,7 +521,6 @@ export function PatchesScreen({
           label: t(`patches.view.${id}`),
         }))}
       />
-      {view === 'factory' && tab !== 'user' && <ModeSignpost data="factoryPatches" />}
       <div
         role="tabpanel"
         id={`${viewsId}-factory-panel`}
@@ -601,7 +601,13 @@ export function PatchesScreen({
                   })}
                 </p>
                 {/* The User bank is the set's sample slots, which more modes use than the factory patches. */}
-                {tab === 'user' && <ModeSignpost data="slots" />}
+                {tab === 'user' ? (
+                  <ModeSignpost data="slots" />
+                ) : (
+                  <InfoTip hover label={t('patches.previewInfo')} className="shrink-0">
+                    <span id={previewNoteId}>{t('patches.previewNote')}</span>
+                  </InfoTip>
+                )}
               </div>
               <Switch
                 label={t('patches.favouritesOnly')}
@@ -609,11 +615,6 @@ export function PatchesScreen({
                 onChange={actions.setFavouritesOnly}
               />
             </div>
-            {tab !== 'user' && (
-              <p id={previewNoteId} className="text-sm text-muted-foreground">
-                {t('patches.previewNote')}
-              </p>
-            )}
             {preview.loading && <Toast>{t('patches.synthLoading')}</Toast>}
             {error && (
               <Toast tone="error" onDismiss={dismissError}>

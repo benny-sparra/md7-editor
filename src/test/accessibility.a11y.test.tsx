@@ -264,7 +264,7 @@ describe('accessibility', () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
-    const panel = within(screen.getByRole('region', { name: 'On your MD-7' }))
+    const panel = within(await screen.findByRole('region', { name: 'On your MD-7' }))
     await panel.findByText('Sent DX7 BRASS 1 to the MD-7.')
     await user.click(panel.getByText('Sound controls'))
     await expectNoAxeViolations()

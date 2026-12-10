@@ -56,12 +56,16 @@ afterEach(() => {
 })
 
 describe('PatchesScreen', () => {
-  it('says which MD-7 modes play the bank shown', async () => {
+  it('keeps the preview note behind an info button, swapped for the slots’ on User', async () => {
     const tabs = await renderPatches()
-    const factory = 'On the MD-7, factory patches are played in Free Play and Sequencer.'
-    expect(screen.getByText(factory)).toBeTruthy()
+    expect(
+      screen.getByRole('button', {
+        name: 'About patch previews',
+        description: /It isn’t a recording of the MD-7\.$/,
+      }),
+    ).toBeTruthy()
     await userEvent.setup().click(within(tabs).getByRole('tab', { name: /^User/ }))
-    expect(screen.queryByText(factory)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'About patch previews' })).toBeNull()
     expect(screen.getByText(/^On the MD-7, sample slots are used in /)).toBeTruthy()
   })
 

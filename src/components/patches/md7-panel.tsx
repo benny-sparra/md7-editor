@@ -38,6 +38,7 @@ export function Md7Panel({
   const control = useMd7Control(monitor, patch)
   const headingId = useId()
   const loadedName = FACTORY_PATCHES.find((entry) => entry.index === control.loaded)?.name
+  if (!control.connected) return null
 
   return (
     <section
@@ -51,69 +52,57 @@ export function Md7Panel({
         >
           {t('md7Control.title')}
         </h3>
-        {control.connected && (
-          <Switch
-            label={t('md7Control.follow')}
-            checked={control.follow}
-            onChange={control.setFollow}
-          />
-        )}
+        <Switch
+          label={t('md7Control.follow')}
+          checked={control.follow}
+          onChange={control.setFollow}
+        />
       </div>
-      {!control.connected ? (
-        <p className="text-sm text-muted-foreground">{t('md7Control.connect')}</p>
-      ) : (
-        <>
-          <p role="status" className="text-sm text-heading">
-            {ownPatch
-              ? t('md7Control.own', { name: ownPatch })
-              : control.follow && loadedName && control.loaded === patch
-                ? t('md7Control.sent', { name: loadedName })
-                : control.follow
-                  ? t('md7Control.pick')
-                  : t('md7Control.notFollowing')}
-          </p>
-          <p className="text-sm text-muted-foreground">{t('md7Control.needs')}</p>
-          <details>
-            <summary className="cursor-pointer text-sm text-heading">
-              {t('md7Control.sound')}
-            </summary>
-            <p className="mt-2 text-sm text-muted-foreground">{t('md7Control.unread')}</p>
-            <div className="mt-2 flex flex-wrap items-start gap-2">
-              {GROUPS.map(({ id, knobs }) => (
-                <PanelGroup key={id} title={t(`md7Control.group.${id}`)}>
-                  <ul className="flex flex-wrap gap-2">
-                    {id === 'filter' && (
-                      <PanelSwitch
-                        label={t('md7Control.control.filterType')}
-                        options={MD7_FILTER_TYPES}
-                        position={
-                          control.values.filterType === undefined
-                            ? -1
-                            : Math.floor(control.values.filterType / 32)
-                        }
-                        onSelect={(position) =>
-                          control.set('filterType', md7FilterTypeValue(position))
-                        }
-                      />
-                    )}
-                    {knobs.map((knob) => (
-                      <PanelKnob
-                        key={knob}
-                        label={t(`md7Control.control.${knob}`)}
-                        min={0}
-                        max={127}
-                        value={control.values[knob] ?? RESTING[knob] ?? 64}
-                        valueText={String(control.values[knob] ?? t('md7Control.unset'))}
-                        onChange={(value) => control.set(knob, value)}
-                      />
-                    ))}
-                  </ul>
-                </PanelGroup>
-              ))}
-            </div>
-          </details>
-        </>
-      )}
+      <p role="status" className="text-sm text-heading">
+        {ownPatch
+          ? t('md7Control.own', { name: ownPatch })
+          : control.follow && loadedName && control.loaded === patch
+            ? t('md7Control.sent', { name: loadedName })
+            : control.follow
+              ? t('md7Control.pick')
+              : t('md7Control.notFollowing')}
+      </p>
+      <p className="text-sm text-muted-foreground">{t('md7Control.needs')}</p>
+      <details>
+        <summary className="cursor-pointer text-sm text-heading">{t('md7Control.sound')}</summary>
+        <p className="mt-2 text-sm text-muted-foreground">{t('md7Control.unread')}</p>
+        <div className="mt-2 flex flex-wrap items-start gap-2">
+          {GROUPS.map(({ id, knobs }) => (
+            <PanelGroup key={id} title={t(`md7Control.group.${id}`)}>
+              <ul className="flex flex-wrap gap-2">
+                {id === 'filter' && (
+                  <PanelSwitch
+                    label={t('md7Control.control.filterType')}
+                    options={MD7_FILTER_TYPES}
+                    position={
+                      control.values.filterType === undefined
+                        ? -1
+                        : Math.floor(control.values.filterType / 32)
+                    }
+                    onSelect={(position) => control.set('filterType', md7FilterTypeValue(position))}
+                  />
+                )}
+                {knobs.map((knob) => (
+                  <PanelKnob
+                    key={knob}
+                    label={t(`md7Control.control.${knob}`)}
+                    min={0}
+                    max={127}
+                    value={control.values[knob] ?? RESTING[knob] ?? 64}
+                    valueText={String(control.values[knob] ?? t('md7Control.unset'))}
+                    onChange={(value) => control.set(knob, value)}
+                  />
+                ))}
+              </ul>
+            </PanelGroup>
+          ))}
+        </div>
+      </details>
     </section>
   )
 }

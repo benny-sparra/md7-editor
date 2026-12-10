@@ -5,7 +5,7 @@ export type DeviceMode =
   'freePlay' | 'drumLooper' | 'beatSampler' | 'sequencer' | 'turntable' | 'midiUsb'
 
 /** The data a signpost is about. */
-export type DeviceData = 'set' | 'slots' | 'kit' | 'factoryPatches'
+export type DeviceData = 'set' | 'slots' | 'kit'
 
 /**
  * Turntable plays WAVs from the card's top folder, which no set lists (ref 05 §7), and MIDI / USB
@@ -18,6 +18,4 @@ export const MODES_USING: Record<DeviceData, readonly DeviceMode[]> = {
   slots: ['freePlay', 'drumLooper', 'beatSampler', 'sequencer'],
   // The key-to-slot map (ref 06 §5). Sequencer tracks keep key maps of their own (ref 05 §4.1).
   kit: ['beatSampler'],
-  // Patches 0–257: Free Play (ref 05 §2.1) and the sequencer's note tracks (§4.1).
-  factoryPatches: ['freePlay', 'sequencer'],
 }
