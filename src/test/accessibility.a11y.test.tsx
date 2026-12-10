@@ -200,6 +200,13 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on an empty library', async () => {
+    await renderApp(fakeDevice(), 'samples')
+    await userEvent.setup().click(screen.getByRole('tab', { name: /^Library/ }))
+    screen.getByRole('button', { name: 'Import audio' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations on the library with a sample picked', async () => {
     const device = withCard()
     const bytes = md7Wav(4800)
@@ -500,6 +507,7 @@ describe('accessibility', () => {
     await user.click(screen.getByRole('tab', { name: /^Library/ }))
     await user.click(await screen.findByRole('radio', { name: /^KICK/ }))
     screen.getByRole('combobox', { name: 'Role of KICK' })
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
     await user.click(screen.getByRole('button', { name: /^Loops/ }))
     await user.click(screen.getByRole('checkbox', { name: 'Tick all shown' }))
     await user.click(screen.getByRole('button', { name: /^Role for the/ }))

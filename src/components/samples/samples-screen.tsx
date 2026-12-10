@@ -237,7 +237,11 @@ export function SamplesScreen({
               slotActions={slots.actions}
               set={ready ? set : null}
               audition={audition}
-              workspace={workspace.state}
+              onImport={() => {
+                setTab('import')
+                // The link goes with the Library, so focus moves to the tab it opened.
+                document.getElementById(`${tabsId}-import`)?.focus()
+              }}
               usedIn={sets.state.status === 'ready' ? usedIn : undefined}
             />
           )}

@@ -69,6 +69,8 @@ export interface ImportState {
   /** Finished (done or failed) and total items in the queue. */
   progress: { finished: number; total: number }
   busy: boolean
+  /** How many samples the library holds, shown or not. */
+  total: number
   /** Library samples matching `query`, in the library's order. */
   samples: LibrarySample[]
   /** Every tag in the library, shown or not, with how many samples carry it, sorted. */
@@ -152,6 +154,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
   const { library } = useDevice()
   const [items, setItems] = useState<ImportItem[]>([])
   const [samples, setSamples] = useState<LibrarySample[]>([])
+  const [total, setTotal] = useState(0)
   const [tags, setTags] = useState<TagCount[]>([])
   const [facets, setFacets] = useState<TagCount[]>([])
   const [roles, setRoles] = useState(() => countRoles([], {}))
@@ -182,6 +185,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       const counted = countTags(all)
       spellings.current = new Map(counted.map(({ tag }) => [tagKey(tag), tag]))
       setSamples(list)
+      setTotal(all.length)
       setTags(counted)
       setFacets(facetTags(all, query))
       setRoles(countRoles(all, query))
@@ -400,6 +404,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       items,
       progress: { finished, total: items.length },
       busy: finished < items.length,
+      total,
       samples,
       tags,
       facets,
