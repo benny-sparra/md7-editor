@@ -357,6 +357,7 @@ const enGB = {
       turntable: 'Turntable',
       midiUsb: 'MIDI / USB',
     },
+    slotsInfo: 'Where sample slots are used',
     usedIn: {
       set: 'On the MD-7, a set’s samples and kit are used in {{modes}}.',
       slots: 'On the MD-7, sample slots are used in {{modes}}.',

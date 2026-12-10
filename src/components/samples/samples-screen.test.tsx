@@ -24,10 +24,9 @@ describe('SamplesScreen', () => {
         <App />
       </DeviceProvider>,
     )
-    const signpost =
-      'On the MD-7, sample slots are used in Free Play, Drum Looper, Beat & Sampler and Sequencer.'
-    expect(await screen.findByText(signpost, {}, { timeout: 10_000 })).toBeTruthy()
+    const name = { name: 'Where sample slots are used' }
+    expect(await screen.findByRole('button', name, { timeout: 10_000 })).toBeTruthy()
     await userEvent.setup().click(screen.getByRole('tab', { name: /^Library/ }))
-    expect(screen.queryByText(signpost)).toBeNull()
+    expect(screen.queryByRole('button', name)).toBeNull()
   })
 })

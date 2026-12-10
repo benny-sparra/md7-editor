@@ -135,6 +135,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   why, and the new set becomes active. What
   was applied or imported is announced as a status in a toast. Each unused mic take's Add to Library is a
   plain button.
+- **Where slots are used.** The info button beside the count of filled slots, and beside the
+  count of patches in the Patches screen's User bank, opens a tooltip saying which MD-7 modes use
+  the sample slots, on hover, keyboard focus, click or tap. `Escape` closes it, and its text is
+  also the button's description.
 - **Editing.** A filled slot's name is a button that opens its
   editor in a row beneath it, like Edit… in its menu, and closes it again, as its Close button
   does, asking first about an unsaved audio edit; it says whether the editor is expanded. On the

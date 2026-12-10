@@ -520,8 +520,7 @@ export function PatchesScreen({
           label: t(`patches.view.${id}`),
         }))}
       />
-      {/* The User bank is the set's sample slots, which more modes use than the factory patches. */}
-      {view === 'factory' && <ModeSignpost data={tab === 'user' ? 'slots' : 'factoryPatches'} />}
+      {view === 'factory' && tab !== 'user' && <ModeSignpost data="factoryPatches" />}
       <div
         role="tabpanel"
         id={`${viewsId}-factory-panel`}
@@ -595,11 +594,15 @@ export function PatchesScreen({
             className="flex min-w-0 flex-col gap-2"
           >
             <div className="flex flex-wrap items-center justify-end gap-4">
-              <p role="status" className="mr-auto text-sm text-muted-foreground">
-                {t('patches.count', {
-                  count: factoryRows.length + userRows.length + myRows.length,
-                })}
-              </p>
+              <div className="mr-auto flex items-center gap-1">
+                <p role="status" className="text-sm text-muted-foreground">
+                  {t('patches.count', {
+                    count: factoryRows.length + userRows.length + myRows.length,
+                  })}
+                </p>
+                {/* The User bank is the set's sample slots, which more modes use than the factory patches. */}
+                {tab === 'user' && <ModeSignpost data="slots" />}
+              </div>
               <Switch
                 label={t('patches.favouritesOnly')}
                 checked={state.favouritesOnly}

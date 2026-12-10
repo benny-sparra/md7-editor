@@ -6,7 +6,6 @@ import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import type { SetsController } from '@/hooks/use-sets'
 import { useAudition } from '@/hooks/use-audition'
-import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useImport } from '@/hooks/use-import'
 import { useSlots } from '@/hooks/use-slots'
@@ -116,7 +115,6 @@ export function SamplesScreen({
             <div className="flex min-w-0 flex-col gap-4">
               {ready ? (
                 <>
-                  <ModeSignpost data="slots" />
                   <CardError card={card} />
                   {slotError && (
                     <Toast tone="error" onDismiss={dismissSlotError}>

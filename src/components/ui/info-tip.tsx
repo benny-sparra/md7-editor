@@ -1,5 +1,5 @@
 import { CircleAlert, Info, TriangleAlert } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
@@ -14,26 +14,70 @@ const TONES = {
  * An icon that opens a short note on click, for hints people only need to read once, or the
  * details behind a warning. Uses the native popover, so Escape and clicking elsewhere close it;
  * the invoker is its implicit anchor for `position-area` (see `.info-tip` in `src/index.css`).
+ * `hover` makes it a tooltip too: it also opens on mouse hover and focus, stays open while the
+ * pointer is over it, and describes the button.
  */
 export function InfoTip({
   children,
   label,
   tone = 'info',
   className,
+  hover = false,
 }: {
   children: ReactNode
   label?: string
   tone?: keyof typeof TONES
   className?: string
+  hover?: boolean
 }) {
   const { t } = useTranslation()
   const id = useId()
   const { Icon, button, note } = TONES[tone]
+  const invoker = useRef<HTMLButtonElement>(null)
+  const tip = useRef<HTMLDivElement>(null)
+  const hideTimer = useRef<number>(undefined)
+
+  // `source` keeps the button as the anchor. jsdom has no popover API.
+  const show = () => {
+    window.clearTimeout(hideTimer.current)
+    tip.current?.togglePopover?.({ force: true, source: invoker.current ?? undefined })
+  }
+  const hide = () => {
+    window.clearTimeout(hideTimer.current)
+    tip.current?.togglePopover?.({ force: false })
+  }
+  // A short grace period lets the pointer cross the gap onto the note.
+  const hideSoon = () => {
+    window.clearTimeout(hideTimer.current)
+    hideTimer.current = window.setTimeout(hide, 120)
+  }
+  useEffect(() => () => window.clearTimeout(hideTimer.current), [])
+
+  // Touch fires these around every tap, which would close the note again, so only a mouse hovers.
+  const hovering = hover && {
+    onPointerEnter: (event: { pointerType: string }) => event.pointerType === 'mouse' && show(),
+    onPointerLeave: (event: { pointerType: string }) => event.pointerType === 'mouse' && hideSoon(),
+  }
+
   return (
     <>
       <button
+        ref={invoker}
         type="button"
         popoverTarget={id}
+        aria-describedby={hover ? id : undefined}
+        {...hovering}
+        onFocus={hover ? show : undefined}
+        onBlur={hover ? hide : undefined}
+        // Hover or focus has already opened it, so a click must not toggle it shut.
+        onClick={
+          hover
+            ? (event) => {
+                event.preventDefault()
+                show()
+              }
+            : undefined
+        }
         aria-label={label ?? t('common.moreInfo')}
         className={cn(
           'inline-flex size-6 cursor-help items-center justify-center rounded-full transition-colors',
@@ -44,6 +88,8 @@ export function InfoTip({
         <Icon size={16} aria-hidden />
       </button>
       <div
+        ref={tip}
+        {...hovering}
         id={id}
         popover="auto"
         role="note"
