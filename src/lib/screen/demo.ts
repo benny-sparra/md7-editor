@@ -4,7 +4,7 @@
  * made for this editor, not a capture.
  */
 import { checkCommand, type LinkOpener } from './link'
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from './tree'
+import { SCREEN_HEIGHT, SCREEN_WIDTH, TreeReader, type ScreenTree } from './tree'
 
 interface DemoObject {
   parent: number
@@ -186,6 +186,14 @@ export function demoTreeDump(): string {
   })
   lines.push(`#ENDTREE ${objects.length}`, '')
   return lines.join('\r\n')
+}
+
+/** The sample page as a tree, for the guide. */
+export function demoTree(): ScreenTree {
+  for (const event of new TreeReader().push(demoTreeDump())) {
+    if (event.type === 'tree') return event.tree
+  }
+  return { nodes: [] }
 }
 
 /** A link that answers `tre` with the sample page, a moment later, as the device would. */

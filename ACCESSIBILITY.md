@@ -229,6 +229,16 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   keys, `Home` and `End`. The current mode reads as pressed. `Space` or `Enter` holds a key or Fn
   for as long as it is down, as on the device. An AUX button the browser can't press on the
   current page says so in its description.
+- **Learn the MD-7.** A second tab of the MD-7 screen window, which needs no device, shows a
+  sample Free Play screen and a numbered list of notes: what each thing on it shows, its range, and
+  which control changes it. The list holds everything the guide says. Its note titles are one tab
+  stop moved with the up and down arrows, `Home` and `End`, and each is described by its note. The
+  numbered markers over the screen are a second tab stop moved with the left and right arrows,
+  `Home` and `End`, named by their note. Hovering or focusing either marks the note, its place on
+  the screen and its control on a drawing of the MD-7; the drawing is hidden from assistive
+  technology, as the note names the control in text. While the live screen shows Free Play, Show
+  notes, a toggle button, puts the same markers and list on it, and a note whose place isn't on the
+  screen says so.
 
 ## Known barriers
 
@@ -258,7 +268,8 @@ Every change runs `npm run check`, which includes:
   question, the loop slicer, the Library's role and kind filters with the Role menu open, the
   Fill from tags dialog, the tag picker from a Library row and from a kit key's menu, the
   clear-slot question, the editor settings, the MIDI log, the footer while recording, the virtual
-  MD-7, a DX7 patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
+  MD-7, the MD-7 screen with its help, its guide and the guide's notes on the live screen, a DX7
+  patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
   Patches keyboard off, with a key held and on a silent patch, and a patch preview loading,
   playing and failing
   (`npm run test:a11y`).
