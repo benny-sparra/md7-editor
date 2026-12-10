@@ -127,6 +127,8 @@ const pairings: Pairing[] = [
   })),
   // A pressed or selected control is marked by an accent edge.
   ...surfaces.map((background) => ({ foreground: 'accent', background, minimum: NON_TEXT })),
+  // The footer meter's lit slots.
+  { foreground: 'accent', background: 'chrome', minimum: NON_TEXT },
 ]
 
 describe('colour contrast', () => {

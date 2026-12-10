@@ -1,15 +1,17 @@
 /**
  * The footer, over the MD-7's two discs, after the page content, or at the bottom of the window when the page is
- * short: where the data lives, the MIDI log, recording a take and project links.
+ * short: where the data lives, the MIDI log, recording a take, a MIDI
+ * meter and project links.
  */
 import { Circle, CodeXml, MessageCircleWarning, Square } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { MidiRecorder } from '@/hooks/use-midi-recorder'
+import type { MonitorActions } from '@/hooks/use-monitor'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/controls'
-import { Grille } from '@/components/ui/grille'
+import { MidiMeter } from '@/components/shell/midi-meter'
 import { Toast, useDismissable } from '@/components/ui/toast'
 
 const REPO_URL = 'https://github.com/benny-sparra/md7-editor'
@@ -20,11 +22,13 @@ export function AppFooter({
   onOpenLog,
   recorder,
   connected,
+  subscribeMidi,
 }: {
   onOpenLog: () => void
   recorder: MidiRecorder
   /** Whether the MD-7 is connected; a take can only start then. */
   connected: boolean
+  subscribeMidi: MonitorActions['subscribe']
 }) {
   const { t } = useTranslation()
   const whyId = useId()
@@ -93,8 +97,9 @@ export function AppFooter({
             {t(`footer.recordResult.${shownResult}`)}
           </Toast>
         )}
-        {/* The MD-7's side grille as a vent, centred in the room between the actions and the links. */}
-        <Grille slots={12} className="hidden h-4 md:mx-auto md:flex" />
+        {/* The MD-7's side grille as a vent, centred in the room between the actions and the links.
+            It lights as a meter while the MD-7 sends MIDI. */}
+        <MidiMeter subscribe={subscribeMidi} className="hidden h-4 md:mx-auto md:flex" />
         <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:ml-auto md:ml-0">
           {links.map(([href, label, Icon]) => (
             <li key={href}>
