@@ -362,7 +362,6 @@ const enGB = {
       set: 'On the MD-7, a set’s samples and kit are used in {{modes}}.',
       slots: 'On the MD-7, sample slots are used in {{modes}}.',
       kit: 'On the MD-7, this kit is played in {{modes}}.',
-      factoryPatches: 'On the MD-7, factory patches are played in {{modes}}.',
     },
   },
   sets: {
@@ -1281,6 +1280,7 @@ const enGB = {
     discPosition_other: 'Disc position: {{count}} clicks from patch 0',
     favourite: 'Favourite {{name}}',
     preview: 'Play {{name}}',
+    previewInfo: 'About patch previews',
     previewNote:
       'Play and the keyboard sound a patch in your browser, as AMY, the MD-7’s synth engine, plays it. It isn’t a recording of the MD-7.',
     synthLoading: 'Loading the synth…',
@@ -1574,8 +1574,6 @@ const enGB = {
   },
   md7Control: {
     title: 'On your MD-7',
-    connect:
-      'Connect your MD-7 to load patches on it and set its sound from here. Without it, turn M0 from patch 0 by the patch number: one click per patch.',
     follow: 'Load the patches I pick',
     pick: 'Play or open a factory patch to load it on the MD-7.',
     sent: 'Sent {{name}} to the MD-7.',

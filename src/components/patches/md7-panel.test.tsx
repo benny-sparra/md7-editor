@@ -84,11 +84,10 @@ describe('Md7Panel', () => {
     await waitFor(() => expect(sent().at(-1)).toEqual([0xc9, 0]))
   })
 
-  it('asks for the MD-7 when it is unplugged', async () => {
+  it('goes away when the MD-7 is unplugged', async () => {
     const { device, panel } = await renderPatches()
     await panel.findByRole('switch')
     act(() => device.md7.disconnect())
-    await panel.findByText(/^Connect your MD-7/)
-    expect(panel.queryByRole('slider', { hidden: true })).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'On your MD-7' })).toBeNull())
   })
 })
