@@ -14,6 +14,7 @@ import { usePatches } from '@/hooks/use-patches'
 import { useSlots } from '@/hooks/use-slots'
 import type { SlotNumber } from '@/lib/card/types'
 import { dx7FactoryVoice } from '@/lib/patches/dx7'
+import { dx7ToAmy } from '@/lib/patches/dx7-amy'
 import type { PatchBank } from '@/lib/patches/factory'
 import { junoFactoryPatch, type JunoPatch } from '@/lib/patches/juno'
 import { junoToAmy } from '@/lib/patches/juno-amy'
@@ -117,11 +118,14 @@ function PatchRow({
   const tabsId = useId()
   const headingId = useId()
   const playing = preview.playing === index
-  // The browser's synth plays Juno-106 patches only, so far.
-  const inBrowser = bank === 'juno106'
+  // The browser's synth plays the Juno-106 and DX7 banks, so far.
+  const inBrowser = bank === 'juno106' || bank === 'dx7'
   const playable = inBrowser || preview.deviceSupported
-  const play = () =>
-    void preview.play(index, inBrowser ? junoToAmy(junoEdit ?? junoFactoryPatch(index)) : null)
+  const wire = () => {
+    if (bank === 'juno106') return junoToAmy(junoEdit ?? junoFactoryPatch(index))
+    return bank === 'dx7' ? dx7ToAmy(dx7FactoryVoice(index)) : null
+  }
+  const play = () => void preview.play(index, wire())
   const detailsId = `${foldId}-${index}`
   const tabs: DetailsTab[] = hasSettings ? ['settings', 'tags'] : ['tags']
   const showing = hasSettings ? tab : 'tags'

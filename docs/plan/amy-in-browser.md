@@ -157,8 +157,8 @@ Not verified, and it can't be without the unit. What is known:
   other changes) on an ESP32-S3, with its own gain chain after AMY (ref 04 §1) and the sticky filter
   and ADSR overrides (ref 04 §5). Upstream has moved on since. Filters, envelopes and levels may have
   changed in between, so treat it as "the patch as AMY plays it", not a recording of the device.
-- The DX7 bank isn't covered: we don't build DX7 strings yet, and the MD-7's came from an older
-  `fm.py` than upstream's (ref 08 §2.2).
+- The DX7 strings are byte-identical to the MD-7's too, but they were written for its older engine,
+  and the browser's synth changes one value to play them (§8 item 7).
 
 A hardware pass should record a few patches from the MD-7 and from the browser and compare them.
 
@@ -204,9 +204,9 @@ screen silent until MIDI-in firmware ships, and even then only with the unit att
    also gets an immutable `Cache-Control`, as its name holds the commit.
 3. **Notices. Done.** AMY, miniaudio and Emscripten in `THIRD_PARTY_NOTICES.md`, naming the build script.
 4. **`src/lib/patches/`: a player. Done.** `synth.ts` holds the `PatchSynth` interface and what is
-   sent to AMY: `K1024u<string>` and `i1K1024iv4Z` on every Play, so an edit is heard, then the
-   preview's notes through `playPatchPreview`, which now takes a note sender and so serves MIDI and
-   the browser alike. `amy-engine.ts` loads `amy.js` as a classic script on the first Play, never
+   sent to AMY: `x0,0,0k0Z` (effects off), `K1024u<string>` and `i1K1024iv4Z` on every Play, so an
+   edit is heard, then the preview's notes through `playPatchPreview`, which now takes a note
+   sender and so serves MIDI and the browser alike. `amy-engine.ts` loads `amy.js` as a classic script on the first Play, never
    on page load, and calls `amy_start_web_no_synths()` and `amy_live_start_web()`. It uses that
    start in place of `amy_start_web()`, which also plays a start-up bleep and sets up default
    synths. It waits for `amy_sysclock()` to move, which it does only once audio renders. Failures
@@ -216,17 +216,30 @@ screen silent until MIDI-in firmware ships, and even then only with the unit att
    `usePatchPreview` sends the notes to the MD-7 instead once `PATCH_PREVIEW_SUPPORTED` is on and
    one is connected. The Juno panel is editable. An edit is saved as the user's own version of that
    factory patch (`PatchMeta.juno`, its 18 bytes of tone data in hex, in the `patchMeta` store),
-   and Reset to factory deletes it. DX7, piano and AMYboard patches have Play disabled, with the
-   reason. Measured in the dev server (Chromium, an `AnalyserNode` beside the output): A11 Brass
-   Set 1 peaks at C3 and E3 an octave down (64 Hz and 82 Hz) with a spectral centre of 275 Hz;
+   and Reset to factory deletes it. Piano and AMYboard patches have Play disabled, with the
+   reason (DX7 patches did too until item 7). Measured in the dev server (Chromium, an
+   `AnalyserNode` beside the output): A11 Brass Set 1 peaks at C3 and E3 an octave down (64 Hz and 82 Hz) with a spectral centre of 275 Hz;
    edited to 4′ with the cutoff full up it peaks two octaves higher, centre 1,049 Hz; reset, it is
    back to 267 Hz at the same peak level.
 6. **Playwright. Done.** `e2e/patch-preview.e2e.ts` edits a patch, presses Play and reads what
    reached a stand-in `amy.js`, then reloads and resets. A second journey starts the real engine
    and checks that no error follows. Audio itself isn't asserted.
-7. **DX7.** Done: `dx7ToAmy` in `src/lib/patches/dx7-amy.ts` ports the older `fm.py` (AMY
+7. **DX7. Done.** `dx7ToAmy` in `src/lib/patches/dx7-amy.ts` ports the older `fm.py` (AMY
    `9cdf615`, MIT) and builds the MD-7's string for all 128 factory voices byte for byte, checked
    against `src/test/fixtures/dx7-amy.ts` and, in `conformance/patches.test.ts`, the firmware's
-   table. Edited DX7 voices can be sent to the engine like Juno ones. Play doesn't use it yet: the
-   Patches screen still plays Juno-106 patches only.
+   table. Play sends that string to the browser's synth, which makes two changes (`synth.ts`):
+
+   - The algorithm osc's base frequency goes from `f0` to `f440`. The MD-7's engine reads 0 as
+     "follow the note"; AMY `9c739c7` reads it as 0 Hz and no note sounds. Its own `fm.py` now
+     writes 440.
+   - Chorus and EQ are switched off before every patch. Only Juno strings set them, so a DX7 patch
+     would otherwise keep those of the Juno patch played before it. They are global on the MD-7 too
+     (ref 08 §1.2); the preview plays each patch on its own.
+
+   Measured in the dev server as in item 5: DX7 BRASS 1 has its harmonics on the preview's notes
+   and measures the same before and after a Juno patch with chorus and the high-pass on (spectral
+   centre about 760 Hz on C3; about 2,450 Hz without the reset). All 128 voices sound with four
+   notes held on the four-voice synth (eight oscs a voice). TAKE OFF and EVOLUTION take two to three
+   seconds to swell, so they are faint in the preview's half-second notes.
+
 8. **Hardware pass.** Compare recordings of a few patches from the MD-7 and the browser (§6).

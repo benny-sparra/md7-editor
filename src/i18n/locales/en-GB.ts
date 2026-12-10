@@ -1174,9 +1174,9 @@ const enGB = {
     favourite: 'Favourite {{name}}',
     preview: 'Play {{name}}',
     previewNote:
-      'Play previews a Juno-106 patch in your browser, as AMY, the MD-7’s synth engine, plays it. It isn’t a recording of the MD-7.',
+      'Play previews a Juno-106 or DX7 patch in your browser, as AMY, the MD-7’s synth engine, plays it. It isn’t a recording of the MD-7.',
     previewUnavailable:
-      'The browser can only preview Juno-106 patches so far. Playing this one needs firmware that accepts notes and patch changes over MIDI.',
+      'The browser can only preview Juno-106 and DX7 patches so far. Playing this one needs firmware that accepts notes and patch changes over MIDI.',
     synthLoading: 'Loading the synth…',
     edited: 'Edited',
     tagsFor: 'Tags for {{name}}',

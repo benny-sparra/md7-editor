@@ -51,6 +51,15 @@ export interface AmyEngine {
 const USER_PATCH = 1024
 const SYNTH = 1
 const VOICES = 4
+/** Flat EQ and no chorus. Both are global, and only the Juno strings set them. */
+const EFFECTS_OFF = 'x0,0,0k0Z'
+
+/**
+ * The MD-7's strings are for its older AMY, which reads the 0 Hz base on a DX7 patch's algorithm
+ * osc as "follow the note". The browser's newer AMY reads it as 0 Hz and no note sounds, so it
+ * gets 440, AMY's reference pitch, as AMY's own converter now writes.
+ */
+const forBrowserAmy = (wire: string) => wire.replace('f0,1,0,1,0,', 'f440,1,0,1,0,')
 
 /** A `PatchSynth` over AMY, which `loadEngine` loads when first asked. */
 export function createAmySynth(loadEngine: () => Promise<AmyEngine>): PatchSynth {
@@ -76,8 +85,10 @@ export function createAmySynth(loadEngine: () => Promise<AmyEngine>): PatchSynth
       return loading
     },
     playPatch(wire) {
+      // So a DX7 patch doesn't keep the effects of the Juno patch before it.
+      send(EFFECTS_OFF)
       // Stored again every time, so an edited patch replaces the one before.
-      send(`K${USER_PATCH}u${wire}`)
+      send(`K${USER_PATCH}u${forBrowserAmy(wire)}`)
       send(`i${SYNTH}K${USER_PATCH}iv${VOICES}Z`)
     },
     noteOn(note) {

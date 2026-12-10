@@ -1,4 +1,4 @@
-/** Editing a Juno patch and hearing it in the browser, with no MD-7. */
+/** Hearing Juno and DX7 patches in the browser, with no MD-7, and editing a Juno one. */
 import { expect, test, type Page } from '@playwright/test'
 
 /**
@@ -45,7 +45,7 @@ test('edits a Juno patch and plays the edit, which a reload keeps', async ({ pag
   // Three notes, then the button is Play again.
   await expect(play).toHaveAttribute('aria-pressed', 'false')
   expect(fetched).toEqual(['/amy/9c739c7/amy.js'])
-  expect((await sent(page)).slice(1, 4)).toEqual(['i1K1024iv4Z', 'i1n48l1Z', 'i1n48l0Z'])
+  expect((await sent(page)).slice(2, 5)).toEqual(['i1K1024iv4Z', 'i1n48l1Z', 'i1n48l0Z'])
   const [factory] = await patches(page)
 
   await page.getByRole('button', { name: `${PATCH}: settings and tags` }).click()
@@ -77,6 +77,20 @@ test('edits a Juno patch and plays the edit, which a reload keeps', async ({ pag
     .click()
   await expect(range.getByRole('radio', { name: '16′' })).toBeChecked()
   await expect(panel).toBeFocused()
+})
+
+test('plays a DX7 patch from the keyboard', async ({ page }) => {
+  await page.route('**/amy/9c739c7/amy.js', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: STUB }),
+  )
+  await page.goto('/?emulator=0')
+  await page.getByRole('link', { name: 'Patches' }).click()
+  const play = page.getByRole('button', { name: 'Play DX7 BRASS 1' })
+  await play.focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => (await sent(page)).includes('i1n48l1Z')).toBe(true)
+  // The algorithm osc follows the note.
+  expect((await patches(page))[0]).toContain('f440,1,0,1,0,')
 })
 
 test('starts the real engine on Play', async ({ page }) => {

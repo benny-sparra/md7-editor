@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { dx7FactoryVoice } from './dx7'
+import { dx7ToAmy } from './dx7-amy'
 import { junoFactoryPatch } from './juno'
 import { junoToAmy } from './juno-amy'
 import { PREVIEW_NOTE_MS, playPatchPreview } from './preview'
@@ -28,7 +30,22 @@ describe('createAmySynth', () => {
     await synth.load()
     const wire = junoToAmy(junoFactoryPatch(0))
     synth.playPatch(wire)
-    expect(sent).toEqual([`K1024u${wire}`, 'i1K1024iv4Z'])
+    // Effects off first: they're global, and the patch before may have left some on.
+    expect(sent).toEqual(['x0,0,0k0Z', `K1024u${wire}`, 'i1K1024iv4Z'])
+  })
+
+  it('gives a DX7 patch’s algorithm the base pitch the browser’s AMY needs', async () => {
+    const { sent, load } = fakeEngine()
+    const synth = createAmySynth(load)
+    await synth.load()
+    // Every factory voice: the MD-7's 0 Hz base would leave the browser's AMY with no pitch.
+    for (let index = 128; index < 256; index++) {
+      const wire = dx7ToAmy(dx7FactoryVoice(index))
+      expect(wire).toContain('f0,1,0,1,0,')
+      sent.length = 0
+      synth.playPatch(wire)
+      expect(sent[1]).toBe(`K1024u${wire.replace('f0,1,0,1,0,', 'f440,1,0,1,0,')}`)
+    }
   })
 
   it('sends the patch again on every play, so an edit is heard', async () => {
@@ -38,8 +55,8 @@ describe('createAmySynth', () => {
     const factory = junoFactoryPatch(0)
     synth.playPatch(junoToAmy(factory))
     synth.playPatch(junoToAmy({ ...factory, vcfFreq: 20 }))
-    expect(sent[2]).toBe(`K1024u${junoToAmy({ ...factory, vcfFreq: 20 })}`)
-    expect(sent[2]).not.toBe(sent[0])
+    expect(sent[4]).toBe(`K1024u${junoToAmy({ ...factory, vcfFreq: 20 })}`)
+    expect(sent[4]).not.toBe(sent[1])
   })
 
   it('plays the preview’s C3, E3 and G3', async () => {
