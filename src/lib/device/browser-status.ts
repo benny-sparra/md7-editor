@@ -43,10 +43,3 @@ export async function persistStorage(scope: typeof globalThis = globalThis): Pro
   if (!storage || typeof storage.persist !== 'function') return false
   return storage.persist().catch(() => false)
 }
-
-/** The address of this page with the emulator turned on or off (`isEmulatorMode`). */
-export function emulatorHref(location: Pick<Location, 'pathname' | 'search'>, on: boolean): string {
-  const params = new URLSearchParams(location.search)
-  params.set('emulator', on ? '1' : '0')
-  return `${location.pathname}?${params}`
-}
