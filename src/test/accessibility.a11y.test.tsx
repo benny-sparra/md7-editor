@@ -327,6 +327,35 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on one of My patches, its settings, rename and remove', async () => {
+    const device = withCard()
+    device.myPatches.items.set('a', {
+      id: 'a',
+      name: 'My Brass',
+      synth: 'dx7',
+      original: dx7ToHex(dx7FactoryVoice(128)),
+      favourite: false,
+      tags: ['pad'],
+      addedAt: 1,
+    })
+    await renderApp(device, 'patches')
+    const user = userEvent.setup()
+    await showOnly('My Brass')
+    await user.click(screen.getByRole('button', { name: 'My Brass: settings and tags' }))
+    await screen.findByRole('region', { name: 'Settings of My Brass' })
+    await expectNoAxeViolations()
+    for (const [item, dialog] of [
+      ['Rename…', 'Rename My Brass'],
+      ['Remove…', 'Remove My Brass?'],
+    ]) {
+      await user.click(screen.getByRole('button', { name: 'Actions for My Brass' }))
+      await user.click(screen.getByRole('menuitem', { name: item }))
+      const open = await screen.findByRole('dialog', { name: dialog })
+      await expectNoAxeViolations()
+      await user.click(within(open).getByRole('button', { name: 'Close' }))
+    }
+  })
+
   it('has no axe violations on the Patches keyboard, off and with a key held', async () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
@@ -683,6 +712,19 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
     await user.click(within(mirror).getByRole('button', { name: 'Connect' }))
     await within(mirror).findByRole('img', { name: 'MD-7 screen: Free Play' })
+    await expectNoAxeViolations()
+    await user.click(within(mirror).getByRole('button', { name: 'Show notes' }))
+    within(mirror).getByRole('toolbar', { name: 'Notes on the screen' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations on the Learn the MD-7 guide with a note picked', async () => {
+    await renderApp(withCard(), 'kit')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'MD-7 screen' }))
+    const mirror = await screen.findByRole('complementary', { name: 'MD-7 screen' })
+    await user.click(within(mirror).getByRole('tab', { name: 'Learn the MD-7' }))
+    await user.click(within(mirror).getByRole('button', { name: '5. Filter' }))
     await expectNoAxeViolations()
   })
 })

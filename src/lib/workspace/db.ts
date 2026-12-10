@@ -12,7 +12,7 @@ import {
 } from 'idb'
 import type { SetRecord, SetVersion } from '@/lib/sets/types'
 import { normaliseTags, tagKey } from './samples-shared'
-import type { LibrarySample, PatchMeta } from './types'
+import type { LibrarySample, MyPatch, PatchMeta } from './types'
 
 export const DB_NAME = 'md7-editor'
 
@@ -66,6 +66,10 @@ interface WorkspaceSchema extends DBSchema {
     /** The sound library voice id, `bankId:slot`. */
     key: string
     value: { id: string }
+  }
+  myPatches: {
+    key: string
+    value: MyPatch
   }
   sets: {
     key: string
@@ -184,6 +188,10 @@ export const MIGRATIONS: readonly Migration[] = [
       }
       return step(await cursor.continue())
     })
+  },
+  // v9: the user's own patches, copied from the sound library.
+  (db) => {
+    db.createObjectStore('myPatches', { keyPath: 'id' })
   },
 ]
 

@@ -149,7 +149,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   The six operators are tabs, one tab stop moved the same way, showing one operator's named
   groups at a time. A knob that sets a frequency is described by the frequency it gives, each
   envelope graph, whose corners can be dragged, is hidden from assistive technology beside its
-  labelled rate and level knobs, which set the same values (a Juno-106 envelope's graph likewise), and the groups of
+  labelled rate and level knobs, which set the same values (a Juno-106 envelope's graph likewise),
+  and the groups of
   settings the MD-7 doesn't play are described by a note saying that changing them isn't heard.
   Each factory patch has a Play button that plays a phrase of about three seconds in the browser;
   it's marked pressed and named Stop while it plays, and its description says the sound is a
@@ -172,15 +173,18 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   and each bank's count becomes its number of matches, so the bank names say where the matches
   are. A factory patch's tags are chips under its name, each with a button named for the tag that
   takes it off, one tab stop moved with the arrow keys as in the Library; Tags… in its menu
-  opens the Library's tag picker in a dialog, suggesting the tags already on patches. In DX7 libraries, the collections and their banks run down the side as a tree, one tab stop, each
+  opens the Library's tag picker in a dialog, suggesting the tags already on patches. My patches,
+  the last bank, holds the voices copied from the DX7 libraries. Its rows work as a factory patch's
+  do, with a dash read as having no patch number, and their menus add Rename…, in a dialog with the
+  name selected, and Remove…, which asks first and then moves focus to the list. In DX7 libraries, the collections and their banks run down the side as a tree, one tab stop, each
   named with its count: Up and Down move, Right opens a collection or steps into it, Left
   closes it or steps back out, `Home` and `End` go to the ends, and `Enter` or `Space` chooses.
   Collections start closed and say whether they're expanded. What the libraries are is behind an
   info button before the switches. The voices beside the tree are a table whose count of matches is a status; Show more voices adds 200 rows at a time. The info button and the plays-as-written and
   favourites switches come before it. Each row has a favourite button marked pressed, the
   voice's number in its bank as the row header, its name as a button that folds out its settings
-  beneath the row (marked expanded), its bank, its MD-7 fit as text and a menu with Export voice,
-  Export bank and Send to MD-7. Export voice and Export bank download `.syx` files; Send to
+  beneath the row (marked expanded), its bank, its MD-7 fit as text and a menu with Copy to
+  My patches, Export voice, Export bank and Send to MD-7. A copy is announced as a status. Export voice and Export bank download `.syx` files; Send to
   MD-7 is disabled with the reason as its description, and so is Export voice, once its bank is
   loaded, for a voice whose values pass the DX7 data sheet. The folded-out voice starts with a
   button, marked expanded, that shows the settings the MD-7 ignores by name, and a Close button
@@ -233,6 +237,16 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   keys, `Home` and `End`. The current mode reads as pressed. `Space` or `Enter` holds a key or Fn
   for as long as it is down, as on the device. An AUX button the browser can't press on the
   current page says so in its description.
+- **Learn the MD-7.** A second tab of the MD-7 screen window, which needs no device, shows a
+  sample Free Play screen and a numbered list of notes: what each thing on it shows, its range, and
+  which control changes it. The list holds everything the guide says. Its note titles are one tab
+  stop moved with the up and down arrows, `Home` and `End`, and each is described by its note. The
+  numbered markers over the screen are a second tab stop moved with the left and right arrows,
+  `Home` and `End`, named by their note. Hovering or focusing either marks the note, its place on
+  the screen and its control on a drawing of the MD-7; the drawing is hidden from assistive
+  technology, as the note names the control in text. While the live screen shows Free Play, Show
+  notes, a toggle button, puts the same markers and list on it, and a note whose place isn't on the
+  screen says so.
 
 ## Known barriers
 
@@ -262,7 +276,8 @@ Every change runs `npm run check`, which includes:
   question, the loop slicer, the Library's role and kind filters with the Role menu open, the
   Fill from tags dialog, the tag picker from a Library row and from a kit key's menu, the
   clear-slot question, the editor settings, the MIDI log, the footer while recording, the virtual
-  MD-7, a DX7 patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
+  MD-7, the MD-7 screen with its help, its guide and the guide's notes on the live screen, a DX7
+  patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
   Patches keyboard off, with a key held and on a silent patch, and a patch preview loading,
   playing and failing
   (`npm run test:a11y`).

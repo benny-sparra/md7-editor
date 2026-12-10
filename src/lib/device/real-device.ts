@@ -5,6 +5,7 @@ import { loadAmyEngine } from '@/lib/patches/amy-engine'
 import { createAmySynth } from '@/lib/patches/synth'
 import { IdbCardSnapshotStore } from '@/lib/workspace/card-snapshots'
 import { IdbLibraryFavouriteStore } from '@/lib/workspace/library-favourite-store'
+import { IdbMyPatchStore } from '@/lib/workspace/my-patch-store'
 import { IdbPatchMetaStore } from '@/lib/workspace/patch-meta'
 import { IdbSampleFavouriteStore } from '@/lib/workspace/sample-favourites'
 import { OpfsIdbSampleLibrary } from '@/lib/workspace/sample-library'
@@ -43,6 +44,7 @@ export function createRealDevice(): Device {
     patchMeta: new IdbPatchMetaStore(),
     sampleFavourites: new IdbSampleFavouriteStore(),
     libraryFavourites: new IdbLibraryFavouriteStore(),
+    myPatches: new IdbMyPatchStore(),
     snapshots: new IdbCardSnapshotStore(),
     sets: new IdbSetStore(),
     download: downloadFile,

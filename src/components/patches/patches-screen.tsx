@@ -1,23 +1,26 @@
 /**
  * F4: the 258 factory patches in bank tabs, with search, favourites and tags (§7), followed by
- * the user patches 258–359 from the active Set, which open the sample editor.
+ * the user patches 258–359 from the active Set, which open the sample editor, and My patches, the
+ * voices the user has copied from the DX7 libraries.
  */
 import { ExternalLink, Star, X } from 'lucide-react'
 import { Fragment, memo, useCallback, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
+import { useMyPatches } from '@/hooks/use-my-patches'
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import { usePatchPreview } from '@/hooks/use-patch-preview'
 import { usePatches } from '@/hooks/use-patches'
 import { useSlots } from '@/hooks/use-slots'
 import type { SlotNumber } from '@/lib/card/types'
-import type { Dx7Voice } from '@/lib/patches/dx7'
+import { dx7FactoryVoice, type Dx7Voice } from '@/lib/patches/dx7'
 import { FACTORY_PATCHES, type PatchBank } from '@/lib/patches/factory'
 import type { JunoPatch } from '@/lib/patches/juno'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, patchMatcher } from '@/lib/patches/search'
 import { factoryPatchWire, silentPatch } from '@/lib/patches/wire'
+import { matchesEveryWord, searchWords } from '@/lib/text-search'
 import { cn } from '@/lib/utils'
 import type { TagCount } from '@/lib/workspace/tags'
 import { CardError } from '@/components/card/card-gate'
@@ -38,13 +41,14 @@ import { Toast, useDismissable } from '@/components/ui/toast'
 import { Dx7Editor } from './dx7-editor'
 import { JunoPanel } from './juno-panel'
 import { LibraryView } from './library-view'
+import { MyPatchRow, myPatchWire } from './my-patch-row'
 import { PatchKeyboard } from './patch-keyboard'
 import { PatchTags, PatchTagsDialog } from './patch-tags'
 import { UserPatchRow } from './user-patch-row'
 import { ViewTabs } from '@/components/ui/view-tabs'
 
 const BANKS = Object.keys(PATCH_BANK_LABEL_KEYS) as PatchBank[]
-const TABS = ['all', ...BANKS, 'user'] as const
+const TABS = ['all', ...BANKS, 'user', 'mine'] as const
 type Tab = (typeof TABS)[number]
 
 const headClass = 'px-2 py-1.5'
@@ -124,6 +128,11 @@ const PatchRow = memo(function PatchRow({
 }) {
   const { t } = useTranslation()
   const [tagging, setTagging] = useState(false)
+  const factoryVoice = useMemo(
+    () => (bank === 'dx7' ? dx7FactoryVoice(index) : null),
+    [bank, index],
+  )
+  const tagThis = (given: string, on: boolean) => onTag(index, given, on)
   const hasSettings = bank === 'juno106' || bank === 'dx7'
   const [tab, setTab] = useState<DetailsTab>(hasSettings ? 'settings' : 'tags')
   // The Tags tab is short; it keeps the height of the settings it was opened from.
@@ -227,11 +236,10 @@ const PatchRow = memo(function PatchRow({
           )}
           {tagging && (
             <PatchTagsDialog
-              index={index}
               name={name}
               tags={tags}
               known={knownTags}
-              onTag={onTag}
+              onTag={tagThis}
               onClose={() => setTagging(false)}
             />
           )}
@@ -310,9 +318,9 @@ const PatchRow = memo(function PatchRow({
                   id={`${tabsId}-settings-panel`}
                   aria-labelledby={`${tabsId}-settings`}
                 >
-                  {bank === 'dx7' ? (
+                  {factoryVoice ? (
                     <Dx7Editor
-                      index={index}
+                      original={factoryVoice}
                       name={name}
                       edit={dx7Edit}
                       onChange={(voice) => void onEditDx7(index, voice)}
@@ -335,13 +343,7 @@ const PatchRow = memo(function PatchRow({
                   className="flex flex-col"
                   style={tagsFloor ? { minHeight: tagsFloor } : undefined}
                 >
-                  <PatchTags
-                    index={index}
-                    name={name}
-                    tags={tags}
-                    known={knownTags}
-                    onTag={onTag}
-                  />
+                  <PatchTags name={name} tags={tags} known={knownTags} onTag={tagThis} />
                 </div>
               )}
             </section>
@@ -383,14 +385,21 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   // The Library mounts when first shown, then stays, so its search and open voice survive a switch.
   const [libraryShown, setLibraryShown] = useState(false)
   const viewsId = useId()
-  const [userTab, setUserTab] = useState(false)
+  // The user patches and My patches tabs, which aren't factory banks.
+  const [ownTab, setOwnTab] = useState<'user' | 'mine' | null>(null)
+  const mine = useMyPatches()
+  // The patch of the user's own whose details are folded out.
+  const [inspectingMine, setInspectingMine] = useState<string | null>(null)
+  const tabPanel = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState<SlotNumber | null>(null)
   // The open sample editor's close, which asks first about an unsaved edit.
   const closeEditor = useRef<() => void>(null)
   // The factory patch whose details are folded out.
   const [inspecting, setInspecting] = useState<number | null>(null)
-  // The factory patch the keyboard plays: the last one played, opened or changed.
-  const [chosen, setChosen] = useState<number | null>(null)
+  // The patch the keyboard plays: the last one played, opened or changed. A factory patch's
+  // number, or the id of one of the user's own.
+  const [chosen, setChosen] = useState<number | string | null>(null)
+  const chosenMine = mine.patches.find((patch) => patch.id === chosen)
   const chosenPatch = FACTORY_PATCHES.find((patch) => patch.index === chosen)
   const chosenSilent = chosenPatch
     ? silentPatch(chosenPatch, actions.edits(chosenPatch.index))
@@ -422,6 +431,37 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
     },
     [editDx7],
   )
+  const playMine = useCallback(
+    (id: string, wire: string) => {
+      setChosen(id)
+      void play(id, wire)
+    },
+    [play],
+  )
+  const toggleMine = useCallback((id: string) => {
+    setChosen(id)
+    setInspectingMine((current) => (current === id ? null : id))
+  }, [])
+  const { edit: editMine } = mine
+  const changeMine = useCallback(
+    (id: string, voice: Dx7Voice | null) => {
+      setChosen(id)
+      return editMine(id, voice)
+    },
+    [editMine],
+  )
+  const { remove: forgetMine } = mine
+  const { stop } = preview
+  const removeMine = useCallback(
+    (id: string) => {
+      stop()
+      void forgetMine(id).then((removed) => {
+        // After the dialog has closed and tried to hand focus back.
+        if (removed) requestAnimationFrame(() => tabPanel.current?.focus())
+      })
+    },
+    [forgetMine, stop],
+  )
   const editSample = useCallback(
     // Closing goes through the editor, which asks first about an unsaved edit.
     (slot: SlotNumber, open: boolean) => (open ? closeEditor.current?.() : setEditing(slot)),
@@ -430,9 +470,9 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   const tabsId = useId()
   const previewNoteId = useId()
   const foldId = useId()
-  const [error, dismissError] = useDismissable(state.error ?? preview.error)
+  const [error, dismissError] = useDismissable(state.error ?? mine.error ?? preview.error)
   const [slotError, dismissSlotError] = useDismissable(slots.state.error)
-  const tab: Tab = userTab ? 'user' : (state.bank ?? 'all')
+  const tab: Tab = ownTab ?? state.bank ?? 'all'
   const showBank = tab === 'all'
   const columns = showBank ? 6 : 5
   // The user patches are the active Set's slots; the card only matters when it's applied.
@@ -454,14 +494,27 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
         matches(row.slot, row.displayName, row.record.file),
     )
   }, [filled, state.query, state.favouritesOnly])
+  const myMatches = useMemo(() => {
+    const words = searchWords(state.query)
+    return mine.patches.filter(
+      (patch) =>
+        (!state.favouritesOnly || patch.favourite) &&
+        matchesEveryWord(words, [patch.name, ...patch.tags]),
+    )
+  }, [mine.patches, state.query, state.favouritesOnly])
   const userRows = tab === 'all' || tab === 'user' ? userMatches : []
-  const factoryRows = tab === 'user' ? [] : state.results
+  const myRows = tab === 'all' || tab === 'mine' ? myMatches : []
+  const factoryRows = ownTab ? [] : state.results
   const editRow = filled.find((row) => row.slot === editing)
   // What choosing each tab would show, so while searching the counts say where the matches are.
   const sizes: Record<Tab, number | null> = {
     ...state.counts,
-    all: BANKS.reduce((sum, bank) => sum + state.counts[bank], 0) + userMatches.length,
+    all:
+      BANKS.reduce((sum, bank) => sum + state.counts[bank], 0) +
+      userMatches.length +
+      myMatches.length,
     user: ready ? userMatches.length : null,
+    mine: myMatches.length,
   }
 
   return (
@@ -499,8 +552,8 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
             value={state.query}
             onChange={(event) => {
               const next = event.target.value
-              // A new search looks in every bank, the user patches included.
-              if (state.query.trim() === '' && next.trim() !== '') setUserTab(false)
+              // A new search looks in every bank, the user's patches included.
+              if (state.query.trim() === '' && next.trim() !== '') setOwnTab(null)
               actions.setQuery(next)
             }}
           />
@@ -511,8 +564,9 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
               idBase={tabsId}
               value={tab}
               onChange={(next) => {
-                setUserTab(next === 'user')
-                actions.setBank(next === 'all' || next === 'user' ? null : next)
+                const own = next === 'user' || next === 'mine'
+                setOwnTab(own ? next : null)
+                actions.setBank(own || next === 'all' ? null : next)
               }}
               items={TABS.map((name) => ({
                 id: name,
@@ -522,8 +576,8 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                     <span>
                       {name === 'all'
                         ? t('patches.allBanks')
-                        : name === 'user'
-                          ? t('patches.bank.user')
+                        : name === 'user' || name === 'mine'
+                          ? t(`patches.bank.${name}`)
                           : tKey(t, PATCH_BANK_LABEL_KEYS[name])}
                     </span>
                     {sizes[name] !== null && (
@@ -540,6 +594,9 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
         {/* The bank's patches, and under them the keyboard, which stays whichever bank shows. */}
         <div className="flex min-w-0 flex-col gap-2">
           <div
+            ref={tabPanel}
+            // Focused after one of the user's patches is removed, as its row is gone.
+            tabIndex={-1}
             role="tabpanel"
             id={`${tabsId}-${tab}-panel`}
             aria-labelledby={`${tabsId}-${tab}`}
@@ -547,7 +604,9 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
           >
             <div className="flex flex-wrap items-center justify-end gap-4">
               <p role="status" className="mr-auto text-sm text-muted-foreground">
-                {t('patches.count', { count: factoryRows.length + userRows.length })}
+                {t('patches.count', {
+                  count: factoryRows.length + userRows.length + myRows.length,
+                })}
               </p>
               <SendTip />
               <Switch
@@ -673,6 +732,35 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                         onFavourite={slots.actions.toggleFavourite}
                       />
                     ))}
+                    {myRows.map((patch) => (
+                      <MyPatchRow
+                        key={patch.id}
+                        patch={patch}
+                        showBank={showBank}
+                        columns={columns}
+                        foldId={foldId}
+                        playing={preview.playing === patch.id}
+                        previewNoteId={previewNoteId}
+                        open={inspectingMine === patch.id}
+                        knownTags={mine.tags}
+                        onPlay={playMine}
+                        onStop={preview.stop}
+                        onToggle={toggleMine}
+                        onEdit={changeMine}
+                        onFavourite={mine.toggleFavourite}
+                        onSaveTags={mine.setTags}
+                        onTag={mine.tag}
+                        onRename={mine.rename}
+                        onRemove={removeMine}
+                      />
+                    ))}
+                    {tab === 'mine' && myRows.length === 0 && (
+                      <tr>
+                        <td colSpan={columns} className="px-2 py-3 text-muted-foreground">
+                          {t(mine.patches.length === 0 ? 'patches.mine.none' : 'patches.noMatch')}
+                        </td>
+                      </tr>
+                    )}
                     {tab === 'user' && userRows.length === 0 && (
                       <tr>
                         <td colSpan={columns} className="px-2 py-3 text-muted-foreground">
@@ -690,15 +778,21 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
           </div>
           <PatchKeyboard
             patch={
-              chosenPatch
+              chosenMine
                 ? {
-                    name: chosenPatch.name,
-                    wire: () => factoryPatchWire(chosenPatch, actions.edits(chosenPatch.index)),
-                    silent:
-                      chosenSilent &&
-                      t(`patches.silent.${chosenSilent}`, { name: chosenPatch.name }),
+                    name: chosenMine.name,
+                    wire: () => myPatchWire(mine.get(chosenMine.id) ?? chosenMine),
+                    silent: null,
                   }
-                : null
+                : chosenPatch
+                  ? {
+                      name: chosenPatch.name,
+                      wire: () => factoryPatchWire(chosenPatch, actions.edits(chosenPatch.index)),
+                      silent:
+                        chosenSilent &&
+                        t(`patches.silent.${chosenSilent}`, { name: chosenPatch.name }),
+                    }
+                  : null
             }
             onPlay={preview.stop}
           />
@@ -711,7 +805,7 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
           aria-labelledby={`${viewsId}-library`}
           hidden={view !== 'library'}
         >
-          <Library />
+          <Library onCopy={mine.copy} />
         </div>
       )}
     </div>
