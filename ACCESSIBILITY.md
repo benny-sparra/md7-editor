@@ -145,7 +145,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   whose name says which operators are heard, which modulate which and where the feedback goes.
   The six operators are tabs, one tab stop moved the same way, showing one operator's named
   groups at a time. A knob that sets a frequency is described by the frequency it gives, each
-  envelope trace is decoration beside its labelled rate and level knobs, and the groups of
+  envelope graph, whose corners can be dragged, is hidden from assistive technology beside its
+  labelled rate and level knobs, which set the same values (a Juno-106 envelope's graph likewise),
+  and the groups of
   settings the MD-7 doesn't play are described by a note saying that changing them isn't heard.
   Each factory patch has a Play button that plays a phrase of about three seconds in the browser;
   it's marked pressed and named Stop while it plays, and its description says the sound is a

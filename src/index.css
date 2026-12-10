@@ -62,6 +62,10 @@
   --color-octave-up-1: #6fd77a;
   --color-octave-up-2: #ff9447;
 
+  /* The MD-7's round lamps, lit: a blue-white lens with a bright rim and a halo. */
+  --color-lamp: #6f9dff;
+  --color-lamp-rim: #e4eeff;
+
   /* Paper: the printed kit sheet, dark ink on white, whatever the screen's theme. */
   --color-paper: #ffffff;
   --color-paper-ink: #1a1a1a;
@@ -550,4 +554,15 @@
  */
 html:has([role='tabpanel']:not([hidden]) [data-patch-keyboard]) {
   scroll-padding-bottom: 12rem;
+}
+
+@utility lamp-lit {
+  background: radial-gradient(circle at 40% 35%, var(--color-lamp-rim), var(--color-lamp) 65%);
+  box-shadow:
+    0 0 3px var(--color-lamp-rim),
+    0 0 8px 2px color-mix(in srgb, var(--color-lamp) 60%, transparent);
+
+  @media (forced-colors: active) {
+    background: Highlight;
+  }
 }

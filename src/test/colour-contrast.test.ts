@@ -111,6 +111,9 @@ const pairings: Pairing[] = [
   ]),
   // The key cap marking a patch switch's position, in its well.
   { foreground: 'key', background: 'well', minimum: NON_TEXT },
+  // A patch's lit lamp: its lens and rim against the panel it sits on.
+  { foreground: 'lamp', background: 'background', minimum: NON_TEXT },
+  { foreground: 'lamp-rim', background: 'background', minimum: NON_TEXT },
   // The printed kit sheet: its ink and table rules on paper.
   { foreground: 'paper-ink', background: 'paper', minimum: TEXT },
   { foreground: 'paper-ink-muted', background: 'paper', minimum: TEXT },
