@@ -62,6 +62,16 @@ export interface PatchesActions {
 
 const NO_TAGS: readonly string[] = []
 
+/** Each stored record decoded once, so an unchanged patch keeps the same object between renders. */
+const junoEdits = new WeakMap<PatchMeta, JunoPatch | null>()
+
+function junoEditOf(item: PatchMeta | undefined): JunoPatch | null {
+  if (!item?.juno) return null
+  let edit = junoEdits.get(item)
+  if (edit === undefined) junoEdits.set(item, (edit = junoFromHex(item.juno)))
+  return edit
+}
+
 export function usePatches(): { state: PatchesState; actions: PatchesActions } {
   const { patchMeta } = useDevice()
   const [query, setQueryState] = useState('')
@@ -150,7 +160,7 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
         const favourite = item?.favourite ?? false
         if (favouritesOnly && !favourite) return []
         const tags = item?.tags ?? NO_TAGS
-        const junoEdit = item?.juno ? junoFromHex(item.juno) : null
+        const junoEdit = junoEditOf(item)
         const discClicks = discClicksFromZero(patch.index)
         return [{ patch, favourite, tags, junoEdit, discClicks }]
       }),
@@ -168,7 +178,13 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     return found
   }, [matches])
 
-  const tags = useMemo(() => countTags([...meta.values()]), [meta])
+  // The same array while the tags stay the same, so editing a patch doesn't redraw every row.
+  const lastTags = useRef<readonly TagCount[]>([])
+  const tags = useMemo(() => {
+    const next = countTags([...meta.values()])
+    if (JSON.stringify(next) !== JSON.stringify(lastTags.current)) lastTags.current = next
+    return lastTags.current
+  }, [meta])
 
   const setQuery = useCallback(
     (next: string) => {
@@ -178,27 +194,42 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     [query],
   )
 
+  // The rows' actions read what is showing when called, so they keep their identity through
+  // edits and the rows needn't render again.
+  const toggleFavourite = useCallback(
+    (index: number) => change(index, (current) => ({ ...current, favourite: !current.favourite })),
+    [change],
+  )
+  const setTags = useCallback(
+    (index: number, given: readonly string[]) =>
+      change(index, (current) => ({ ...current, tags: normaliseTags(given) })),
+    [change],
+  )
+  const tag = useCallback(
+    async (index: number, given: string, on: boolean) => {
+      const known = countTags([...latest.current.values()])
+      const names = normaliseTags([given]).map((typed) => knownTag(known, typed) ?? typed)
+      const current = metaOf(index).tags
+      const next = on
+        ? normaliseTags([...current, ...names])
+        : names.reduce((left, name) => removeTag(left, name), [...current])
+      if (next.length === current.length) return 0
+      return (await change(index, (item) => ({ ...item, tags: next }))) ? 1 : 0
+    },
+    [change, metaOf],
+  )
+
   const actions = useMemo<PatchesActions>(
     () => ({
       setQuery,
       setBank,
       setFavouritesOnly,
       editJuno,
-      toggleFavourite: (index) =>
-        change(index, (current) => ({ ...current, favourite: !current.favourite })),
-      setTags: (index, given) =>
-        change(index, (current) => ({ ...current, tags: normaliseTags(given) })),
-      tag: async (index, given, on) => {
-        const names = normaliseTags([given]).map((typed) => knownTag(tags, typed) ?? typed)
-        const current = meta.get(index)?.tags ?? NO_TAGS
-        const next = on
-          ? normaliseTags([...current, ...names])
-          : names.reduce((left, name) => removeTag(left, name), [...current])
-        if (next.length === current.length) return 0
-        return (await change(index, (item) => ({ ...item, tags: next }))) ? 1 : 0
-      },
+      toggleFavourite,
+      setTags,
+      tag,
     }),
-    [setQuery, change, editJuno, meta, tags],
+    [setQuery, editJuno, toggleFavourite, setTags, tag],
   )
   return {
     state: { query, bank, favouritesOnly, results, counts, tags, loading, error },

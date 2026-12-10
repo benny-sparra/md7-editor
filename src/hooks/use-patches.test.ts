@@ -69,6 +69,28 @@ describe('usePatches', () => {
     expect(again.result.current.state.results[0].junoEdit).toEqual(edited)
   })
 
+  it('keeps the rows’ actions and unchanged values through an edit, so they needn’t render', async () => {
+    const device = fakeDevice()
+    device.patchMeta.items.set(1, {
+      index: 1,
+      favourite: false,
+      tags: ['brass'],
+      juno: junoToHex({ ...junoFactoryPatch(1), vcfFreq: 3 }),
+    })
+    const { result } = await renderPatches(device)
+    const before = result.current
+    await act(() => before.actions.editJuno(0, { ...junoFactoryPatch(0), vcfFreq: 10 }))
+    const after = result.current
+
+    expect(after.state.results[0].junoEdit?.vcfFreq).toBe(10)
+    expect(after.state.results[1].junoEdit).toBe(before.state.results[1].junoEdit)
+    expect(after.state.results[1].tags).toBe(before.state.results[1].tags)
+    expect(after.state.tags).toBe(before.state.tags)
+    for (const name of ['toggleFavourite', 'setTags', 'tag', 'editJuno'] as const) {
+      expect(after.actions[name]).toBe(before.actions[name])
+    }
+  })
+
   it('forgets an edit put back to the factory settings, or reset', async () => {
     const { result, device } = await renderPatches()
     const factory = junoFactoryPatch(3)

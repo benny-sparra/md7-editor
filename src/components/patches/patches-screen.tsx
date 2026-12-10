@@ -3,7 +3,7 @@
  * the user patches 258–359 from the active Set, which open the sample editor.
  */
 import { ExternalLink, Star, X } from 'lucide-react'
-import { Fragment, useId, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, useCallback, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
@@ -54,12 +54,18 @@ type View = 'factory' | 'library'
 /** The views of a patch's details: its settings (Juno-106 and DX7 only) and its tags. */
 type DetailsTab = 'settings' | 'tags'
 
+/** Mounted once and left alone while the factory list changes beside it. */
+const Library = memo(LibraryView)
+
 /**
  * One patch: favourite star, Play, number, name with its tags, bank (on the All tab) and its menu.
  * The name folds out the patch's details beneath the row, framed like a slot's edit area: tabs for
  * its settings (Juno-106, editable, and DX7, read only) and its tags, and a close button.
+ *
+ * Memoised: every step of a settings knob changes the patch metadata, and only the row being
+ * edited may render for it. So its props are plain values and functions that keep their identity.
  */
-function PatchRow({
+const PatchRow = memo(function PatchRow({
   index,
   name,
   bank,
@@ -68,7 +74,10 @@ function PatchRow({
   tags,
   discClicks,
   junoEdit,
-  preview,
+  playing,
+  deviceSupported,
+  onPlay,
+  onStop,
   previewNoteId,
   previewWhyId,
   knownTags,
@@ -90,7 +99,11 @@ function PatchRow({
   discClicks: number
   /** The user's version of a Juno-106 patch, which is what Play plays and the settings show. */
   junoEdit: JunoPatch | null
-  preview: PatchPreview
+  /** Its preview is loading or playing. */
+  playing: boolean
+  deviceSupported: boolean
+  onPlay: PatchPreview['play']
+  onStop: PatchPreview['stop']
   /** The text saying what Play in the browser is, and why it can't play some patches. */
   previewNoteId: string
   previewWhyId: string
@@ -101,8 +114,8 @@ function PatchRow({
   foldId: string
   /** Whether the details are folded out. */
   open: boolean
-  onToggle: () => void
-  onFavourite: () => void
+  onToggle: (index: number) => void
+  onFavourite: (index: number) => void
   onSaveTags: (index: number, tags: readonly string[]) => Promise<boolean>
   onTag: (index: number, given: string, on: boolean) => Promise<number>
   onEditJuno: (index: number, patch: JunoPatch | null) => Promise<boolean>
@@ -117,15 +130,16 @@ function PatchRow({
   const nameButton = useRef<HTMLButtonElement>(null)
   const tabsId = useId()
   const headingId = useId()
-  const playing = preview.playing === index
   // The browser's synth plays the Juno-106 and DX7 banks, so far.
   const inBrowser = bank === 'juno106' || bank === 'dx7'
-  const playable = inBrowser || preview.deviceSupported
+  const playable = inBrowser || deviceSupported
   const wire = () => {
     if (bank === 'juno106') return junoToAmy(junoEdit ?? junoFactoryPatch(index))
     return bank === 'dx7' ? dx7ToAmy(dx7FactoryVoice(index)) : null
   }
-  const play = () => void preview.play(index, wire())
+  const play = () => void onPlay(index, wire())
+  const toggle = () => onToggle(index)
+  const star = () => onFavourite(index)
   const detailsId = `${foldId}-${index}`
   const tabs: DetailsTab[] = hasSettings ? ['settings', 'tags'] : ['tags']
   const showing = hasSettings ? tab : 'tags'
@@ -156,7 +170,7 @@ function PatchRow({
                 className={favourite ? 'fill-glow text-glow' : 'text-muted-foreground'}
               />
             }
-            onClick={onFavourite}
+            onClick={star}
           />
         </td>
         <td className="px-2 py-1">
@@ -166,7 +180,7 @@ function PatchRow({
             disabled={!playable}
             describedBy={!playable ? previewWhyId : inBrowser ? previewNoteId : undefined}
             onPlay={play}
-            onStop={preview.stop}
+            onStop={onStop}
           />
         </td>
         <th scope="row" className="px-2 py-1.5 font-mono text-base font-normal text-glow">
@@ -181,7 +195,7 @@ function PatchRow({
               aria-label={t(hasSettings ? 'patches.open' : 'patches.openTags', { name })}
               aria-expanded={open}
               aria-controls={open ? detailsId : undefined}
-              onClick={onToggle}
+              onClick={toggle}
               className="block max-w-full cursor-pointer truncate rounded-xs text-left text-heading underline-offset-2 hover:underline"
             >
               {name}
@@ -225,12 +239,12 @@ function PatchRow({
               ...(hasSettings
                 ? [
                     open && showing === 'settings'
-                      ? { label: t('patches.action.hideSettings'), onSelect: onToggle }
+                      ? { label: t('patches.action.hideSettings'), onSelect: toggle }
                       : {
                           label: t('patches.action.showSettings'),
                           onSelect: () => {
                             choose('settings')
-                            if (!open) onToggle()
+                            if (!open) toggle()
                           },
                         },
                   ]
@@ -246,7 +260,7 @@ function PatchRow({
                 : []),
               {
                 label: favourite ? t('patches.action.unfavourite') : t('patches.action.favourite'),
-                onSelect: onFavourite,
+                onSelect: star,
               },
             ]}
           />
@@ -275,7 +289,7 @@ function PatchRow({
                   label={t('patches.closeDetailsOf', { name })}
                   icon={<X size={16} aria-hidden />}
                   onClick={() => {
-                    onToggle()
+                    toggle()
                     nameButton.current?.focus()
                   }}
                 />
@@ -322,7 +336,7 @@ function PatchRow({
       )}
     </Fragment>
   )
-}
+})
 
 /** Why patches can't be sent yet, and how to reach one on the MD-7 meanwhile. */
 function SendTip() {
@@ -361,6 +375,15 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   const closeEditor = useRef<() => void>(null)
   // The factory patch whose details are folded out.
   const [inspecting, setInspecting] = useState<number | null>(null)
+  const toggleDetails = useCallback(
+    (index: number) => setInspecting((current) => (current === index ? null : index)),
+    [],
+  )
+  const editSample = useCallback(
+    // Closing goes through the editor, which asks first about an unsaved edit.
+    (slot: SlotNumber, open: boolean) => (open ? closeEditor.current?.() : setEditing(slot)),
+    [],
+  )
   const tabsId = useId()
   const previewNoteId = useId()
   const previewWhyId = useId()
@@ -560,17 +583,18 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                       tags={tags}
                       discClicks={discClicks}
                       junoEdit={junoEdit}
-                      preview={preview}
+                      playing={preview.playing === patch.index}
+                      deviceSupported={preview.deviceSupported}
+                      onPlay={preview.play}
+                      onStop={preview.stop}
                       previewNoteId={previewNoteId}
                       previewWhyId={previewWhyId}
                       knownTags={state.tags}
                       columns={columns}
                       foldId={foldId}
                       open={inspecting === patch.index}
-                      onToggle={() =>
-                        setInspecting(inspecting === patch.index ? null : patch.index)
-                      }
-                      onFavourite={() => void actions.toggleFavourite(patch.index)}
+                      onToggle={toggleDetails}
+                      onFavourite={actions.toggleFavourite}
                       onSaveTags={actions.setTags}
                       onTag={actions.tag}
                       onEditJuno={actions.editJuno}
@@ -584,7 +608,8 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                       columns={columns}
                       discClicks={discClicksFromZero(row.slot)}
                       store={set.state.source}
-                      audition={audition}
+                      playing={audition.state.playing === `slot:${row.slot}`}
+                      audition={audition.actions}
                       foldId={foldId}
                       editor={
                         editRow?.slot === row.slot ? (
@@ -601,11 +626,8 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                           />
                         ) : null
                       }
-                      // Closing goes through the editor, which asks first about an unsaved edit.
-                      onEdit={() =>
-                        editing === row.slot ? closeEditor.current?.() : setEditing(row.slot)
-                      }
-                      onFavourite={() => void slots.actions.toggleFavourite(row.slot)}
+                      onEdit={editSample}
+                      onFavourite={slots.actions.toggleFavourite}
                     />
                   ))}
                   {tab === 'user' && userRows.length === 0 && (
@@ -631,7 +653,7 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
           aria-labelledby={`${viewsId}-library`}
           hidden={view !== 'library'}
         >
-          <LibraryView />
+          <Library />
         </div>
       )}
     </div>
