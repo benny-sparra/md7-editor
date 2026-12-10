@@ -12,7 +12,6 @@ import { ToastRegion } from '@/components/ui/toast'
 import { useCard } from '@/hooks/use-card'
 import { useSet } from '@/hooks/use-set'
 import { useSets } from '@/hooks/use-sets'
-import { useMidiRecorder } from '@/hooks/use-midi-recorder'
 import { useMonitor } from '@/hooks/use-monitor'
 import { useTurningFavicon } from '@/hooks/use-turning-favicon'
 import { useDevice } from '@/lib/device/device-provider'
@@ -57,7 +56,6 @@ export default function App() {
   // The real device waits for Connect MIDI unless access was granted before, so the browser
   // doesn't prompt on load.
   const monitor = useMonitor({ autoConnect: device.kind === 'emulated' })
-  const recorder = useMidiRecorder(monitor.actions.subscribe)
   useTurningFavicon(monitor.state.connection === 'connected')
   const [route, navigate] = useRoute()
   const [logOpen, setLogOpen] = useState(false)
@@ -160,12 +158,7 @@ export default function App() {
             </Suspense>
           </main>
         </div>
-        <AppFooter
-          onOpenLog={() => setLogOpen(true)}
-          recorder={recorder}
-          connected={monitor.state.connection === 'connected'}
-          subscribeMidi={monitor.actions.subscribe}
-        />
+        <AppFooter onOpenLog={() => setLogOpen(true)} />
         <MidiLogDialog
           open={logOpen}
           log={monitor.state.monitor.log}

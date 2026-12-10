@@ -697,7 +697,7 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations with the editor settings, MIDI log, a take recording and virtual MD-7 open', async () => {
+  it('has no axe violations with the editor settings, MIDI log and virtual MD-7 open', async () => {
     await renderApp(withCard(), 'kit')
     const user = userEvent.setup()
 
@@ -708,11 +708,6 @@ describe('accessibility', () => {
 
     await user.click(screen.getByRole('button', { name: /^MIDI log/ }))
     screen.getByRole('dialog', { name: 'MIDI message log' })
-    await expectNoAxeViolations()
-
-    await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('button', { name: 'Record MIDI' }))
-    expect(screen.getAllByRole('button', { name: 'Stop and save' })).toHaveLength(2)
     await expectNoAxeViolations()
 
     cleanup()
