@@ -91,6 +91,23 @@ export function encodeJuno(patch: JunoPatch): Uint8Array {
   return bytes
 }
 
+/** The patch's tone data in hex, the way the workspace keeps an edited one. */
+export function junoToHex(patch: JunoPatch): string {
+  return Array.from(encodeJuno(patch), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/** Reads hex written by `junoToHex`, or null when it isn't a patch. */
+export function junoFromHex(hex: string): JunoPatch | null {
+  if (!new RegExp(`^[0-9a-f]{${JUNO_BYTES * 2}}$`, 'i').test(hex)) return null
+  const bytes = fromHex(hex)
+  if (bytes.subarray(0, JUNO_SLIDERS.length).some((value) => value > 127)) return null
+  try {
+    return decodeJuno(bytes)
+  } catch {
+    return null
+  }
+}
+
 /** The source of factory patch 0–127. */
 export function junoFactoryPatch(index: number): JunoPatch {
   const hex = JUNO_SOURCES[index]

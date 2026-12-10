@@ -15,6 +15,8 @@ import { useSlots } from '@/hooks/use-slots'
 import type { SlotNumber } from '@/lib/card/types'
 import { dx7FactoryVoice } from '@/lib/patches/dx7'
 import type { PatchBank } from '@/lib/patches/factory'
+import { junoFactoryPatch, type JunoPatch } from '@/lib/patches/juno'
+import { junoToAmy } from '@/lib/patches/juno-amy'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, patchMatcher } from '@/lib/patches/search'
 import { cn } from '@/lib/utils'
 import type { TagCount } from '@/lib/workspace/tags'
@@ -52,9 +54,9 @@ type View = 'factory' | 'library'
 type DetailsTab = 'settings' | 'tags'
 
 /**
- * One patch: favourite star, number, name with its tags, bank (on the All tab) and its menu. The
- * name folds out the patch's details beneath the row, framed like a slot's edit area: tabs for its
- * settings (read only, Juno-106 and DX7 only) and its tags, and a close button.
+ * One patch: favourite star, Play, number, name with its tags, bank (on the All tab) and its menu.
+ * The name folds out the patch's details beneath the row, framed like a slot's edit area: tabs for
+ * its settings (Juno-106, editable, and DX7, read only) and its tags, and a close button.
  */
 function PatchRow({
   index,
@@ -64,7 +66,9 @@ function PatchRow({
   favourite,
   tags,
   discClicks,
+  junoEdit,
   preview,
+  previewNoteId,
   previewWhyId,
   knownTags,
   columns,
@@ -74,6 +78,7 @@ function PatchRow({
   onFavourite,
   onSaveTags,
   onTag,
+  onEditJuno,
 }: {
   index: number
   name: string
@@ -82,7 +87,11 @@ function PatchRow({
   favourite: boolean
   tags: readonly string[]
   discClicks: number
+  /** The user's version of a Juno-106 patch, which is what Play plays and the settings show. */
+  junoEdit: JunoPatch | null
   preview: PatchPreview
+  /** The text saying what Play in the browser is, and why it can't play some patches. */
+  previewNoteId: string
   previewWhyId: string
   /** Every tag on a factory patch, for the tag picker to suggest. */
   knownTags: readonly TagCount[]
@@ -95,6 +104,7 @@ function PatchRow({
   onFavourite: () => void
   onSaveTags: (index: number, tags: readonly string[]) => Promise<boolean>
   onTag: (index: number, given: string, on: boolean) => Promise<number>
+  onEditJuno: (index: number, patch: JunoPatch | null) => Promise<boolean>
 }) {
   const { t } = useTranslation()
   const [tagging, setTagging] = useState(false)
@@ -107,6 +117,11 @@ function PatchRow({
   const tabsId = useId()
   const headingId = useId()
   const playing = preview.playing === index
+  // The browser's synth plays Juno-106 patches only, so far.
+  const inBrowser = bank === 'juno106'
+  const playable = inBrowser || preview.deviceSupported
+  const play = () =>
+    void preview.play(index, inBrowser ? junoToAmy(junoEdit ?? junoFactoryPatch(index)) : null)
   const detailsId = `${foldId}-${index}`
   const tabs: DetailsTab[] = hasSettings ? ['settings', 'tags'] : ['tags']
   const showing = hasSettings ? tab : 'tags'
@@ -144,9 +159,9 @@ function PatchRow({
           <AuditionButton
             playing={playing}
             label={t('patches.preview', { name })}
-            disabled={!preview.supported}
-            describedBy={preview.supported ? undefined : previewWhyId}
-            onPlay={() => void preview.play(index)}
+            disabled={!playable}
+            describedBy={!playable ? previewWhyId : inBrowser ? previewNoteId : undefined}
+            onPlay={play}
             onStop={preview.stop}
           />
         </td>
@@ -155,17 +170,24 @@ function PatchRow({
           <span className="sr-only">{t('patches.discPosition', { count: discClicks })}</span>
         </th>
         <td className="max-w-0 px-2 py-1.5">
-          <button
-            ref={nameButton}
-            type="button"
-            aria-label={t(hasSettings ? 'patches.open' : 'patches.openTags', { name })}
-            aria-expanded={open}
-            aria-controls={open ? detailsId : undefined}
-            onClick={onToggle}
-            className="block max-w-full cursor-pointer truncate rounded-xs text-left text-heading underline-offset-2 hover:underline"
-          >
-            {name}
-          </button>
+          <span className="flex items-center gap-2">
+            <button
+              ref={nameButton}
+              type="button"
+              aria-label={t(hasSettings ? 'patches.open' : 'patches.openTags', { name })}
+              aria-expanded={open}
+              aria-controls={open ? detailsId : undefined}
+              onClick={onToggle}
+              className="block max-w-full cursor-pointer truncate rounded-xs text-left text-heading underline-offset-2 hover:underline"
+            >
+              {name}
+            </button>
+            {junoEdit && (
+              <span className="shrink-0 rounded-xs border border-border-strong px-1 font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+                {t('patches.edited')}
+              </span>
+            )}
+          </span>
           {/* The open Tags tab shows the chips instead, so there's one button per tag. */}
           {!(open && showing === 'tags') && (
             <RemovableTags
@@ -264,7 +286,12 @@ function PatchRow({
                   {bank === 'dx7' ? (
                     <Dx7Panel voice={dx7FactoryVoice(index)} name={name} />
                   ) : (
-                    <JunoPanel index={index} name={name} />
+                    <JunoPanel
+                      index={index}
+                      name={name}
+                      edit={junoEdit}
+                      onChange={(patch) => void onEditJuno(index, patch)}
+                    />
                   )}
                 </div>
               )}
@@ -331,6 +358,7 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   // The factory patch whose details are folded out.
   const [inspecting, setInspecting] = useState<number | null>(null)
   const tabsId = useId()
+  const previewNoteId = useId()
   const previewWhyId = useId()
   const foldId = useId()
   const [error, dismissError] = useDismissable(state.error ?? preview.error)
@@ -455,11 +483,17 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
               onChange={actions.setFavouritesOnly}
             />
           </div>
-          {!preview.supported && (
-            <p id={previewWhyId} hidden>
+          {tab !== 'user' && (
+            <p id={previewNoteId} className="text-sm text-muted-foreground">
               {t('patches.previewNote')}
             </p>
           )}
+          {!preview.deviceSupported && (
+            <p id={previewWhyId} hidden>
+              {t('patches.previewUnavailable')}
+            </p>
+          )}
+          {preview.loading && <Toast>{t('patches.synthLoading')}</Toast>}
           {error && (
             <Toast tone="error" onDismiss={dismissError}>
               {errorMessage(t, error)}
@@ -511,7 +545,7 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {factoryRows.map(({ patch, favourite, tags, discClicks }) => (
+                  {factoryRows.map(({ patch, favourite, tags, junoEdit, discClicks }) => (
                     <PatchRow
                       key={patch.index}
                       index={patch.index}
@@ -521,7 +555,9 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                       favourite={favourite}
                       tags={tags}
                       discClicks={discClicks}
+                      junoEdit={junoEdit}
                       preview={preview}
+                      previewNoteId={previewNoteId}
                       previewWhyId={previewWhyId}
                       knownTags={state.tags}
                       columns={columns}
@@ -533,6 +569,7 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                       onFavourite={() => void actions.toggleFavourite(patch.index)}
                       onSaveTags={actions.setTags}
                       onTag={actions.tag}
+                      onEditJuno={actions.editJuno}
                     />
                   ))}
                   {userRows.map((row) => (

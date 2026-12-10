@@ -1,9 +1,13 @@
-/** The factory patch browser (docs/v1-spec.md §7): search, bank filter, favourites and tags. */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+/**
+ * The factory patch browser (docs/v1-spec.md §7): search, bank filter, favourites and tags, and
+ * the user's own versions of the Juno-106 patches.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import type { FactoryPatch, PatchBank } from '@/lib/patches/factory'
+import { junoFactoryPatch, junoFromHex, junoToHex, type JunoPatch } from '@/lib/patches/juno'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, searchPatches } from '@/lib/patches/search'
 import { normaliseTags } from '@/lib/workspace/samples-shared'
 import { countTags, knownTag, removeTag, type TagCount } from '@/lib/workspace/tags'
@@ -13,6 +17,8 @@ interface PatchRow {
   patch: FactoryPatch
   favourite: boolean
   tags: readonly string[]
+  /** The user's own version of a Juno-106 patch, or null while it's as the factory made it. */
+  junoEdit: JunoPatch | null
   /** M0 clicks from patch 0, the "Disc position". */
   discClicks: number
 }
@@ -47,6 +53,11 @@ export interface PatchesActions {
    * patch already spells it; resolves to 1 if that changed the patch, else 0.
    */
   tag: (index: number, given: string, on: boolean) => Promise<number>
+  /**
+   * Saves `patch` as the user's version of Juno-106 patch `index`; null, or the factory's own
+   * settings, forgets it. It shows at once, before it's stored; resolves whether it was.
+   */
+  editJuno: (index: number, patch: JunoPatch | null) => Promise<boolean>
 }
 
 const NO_TAGS: readonly string[] = []
@@ -59,13 +70,23 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
   const [meta, setMeta] = useState<ReadonlyMap<number, PatchMeta>>(new Map())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<DeviceErrorCode | null>(null)
+  // The metadata as last shown, for changes made before React has rendered the one before.
+  const latest = useRef(meta)
+
+  const show = useCallback((next: PatchMeta) => {
+    latest.current = new Map(latest.current).set(next.index, next)
+    setMeta(latest.current)
+  }, [])
 
   useEffect(() => {
     let live = true
     void (async () => {
       try {
         const all = await patchMeta.all()
-        if (live) setMeta(new Map(all.map((item) => [item.index, item])))
+        if (live) {
+          latest.current = new Map(all.map((item) => [item.index, item]))
+          setMeta(latest.current)
+        }
       } catch (failure) {
         if (live) setError(toDeviceErrorCode(failure))
       }
@@ -76,10 +97,16 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     }
   }, [patchMeta])
 
+  const metaOf = useCallback(
+    (index: number): PatchMeta =>
+      latest.current.get(index) ?? { index, favourite: false, tags: [] },
+    [],
+  )
+
   /** Stores the change, then shows it; a failure leaves the old value showing. */
   const change = useCallback(
     async (index: number, edit: (current: PatchMeta) => PatchMeta) => {
-      const next = edit(meta.get(index) ?? { index, favourite: false, tags: [] })
+      const next = edit(metaOf(index))
       setError(null)
       try {
         await patchMeta.set(next)
@@ -87,10 +114,30 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
         setError(toDeviceErrorCode(failure))
         return false
       }
-      setMeta((current) => new Map(current).set(index, next))
+      // Over whatever is showing now, so a Juno edit made while this was stored isn't undone.
+      show({ ...next, juno: metaOf(index).juno })
       return true
     },
-    [meta, patchMeta],
+    [metaOf, show, patchMeta],
+  )
+
+  const editJuno = useCallback(
+    async (index: number, patch: JunoPatch | null) => {
+      const hex = patch && junoToHex(patch)
+      const own = hex && hex !== junoToHex(junoFactoryPatch(index)) ? hex : undefined
+      const next = { ...metaOf(index), juno: own }
+      setError(null)
+      // Shown before it's stored: a knob being turned can't wait.
+      show(next)
+      try {
+        await patchMeta.set(next)
+      } catch (failure) {
+        setError(toDeviceErrorCode(failure))
+        return false
+      }
+      return true
+    },
+    [metaOf, show, patchMeta],
   )
 
   // Every bank's matches, then the chosen bank's.
@@ -103,7 +150,9 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
         const favourite = item?.favourite ?? false
         if (favouritesOnly && !favourite) return []
         const tags = item?.tags ?? NO_TAGS
-        return [{ patch, favourite, tags, discClicks: discClicksFromZero(patch.index) }]
+        const junoEdit = item?.juno ? junoFromHex(item.juno) : null
+        const discClicks = discClicksFromZero(patch.index)
+        return [{ patch, favourite, tags, junoEdit, discClicks }]
       }),
     [query, favouritesOnly, meta],
   )
@@ -134,6 +183,7 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
       setQuery,
       setBank,
       setFavouritesOnly,
+      editJuno,
       toggleFavourite: (index) =>
         change(index, (current) => ({ ...current, favourite: !current.favourite })),
       setTags: (index, given) =>
@@ -148,7 +198,7 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
         return (await change(index, (item) => ({ ...item, tags: next }))) ? 1 : 0
       },
     }),
-    [setQuery, change, meta, tags],
+    [setQuery, change, editJuno, meta, tags],
   )
   return {
     state: { query, bank, favouritesOnly, results, counts, tags, loading, error },

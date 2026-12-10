@@ -1,9 +1,10 @@
 # AMY in the browser
 
 Status: spike done 2026-12-09, slim build measured the same day (§3.1), and the build, headers and
-notices landed the same day (§8, item 1 to 3). Item 12 of
-[unblocked-work.md](unblocked-work.md). No player code or UI yet, and no package was added. **Recommendation: adopt AMY, built for this app from a pinned
-upstream commit (§7), not upstream's prebuilt web files.** Adopting it is WP0's call.
+notices landed the same day (§8, item 1 to 3), followed by the player and the Patches screen
+(items 4 to 6). Item 12 of [unblocked-work.md](unblocked-work.md). No package was added.
+**Recommendation, since adopted: AMY, built for this app from a pinned upstream commit (§7), not
+upstream's prebuilt web files.**
 
 ## 1. Question
 
@@ -202,17 +203,30 @@ screen silent until MIDI-in firmware ships, and even then only with the unit att
    `src/test/security-headers.test.ts`, and Vite's dev and preview `server.headers`. The AMY folder
    also gets an immutable `Cache-Control`, as its name holds the commit.
 3. **Notices. Done.** AMY, miniaudio and Emscripten in `THIRD_PARTY_NOTICES.md`, naming the build script.
-4. **`src/lib/patches/`: a player.** A small module, behind an interface so tests use a fake, that
-   loads the engine on first use, sends `K1024u…` and `i1K1024iv4`, and plays the preview's notes.
-   It reuses `playPatchPreview`'s timing with a different sender.
-5. **Patches screen.** Play works with no MD-7 attached: through AMY when disconnected, through the
-   device once firmware accepts MIDI (`PATCH_PREVIEW_SUPPORTED`). Loading progress is
-   `role="status"`, a failure `role="alert"`. Add the rendered test and the axe state, and update
-   `ACCESSIBILITY.md`.
-6. **Playwright.** A journey that presses Play and checks the state change. Audio itself can't be
-   asserted in headless runs, so test the player in a unit test against the fake.
+4. **`src/lib/patches/`: a player. Done.** `synth.ts` holds the `PatchSynth` interface and what is
+   sent to AMY: `K1024u<string>` and `i1K1024iv4Z` on every Play, so an edit is heard, then the
+   preview's notes through `playPatchPreview`, which now takes a note sender and so serves MIDI and
+   the browser alike. `amy-engine.ts` loads `amy.js` as a classic script on the first Play, never
+   on page load, and calls `amy_start_web_no_synths()` and `amy_live_start_web()`. It uses that
+   start in place of `amy_start_web()`, which also plays a start-up bleep and sets up default
+   synths. It waits for `amy_sysclock()` to move, which it does only once audio renders. Failures
+   are codes: `synth.not-isolated`, `synth.load-failed`, `synth.start-failed`. The app gets the
+   synth from `Device.synth`; the emulator's is silent.
+5. **Patches screen. Done.** Play works on the 128 Juno-106 patches with no MD-7 attached, and
+   `usePatchPreview` sends the notes to the MD-7 instead once `PATCH_PREVIEW_SUPPORTED` is on and
+   one is connected. The Juno panel is editable. An edit is saved as the user's own version of that
+   factory patch (`PatchMeta.juno`, its 18 bytes of tone data in hex, in the `patchMeta` store),
+   and Reset to factory deletes it. DX7, piano and AMYboard patches have Play disabled, with the
+   reason. Measured in the dev server (Chromium, an `AnalyserNode` beside the output): A11 Brass
+   Set 1 peaks at C3 and E3 an octave down (64 Hz and 82 Hz) with a spectral centre of 275 Hz;
+   edited to 4′ with the cutoff full up it peaks two octaves higher, centre 1,049 Hz; reset, it is
+   back to 267 Hz at the same peak level.
+6. **Playwright. Done.** `e2e/patch-preview.e2e.ts` edits a patch, presses Play and reads what
+   reached a stand-in `amy.js`, then reloads and resets. A second journey starts the real engine
+   and checks that no error follows. Audio itself isn't asserted.
 7. **DX7.** Done: `dx7ToAmy` in `src/lib/patches/dx7-amy.ts` ports the older `fm.py` (AMY
    `9cdf615`, MIT) and builds the MD-7's string for all 128 factory voices byte for byte, checked
    against `src/test/fixtures/dx7-amy.ts` and, in `conformance/patches.test.ts`, the firmware's
-   table. Edited DX7 voices can be sent to the engine like Juno ones.
+   table. Edited DX7 voices can be sent to the engine like Juno ones. Play doesn't use it yet: the
+   Patches screen still plays Juno-106 patches only.
 8. **Hardware pass.** Compare recordings of a few patches from the MD-7 and the browser (§6).

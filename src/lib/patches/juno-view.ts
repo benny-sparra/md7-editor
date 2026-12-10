@@ -119,6 +119,29 @@ const POLARITIES = ['positive', 'negative'] as const
 const VCA_MODES = ['env', 'gate'] as const
 const HPF_POSITIONS = [0, 1, 2, 3] as const
 const CHORUS_POSITIONS = ['off', 'I', 'II'] as const
+const OFF_ON_VALUES = [false, true] as const
+
+/** The patch field's value at each position of each switch. */
+const SWITCH_VALUES: { readonly [Id in JunoSwitchView['id']]: readonly JunoPatch[Id][] } = {
+  range: RANGES,
+  pulse: OFF_ON_VALUES,
+  saw: OFF_ON_VALUES,
+  pwmSource: PWM_SOURCES,
+  vcfEnvPolarity: POLARITIES,
+  vcaMode: VCA_MODES,
+  hpf: HPF_POSITIONS,
+  chorus: CHORUS_POSITIONS,
+}
+
+/** The patch with a switch moved to `position`, an index into the switch's `options`. */
+export function setJunoSwitch(
+  patch: JunoPatch,
+  id: JunoSwitchView['id'],
+  position: number,
+): JunoPatch {
+  const value = SWITCH_VALUES[id][position]
+  return value === undefined ? patch : { ...patch, [id]: value }
+}
 
 function slider(
   patch: JunoPatch,
@@ -176,8 +199,8 @@ export function junoPanel(patch: JunoPatch): readonly JunoSectionView[] {
           patch.pwmSource,
           PWM_SOURCES.map((source) => `${OPTION}.${source}`),
         ),
-        choice('pulse', [false, true], patch.pulse, OFF_ON),
-        choice('saw', [false, true], patch.saw, OFF_ON),
+        choice('pulse', OFF_ON_VALUES, patch.pulse, OFF_ON),
+        choice('saw', OFF_ON_VALUES, patch.saw, OFF_ON),
         slider(patch, 'dcoSub'),
         slider(patch, 'dcoNoise'),
       ],
