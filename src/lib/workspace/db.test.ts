@@ -59,6 +59,7 @@ describe('openWorkspaceDb', () => {
     expect([...db.objectStoreNames].sort()).toEqual([
       'cardSnapshots',
       'libraryFavourites',
+      'myPatches',
       'patchMeta',
       'sampleFavourites',
       'samples',
@@ -231,6 +232,18 @@ describe('openWorkspaceDb', () => {
     await v6.put('libraryFavourites', { id: 'amy-01:0' })
     expect(await v6.getAllKeys('libraryFavourites')).toEqual(['amy-01:0'])
     v6.close()
+  })
+
+  it('adds the myPatches store to a v8 database, keeping its patches', async () => {
+    const v8 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 8) })
+    await v8.put('patchMeta', { index: 3, favourite: true, tags: ['Bass'] })
+    v8.close()
+
+    const v9 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 9) })
+    expect(v9.version).toBe(9)
+    expect(await v9.getAll('myPatches')).toEqual([])
+    expect(await v9.getAll('patchMeta')).toEqual([{ index: 3, favourite: true, tags: ['Bass'] }])
+    v9.close()
   })
 
   it('adds the role index to a v6 database, keeping its samples', async () => {

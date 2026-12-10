@@ -2,7 +2,8 @@
  * The Patches screen's DX7 libraries view (docs/plan/sound-library.md): other people's DX7 voices,
  * laid out as the MD-7 patches view is. The collections and their banks run down the side as one
  * tab stop; beside them, search and the fit and favourite switches over a table of voices. A
- * voice's name folds out its MD-7 fit, `.syx` exports and the read-only DX7 panel beneath its row.
+ * voice's name folds out its MD-7 fit and the read-only DX7 panel beneath its row, and its menu
+ * copies it to My patches or exports it.
  * Credits for each collection close the view.
  */
 import { ChevronRight, ExternalLink, Star, X } from 'lucide-react'
@@ -16,9 +17,11 @@ import {
   type PatchLibraryRow,
   type PatchLibraryState,
 } from '@/hooks/use-patch-library'
+import type { CopyResult } from '@/hooks/use-my-patches'
 import { useDevice } from '@/lib/device/device-provider'
+import type { Dx7Voice } from '@/lib/patches/dx7'
 import { cn } from '@/lib/utils'
-import { tKey } from '@/components/messages'
+import { errorMessage, tKey } from '@/components/messages'
 import { Badge, Button, Notice, inputClass } from '@/components/ui/controls'
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
@@ -36,7 +39,7 @@ const headClass = 'px-2 py-1.5'
 
 /**
  * A voice folded out beneath its row: a button that shows the settings the MD-7 ignores, a close
- * icon as the sample editor has, and its DX7 settings. Exports and Send are in the row's menu.
+ * icon as the sample editor has, and its DX7 settings. Copy, exports and Send are in the row's menu.
  */
 function VoiceDetails({ open, onClose }: { open: PatchLibraryOpenVoice; onClose: () => void }) {
   const { t } = useTranslation()
@@ -113,6 +116,7 @@ function VoiceRow({
   open,
   onToggle,
   onFavourite,
+  onCopy,
   onExportVoice,
   onExportBank,
 }: {
@@ -125,6 +129,7 @@ function VoiceRow({
   open: PatchLibraryOpenVoice | null
   onToggle: () => void
   onFavourite: () => void
+  onCopy: () => void
   onExportVoice: () => void
   onExportBank: () => void
 }) {
@@ -187,6 +192,7 @@ function VoiceRow({
           <RowMenu
             label={t('patches.menu', { name })}
             items={[
+              { label: t(`${KEY}.copy`), onSelect: onCopy },
               {
                 label: t(`${KEY}.exportVoice`),
                 onSelect: onExportVoice,
@@ -264,7 +270,12 @@ function Credits({ groups, banks }: Pick<PatchLibraryState, 'groups' | 'banks'>)
   )
 }
 
-export function LibraryView() {
+export function LibraryView({
+  onCopy,
+}: {
+  /** Keeps a copy of a voice in My patches. */
+  onCopy: (name: string, voice: Dx7Voice) => Promise<CopyResult>
+}) {
   const { t } = useTranslation()
   const device = useDevice()
   const { state, actions } = usePatchLibrary()
@@ -286,6 +297,15 @@ export function LibraryView() {
   const download = async (made: Promise<PatchLibraryExport>) => {
     const result = await made
     if (result.ok) device.download(result.bytes, result.fileName, 'application/octet-stream')
+  }
+
+  // What the last copy did. `at` tells two copies apart, so each is announced.
+  const [copied, setCopied] = useState<{ result: CopyResult; at: number } | null>(null)
+  const copy = async ({ id, name }: PatchLibraryRow['entry']) => {
+    const voice = await actions.readVoice(id)
+    if (!voice) return
+    const result = await onCopy(name, voice)
+    setCopied((last) => ({ result, at: (last?.at ?? 0) + 1 }))
   }
 
   const place: LibraryPlace = state.bank
@@ -361,6 +381,18 @@ export function LibraryView() {
                 />
               </div>
               {toast}
+              {copied && (
+                <Toast
+                  key={copied.at}
+                  tone={copied.result.ok ? 'info' : 'error'}
+                  onDismiss={() => setCopied(null)}
+                  autoDismiss={copied.result.ok}
+                >
+                  {copied.result.ok
+                    ? t(`${KEY}.copied`, { name: copied.result.name })
+                    : errorMessage(t, copied.result.code)}
+                </Toast>
+              )}
               <div
                 key={JSON.stringify(place)}
                 className="relative overflow-x-auto motion-safe:animate-enter"
@@ -414,6 +446,7 @@ export function LibraryView() {
                             : void actions.openVoice(row.entry.id)
                         }
                         onFavourite={() => void actions.toggleFavourite(row.entry.id)}
+                        onCopy={() => void copy(row.entry)}
                         onExportVoice={() => void download(actions.exportVoice(row.entry.id))}
                         onExportBank={() => void download(actions.exportBank(row.bank.id))}
                       />

@@ -20,6 +20,8 @@ import type {
   CardSnapshot,
   CardSnapshotStore,
   LibraryFavouriteStore,
+  MyPatch,
+  MyPatchStore,
   PatchMeta,
   PatchMetaStore,
   SampleFavouriteStore,
@@ -69,6 +71,26 @@ export class MemoryLibraryFavouriteStore implements LibraryFavouriteStore {
     if (this.failWith) throw new WorkspaceError(this.failWith)
     if (favourite) this.items.add(id)
     else this.items.delete(id)
+  }
+}
+
+export class MemoryMyPatchStore implements MyPatchStore {
+  readonly items = new Map<string, MyPatch>()
+  failWith: WorkspaceErrorCode | null = null
+
+  async all(): Promise<MyPatch[]> {
+    if (this.failWith) throw new WorkspaceError(this.failWith)
+    return [...this.items.values()]
+  }
+
+  async put(patch: MyPatch): Promise<void> {
+    if (this.failWith) throw new WorkspaceError(this.failWith)
+    this.items.set(patch.id, { ...patch })
+  }
+
+  async remove(id: string): Promise<void> {
+    if (this.failWith) throw new WorkspaceError(this.failWith)
+    this.items.delete(id)
   }
 }
 
@@ -232,6 +254,7 @@ export interface FakeDevice extends Device {
   readonly patchMeta: MemoryPatchMetaStore
   readonly sampleFavourites: MemorySampleFavouriteStore
   readonly libraryFavourites: MemoryLibraryFavouriteStore
+  readonly myPatches: MemoryMyPatchStore
   readonly snapshots: MemorySnapshotStore
   readonly sets: MemorySetStore
   readonly md7: ReturnType<typeof createVirtualMd7>
@@ -276,6 +299,7 @@ export function fakeDevice(options: FakeDeviceOptions = {}): FakeDevice {
     patchMeta: new MemoryPatchMetaStore(),
     sampleFavourites: new MemorySampleFavouriteStore(),
     libraryFavourites: new MemoryLibraryFavouriteStore(),
+    myPatches: new MemoryMyPatchStore(),
     snapshots: new MemorySnapshotStore(),
     sets: new MemorySetStore({ now: () => 1_700_000_000_000 }),
     async openCard() {

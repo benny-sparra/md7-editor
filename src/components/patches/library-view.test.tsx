@@ -32,10 +32,12 @@ afterEach(() => {
 // Each test renders the first page of the whole catalog first.
 vi.setConfig({ testTimeout: 15_000 })
 
+const onCopy = vi.fn(async (name: string) => ({ ok: true as const, name }))
+
 async function renderLibrary(device: FakeDevice = fakeDevice()) {
   render(
     <DeviceProvider device={device}>
-      <LibraryView />
+      <LibraryView onCopy={onCopy} />
     </DeviceProvider>,
   )
   const table = await screen.findByRole('table', { name: 'Voices' }, { timeout: 10_000 })
@@ -60,10 +62,27 @@ async function openVoice(user: ReturnType<typeof userEvent.setup>, query: string
 }
 
 describe('LibraryView', () => {
+  it('copies a voice to My patches from its menu, and says so', async () => {
+    const { user } = await renderLibrary()
+    const [first] = LIBRARY_VOICES
+    await user.type(screen.getByRole('searchbox', { name: 'Search voices' }), first.name)
+    const menu = screen.getAllByRole('button', { name: `Actions for ${first.name}` })[0]
+    await user.click(menu)
+    const open = screen.getByRole('menu', { name: `Actions for ${first.name}` })
+    await user.click(within(open).getByRole('menuitem', { name: 'Copy to My patches' }))
+    expect(
+      await screen.findByText(`Copied ${first.name} to My patches, on the MD-7 patches tab.`),
+    ).toBeTruthy()
+    expect(onCopy).toHaveBeenCalledWith(
+      first.name,
+      expect.objectContaining({ algorithm: expect.any(Number) }),
+    )
+  })
+
   it('says it is loading, then lists the voices a page at a time with their bank and fit', async () => {
     render(
       <DeviceProvider device={fakeDevice()}>
-        <LibraryView />
+        <LibraryView onCopy={onCopy} />
       </DeviceProvider>,
     )
     expect(screen.getByRole('status').textContent).toBe('Loading the library…')
@@ -182,7 +201,7 @@ describe('LibraryView', () => {
     const note = document.getElementById(about.getAttribute('popovertarget')!)!
     expect(note.getAttribute('role')).toBe('note')
     expect(note.textContent).toBe(
-      'DX7 voices from other programmers’ libraries, to read and export as .syx for Dexed or a DX7. The MD-7 can’t receive them yet.',
+      'DX7 voices from other programmers’ libraries. Copy one to My patches to play and change it, or export it as .syx for Dexed or a DX7. The MD-7 can’t receive them yet.',
     )
   })
 
@@ -302,6 +321,7 @@ describe('LibraryView', () => {
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
     ).toEqual([
+      'Copy to My patches',
       'Export voice',
       'Export bank',
       'Send to MD-7The MD-7 can’t receive patches yet: its firmware reads no MIDI.',

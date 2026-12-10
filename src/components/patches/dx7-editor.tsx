@@ -1,19 +1,14 @@
 /**
- * A DX7 factory patch's voice, to change: the algorithm picked from a grid beside its diagram, the
+ * A DX7 patch's voice, to change: the algorithm picked from a grid beside its diagram, the
  * LFO and pitch envelope, then one operator at a time behind six tabs. A change is saved as the
- * user's own version of the patch, which Play and the keyboard then play; the factory voice is
- * kept, and Reset goes back to it. What the MD-7's engine leaves out (ref 08 §2.2) is set apart
+ * user's own version of the patch, which Play and the keyboard then play; the voice it started
+ * from (the factory's, or the one copied from a library) is kept, and Reset goes back to it. What the MD-7's engine leaves out (ref 08 §2.2) is set apart
  * and says so.
  */
 import { useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import {
-  dx7FactoryVoice,
-  type Dx7Envelope,
-  type Dx7Operator,
-  type Dx7Voice,
-} from '@/lib/patches/dx7'
+import type { Dx7Envelope, Dx7Operator, Dx7Voice } from '@/lib/patches/dx7'
 import { DX7_LFO_WAVES, dx7BreakPointNote, dx7Frequency, dx7Panel } from '@/lib/patches/dx7-view'
 import { Badge } from '@/components/ui/controls'
 import { ViewTabs } from '@/components/ui/view-tabs'
@@ -225,21 +220,25 @@ function OperatorSettings({
 }
 
 export function Dx7Editor({
-  index,
+  original,
+  copied = false,
   name,
   edit,
   onChange,
 }: {
-  index: number
+  /** The voice as it started: the factory's, or the one copied from a library. */
+  original: Dx7Voice
+  /** Whether it was copied from a library, which changes what Reset goes back to. */
+  copied?: boolean
   name: string
-  /** The user's version of the voice, or null while it's as the factory made it. */
+  /** The user's version of the voice, or null while it's as it started. */
   edit: Dx7Voice | null
-  /** A changed voice to save, or null to go back to the factory's. */
+  /** A changed voice to save, or null to go back to the original. */
   onChange: (voice: Dx7Voice | null) => void
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language
-  const voice = useMemo(() => edit ?? dx7FactoryVoice(index), [edit, index])
+  const voice = edit ?? original
   const panel = useMemo(() => dx7Panel(voice), [voice])
   const [tab, setTab] = useState<(typeof OPERATORS)[number]>('1')
   const tabsId = useId()
@@ -259,7 +258,13 @@ export function Dx7Editor({
       aria-label={t('patches.settingsOf', { name })}
       className="flex flex-col gap-2"
     >
-      <EditHeader name={name} edited={edit !== null} onReset={() => onChange(null)} panel={root} />
+      <EditHeader
+        name={name}
+        copied={copied}
+        edited={edit !== null}
+        onReset={() => onChange(null)}
+        panel={root}
+      />
       <div className={rowClass}>
         <PanelGroup
           title={t(`${KEY}.algorithm`)}
