@@ -4,7 +4,6 @@
  * that explain it. With access granted the MD-7 is picked up as soon as it is plugged in, so
  * there is only the state to report.
  */
-import { Usb } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -46,6 +45,8 @@ export function HeaderMidiStatus({
           <ConnectMidiButton
             monitor={monitor}
             size="sm"
+            hideIcon
+            className="w-full justify-center"
             aria-describedby={hintId}
             title={t('monitor.connectIntro')}
             onClick={() => {
@@ -60,7 +61,7 @@ export function HeaderMidiStatus({
         <>
           <Button
             size="sm"
-            icon={<Usb size={14} aria-hidden />}
+            className="w-full justify-center"
             aria-haspopup="dialog"
             aria-describedby={hintId}
             title={t('app.midi.blockedHint')}

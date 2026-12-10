@@ -19,9 +19,11 @@ import { DiscIcon } from '@/components/ui/disc'
 export function ConnectMidiButton({
   monitor,
   onClick,
+  hideIcon,
   ...props
 }: Omit<ButtonProps, 'variant' | 'icon' | 'children'> & {
   monitor: { state: MonitorState; actions: MonitorActions }
+  hideIcon?: boolean
 }) {
   const { t } = useTranslation()
   const requesting = monitor.state.access === 'requesting'
@@ -31,7 +33,7 @@ export function ConnectMidiButton({
       {...props}
       variant="primary"
       icon={
-        requesting ? (
+        hideIcon ? null : requesting ? (
           <DiscIcon size={props.size === 'sm' ? 14 : undefined} turning />
         ) : (
           <Usb size={props.size === 'sm' ? 14 : 16} aria-hidden />
