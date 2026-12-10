@@ -146,11 +146,19 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   saying they're read only; each operator is a named group in a list; each envelope trace is
   decoration beside a sentence of its rates and levels; and the settings the MD-7 doesn't play sit
   in a disclosure.
-  Each Juno-106 and DX7 patch has a Play button that plays three notes in the browser; it's marked
-  pressed and named Stop while it plays, and its description says the sound is a preview from the
-  MD-7's synth engine, not a recording of the instrument. The first Play loads the synth, announced
-  as a status, and if it can't play, an alert says why. Play is disabled on other patches, and says
-  why in its description.
+  Each factory patch has a Play button that plays a phrase of about three seconds in the browser;
+  it's marked pressed and named Stop while it plays, and its description says the sound is a
+  preview from the MD-7's synth engine, not a recording of the instrument. The first Play loads the
+  synth, announced as a status, and if it can't play, an alert says why.
+  A keyboard of 13 keys, in a named region under the list, plays the patch last played, opened or
+  changed, and says which. A key sounds for as long as it's held: with `Space` or `Enter`, or
+  with a pointer, even one that slides off it. A screen reader's activate plays a short note. The
+  keys are a toolbar with one tab stop moved with the arrow keys, `Home` and `End`, each named by
+  its note; a held key shows a dot as well as its octave's colour. Until a patch is chosen the keys
+  are disabled and described by a line saying how to choose one. Two buttons move the keys down or
+  up an octave and announce the new range; at either end the button stays focusable and says why
+  it does nothing. The keyboard stays at the foot of the window (not in short windows, where it
+  follows the list), and focus moving down the page scrolls clear of it.
   The Patches screen's two views, MD-7 patches and DX7 libraries, are one tab group moved with
   the arrow keys, `Home` and `End`; the chosen one is underlined as well as coloured. In both views
   search comes first, above the banks, and covers every bank: starting a search goes back to All,

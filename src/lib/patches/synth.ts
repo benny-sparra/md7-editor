@@ -36,7 +36,11 @@ export interface PatchSynth extends NoteSender {
    * user gesture. Rejects with a `PatchSynthError`, and the next call tries again.
    */
   load(): Promise<void>
-  /** Makes `wire`, an AMY patch string, what the notes play. Call once `load` has resolved. */
+  /**
+   * Makes `wire`, an AMY patch string, what the notes play. A different patch releases the notes
+   * of the one before; the one already loaded is left alone, so held notes carry on. Call once
+   * `load` has resolved.
+   */
   playPatch(wire: string): void
   /** Releases every note that is sounding. */
   stop(): void
@@ -71,6 +75,10 @@ export function createAmySynth(loadEngine: () => Promise<AmyEngine>): PatchSynth
     sounding.delete(note)
     send(`i${SYNTH}n${note}l0Z`)
   }
+  const stop = () => {
+    for (const note of sounding) noteOff(note)
+  }
+  let patch: string | null = null
   return {
     load() {
       loading ??= loadEngine().then(
@@ -85,9 +93,13 @@ export function createAmySynth(loadEngine: () => Promise<AmyEngine>): PatchSynth
       return loading
     },
     playPatch(wire) {
+      // Loading a patch resets its voices, cutting off whatever they're playing.
+      if (wire === patch || !engine) return
+      stop()
+      patch = wire
       // So a DX7 patch doesn't keep the effects of the Juno patch before it.
       send(EFFECTS_OFF)
-      // Stored again every time, so an edited patch replaces the one before.
+      // An edited patch has a different string, so it replaces the one before.
       send(`K${USER_PATCH}u${forBrowserAmy(wire)}`)
       send(`i${SYNTH}K${USER_PATCH}iv${VOICES}Z`)
     },
@@ -96,9 +108,7 @@ export function createAmySynth(loadEngine: () => Promise<AmyEngine>): PatchSynth
       send(`i${SYNTH}n${note}l1Z`)
     },
     noteOff,
-    stop() {
-      for (const note of sounding) noteOff(note)
-    },
+    stop,
   }
 }
 

@@ -27,7 +27,7 @@ interface UserPatchRowProps {
   /** The sample editor, folded out beneath the row while open. */
   editor: ReactNode | null
   onEdit: (slot: SlotNumber, open: boolean) => void
-  onFavourite: (slot: SlotNumber) => void
+  onFavourite: (slot: SlotNumber) => Promise<boolean>
 }
 
 /** Memoised, so turning a factory patch's knob doesn't render these too. */
@@ -49,7 +49,7 @@ export const UserPatchRow = memo(function UserPatchRow({
   const name = row.displayName ?? record.file
   const open = editor !== null
   const edit = () => onEdit(slot, open)
-  const star = () => onFavourite(slot)
+  const star = () => void onFavourite(slot)
   return (
     <Fragment>
       <tr

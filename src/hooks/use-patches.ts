@@ -9,6 +9,7 @@ import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import type { FactoryPatch, PatchBank } from '@/lib/patches/factory'
 import { junoFactoryPatch, junoFromHex, junoToHex, type JunoPatch } from '@/lib/patches/juno'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, searchPatches } from '@/lib/patches/search'
+import type { PatchEdits } from '@/lib/patches/wire'
 import { normaliseTags } from '@/lib/workspace/samples-shared'
 import { countTags, knownTag, removeTag, type TagCount } from '@/lib/workspace/tags'
 import type { PatchMeta } from '@/lib/workspace/types'
@@ -58,6 +59,8 @@ export interface PatchesActions {
    * settings, forgets it. It shows at once, before it's stored; resolves whether it was.
    */
   editJuno: (index: number, patch: JunoPatch | null) => Promise<boolean>
+  /** The user's own version of patch `index` as it is now, whether or not the list shows it. */
+  edits: (index: number) => PatchEdits
 }
 
 const NO_TAGS: readonly string[] = []
@@ -150,6 +153,11 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     [metaOf, show, patchMeta],
   )
 
+  const edits = useCallback(
+    (index: number): PatchEdits => ({ juno: junoEditOf(latest.current.get(index)) }),
+    [],
+  )
+
   // Every bank's matches, then the chosen bank's.
   const matches = useMemo(
     () =>
@@ -225,11 +233,12 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
       setBank,
       setFavouritesOnly,
       editJuno,
+      edits,
       toggleFavourite,
       setTags,
       tag,
     }),
-    [setQuery, editJuno, toggleFavourite, setTags, tag],
+    [setQuery, editJuno, edits, toggleFavourite, setTags, tag],
   )
   return {
     state: { query, bank, favouritesOnly, results, counts, tags, loading, error },

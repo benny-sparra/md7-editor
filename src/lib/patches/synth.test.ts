@@ -4,7 +4,6 @@ import { dx7FactoryVoice } from './dx7'
 import { dx7ToAmy } from './dx7-amy'
 import { junoFactoryPatch } from './juno'
 import { junoToAmy } from './juno-amy'
-import { PREVIEW_NOTE_MS, playPatchPreview } from './preview'
 import { PatchSynthError, createAmySynth, createSilentSynth, toSynthErrorCode } from './synth'
 
 function fakeEngine() {
@@ -48,7 +47,24 @@ describe('createAmySynth', () => {
     }
   })
 
-  it('sends the patch again on every play, so an edit is heard', async () => {
+  it('leaves the loaded patch alone, so its held notes carry on', async () => {
+    const { sent, load } = fakeEngine()
+    const synth = createAmySynth(load)
+    await synth.load()
+    synth.playPatch('v0Z')
+    synth.noteOn(60)
+    sent.length = 0
+    synth.playPatch('v0Z')
+    synth.noteOn(64)
+    expect(sent).toEqual(['i1n64l1Z'])
+
+    // Another patch releases them before it loads.
+    sent.length = 0
+    synth.playPatch('v1Z')
+    expect(sent).toEqual(['i1n60l0Z', 'i1n64l0Z', 'x0,0,0k0Z', 'K1024uv1Z', 'i1K1024iv4Z'])
+  })
+
+  it('sends an edited patch again, so the edit is heard', async () => {
     const { sent, load } = fakeEngine()
     const synth = createAmySynth(load)
     await synth.load()
@@ -57,17 +73,6 @@ describe('createAmySynth', () => {
     synth.playPatch(junoToAmy({ ...factory, vcfFreq: 20 }))
     expect(sent[4]).toBe(`K1024u${junoToAmy({ ...factory, vcfFreq: 20 })}`)
     expect(sent[4]).not.toBe(sent[1])
-  })
-
-  it('plays the preview’s C3, E3 and G3', async () => {
-    vi.useFakeTimers()
-    const { sent, load } = fakeEngine()
-    const synth = createAmySynth(load)
-    await synth.load()
-    playPatchPreview(synth, () => {})
-    vi.advanceTimersByTime(PREVIEW_NOTE_MS * 3)
-    expect(sent).toEqual(['i1n48l1Z', 'i1n48l0Z', 'i1n52l1Z', 'i1n52l0Z', 'i1n55l1Z', 'i1n55l0Z'])
-    vi.useRealTimers()
   })
 
   it('releases only the sounding notes on stop', async () => {

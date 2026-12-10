@@ -1,7 +1,8 @@
 /**
  * The MD-7's 13-key bed (docs/v1-spec.md §6): five accidentals on the top row, C–B and C5 below,
  * with the colour screen above the clear Fn key at the right. Laid out on an 18-column grid, two
- * columns per white key. Arrow keys move focus between keys in note order.
+ * columns per white key; `fit` leaves out the two at the right for a bed of keys alone. Arrow keys
+ * move focus between keys in note order.
  */
 import type { KeyboardEvent, ReactNode } from 'react'
 
@@ -40,6 +41,8 @@ interface KeyBedProps {
   fnKey?: ReactNode
   /** The keys are controls: arrow keys move between them, as in a toolbar. */
   navigable?: boolean
+  /** The keys fill the width, with no room kept for `screen` or `fnKey`. */
+  fit?: boolean
   /** Renders one key; the element must carry `data-key={key}` to take part in arrow keys. */
   renderKey: (key: number, black: boolean) => ReactNode
   className?: string
@@ -50,6 +53,7 @@ export function KeyBed({
   screen,
   fnKey,
   navigable = false,
+  fit = false,
   renderKey,
   className,
 }: KeyBedProps) {
@@ -72,7 +76,7 @@ export function KeyBed({
       </div>,
     )
   }
-  const layout = cn('grid grid-cols-18 gap-1.5', className)
+  const layout = cn('grid gap-1.5', fit ? 'grid-cols-16' : 'grid-cols-18', className)
   return navigable ? (
     <div role="toolbar" tabIndex={-1} aria-label={label} onKeyDown={moveFocus} className={layout}>
       {keys}

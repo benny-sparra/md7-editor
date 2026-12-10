@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MidiAccessError, type MidiAccess } from '@/lib/midi/midi-access'
-import { PREVIEW_NOTE_MS } from '@/lib/patches/preview'
+import { PREVIEW_MS } from '@/lib/patches/preview'
 import { fakeDevice, withDevice, type FakeDevice } from './test/fake-device'
 import { usePatchPreview } from './use-patch-preview'
 
@@ -29,15 +29,14 @@ describe('usePatchPreview', () => {
     const device = fakeDevice()
     const requestMidi = vi.spyOn(device, 'requestMidi')
     const { result } = renderPreview(device)
-    expect(result.current.deviceSupported).toBe(false)
 
     await act(() => result.current.play(0, 'v0Z'))
     expect(result.current.playing).toBe(0)
     act(() => {
-      vi.advanceTimersByTime(PREVIEW_NOTE_MS * 3)
+      vi.advanceTimersByTime(PREVIEW_MS)
     })
     expect(device.synth.patches).toEqual(['v0Z'])
-    expect(device.synth.notes).toEqual([48, 52, 55])
+    expect(device.synth.notes).toEqual([48, 55, 64, 62, 48, 55, 64])
     expect(device.synth.sounding.size).toBe(0)
     expect(result.current.playing).toBeNull()
     expect(requestMidi).not.toHaveBeenCalled()
@@ -66,15 +65,6 @@ describe('usePatchPreview', () => {
     await act(() => result.current.play(1, 'v1Z'))
     expect(device.synth.patches).toEqual(['v0Z', 'v1Z'])
     expect(result.current.error).toBeNull()
-  })
-
-  it('reports the MIDI failure for a patch the browser can’t play', async () => {
-    const device = fakeDevice()
-    device.midiError = new MidiAccessError('permission-denied')
-    const { result } = renderPreview(device, { deviceSupported: true })
-    await act(() => result.current.play(128, null))
-    expect(result.current.error).toBe('midi.permission-denied')
-    expect(result.current.playing).toBeNull()
   })
 
   it('silences the synth when another patch starts or the screen goes', async () => {
