@@ -19,6 +19,7 @@ function Footer() {
       onOpenLog={() => {}}
       recorder={recorder}
       connected={monitor.state.connection === 'connected'}
+      subscribeMidi={monitor.actions.subscribe}
     />
   )
 }
