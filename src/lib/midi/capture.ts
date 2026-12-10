@@ -27,7 +27,7 @@ export function captureJson(events: readonly MidiEvent[], input: string, savedAt
 }
 
 /** `20261205-231500` for a saved file's name, in local time. */
-export function fileStamp(savedAt: Date): string {
+function fileStamp(savedAt: Date): string {
   const two = (value: number) => String(value).padStart(2, '0')
   const date = `${savedAt.getFullYear()}${two(savedAt.getMonth() + 1)}${two(savedAt.getDate())}`
   const time = `${two(savedAt.getHours())}${two(savedAt.getMinutes())}${two(savedAt.getSeconds())}`
