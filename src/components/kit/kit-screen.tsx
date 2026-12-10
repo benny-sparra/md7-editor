@@ -1,11 +1,12 @@
 /**
  * F3: assign the 13 keys (C4–C5) to slots (docs/v1-spec.md §6). A crate of slot tiles sits under
- * the key bed: pick a key, then click a tile to put it there, or drag a tile onto any key. The rail
+ * the key bed: pick a key, then click a tile to put it there, or drag a tile onto any key. A WAV from
+ * the computer goes straight onto the picked key, by way of the Library. The rail
  * filters the crate, as the bank rail does on the Patches screen, and the search narrows it by
  * slot number, name or path. Tiles are one line each, so all 102 user slots stay browsable.
  */
-import { Grid3x3, Printer, Star, Usb } from 'lucide-react'
-import { useEffect, useId, useState, type DragEvent } from 'react'
+import { FileAudio, Grid3x3, Printer, Star } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
@@ -13,6 +14,7 @@ import type { SetController } from '@/hooks/use-set'
 import { useComputerKeys } from '@/hooks/use-computer-keys'
 import { useKit } from '@/hooks/use-kit'
 import { useKitFill, type FillSource } from '@/hooks/use-kit-fill'
+import { useKitFileImport } from '@/hooks/use-kit-file-import'
 import { useKitPlayer } from '@/hooks/use-kit-player'
 import { useSetSamples } from '@/hooks/use-set-samples'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
@@ -35,6 +37,7 @@ import { errorMessage, kitKeyName } from '@/components/messages'
 import { AuditionButton } from '@/components/samples/audition-button'
 import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { Button, inputClass } from '@/components/ui/controls'
+import { DiscIcon } from '@/components/ui/disc'
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Rocker } from '@/components/ui/rocker'
@@ -69,8 +72,6 @@ interface KitScreenProps {
   monitor: MonitorState
   /** Hears each MIDI message as it arrives, for playing along. */
   subscribeMidi: MonitorActions['subscribe']
-  /** Opens the editor settings, where the MD-7 link lives. */
-  onOpenSettings: () => void
 }
 
 export function KitScreen(props: KitScreenProps) {
@@ -113,7 +114,7 @@ function TileWave({ set, row }: { set: SetController; row: SlotRow & { record: o
   )
 }
 
-function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenProps) {
+function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
   const { t, i18n } = useTranslation()
   const kit = useKit(set)
   const slots = useSlots(set)
@@ -140,6 +141,8 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
   // The sample whose tags are open from a key's menu, and the key's name for the title.
   const [tagging, setTagging] = useState<{ sampleId: string; name: string } | null>(null)
   const cratesId = useId()
+  const emptyId = useId()
+  const fileInput = useRef<HTMLInputElement>(null)
   const { pads } = kit.state
   const pad = pads[selected]
   const store = set.state.source
@@ -201,6 +204,8 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
     kit.actions.assign(key, slot)
     setLanded((current) => ({ key, count: (current?.count ?? 0) + 1 }))
   }
+  const fileImport = useKitFileImport(set, slots.actions, assign)
+  const [importError, dismissImportError] = useDismissable(fileImport.error)
   // The computer keyboard plays a key as clicking it does: it picks the key and plays it.
   const typing = useComputerKeys((key) => {
     setSelected(key)
@@ -294,6 +299,13 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
       {slotError && (
         <Toast tone="error" onDismiss={dismissSlotError}>
           {errorMessage(t, slotError.code)}
+        </Toast>
+      )}
+      {importError && (
+        <Toast tone="error" onDismiss={dismissImportError}>
+          {importError === 'kit.not-enough-slots'
+            ? t('kitFill.notEnoughSlots')
+            : errorMessage(t, importError)}
         </Toast>
       )}
       {filled && (
@@ -401,26 +413,6 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
             >
               {t('kitFill.open')}
             </Button>
-            <IconButton
-              label={t('kit.print')}
-              // A text line tall, so it matches Fill from tags beside it.
-              icon={
-                <span aria-hidden className="flex h-5 items-center">
-                  <Printer size={14} />
-                </span>
-              }
-              onClick={() => window.print()}
-            />
-            {monitor.connection !== 'connected' && (
-              <Button
-                variant="quiet"
-                className="px-2 py-0.5 text-xs"
-                icon={<Usb size={14} aria-hidden />}
-                onClick={onOpenSettings}
-              >
-                {t('monitor.setUp')}
-              </Button>
-            )}
             <Switch
               label={t('kit.playFromDevice')}
               checked={playFromDevice}
@@ -567,25 +559,63 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
             className="flex min-w-0 flex-col gap-2"
           >
             <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
-              <p className="mr-auto text-sm text-muted-foreground">
-                <span role="status">
-                  {words.length > 0 || tagCrate
-                    ? t('kit.matches', { count: shown.length, total: crates[crate].length })
-                    : t('kit.count', { count: shown.length })}
-                </span>{' '}
-                {t('kit.dragHint')}
+              {/* With nothing to count, the message below says it all. */}
+              <p
+                role="status"
+                className={cn('mr-auto text-sm text-muted-foreground', !used.length && 'sr-only')}
+              >
+                {words.length > 0 || tagCrate
+                  ? t('kit.matches', { count: shown.length, total: crates[crate].length })
+                  : t('kit.count', { count: shown.length })}
               </p>
+              <Button
+                className={cn(!used.length && 'mr-auto')}
+                icon={
+                  fileImport.busy ? <DiscIcon turning muted /> : <FileAudio size={14} aria-hidden />
+                }
+                disabled={fileImport.busy}
+                onClick={() => fileInput.current?.click()}
+              >
+                {fileImport.busy
+                  ? t('kit.addingFile')
+                  : t('kit.addFile', { note: kitKeyName(selected) })}
+              </Button>
+              <input
+                ref={fileInput}
+                type="file"
+                hidden
+                accept=".wav,.wave,.aif,.aiff,audio/wav,audio/aiff"
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  if (file) fileImport.add(file, selected)
+                  event.target.value = ''
+                }}
+              />
               <input
                 type="search"
                 aria-label={t('kit.search')}
+                aria-describedby={used.length ? undefined : emptyId}
                 placeholder={t('kit.search')}
-                className={cn(inputClass, 'w-56')}
+                className={cn(inputClass, 'w-56 disabled:cursor-not-allowed disabled:opacity-50')}
+                disabled={!used.length}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
+              <IconButton
+                label={t('kit.print')}
+                // A text line tall, so it matches the button and search box beside it.
+                icon={
+                  <span aria-hidden className="flex h-5 items-center">
+                    <Printer size={14} />
+                  </span>
+                }
+                onClick={() => window.print()}
+              />
             </div>
             {shown.length === 0 ? (
-              <p className="py-6 text-sm text-muted-foreground">{emptyCrate}</p>
+              <p id={emptyId} className="py-6 text-sm text-muted-foreground">
+                {emptyCrate}
+              </p>
             ) : (
               <ul
                 key={`${crate} ${tagCrate ? tagCrateValue : ''}`}

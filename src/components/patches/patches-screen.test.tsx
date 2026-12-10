@@ -361,8 +361,27 @@ describe('PatchesScreen', () => {
     await user.tab({ shift: true })
     expect(document.activeElement).toBe(four)
 
-    const edited = { ...junoFactoryPatch(0), envAttack: 127, range: 4 as const }
+    // An on/off setting is a switch, flipped with Space.
+    const pulse = within(panel).getByRole<HTMLInputElement>('switch', { name: 'Pulse' })
+    expect(pulse.checked).toBe(false)
+    pulse.focus()
+    await user.keyboard(' ')
+    expect(pulse.checked).toBe(true)
+
+    const edited = { ...junoFactoryPatch(0), envAttack: 127, range: 4 as const, pulse: true }
     await waitFor(() => expect(device.patchMeta.items.get(0)?.juno).toBe(junoToHex(edited)))
+
+    // The envelope’s corners drag too: here the release’s end, to the far right. jsdom lays
+    // nothing out, so the drawing is given its view box’s size.
+    const release = env.querySelector<HTMLElement>('[data-point="4"]')!
+    vi.spyOn(release.parentElement!, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 400, 180),
+    )
+    fireEvent.pointerDown(release, { button: 0, pointerId: 1, clientX: 0, clientY: 156 })
+    fireEvent.pointerMove(release, { pointerId: 1, clientX: 400, clientY: 156 })
+    fireEvent.pointerUp(release, { pointerId: 1 })
+    expect(within(env).getByRole<HTMLInputElement>('slider', { name: 'Release' }).value).toBe('127')
+    edited.envRelease = 127
     expect(
       within(panel).getByText('Your version of this patch, saved in this browser.'),
     ).toBeTruthy()

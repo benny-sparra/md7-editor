@@ -168,6 +168,25 @@ function pitchY(level: number): number {
     : centre + ((50 - level) / 50) * (BOTTOM - centre)
 }
 
+const clamp99 = (value: number) => Math.min(99, Math.max(0, Math.round(value)))
+
+/** Where the trace's four corners fall in its view box, one for each rate and level. */
+export function dx7EnvelopePoints({ rates, levels }: Dx7EnvelopeView, pitch = false) {
+  const y = pitch ? pitchY : levelY
+  return rates.map((rate, index) => ({ x: slotX(rate, index), y: y(levels[index]) }))
+}
+
+/** The rate and level of a corner dragged to (`x`, `y`) in the view box. */
+export function dx7EnvelopeAt(point: number, x: number, y: number, pitch = false) {
+  const centre = (TOP + BOTTOM) / 2
+  const level = !pitch
+    ? ((BOTTOM - y) / (BOTTOM - TOP)) * 99
+    : y <= centre
+      ? 50 + ((centre - y) / (centre - TOP)) * 49
+      : 50 - ((y - centre) / (BOTTOM - centre)) * 50
+  return { rate: clamp99(99 - ((x - slotX(99, point)) / 58) * 99), level: clamp99(level) }
+}
+
 /** The path of an envelope trace in a `0 0 400 180` view box. */
 export function dx7EnvelopePath({ rates, levels }: Dx7EnvelopeView, pitch = false): string {
   const y = pitch ? pitchY : levelY

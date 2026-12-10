@@ -148,7 +148,6 @@ export default function App() {
                   set={set}
                   monitor={monitor.state}
                   subscribeMidi={monitor.actions.subscribe}
-                  onOpenSettings={() => setSettingsOpen(true)}
                 />
               )}
               {route === 'patches' && <PatchesScreen card={card} set={set} />}

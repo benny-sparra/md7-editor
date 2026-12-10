@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { dx7FactoryVoice } from './dx7'
-import { dx7BreakPointNote, dx7EnvelopePath, dx7Frequency, dx7Panel } from './dx7-view'
+import {
+  dx7BreakPointNote,
+  dx7EnvelopePath,
+  dx7Frequency,
+  dx7Panel,
+  dx7EnvelopeAt,
+  dx7EnvelopePoints,
+} from './dx7-view'
 
 describe('dx7Frequency', () => {
   it('plays coarse 0 as a ratio of a half, and fine as a percentage on top', () => {
@@ -62,5 +69,23 @@ describe('dx7EnvelopePath', () => {
   it('draws the pitch envelope about its centre line', () => {
     const path = dx7EnvelopePath({ rates: [99, 99, 99, 99], levels: [50, 99, 0, 50] }, true)
     expect(path).toBe('M 8 88 L 28 88 L 118 20 L 208 156 L 298 88')
+  })
+})
+
+describe('dx7EnvelopePoints and dx7EnvelopeAt', () => {
+  const envelope = { rates: [99, 60, 30, 0], levels: [99, 70, 50, 0] } as const
+
+  it.each([false, true])('reads back each corner it draws (pitch: %s)', (pitch) => {
+    dx7EnvelopePoints(envelope, pitch).forEach(({ x, y }, point) => {
+      expect(dx7EnvelopeAt(point, x, y, pitch)).toEqual({
+        rate: envelope.rates[point],
+        level: envelope.levels[point],
+      })
+    })
+  })
+
+  it('keeps a corner dragged far outside the drawing within 0 to 99', () => {
+    expect(dx7EnvelopeAt(0, -1000, -1000)).toEqual({ rate: 99, level: 99 })
+    expect(dx7EnvelopeAt(3, 1000, 1000, true)).toEqual({ rate: 0, level: 0 })
   })
 })

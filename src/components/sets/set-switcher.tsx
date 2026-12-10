@@ -99,13 +99,12 @@ export function SetSwitcher({ sets, set }: { sets: SetsController; set: SetContr
             {t('sets.switcher.heading')}
           </span>
           <span className="truncate text-chrome-ink">{name}</span>
+          {markText && (
+            <span id={`${id}-mark`} className="truncate text-xs text-accent">
+              {markText}
+            </span>
+          )}
         </span>
-        {markText && (
-          <span className="flex items-center gap-1 text-xs text-accent">
-            <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent" />
-            <span id={`${id}-mark`}>{markText}</span>
-          </span>
-        )}
         <ChevronDown size={14} aria-hidden className="shrink-0 text-chrome-ink-muted" />
       </button>
       <div

@@ -5,6 +5,8 @@ import {
   junoAttackMs,
   junoCutoffHz,
   junoDecayMs,
+  junoEnvelopeAt,
+  junoEnvelopePoints,
   junoLfoDelayMs,
   junoLfoRateHz,
   junoPanel,
@@ -135,5 +137,20 @@ describe('setJunoSwitch', () => {
       })
       expect(setJunoSwitch(patch, control.id, 9)).toBe(patch)
     }
+  })
+})
+
+describe('junoEnvelopePoints and junoEnvelopeAt', () => {
+  const envelope = { envAttack: 20, envDecay: 60, envSustain: 90, envRelease: 40 }
+
+  it('reads back the settings from the corners it draws', () => {
+    junoEnvelopePoints(envelope).forEach(({ x, y }, point) => {
+      expect({ ...envelope, ...junoEnvelopeAt(envelope, point, x, y) }).toEqual(envelope)
+    })
+  })
+
+  it('keeps a corner dragged far outside the drawing within the sliders’ range', () => {
+    expect(junoEnvelopeAt(envelope, 1, -1000, -1000)).toEqual({ envDecay: 0, envSustain: 127 })
+    expect(junoEnvelopeAt(envelope, 3, 1000, 1000)).toEqual({ envRelease: 127 })
   })
 })

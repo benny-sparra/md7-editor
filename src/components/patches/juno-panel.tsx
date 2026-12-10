@@ -10,6 +10,9 @@ import { useTranslation } from 'react-i18next'
 import { junoFactoryPatch, type JunoPatch } from '@/lib/patches/juno'
 import {
   JUNO_SLIDER_MAX,
+  junoEnvelopeAt,
+  junoEnvelopePath,
+  junoEnvelopePoints,
   junoPanel,
   setJunoSwitch,
   type JunoSectionView,
@@ -17,7 +20,8 @@ import {
 } from '@/lib/patches/juno-view'
 import { paramValue, tKey } from '@/components/messages'
 import { EditHeader } from './edit-header'
-import { PanelGroup, PanelKnob, PanelSwitch } from './panel-group'
+import { EnvelopeGraph } from './envelope-graph'
+import { PanelGroup, PanelKnob, PanelLamp, PanelSwitch } from './panel-group'
 
 /** A slider, turned to the site's rotary. */
 function Slider({
@@ -53,6 +57,13 @@ function Section({
   const { t } = useTranslation()
   return (
     <PanelGroup title={tKey(t, section.labelKey)}>
+      {section.id === 'env' && (
+        <EnvelopeGraph
+          path={junoEnvelopePath(patch)}
+          points={junoEnvelopePoints(patch)}
+          onDrag={(point, x, y) => onChange({ ...patch, ...junoEnvelopeAt(patch, point, x, y) })}
+        />
+      )}
       <ul className="flex gap-2">
         {section.controls.map((control) =>
           control.kind === 'slider' ? (
@@ -60,6 +71,14 @@ function Section({
               key={control.id}
               control={control}
               onChange={(value) => onChange({ ...patch, [control.id]: value })}
+            />
+          ) : control.id === 'pulse' || control.id === 'saw' ? (
+            <PanelLamp
+              key={control.id}
+              control={control.id}
+              label={tKey(t, control.labelKey)}
+              on={control.position === 1}
+              onChange={(on) => onChange(setJunoSwitch(patch, control.id, on ? 1 : 0))}
             />
           ) : (
             <PanelSwitch

@@ -8,6 +8,7 @@ import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { suggestSampleRole } from '@/lib/workspace/roles'
 import { typicalCard } from '@/test/fixtures/cards'
+import { md7Wav } from '@/test/fixtures/wav'
 
 async function renderKit(
   device: FakeDevice = fakeDevice({
@@ -152,6 +153,36 @@ describe('KitScreen', () => {
     await user.type(search, 'zzz')
     expect(within(crate).queryByRole('list')).toBeNull()
     expect(within(crate).getByText('No samples match.')).toBeTruthy()
+  })
+
+  it('adds a WAV from the computer straight onto the chosen key', async () => {
+    const crate = await renderKit()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'G4: Empty' }))
+    within(crate).getByRole('button', { name: 'Add a WAV to G4…' })
+    const picker = crate.querySelector<HTMLInputElement>('input[type="file"]')!
+
+    await user.upload(picker, new File([md7Wav(4800).slice()], 'ZAP.wav', { type: 'audio/wav' }))
+    await screen.findByRole('button', { name: 'G4: ZAP.wav' })
+    expect(within(crate).getByRole('status').textContent).toBe('10 samples.')
+
+    // The same file again reuses its slot rather than taking another.
+    await user.click(screen.getByRole('button', { name: 'A4: Empty' }))
+    await user.upload(picker, new File([md7Wav(4800).slice()], 'ZAP.wav', { type: 'audio/wav' }))
+    await screen.findByRole('button', { name: 'A4: ZAP.wav' })
+    expect(within(crate).getByRole('status').textContent).toBe('10 samples.')
+  })
+
+  it('disables the search, and says why, while the Set has no samples', async () => {
+    const crate = await renderKit(fakeDevice({ seedSet: true, card: new MemoryCardStore() }))
+    const search = within(crate).getByRole<HTMLInputElement>('searchbox', {
+      name: 'Search samples',
+    })
+    expect(search.disabled).toBe(true)
+    expect(document.getElementById(search.getAttribute('aria-describedby')!)?.textContent).toBe(
+      'No samples in this Set yet. Add a WAV from your computer to start.',
+    )
+    within(crate).getByRole('button', { name: 'Add a WAV to C4…' })
   })
 
   it('moves between crates with the arrow keys', async () => {

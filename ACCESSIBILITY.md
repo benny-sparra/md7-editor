@@ -18,7 +18,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   along the home row, with the row above for the black keys; each key says its letter. With
   Play along on, the MD-7's own keys play the Set too, and its info tip says how. Samples
   go on a key by dragging a tile from the kit's crate, or without dragging by choosing the key
-  and then activating a tile, or with the key's slot select. Fill from tags, on the Kit screen,
+  and then activating a tile, or with the key's slot select. Add a WAV, under the keys, names the
+  chosen key and opens the file picker; the file goes into the Library and onto that key, the
+  button says Adding while it works, and a failure is an error toast. While the Set has no
+  samples, the search box is disabled and described by the message saying why. Fill from tags, on the Kit screen,
   opens a dialog with a layout select, the same tag chips as the Library to choose where samples
   come from, and a list naming the sample each key would get or that it stays as it is; Shuffle
   and In order change the picks, a status line says when they're random, and the footer holds
@@ -145,7 +148,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   whose name says which operators are heard, which modulate which and where the feedback goes.
   The six operators are tabs, one tab stop moved the same way, showing one operator's named
   groups at a time. A knob that sets a frequency is described by the frequency it gives, each
-  envelope trace is decoration beside its labelled rate and level knobs, and the groups of
+  envelope graph, whose corners can be dragged, is hidden from assistive technology beside its
+  labelled rate and level knobs, which set the same values (a Juno-106 envelope's graph likewise), and the groups of
   settings the MD-7 doesn't play are described by a note saying that changing them isn't heard.
   Each factory patch has a Play button that plays a phrase of about three seconds in the browser;
   it's marked pressed and named Stop while it plays, and its description says the sound is a
