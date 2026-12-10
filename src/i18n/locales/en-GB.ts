@@ -1308,6 +1308,24 @@ const enGB = {
     tagSuggestions: 'Tags on patches',
     tagsNone: 'Add tags like pad or brass to find patches by them.',
     settingsOf: 'Settings of {{name}}',
+    mine: {
+      none: 'No patches of your own yet. In DX7 libraries, choose Copy to My patches from a voice’s menu.',
+      noNumber: 'Not on the MD-7, so it has no patch number',
+      rename: 'Rename…',
+      renameTitle: 'Rename {{name}}',
+      remove: 'Remove…',
+      removeTitle: 'Remove {{name}}?',
+      removeBody:
+        'This deletes the patch from this browser, with your changes and tags. The library voice it came from stays.',
+      removeConfirm: 'Remove patch',
+      settings: {
+        unedited: 'Changes are saved in this browser. Press Play or the keyboard to hear them.',
+        edited: 'Changed from the voice you copied, saved in this browser.',
+        reset: 'Reset to copy',
+        resetTitle: 'Reset {{name}}?',
+        resetBody: 'This deletes your changes and goes back to the voice as you copied it.',
+      },
+    },
     yours: {
       unedited:
         'Changes are saved in this browser as your own version of the patch. Press Play or the keyboard to hear them.',
@@ -1475,6 +1493,7 @@ const enGB = {
     sendNote:
       'Sending a patch to the MD-7 needs firmware that accepts patch changes over MIDI. Until then, turn M0 from patch 0 by the patch number: one click per patch.',
     bank: {
+      mine: 'My patches',
       juno106: 'Juno-106',
       dx7: 'DX7',
       piano: 'Piano',
@@ -1488,7 +1507,7 @@ const enGB = {
     },
     library: {
       intro:
-        'DX7 voices from other programmers’ libraries, to read and export as .syx for Dexed or a DX7. The MD-7 can’t receive them yet.',
+        'DX7 voices from other programmers’ libraries. Copy one to My patches to play and change it, or export it as .syx for Dexed or a DX7. The MD-7 can’t receive them yet.',
       loading: 'Loading the library…',
       about: 'About the DX7 libraries',
       banks: 'Collections and banks',
@@ -1521,6 +1540,8 @@ const enGB = {
           'key-sync': 'Key sync off',
         },
       },
+      copy: 'Copy to My patches',
+      copied: 'Copied {{name}} to My patches, on the MD-7 patches tab.',
       exportVoice: 'Export voice',
       exportBank: 'Export bank',
       exportVoiceBlocked:

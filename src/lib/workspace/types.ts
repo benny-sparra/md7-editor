@@ -166,6 +166,33 @@ export interface LibraryFavouriteStore {
   set(id: LibraryVoiceId, favourite: boolean): Promise<void>
 }
 
+/**
+ * A patch of the user's own on the Patches screen: a copy of a sound library voice, kept apart
+ * from the factory patches. It has no patch number, as it isn't on the MD-7.
+ */
+export interface MyPatch {
+  id: string
+  name: string
+  /** The synth its settings are for. */
+  synth: 'dx7'
+  /** The voice as it was copied: 156 bytes in hex (`dx7ToHex`). Reset goes back to it. */
+  original: string
+  /** The user's changed version of it, if they have one. */
+  edit?: string
+  favourite: boolean
+  /** The user's own labels, trimmed, without empty or repeated ones. */
+  tags: string[]
+  addedAt: number
+}
+
+export interface MyPatchStore {
+  /** Every patch, oldest first. */
+  all(): Promise<MyPatch[]>
+  /** Adds a patch, or replaces the one with its id. */
+  put(patch: MyPatch): Promise<void>
+  remove(id: string): Promise<void>
+}
+
 /** Card files starred on the Samples screen. Paths compare without case, as on the card's FAT. */
 export interface SampleFavouriteStore {
   /** Every starred card path, lower-cased. */

@@ -327,6 +327,35 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on one of My patches, its settings, rename and remove', async () => {
+    const device = withCard()
+    device.myPatches.items.set('a', {
+      id: 'a',
+      name: 'My Brass',
+      synth: 'dx7',
+      original: dx7ToHex(dx7FactoryVoice(128)),
+      favourite: false,
+      tags: ['pad'],
+      addedAt: 1,
+    })
+    await renderApp(device, 'patches')
+    const user = userEvent.setup()
+    await showOnly('My Brass')
+    await user.click(screen.getByRole('button', { name: 'My Brass: settings and tags' }))
+    await screen.findByRole('region', { name: 'Settings of My Brass' })
+    await expectNoAxeViolations()
+    for (const [item, dialog] of [
+      ['Rename…', 'Rename My Brass'],
+      ['Remove…', 'Remove My Brass?'],
+    ]) {
+      await user.click(screen.getByRole('button', { name: 'Actions for My Brass' }))
+      await user.click(screen.getByRole('menuitem', { name: item }))
+      const open = await screen.findByRole('dialog', { name: dialog })
+      await expectNoAxeViolations()
+      await user.click(within(open).getByRole('button', { name: 'Close' }))
+    }
+  })
+
   it('has no axe violations on the Patches keyboard, off and with a key held', async () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
