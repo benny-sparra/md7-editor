@@ -56,6 +56,15 @@ afterEach(() => {
 })
 
 describe('PatchesScreen', () => {
+  it('says which MD-7 modes play the bank shown', async () => {
+    const tabs = await renderPatches()
+    const factory = 'On the MD-7, factory patches are played in Free Play and Sequencer.'
+    expect(screen.getByText(factory)).toBeTruthy()
+    await userEvent.setup().click(within(tabs).getByRole('tab', { name: /^User/ }))
+    expect(screen.queryByText(factory)).toBeNull()
+    expect(screen.getByText(/^On the MD-7, sample slots are used in /)).toBeTruthy()
+  })
+
   it('has a Play for every factory patch, described as a preview in the browser', async () => {
     await renderPatches()
     await screen.findByRole('button', { name: 'Play Juno A11 Brass Set 1' })

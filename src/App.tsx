@@ -148,10 +148,11 @@ export default function App() {
                   set={set}
                   monitor={monitor.state}
                   subscribeMidi={monitor.actions.subscribe}
-                  onOpenSettings={() => setSettingsOpen(true)}
                 />
               )}
-              {route === 'patches' && <PatchesScreen card={card} set={set} />}
+              {route === 'patches' && (
+                <PatchesScreen card={card} set={set} monitor={monitor.state} />
+              )}
               {(route === 'sound' || route === 'effects' || route === 'settings') && (
                 <GatedScreen group={route} />
               )}

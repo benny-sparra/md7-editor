@@ -48,6 +48,7 @@ describe('SetsScreen', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Welcome to the MD-7 Editor' }),
     ).toBeTruthy()
+    expect(screen.getByText(/^On the MD-7, a set’s samples and kit are used in /)).toBeTruthy()
     const steps = screen.getByRole('list', { name: 'How sets work' })
     expect(
       within(steps)

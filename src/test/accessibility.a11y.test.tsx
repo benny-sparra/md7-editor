@@ -253,6 +253,16 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the MD-7 panel, with a patch sent and its sound controls open', async () => {
+    await renderApp(withCard(), 'patches')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
+    const panel = within(screen.getByRole('region', { name: 'On your MD-7' }))
+    await panel.findByText('Sent DX7 BRASS 1 to the MD-7.')
+    await user.click(panel.getByText('Sound controls'))
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations on the Patches screen with a Juno patch’s settings open', async () => {
     await renderApp(withCard(), 'patches')
     await userEvent

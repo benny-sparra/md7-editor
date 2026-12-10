@@ -56,7 +56,7 @@ describe('usePatchPreview', () => {
 
   it('falls back to the browser with no MD-7, or with MIDI refused', async () => {
     const device = fakeDevice()
-    // The virtual MD-7 has no output, like one that isn't there.
+    device.md7.disconnect()
     const { result } = renderPreview(device, { deviceSupported: true })
     await act(() => result.current.play(0, 'v0Z'))
     expect(device.synth.patches).toEqual(['v0Z'])

@@ -3,11 +3,12 @@
  * the user patches 258–359 from the active Set, which open the sample editor, and My patches, the
  * voices the user has copied from the DX7 libraries.
  */
-import { ExternalLink, Star, X } from 'lucide-react'
+import { Star, X } from 'lucide-react'
 import { Fragment, memo, useCallback, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
+import type { MonitorState } from '@/hooks/use-monitor'
 import { useMyPatches } from '@/hooks/use-my-patches'
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
@@ -25,14 +26,13 @@ import { cn } from '@/lib/utils'
 import type { TagCount } from '@/lib/workspace/tags'
 import { CardError } from '@/components/card/card-gate'
 import { NeedsSet } from '@/components/sets/needs-set'
-import { FIRMWARE_ISSUE_URL } from '@/components/gated/firmware-note'
 import { AuditionButton } from '@/components/samples/audition-button'
 import { RemovableTags } from '@/components/samples/removable-tags'
 import { TrimEditor } from '@/components/samples/trim-editor'
 import { errorMessage, tKey } from '@/components/messages'
+import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { Button, inputClass } from '@/components/ui/controls'
 import { IconButton } from '@/components/ui/icon-button'
-import { InfoTip } from '@/components/ui/info-tip'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
@@ -40,6 +40,7 @@ import { Toast, useDismissable } from '@/components/ui/toast'
 import { Dx7Editor } from './dx7-editor'
 import { JunoPanel } from './juno-panel'
 import { LibraryView } from './library-view'
+import { Md7Panel } from './md7-panel'
 import { MyPatchRow, myPatchWire } from './my-patch-row'
 import { PatchKeyboard } from './patch-keyboard'
 import { PatchTags, PatchTagsDialog } from './patch-tags'
@@ -353,28 +354,15 @@ const PatchRow = memo(function PatchRow({
   )
 })
 
-/** Why patches can't be sent yet, and how to reach one on the MD-7 meanwhile. */
-function SendTip() {
-  const { t } = useTranslation()
-  return (
-    <InfoTip label={t('firmware.needed')} className="-my-1 shrink-0">
-      <p className="font-medium text-heading">{t('firmware.needed')}</p>
-      <p className="mt-1">{t('patches.sendNote')}</p>
-      <a
-        href={FIRMWARE_ISSUE_URL}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-1 inline-flex items-center gap-1 text-surface-foreground underline"
-      >
-        {t('firmware.link')}
-        <ExternalLink size={12} aria-hidden />
-        <span className="sr-only">{t('common.newTab')}</span>
-      </a>
-    </InfoTip>
-  )
-}
-
-export function PatchesScreen({ card, set }: { card: CardController; set: SetController }) {
+export function PatchesScreen({
+  card,
+  set,
+  monitor,
+}: {
+  card: CardController
+  set: SetController
+  monitor: MonitorState
+}) {
   const { t } = useTranslation()
   const { state, actions } = usePatches()
   const preview = usePatchPreview()
@@ -532,6 +520,8 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
           label: t(`patches.view.${id}`),
         }))}
       />
+      {/* The User bank is the set's sample slots, which more modes use than the factory patches. */}
+      {view === 'factory' && <ModeSignpost data={tab === 'user' ? 'slots' : 'factoryPatches'} />}
       <div
         role="tabpanel"
         id={`${viewsId}-factory-panel`}
@@ -590,6 +580,11 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
         </div>
         {/* The bank's patches, and under them the keyboard, which stays whichever bank shows. */}
         <div className="flex min-w-0 flex-col gap-2">
+          <Md7Panel
+            monitor={monitor}
+            patch={chosenPatch?.index ?? null}
+            ownPatch={chosenMine?.name ?? null}
+          />
           <div
             ref={tabPanel}
             // Focused after one of the user's patches is removed, as its row is gone.
@@ -605,7 +600,6 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                   count: factoryRows.length + userRows.length + myRows.length,
                 })}
               </p>
-              <SendTip />
               <Switch
                 label={t('patches.favouritesOnly')}
                 checked={state.favouritesOnly}

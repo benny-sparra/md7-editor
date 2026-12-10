@@ -344,6 +344,23 @@ const enGB = {
     github: 'GitHub',
     issue: 'Report an issue',
   },
+  deviceModes: {
+    /** As the MD-7's own screen names them. */
+    name: {
+      freePlay: 'Free Play',
+      drumLooper: 'Drum Looper',
+      beatSampler: 'Beat & Sampler',
+      sequencer: 'Sequencer',
+      turntable: 'Turntable',
+      midiUsb: 'MIDI / USB',
+    },
+    usedIn: {
+      set: 'On the MD-7, a set’s samples and kit are used in {{modes}}.',
+      slots: 'On the MD-7, sample slots are used in {{modes}}.',
+      kit: 'On the MD-7, this kit is played in {{modes}}.',
+      factoryPatches: 'On the MD-7, factory patches are played in {{modes}}.',
+    },
+  },
   sets: {
     title: 'Sets',
     hero: {
@@ -1198,7 +1215,8 @@ const enGB = {
     crate: { all: 'All', favourites: 'Favourites', unused: 'Unused' },
     steps: 'How to build the kit',
     step: { key: 'Pick a key', sample: 'Drop a sample on it' },
-    dragHint: 'Click one to put it on the selected key, or drag it onto any key.',
+    addFile: 'Add a WAV to {{note}}…',
+    addingFile: 'Adding…',
     count_one: '{{count}} sample.',
     count_other: '{{count}} samples.',
     matches_one: '{{count}} of {{total}} samples matches.',
@@ -1211,7 +1229,7 @@ const enGB = {
     noFavourites: 'No favourite slots. Star samples on the Samples screen.',
     noUnused: 'Every slot in use is on a key.',
     assignTo: 'Put slot {{slot}}, {{name}}, on {{note}}',
-    noSlots: 'No slots in use yet. Assign samples on the Samples screen.',
+    noSlots: 'No samples in this Set yet. Add a WAV from your computer to start.',
     print: 'Print kit sheet',
   },
   tagCrates: {
@@ -1483,8 +1501,6 @@ const enGB = {
     untagged: 'Took {{tag}} off {{name}}.',
     alreadyTagged: '{{name}} is already tagged {{tag}}.',
     notTagged: '{{name}} isn’t tagged {{tag}}.',
-    sendNote:
-      'Sending a patch to the MD-7 needs firmware that accepts patch changes over MIDI. Until then, turn M0 from patch 0 by the patch number: one click per patch.',
     bank: {
       mine: 'My patches',
       juno106: 'Juno-106',
@@ -1553,6 +1569,36 @@ const enGB = {
       },
     },
   },
+  md7Control: {
+    title: 'On your MD-7',
+    connect:
+      'Connect your MD-7 to load patches on it and set its sound from here. Without it, turn M0 from patch 0 by the patch number: one click per patch.',
+    follow: 'Load the patches I pick',
+    pick: 'Play or open a factory patch to load it on the MD-7.',
+    sent: 'Sent {{name}} to the MD-7.',
+    notFollowing: 'The MD-7 keeps its own patch.',
+    own: '{{name}} is one of your own patches, which the MD-7 can’t load.',
+    needs:
+      'The MD-7 needs to be in Free Play, with firmware that accepts MIDI. It loads the factory version of a patch, without your changes.',
+    sound: 'Sound controls',
+    unread:
+      'The MD-7 can’t tell the editor its settings, so a control shows a value once you set it here.',
+    unset: 'Not set',
+    group: { filter: 'Filter', envelope: 'Envelope', modulation: 'Modulation' },
+    control: {
+      filterType: 'Type',
+      cutoff: 'Cutoff',
+      resonance: 'Resonance',
+      filterEnv: 'Envelope amount',
+      keyTracking: 'Key tracking',
+      attack: 'Attack',
+      decay: 'Decay',
+      sustain: 'Sustain',
+      release: 'Release',
+      mod: 'Mod',
+      vibrato: 'Vibrato',
+    },
+  },
   monitor: {
     title: 'MD-7 link',
     connection: 'Connection',
@@ -1572,7 +1618,6 @@ const enGB = {
     keyBed: 'MD-7 key bed',
     key: '{{note}}',
     keyHeld: '{{note}}, held',
-    setUp: 'Set up the MD-7 link',
     screenChannel: 'CH {{channel}}',
     screenVelocity: 'VEL {{velocity}}',
     log: 'MIDI message log',

@@ -185,12 +185,18 @@ export class VirtualMidiAccess implements MidiAccess {
     return () => listeners.delete(listener)
   }
 
-  /** No outputs: the MD-7 accepts no MIDI (ref 02 §4), so neither does its virtual twin. */
+  /** Each device takes MIDI on a port with the same name as the one it sends on. */
   outputs(): MidiOutputInfo[] {
-    return []
+    // As in a browser, an unplugged device's output is gone.
+    return this.inputs().filter((port) => port.state === 'connected')
   }
 
-  send(): void {}
+  /** Every message sent to a connected device, oldest first. It acts on none of them. */
+  readonly sent: Uint8Array[] = []
+
+  send(outputId: string, bytes: Uint8Array): void {
+    if (this.devices.get(outputId)?.input.state === 'connected') this.sent.push(bytes)
+  }
 
   /** Plugs a device in, as a host sees a new port appear. */
   add(device: VirtualMidiDevice): void {

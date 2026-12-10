@@ -73,3 +73,16 @@ test('tags factory patches with the tag picker, suggests the tags in use and fin
   await page.getByRole('button', { name: 'Take horns off Juno A12 Brass Swell' }).click()
   await expect(page.getByRole('list', { name: 'Tags for Juno A12 Brass Swell' })).toHaveCount(0)
 })
+
+test('loads a picked patch on the MD-7 and sets its sound from the keyboard', async ({ page }) => {
+  await page.goto('/patches?emulator=1')
+  const panel = page.getByRole('region', { name: 'On your MD-7' })
+  await page.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }).click()
+  await expect(panel.getByRole('status')).toHaveText('Sent DX7 BRASS 1 to the MD-7.')
+
+  await panel.getByText('Sound controls').press('Enter')
+  const cutoff = panel.getByRole('slider', { name: 'Cutoff' })
+  await expect(cutoff).toHaveAttribute('aria-valuetext', 'Not set')
+  await cutoff.press('ArrowLeft')
+  await expect(cutoff).toHaveAttribute('aria-valuetext', '126')
+})
