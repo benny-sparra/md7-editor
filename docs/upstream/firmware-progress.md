@@ -3,9 +3,8 @@
 Status: 2026-12-09. What has changed upstream since the commits `docs/reference/` cites
 (sound engine `a169f97`), and what it means for the editor. The request that started it is
 [moriarty486/md7_sound_engine_amy#1](https://github.com/moriarty486/md7_sound_engine_amy/issues/1)
-(`firmware-editor-support-issue.md`). We have write access to the sound engine (Board C) repo;
-the protocol, display (Board A) and motor (Board B) repos are read-only, so changes there go
-through forks or the owner.
+(`firmware-editor-support-issue.md`). We have write access to all four firmware repos (sound
+engine, protocol, display and motor). We open pull requests; the owner merges them.
 
 **Merged is not released.** A unit runs whatever firmware it was last flashed with, and none of
 these changes is known to be in a published firmware yet. The editor keeps its warnings for the
@@ -35,9 +34,12 @@ error becomes a warning for 16-bit PCM and that entry goes.
 
 ## Open
 
-| Change                                                       | PR                                                                   | State                                                                                                                           |
-| ------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `CMD_MIDI_IN` (`0x8F`, Board C → A: source + 1–3 MIDI bytes) | [md7_protocol#1](https://github.com/moriarty486/md7_protocol/pull/1) | In review. Sound engine #4 is merged and uses it, so sound engine `main` doesn't build against protocol `main` until this lands |
+| Change                                                                                                               | PR                                                                   | State                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `CMD_MIDI_IN` (`0x8F`, Board C → A: source + 1–3 MIDI bytes)                                                         | [md7_protocol#1](https://github.com/moriarty486/md7_protocol/pull/1) | In review. Sound engine #4 is merged and uses it, so sound engine `main` doesn't build against protocol `main` until this lands |
+| Pitch bend, vibrato and octave shift sent to AMY in octaves, not semitones (ref 09 bug 3). Not tried on hardware     | [#6](https://github.com/moriarty486/md7_sound_engine_amy/pull/6)     | In review                                                                                                                       |
+| BLE-MIDI characteristic declares Notify. Not tried on hardware                                                       | [#7](https://github.com/moriarty486/md7_sound_engine_amy/pull/7)     | In review                                                                                                                       |
+| Board A acts on `CMD_MIDI_IN` in Free Play (Phase 1 of sound engine #5). Needs md7_protocol#1. Not tried on hardware | [md7_display#1](https://github.com/moriarty486/md7_display/pull/1)   | In review                                                                                                                       |
 
 ### What sound engine #4 and #5 give the editor
 
@@ -45,7 +47,8 @@ error becomes a warning for 16-bit PCM and that entry goes.
   manufacturer `7D` (development ID, placeholder), family `4D 37`, model `01 00`, then Board C's
   version as three bytes. This is SysEx, so the editor would need Web MIDI with `sysex: true`,
   which AGENTS.md says to ask about first. Without it, the port name still identifies an MD-7.
-- **Live sound editing without SysEx**, once Board A implements Phase 1–2 of sound engine #5:
+- **Live sound editing without SysEx**, once Board A implements Phase 1–2 of sound engine #5
+  (Phase 1 is in review, md7_display#1):
   - Patch select: Bank Select CC0 (0 Juno, 1 DX7, 2 piano/amyboard/user slots) + Program Change.
   - The twelve Free Play roles on CCs: 1 MOD, 74 cutoff, 71 resonance, 102 filter env, 103 key
     tracking, 104 filter type (zones of 32), 77 vibrato, 73/75/79/72 ADSR. Pitch bend and CC64
@@ -53,8 +56,7 @@ error becomes a warning for 16-bit PCM and that entry goes.
   - Read-back: CC119 asks for the current state, which comes back as the same CCs and Program
     Change; knob changes on the device are echoed as CCs.
 - **To settle with the owner:** the CC1 velocity mirror Board C sends with every note clashes
-  with MOD on CC1 (sound engine #5, §4), and the BLE-MIDI characteristic declaration lacks the Notify property
-  the BLE-MIDI spec requires (noted in sound engine #4, unchanged).
+  with MOD on CC1 (sound engine #5, §4).
 
 These map onto the gated screens in `docs/v1-spec.md` §9: Sound and Patch select need sound engine #4 and
 Board A's Phase 1; showing real values needs Phase 2. Effects, Settings and Patterns still need
