@@ -212,11 +212,17 @@ export function ScreenView({
   tree,
   page,
   dimmed = false,
+  label,
+  overlay,
 }: {
   tree: ScreenTree | null
   page: ScreenPage
   /** Greys the picture out when it is no longer live. */
   dimmed?: boolean
+  /** The picture's accessible name, when it isn't the live screen. */
+  label?: string
+  /** Drawn over the picture, in a box of the same size. */
+  overlay?: ReactNode
 }) {
   const { t } = useTranslation()
   const descriptionId = useId()
@@ -226,28 +232,31 @@ export function ScreenView({
 
   return (
     <div className="rounded-sm border border-border-strong bg-well p-2">
-      <div
-        ref={ref}
-        role="img"
-        aria-label={t('screen.view', { page: t(`screen.page.${page}.title`) })}
-        aria-describedby={descriptionId}
-        className="relative overflow-hidden rounded-xs bg-black"
-        style={{ height: SCREEN_HEIGHT * scale }}
-      >
-        {tree && (
-          <div
-            className={dimmed ? 'opacity-50 grayscale' : undefined}
-            style={{
-              position: 'absolute',
-              width: SCREEN_WIDTH,
-              height: SCREEN_HEIGHT,
-              transform: `scale(${scale})`,
-              transformOrigin: '0 0',
-            }}
-          >
-            {renderTree(tree)}
-          </div>
-        )}
+      <div className="relative">
+        <div
+          ref={ref}
+          role="img"
+          aria-label={label ?? t('screen.view', { page: t(`screen.page.${page}.title`) })}
+          aria-describedby={descriptionId}
+          className="relative overflow-hidden rounded-xs bg-black"
+          style={{ height: SCREEN_HEIGHT * scale }}
+        >
+          {tree && (
+            <div
+              className={dimmed ? 'opacity-50 grayscale' : undefined}
+              style={{
+                position: 'absolute',
+                width: SCREEN_WIDTH,
+                height: SCREEN_HEIGHT,
+                transform: `scale(${scale})`,
+                transformOrigin: '0 0',
+              }}
+            >
+              {renderTree(tree)}
+            </div>
+          )}
+        </div>
+        {overlay}
       </div>
       <p id={descriptionId} className="sr-only">
         {texts.length ? t('screen.text', { text: texts.join(', ') }) : t('screen.textNone')}

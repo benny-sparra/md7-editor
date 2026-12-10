@@ -61,6 +61,99 @@ const enGB = {
     pickPort:
       'The browser lists the MD-7’s ports as “USB JTAG/serial debug unit”. If the one you pick doesn’t answer, connect again and pick the other.',
     demo: 'The emulator shows a sample Free Play page.',
+    views: 'MD-7 screen views',
+    live: 'Live screen',
+    guide: {
+      tab: 'Learn the MD-7',
+      intro:
+        'A sketch of the Free Play page, with a note on each thing. Point at a note or its number, or move to it with the keyboard, to see where it is and which control changes it. No MD-7 needed.',
+      sample: 'Sample MD-7 screen: {{page}}',
+      showNotes: 'Show notes',
+      markers: 'Notes on the screen',
+      marker: '{{number}}. {{title}}',
+      list: '{{page}} notes',
+      device: 'The MD-7’s controls',
+      range: 'Range: {{range}}',
+      control: 'Control: {{control}}',
+      missing: 'Not on the screen right now.',
+      unmarked: 'Not marked on the screen.',
+      notes: {
+        'free-play': {
+          mode: {
+            title: 'Disc mode',
+            shows: 'The badge says what M1, the right disc, is for.',
+            range: 'Free Play, Strum or Arp.',
+            change:
+              'Press AUX1 for the next one. In Free Play, M1 sets the setting AUX3 picks; in Strum it strums; in Arp it sets the tempo.',
+          },
+          sound: {
+            title: 'Sound',
+            shows: 'The number and name of the sound the keys play.',
+            range: 'Any sound in the sound browser.',
+            change:
+              'Press AUX2 to open the sound browser, turn M0 to choose, then press AUX2 to close it.',
+          },
+          bend: {
+            title: 'Bend',
+            shows: 'BND: how far the pitch is bent up or down.',
+            range: '−127 to +127. 0 is no bend.',
+            change: 'In the Free Play disc mode, press AUX3 until it picks bend, then turn M1.',
+          },
+          mod: {
+            title: 'Modulation',
+            shows: 'MOD: how much the brightness of the sound wobbles.',
+            range: '0 to 127.',
+            change:
+              'In the Free Play disc mode, press AUX3 until it picks modulation, then turn M1.',
+          },
+          filter: {
+            title: 'Filter',
+            shows: 'FILT: how bright the sound is. Lower values cut more of the high end.',
+            range: '0 to 127.',
+            change: 'In the Free Play disc mode, press AUX3 until it picks filter, then turn M1.',
+          },
+          resonance: {
+            title: 'Resonance',
+            shows: 'RES: how much the filter boosts the pitches where it starts to cut.',
+            range: '0 to 127.',
+            change:
+              'In the Free Play disc mode, press AUX3 until it picks resonance, then turn M1.',
+          },
+          envelope: {
+            title: 'Filter envelope',
+            shows: 'ENV: how far the filter moves over the course of each note.',
+            range: '0 to 127.',
+            change:
+              'In the Free Play disc mode, press AUX3 until it picks the envelope, then turn M1.',
+          },
+          tracking: {
+            title: 'Key tracking',
+            shows: 'KBD: how much the filter follows the keys, so higher notes stay bright.',
+            range: '0 to 127.',
+            change:
+              'In the Free Play disc mode, press AUX3 until it picks key tracking, then turn M1.',
+          },
+          volume: {
+            title: 'Volume',
+            shows: 'Free Play’s volume on the output in use. SPK VOL is the speaker.',
+            range: '0 to 100%.',
+            change: 'Hold Fn for the mode menu, turn M1 with Free Play chosen, then let go of Fn.',
+          },
+          octave: {
+            title: 'Octave',
+            shows: 'How high or low the keys play.',
+            range: '−2 to +2, in five clicks.',
+            change: 'Turn M0, the left disc.',
+          },
+          keys: {
+            title: 'Keys',
+            shows: 'They play the chosen sound.',
+            range: 'C to B, and a high C that plays the C above.',
+            change: 'Press a key to play it.',
+          },
+        },
+      },
+    },
     experimental:
       'Experimental: this reads the firmware’s test console, which a firmware update could change.',
     connect: 'Connect',

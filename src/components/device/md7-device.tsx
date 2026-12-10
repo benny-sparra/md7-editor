@@ -3,12 +3,19 @@
  * body with its two large discs, the speaker slots at either edge, three AUX buttons between the
  * discs, and the key bed: the accidentals and the colour screen on top, the white keys and the Fn
  * key below. Drawn in CSS from the device's layout. The discs, buttons and Fn key are decoration;
- * the keys come from `renderKey`.
+ * the keys come from `renderKey`. `highlight` picks one of the controls out, for the guide.
  */
 import type { ReactNode } from 'react'
 
+import type { GuideControl } from '@/lib/screen/guide'
 import { cn } from '@/lib/utils'
 import { KeyBed } from '@/components/kit/key-bed'
+
+/** The controls the drawing can pick out; the keys are the caller's. */
+type Md7Control = Exclude<GuideControl, 'keys'>
+
+/** Picks out a disc or the Fn key. */
+const HIGHLIGHT = 'bg-accent/30 outline-4 outline-offset-2 outline-accent'
 
 interface Md7DeviceProps {
   label: string
@@ -18,6 +25,7 @@ interface Md7DeviceProps {
   screen?: ReactNode
   /** Draw the discs and AUX buttons above the keys. */
   controls?: boolean
+  highlight?: Md7Control
   className?: string
 }
 
@@ -27,6 +35,7 @@ export function Md7Device({
   renderKey,
   screen,
   controls = true,
+  highlight,
   className,
 }: Md7DeviceProps) {
   return (
@@ -35,20 +44,28 @@ export function Md7Device({
         <div aria-hidden className="relative mb-4 flex items-center justify-between px-[5%]">
           <span className="absolute top-1/2 left-[1.5%] h-[30%] w-[3px] -translate-y-1/2 md7-slot" />
           <span className="absolute top-1/2 right-[1.5%] h-[30%] w-[3px] -translate-y-1/2 md7-slot" />
-          <div className="md7-disc aspect-square w-[37%]" />
+          <div className={cn('md7-disc aspect-square w-[37%]', highlight === 'm0' && HIGHLIGHT)} />
           <div className="flex shrink-0 gap-2 self-end sm:gap-3">
-            {[0, 1, 2].map((aux) => (
-              <span key={aux} className="block size-4 shrink-0 md7-aux sm:size-5" />
+            {(['aux1', 'aux2', 'aux3'] as const).map((aux) => (
+              <span
+                key={aux}
+                className={cn(
+                  'block size-4 shrink-0 md7-aux sm:size-5',
+                  highlight === aux && 'bg-accent outline-2 outline-offset-2 outline-accent',
+                )}
+              />
             ))}
           </div>
-          <div className="md7-disc aspect-square w-[37%]" />
+          <div className={cn('md7-disc aspect-square w-[37%]', highlight === 'm1' && HIGHLIGHT)} />
         </div>
       )}
       <KeyBed
         label={label}
         navigable={navigable}
         renderKey={renderKey}
-        fnKey={<span className="block w-full key-cap-clear" />}
+        fnKey={
+          <span className={cn('block w-full key-cap-clear', highlight === 'fn' && HIGHLIGHT)} />
+        }
         screen={
           <div className="flex w-full min-w-0 flex-col justify-center overflow-hidden device-screen px-2 py-1 font-mono text-[11px] leading-tight">
             {screen}
