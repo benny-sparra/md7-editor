@@ -145,6 +145,8 @@ export interface PatchMeta {
    * factory data is never changed; without this the patch plays as the factory made it.
    */
   juno?: string
+  /** The same for a DX7 factory patch: its 156-byte voice in hex (`dx7ToHex`). */
+  dx7?: string
 }
 
 export interface PatchMetaStore {

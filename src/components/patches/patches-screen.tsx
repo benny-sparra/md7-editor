@@ -3,22 +3,21 @@
  * the user patches 258–359 from the active Set, which open the sample editor.
  */
 import { ExternalLink, Star, X } from 'lucide-react'
-import { Fragment, useId, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, useCallback, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
-import { usePatchPreview, type PatchPreview } from '@/hooks/use-patch-preview'
+import { usePatchPreview } from '@/hooks/use-patch-preview'
 import { usePatches } from '@/hooks/use-patches'
 import { useSlots } from '@/hooks/use-slots'
 import type { SlotNumber } from '@/lib/card/types'
-import { dx7FactoryVoice } from '@/lib/patches/dx7'
-import { dx7ToAmy } from '@/lib/patches/dx7-amy'
-import type { PatchBank } from '@/lib/patches/factory'
-import { junoFactoryPatch, type JunoPatch } from '@/lib/patches/juno'
-import { junoToAmy } from '@/lib/patches/juno-amy'
+import type { Dx7Voice } from '@/lib/patches/dx7'
+import { FACTORY_PATCHES, type PatchBank } from '@/lib/patches/factory'
+import type { JunoPatch } from '@/lib/patches/juno'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, patchMatcher } from '@/lib/patches/search'
+import { factoryPatchWire, silentPatch } from '@/lib/patches/wire'
 import { cn } from '@/lib/utils'
 import type { TagCount } from '@/lib/workspace/tags'
 import { CardError } from '@/components/card/card-gate'
@@ -35,9 +34,10 @@ import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
 import { Toast, useDismissable } from '@/components/ui/toast'
-import { Dx7Panel } from './dx7-panel'
+import { Dx7Editor } from './dx7-editor'
 import { JunoPanel } from './juno-panel'
 import { LibraryView } from './library-view'
+import { PatchKeyboard } from './patch-keyboard'
 import { PatchTags, PatchTagsDialog } from './patch-tags'
 import { UserPatchRow } from './user-patch-row'
 import { ViewTabs } from '@/components/ui/view-tabs'
@@ -54,12 +54,18 @@ type View = 'factory' | 'library'
 /** The views of a patch's details: its settings (Juno-106 and DX7 only) and its tags. */
 type DetailsTab = 'settings' | 'tags'
 
+/** Mounted once and left alone while the factory list changes beside it. */
+const Library = memo(LibraryView)
+
 /**
  * One patch: favourite star, Play, number, name with its tags, bank (on the All tab) and its menu.
  * The name folds out the patch's details beneath the row, framed like a slot's edit area: tabs for
- * its settings (Juno-106, editable, and DX7, read only) and its tags, and a close button.
+ * its settings (Juno-106 and DX7, which can be changed) and its tags, and a close button.
+ *
+ * Memoised: every step of a settings knob changes the patch metadata, and only the row being
+ * edited may render for it. So its props are plain values and functions that keep their identity.
  */
-function PatchRow({
+const PatchRow = memo(function PatchRow({
   index,
   name,
   bank,
@@ -68,9 +74,11 @@ function PatchRow({
   tags,
   discClicks,
   junoEdit,
-  preview,
+  dx7Edit,
+  playing,
+  onPlay,
+  onStop,
   previewNoteId,
-  previewWhyId,
   knownTags,
   columns,
   foldId,
@@ -80,6 +88,7 @@ function PatchRow({
   onSaveTags,
   onTag,
   onEditJuno,
+  onEditDx7,
 }: {
   index: number
   name: string
@@ -90,10 +99,14 @@ function PatchRow({
   discClicks: number
   /** The user's version of a Juno-106 patch, which is what Play plays and the settings show. */
   junoEdit: JunoPatch | null
-  preview: PatchPreview
-  /** The text saying what Play in the browser is, and why it can't play some patches. */
+  /** The same for a DX7 patch. */
+  dx7Edit: Dx7Voice | null
+  /** Its preview is loading or playing. */
+  playing: boolean
+  onPlay: (index: number, wire: string) => void
+  onStop: () => void
+  /** The text saying what Play in the browser is. */
   previewNoteId: string
-  previewWhyId: string
   /** Every tag on a factory patch, for the tag picker to suggest. */
   knownTags: readonly TagCount[]
   /** Columns in the table, so the details can span them all. */
@@ -101,11 +114,12 @@ function PatchRow({
   foldId: string
   /** Whether the details are folded out. */
   open: boolean
-  onToggle: () => void
-  onFavourite: () => void
+  onToggle: (index: number) => void
+  onFavourite: (index: number) => Promise<boolean>
   onSaveTags: (index: number, tags: readonly string[]) => Promise<boolean>
   onTag: (index: number, given: string, on: boolean) => Promise<number>
   onEditJuno: (index: number, patch: JunoPatch | null) => Promise<boolean>
+  onEditDx7: (index: number, voice: Dx7Voice | null) => Promise<boolean>
 }) {
   const { t } = useTranslation()
   const [tagging, setTagging] = useState(false)
@@ -117,16 +131,13 @@ function PatchRow({
   const nameButton = useRef<HTMLButtonElement>(null)
   const tabsId = useId()
   const headingId = useId()
-  const playing = preview.playing === index
-  // The browser's synth plays the Juno-106 and DX7 banks, so far.
-  const inBrowser = bank === 'juno106' || bank === 'dx7'
-  const playable = inBrowser || preview.deviceSupported
-  const wire = () => {
-    if (bank === 'juno106') return junoToAmy(junoEdit ?? junoFactoryPatch(index))
-    return bank === 'dx7' ? dx7ToAmy(dx7FactoryVoice(index)) : null
-  }
-  const play = () => void preview.play(index, wire())
+  const play = () =>
+    onPlay(index, factoryPatchWire({ index, bank }, { juno: junoEdit, dx7: dx7Edit }))
+  const toggle = () => onToggle(index)
+  const star = () => void onFavourite(index)
   const detailsId = `${foldId}-${index}`
+  const silent = silentPatch({ index, bank }, { juno: junoEdit })
+  const silentId = `${detailsId}-silent`
   const tabs: DetailsTab[] = hasSettings ? ['settings', 'tags'] : ['tags']
   const showing = hasSettings ? tab : 'tags'
   const choose = (next: DetailsTab) => {
@@ -156,18 +167,24 @@ function PatchRow({
                 className={favourite ? 'fill-glow text-glow' : 'text-muted-foreground'}
               />
             }
-            onClick={onFavourite}
+            onClick={star}
           />
         </td>
         <td className="px-2 py-1">
           <AuditionButton
             playing={playing}
             label={t('patches.preview', { name })}
-            disabled={!playable}
-            describedBy={!playable ? previewWhyId : inBrowser ? previewNoteId : undefined}
+            // Still a Stop if an edit silences a patch that's playing.
+            disabled={silent !== null && !playing}
+            describedBy={silent ? silentId : previewNoteId}
             onPlay={play}
-            onStop={preview.stop}
+            onStop={onStop}
           />
+          {silent && (
+            <span id={silentId} hidden>
+              {t(`patches.silent.${silent}`, { name })}
+            </span>
+          )}
         </td>
         <th scope="row" className="px-2 py-1.5 font-mono text-base font-normal text-glow">
           <span title={t('patches.discPosition', { count: discClicks })}>{index}</span>
@@ -181,14 +198,19 @@ function PatchRow({
               aria-label={t(hasSettings ? 'patches.open' : 'patches.openTags', { name })}
               aria-expanded={open}
               aria-controls={open ? detailsId : undefined}
-              onClick={onToggle}
+              onClick={toggle}
               className="block max-w-full cursor-pointer truncate rounded-xs text-left text-heading underline-offset-2 hover:underline"
             >
               {name}
             </button>
-            {junoEdit && (
+            {(junoEdit || dx7Edit) && (
               <span className="shrink-0 rounded-xs border border-border-strong px-1 font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
                 {t('patches.edited')}
+              </span>
+            )}
+            {silent && (
+              <span className="shrink-0 rounded-xs border border-border-strong px-1 font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+                {t('patches.silent.marker')}
               </span>
             )}
           </span>
@@ -225,12 +247,12 @@ function PatchRow({
               ...(hasSettings
                 ? [
                     open && showing === 'settings'
-                      ? { label: t('patches.action.hideSettings'), onSelect: onToggle }
+                      ? { label: t('patches.action.hideSettings'), onSelect: toggle }
                       : {
                           label: t('patches.action.showSettings'),
                           onSelect: () => {
                             choose('settings')
-                            if (!open) onToggle()
+                            if (!open) toggle()
                           },
                         },
                   ]
@@ -246,7 +268,7 @@ function PatchRow({
                 : []),
               {
                 label: favourite ? t('patches.action.unfavourite') : t('patches.action.favourite'),
-                onSelect: onFavourite,
+                onSelect: star,
               },
             ]}
           />
@@ -275,7 +297,7 @@ function PatchRow({
                   label={t('patches.closeDetailsOf', { name })}
                   icon={<X size={16} aria-hidden />}
                   onClick={() => {
-                    onToggle()
+                    toggle()
                     nameButton.current?.focus()
                   }}
                 />
@@ -288,7 +310,12 @@ function PatchRow({
                   aria-labelledby={`${tabsId}-settings`}
                 >
                   {bank === 'dx7' ? (
-                    <Dx7Panel voice={dx7FactoryVoice(index)} name={name} />
+                    <Dx7Editor
+                      index={index}
+                      name={name}
+                      edit={dx7Edit}
+                      onChange={(voice) => void onEditDx7(index, voice)}
+                    />
                   ) : (
                     <JunoPanel
                       index={index}
@@ -322,7 +349,7 @@ function PatchRow({
       )}
     </Fragment>
   )
-}
+})
 
 /** Why patches can't be sent yet, and how to reach one on the MD-7 meanwhile. */
 function SendTip() {
@@ -361,9 +388,46 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   const closeEditor = useRef<() => void>(null)
   // The factory patch whose details are folded out.
   const [inspecting, setInspecting] = useState<number | null>(null)
+  // The factory patch the keyboard plays: the last one played, opened or changed.
+  const [chosen, setChosen] = useState<number | null>(null)
+  const chosenPatch = FACTORY_PATCHES.find((patch) => patch.index === chosen)
+  const chosenSilent = chosenPatch
+    ? silentPatch(chosenPatch, actions.edits(chosenPatch.index))
+    : null
+  const toggleDetails = useCallback((index: number) => {
+    setChosen(index)
+    setInspecting((current) => (current === index ? null : index))
+  }, [])
+  const { play } = preview
+  const playPatch = useCallback(
+    (index: number, wire: string) => {
+      setChosen(index)
+      void play(index, wire)
+    },
+    [play],
+  )
+  const { editJuno, editDx7 } = actions
+  const changeJuno = useCallback(
+    (index: number, patch: JunoPatch | null) => {
+      setChosen(index)
+      return editJuno(index, patch)
+    },
+    [editJuno],
+  )
+  const changeDx7 = useCallback(
+    (index: number, voice: Dx7Voice | null) => {
+      setChosen(index)
+      return editDx7(index, voice)
+    },
+    [editDx7],
+  )
+  const editSample = useCallback(
+    // Closing goes through the editor, which asks first about an unsaved edit.
+    (slot: SlotNumber, open: boolean) => (open ? closeEditor.current?.() : setEditing(slot)),
+    [],
+  )
   const tabsId = useId()
   const previewNoteId = useId()
-  const previewWhyId = useId()
   const foldId = useId()
   const [error, dismissError] = useDismissable(state.error ?? preview.error)
   const [slotError, dismissSlotError] = useDismissable(slots.state.error)
@@ -470,158 +534,171 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
             />
           </div>
         </div>
-        <div
-          role="tabpanel"
-          id={`${tabsId}-${tab}-panel`}
-          aria-labelledby={`${tabsId}-${tab}`}
-          className="flex min-w-0 flex-col gap-2"
-        >
-          <div className="flex flex-wrap items-center justify-end gap-4">
-            <p role="status" className="mr-auto text-sm text-muted-foreground">
-              {t('patches.count', { count: factoryRows.length + userRows.length })}
-            </p>
-            <SendTip />
-            <Switch
-              label={t('patches.favouritesOnly')}
-              checked={state.favouritesOnly}
-              onChange={actions.setFavouritesOnly}
-            />
-          </div>
-          {tab !== 'user' && (
-            <p id={previewNoteId} className="text-sm text-muted-foreground">
-              {t('patches.previewNote')}
-            </p>
-          )}
-          {!preview.deviceSupported && (
-            <p id={previewWhyId} hidden>
-              {t('patches.previewUnavailable')}
-            </p>
-          )}
-          {preview.loading && <Toast>{t('patches.synthLoading')}</Toast>}
-          {error && (
-            <Toast tone="error" onDismiss={dismissError}>
-              {errorMessage(t, error)}
-            </Toast>
-          )}
-          {slotError && (
-            <Toast tone="error" onDismiss={dismissSlotError}>
-              {slotError.slot !== null && `${t('slots.errorFor', { slot: slotError.slot })} `}
-              {errorMessage(t, slotError.code)}
-            </Toast>
-          )}
-          {ready && <CardError card={card} />}
-          {tab === 'user' && !ready ? (
-            <NeedsSet />
-          ) : (
-            <div key={tab} className="relative overflow-x-auto motion-safe:animate-enter">
-              <table className="w-full min-w-[30rem] table-fixed text-left text-sm">
-                <caption className="sr-only">{t('patches.list')}</caption>
-                <colgroup>
-                  <col className="w-12" />
-                  <col className="w-12" />
-                  <col className="w-16" />
-                  <col />
-                  {showBank && <col className="w-28" />}
-                  <col className="w-12" />
-                </colgroup>
-                <thead className="border-b border-border-strong font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-                  <tr>
-                    <th scope="col" className={headClass}>
-                      <span className="sr-only">{t('patches.col.favourite')}</span>
-                    </th>
-                    <th scope="col" className={headClass}>
-                      <span className="sr-only">{t('patches.col.play')}</span>
-                    </th>
-                    <th scope="col" className={headClass}>
-                      {t('patches.col.number')}
-                    </th>
-                    <th scope="col" className={headClass}>
-                      {t('patches.col.name')}
-                    </th>
-                    {showBank && (
-                      <th scope="col" className={headClass}>
-                        {t('patches.col.bank')}
-                      </th>
-                    )}
-                    <th scope="col" className={headClass}>
-                      <span className="sr-only">{t('patches.col.actions')}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {factoryRows.map(({ patch, favourite, tags, junoEdit, discClicks }) => (
-                    <PatchRow
-                      key={patch.index}
-                      index={patch.index}
-                      name={patch.name}
-                      bank={patch.bank}
-                      showBank={showBank}
-                      favourite={favourite}
-                      tags={tags}
-                      discClicks={discClicks}
-                      junoEdit={junoEdit}
-                      preview={preview}
-                      previewNoteId={previewNoteId}
-                      previewWhyId={previewWhyId}
-                      knownTags={state.tags}
-                      columns={columns}
-                      foldId={foldId}
-                      open={inspecting === patch.index}
-                      onToggle={() =>
-                        setInspecting(inspecting === patch.index ? null : patch.index)
-                      }
-                      onFavourite={() => void actions.toggleFavourite(patch.index)}
-                      onSaveTags={actions.setTags}
-                      onTag={actions.tag}
-                      onEditJuno={actions.editJuno}
-                    />
-                  ))}
-                  {userRows.map((row) => (
-                    <UserPatchRow
-                      key={row.slot}
-                      row={row}
-                      showBank={showBank}
-                      columns={columns}
-                      discClicks={discClicksFromZero(row.slot)}
-                      store={set.state.source}
-                      audition={audition}
-                      foldId={foldId}
-                      editor={
-                        editRow?.slot === row.slot ? (
-                          <TrimEditor
-                            key={editRow.slot}
-                            set={set}
-                            record={editRow.record}
-                            wav={editRow.wav}
-                            rows={slots.state.rows}
-                            actions={slots.actions}
-                            audition={audition}
-                            onClose={() => setEditing(null)}
-                            closeRef={closeEditor}
-                          />
-                        ) : null
-                      }
-                      // Closing goes through the editor, which asks first about an unsaved edit.
-                      onEdit={() =>
-                        editing === row.slot ? closeEditor.current?.() : setEditing(row.slot)
-                      }
-                      onFavourite={() => void slots.actions.toggleFavourite(row.slot)}
-                    />
-                  ))}
-                  {tab === 'user' && userRows.length === 0 && (
-                    <tr>
-                      <td colSpan={columns} className="px-2 py-3 text-muted-foreground">
-                        {t(filled.length === 0 ? 'patches.noUserPatches' : 'patches.noMatch')}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+        {/* The bank's patches, and under them the keyboard, which stays whichever bank shows. */}
+        <div className="flex min-w-0 flex-col gap-2">
+          <div
+            role="tabpanel"
+            id={`${tabsId}-${tab}-panel`}
+            aria-labelledby={`${tabsId}-${tab}`}
+            className="flex min-w-0 flex-col gap-2"
+          >
+            <div className="flex flex-wrap items-center justify-end gap-4">
+              <p role="status" className="mr-auto text-sm text-muted-foreground">
+                {t('patches.count', { count: factoryRows.length + userRows.length })}
+              </p>
+              <SendTip />
+              <Switch
+                label={t('patches.favouritesOnly')}
+                checked={state.favouritesOnly}
+                onChange={actions.setFavouritesOnly}
+              />
             </div>
-          )}
-          {tab === 'all' && !ready && (
-            <p className="text-sm text-muted-foreground">{t('patches.userNeedsCard')}</p>
-          )}
+            {tab !== 'user' && (
+              <p id={previewNoteId} className="text-sm text-muted-foreground">
+                {t('patches.previewNote')}
+              </p>
+            )}
+            {preview.loading && <Toast>{t('patches.synthLoading')}</Toast>}
+            {error && (
+              <Toast tone="error" onDismiss={dismissError}>
+                {errorMessage(t, error)}
+              </Toast>
+            )}
+            {slotError && (
+              <Toast tone="error" onDismiss={dismissSlotError}>
+                {slotError.slot !== null && `${t('slots.errorFor', { slot: slotError.slot })} `}
+                {errorMessage(t, slotError.code)}
+              </Toast>
+            )}
+            {ready && <CardError card={card} />}
+            {tab === 'user' && !ready ? (
+              <NeedsSet />
+            ) : (
+              <div key={tab} className="relative overflow-x-auto motion-safe:animate-enter">
+                <table className="w-full min-w-[30rem] table-fixed text-left text-sm">
+                  <caption className="sr-only">{t('patches.list')}</caption>
+                  <colgroup>
+                    <col className="w-12" />
+                    <col className="w-12" />
+                    <col className="w-16" />
+                    <col />
+                    {showBank && <col className="w-28" />}
+                    <col className="w-12" />
+                  </colgroup>
+                  <thead className="border-b border-border-strong font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+                    <tr>
+                      <th scope="col" className={headClass}>
+                        <span className="sr-only">{t('patches.col.favourite')}</span>
+                      </th>
+                      <th scope="col" className={headClass}>
+                        <span className="sr-only">{t('patches.col.play')}</span>
+                      </th>
+                      <th scope="col" className={headClass}>
+                        {t('patches.col.number')}
+                      </th>
+                      <th scope="col" className={headClass}>
+                        {t('patches.col.name')}
+                      </th>
+                      {showBank && (
+                        <th scope="col" className={headClass}>
+                          {t('patches.col.bank')}
+                        </th>
+                      )}
+                      <th scope="col" className={headClass}>
+                        <span className="sr-only">{t('patches.col.actions')}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {factoryRows.map(
+                      ({ patch, favourite, tags, junoEdit, dx7Edit, discClicks }) => (
+                        <PatchRow
+                          key={patch.index}
+                          index={patch.index}
+                          name={patch.name}
+                          bank={patch.bank}
+                          showBank={showBank}
+                          favourite={favourite}
+                          tags={tags}
+                          discClicks={discClicks}
+                          junoEdit={junoEdit}
+                          dx7Edit={dx7Edit}
+                          playing={preview.playing === patch.index}
+                          onPlay={playPatch}
+                          onStop={preview.stop}
+                          previewNoteId={previewNoteId}
+                          knownTags={state.tags}
+                          columns={columns}
+                          foldId={foldId}
+                          open={inspecting === patch.index}
+                          onToggle={toggleDetails}
+                          onFavourite={actions.toggleFavourite}
+                          onSaveTags={actions.setTags}
+                          onTag={actions.tag}
+                          onEditJuno={changeJuno}
+                          onEditDx7={changeDx7}
+                        />
+                      ),
+                    )}
+                    {userRows.map((row) => (
+                      <UserPatchRow
+                        key={row.slot}
+                        row={row}
+                        showBank={showBank}
+                        columns={columns}
+                        discClicks={discClicksFromZero(row.slot)}
+                        store={set.state.source}
+                        playing={audition.state.playing === `slot:${row.slot}`}
+                        audition={audition.actions}
+                        foldId={foldId}
+                        editor={
+                          editRow?.slot === row.slot ? (
+                            <TrimEditor
+                              key={editRow.slot}
+                              set={set}
+                              record={editRow.record}
+                              wav={editRow.wav}
+                              rows={slots.state.rows}
+                              actions={slots.actions}
+                              audition={audition}
+                              onClose={() => setEditing(null)}
+                              closeRef={closeEditor}
+                            />
+                          ) : null
+                        }
+                        onEdit={editSample}
+                        onFavourite={slots.actions.toggleFavourite}
+                      />
+                    ))}
+                    {tab === 'user' && userRows.length === 0 && (
+                      <tr>
+                        <td colSpan={columns} className="px-2 py-3 text-muted-foreground">
+                          {t(filled.length === 0 ? 'patches.noUserPatches' : 'patches.noMatch')}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {tab === 'all' && !ready && (
+              <p className="text-sm text-muted-foreground">{t('patches.userNeedsCard')}</p>
+            )}
+          </div>
+          <PatchKeyboard
+            patch={
+              chosenPatch
+                ? {
+                    name: chosenPatch.name,
+                    wire: () => factoryPatchWire(chosenPatch, actions.edits(chosenPatch.index)),
+                    silent:
+                      chosenSilent &&
+                      t(`patches.silent.${chosenSilent}`, { name: chosenPatch.name }),
+                  }
+                : null
+            }
+            onPlay={preview.stop}
+          />
         </div>
       </div>
       {libraryShown && (
@@ -631,7 +708,7 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
           aria-labelledby={`${viewsId}-library`}
           hidden={view !== 'library'}
         >
-          <LibraryView />
+          <Library />
         </div>
       )}
     </div>

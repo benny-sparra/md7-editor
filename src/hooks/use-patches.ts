@@ -1,14 +1,16 @@
 /**
  * The factory patch browser (docs/v1-spec.md §7): search, bank filter, favourites and tags, and
- * the user's own versions of the Juno-106 patches.
+ * the user's own versions of the Juno-106 and DX7 patches.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
+import { dx7FactoryVoice, dx7FromHex, dx7ToHex, type Dx7Voice } from '@/lib/patches/dx7'
 import type { FactoryPatch, PatchBank } from '@/lib/patches/factory'
 import { junoFactoryPatch, junoFromHex, junoToHex, type JunoPatch } from '@/lib/patches/juno'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, searchPatches } from '@/lib/patches/search'
+import type { PatchEdits } from '@/lib/patches/wire'
 import { normaliseTags } from '@/lib/workspace/samples-shared'
 import { countTags, knownTag, removeTag, type TagCount } from '@/lib/workspace/tags'
 import type { PatchMeta } from '@/lib/workspace/types'
@@ -19,6 +21,8 @@ interface PatchRow {
   tags: readonly string[]
   /** The user's own version of a Juno-106 patch, or null while it's as the factory made it. */
   junoEdit: JunoPatch | null
+  /** The same for a DX7 patch. */
+  dx7Edit: Dx7Voice | null
   /** M0 clicks from patch 0, the "Disc position". */
   discClicks: number
 }
@@ -58,9 +62,27 @@ export interface PatchesActions {
    * settings, forgets it. It shows at once, before it's stored; resolves whether it was.
    */
   editJuno: (index: number, patch: JunoPatch | null) => Promise<boolean>
+  /** The same for DX7 patch `index`. */
+  editDx7: (index: number, voice: Dx7Voice | null) => Promise<boolean>
+  /** The user's own version of patch `index` as it is now, whether or not the list shows it. */
+  edits: (index: number) => PatchEdits
 }
 
 const NO_TAGS: readonly string[] = []
+
+/** Each stored record decoded once, so an unchanged patch keeps the same object between renders. */
+function decodedOnce<T>(read: (item: PatchMeta) => T | null) {
+  const seen = new WeakMap<PatchMeta, T | null>()
+  return (item: PatchMeta | undefined): T | null => {
+    if (!item) return null
+    let value = seen.get(item)
+    if (value === undefined) seen.set(item, (value = read(item)))
+    return value
+  }
+}
+
+const junoEditOf = decodedOnce((item) => (item.juno ? junoFromHex(item.juno) : null))
+const dx7EditOf = decodedOnce((item) => (item.dx7 ? dx7FromHex(item.dx7) : null))
 
 export function usePatches(): { state: PatchesState; actions: PatchesActions } {
   const { patchMeta } = useDevice()
@@ -114,18 +136,18 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
         setError(toDeviceErrorCode(failure))
         return false
       }
-      // Over whatever is showing now, so a Juno edit made while this was stored isn't undone.
-      show({ ...next, juno: metaOf(index).juno })
+      // Over whatever is showing now, so an edit made while this was stored isn't undone.
+      const { juno, dx7 } = metaOf(index)
+      show({ ...next, juno, dx7 })
       return true
     },
     [metaOf, show, patchMeta],
   )
 
-  const editJuno = useCallback(
-    async (index: number, patch: JunoPatch | null) => {
-      const hex = patch && junoToHex(patch)
-      const own = hex && hex !== junoToHex(junoFactoryPatch(index)) ? hex : undefined
-      const next = { ...metaOf(index), juno: own }
+  /** Keeps `hex` as the user's own version in `field`, unless it is what the factory made. */
+  const saveEdit = useCallback(
+    async (index: number, field: 'juno' | 'dx7', hex: string | null, factory: string) => {
+      const next = { ...metaOf(index), [field]: hex && hex !== factory ? hex : undefined }
       setError(null)
       // Shown before it's stored: a knob being turned can't wait.
       show(next)
@@ -139,6 +161,21 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     },
     [metaOf, show, patchMeta],
   )
+  const editJuno = useCallback(
+    (index: number, patch: JunoPatch | null) =>
+      saveEdit(index, 'juno', patch && junoToHex(patch), junoToHex(junoFactoryPatch(index))),
+    [saveEdit],
+  )
+  const editDx7 = useCallback(
+    (index: number, voice: Dx7Voice | null) =>
+      saveEdit(index, 'dx7', voice && dx7ToHex(voice), dx7ToHex(dx7FactoryVoice(index))),
+    [saveEdit],
+  )
+
+  const edits = useCallback((index: number): PatchEdits => {
+    const item = latest.current.get(index)
+    return { juno: junoEditOf(item), dx7: dx7EditOf(item) }
+  }, [])
 
   // Every bank's matches, then the chosen bank's.
   const matches = useMemo(
@@ -150,9 +187,10 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
         const favourite = item?.favourite ?? false
         if (favouritesOnly && !favourite) return []
         const tags = item?.tags ?? NO_TAGS
-        const junoEdit = item?.juno ? junoFromHex(item.juno) : null
+        const junoEdit = junoEditOf(item)
+        const dx7Edit = dx7EditOf(item)
         const discClicks = discClicksFromZero(patch.index)
-        return [{ patch, favourite, tags, junoEdit, discClicks }]
+        return [{ patch, favourite, tags, junoEdit, dx7Edit, discClicks }]
       }),
     [query, favouritesOnly, meta],
   )
@@ -168,7 +206,13 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     return found
   }, [matches])
 
-  const tags = useMemo(() => countTags([...meta.values()]), [meta])
+  // The same array while the tags stay the same, so editing a patch doesn't redraw every row.
+  const lastTags = useRef<readonly TagCount[]>([])
+  const tags = useMemo(() => {
+    const next = countTags([...meta.values()])
+    if (JSON.stringify(next) !== JSON.stringify(lastTags.current)) lastTags.current = next
+    return lastTags.current
+  }, [meta])
 
   const setQuery = useCallback(
     (next: string) => {
@@ -178,27 +222,44 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     [query],
   )
 
+  // The rows' actions read what is showing when called, so they keep their identity through
+  // edits and the rows needn't render again.
+  const toggleFavourite = useCallback(
+    (index: number) => change(index, (current) => ({ ...current, favourite: !current.favourite })),
+    [change],
+  )
+  const setTags = useCallback(
+    (index: number, given: readonly string[]) =>
+      change(index, (current) => ({ ...current, tags: normaliseTags(given) })),
+    [change],
+  )
+  const tag = useCallback(
+    async (index: number, given: string, on: boolean) => {
+      const known = countTags([...latest.current.values()])
+      const names = normaliseTags([given]).map((typed) => knownTag(known, typed) ?? typed)
+      const current = metaOf(index).tags
+      const next = on
+        ? normaliseTags([...current, ...names])
+        : names.reduce((left, name) => removeTag(left, name), [...current])
+      if (next.length === current.length) return 0
+      return (await change(index, (item) => ({ ...item, tags: next }))) ? 1 : 0
+    },
+    [change, metaOf],
+  )
+
   const actions = useMemo<PatchesActions>(
     () => ({
       setQuery,
       setBank,
       setFavouritesOnly,
       editJuno,
-      toggleFavourite: (index) =>
-        change(index, (current) => ({ ...current, favourite: !current.favourite })),
-      setTags: (index, given) =>
-        change(index, (current) => ({ ...current, tags: normaliseTags(given) })),
-      tag: async (index, given, on) => {
-        const names = normaliseTags([given]).map((typed) => knownTag(tags, typed) ?? typed)
-        const current = meta.get(index)?.tags ?? NO_TAGS
-        const next = on
-          ? normaliseTags([...current, ...names])
-          : names.reduce((left, name) => removeTag(left, name), [...current])
-        if (next.length === current.length) return 0
-        return (await change(index, (item) => ({ ...item, tags: next }))) ? 1 : 0
-      },
+      editDx7,
+      edits,
+      toggleFavourite,
+      setTags,
+      tag,
     }),
-    [setQuery, change, editJuno, meta, tags],
+    [setQuery, editJuno, editDx7, edits, toggleFavourite, setTags, tag],
   )
   return {
     state: { query, bank, favouritesOnly, results, counts, tags, loading, error },

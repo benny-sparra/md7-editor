@@ -1175,10 +1175,28 @@ const enGB = {
     favourite: 'Favourite {{name}}',
     preview: 'Play {{name}}',
     previewNote:
-      'Play previews a Juno-106 or DX7 patch in your browser, as AMY, the MD-7’s synth engine, plays it. It isn’t a recording of the MD-7.',
-    previewUnavailable:
-      'The browser can only preview Juno-106 and DX7 patches so far. Playing this one needs firmware that accepts notes and patch changes over MIDI.',
+      'Play and the keyboard sound a patch in your browser, as AMY, the MD-7’s synth engine, plays it. It isn’t a recording of the MD-7.',
     synthLoading: 'Loading the synth…',
+    silent: {
+      marker: 'Silent',
+      noSource:
+        '{{name}} is silent: no oscillator is on. A Juno-106 can sound its filter on its own, which AMY can’t. Turn on Pulse or Saw, or raise Sub or Noise, in its settings.',
+      noLevel:
+        '{{name}} is silent: its VCA level is at zero. Raise Level under VCA in its settings.',
+    },
+    keyboard: {
+      title: 'Keyboard',
+      keys: 'Keyboard keys',
+      plays: 'Plays {{name}}. Hold a key to hold its note.',
+      choose: 'To use the keyboard, choose a patch: press its Play button or open it.',
+      key: 'Key {{note}}',
+      octave: 'Octave',
+      octaveDown: 'Octave down',
+      octaveUp: 'Octave up',
+      range: '{{from}}–{{to}}',
+      lowest: 'This is the lowest octave.',
+      highest: 'This is the highest octave.',
+    },
     edited: 'Edited',
     tagsFor: 'Tags for {{name}}',
     untagOne: 'Take {{tag}} off {{name}}',
@@ -1197,9 +1215,29 @@ const enGB = {
     tagSuggestions: 'Tags on patches',
     tagsNone: 'Add tags like pad or brass to find patches by them.',
     settingsOf: 'Settings of {{name}}',
+    yours: {
+      unedited:
+        'Changes are saved in this browser as your own version of the patch. Press Play or the keyboard to hear them.',
+      edited: 'Your version of this patch, saved in this browser.',
+      reset: 'Reset to factory',
+      resetTitle: 'Reset {{name}}?',
+      resetBody: 'This deletes your version of the patch and goes back to the factory settings.',
+    },
     dx7: {
       readOnly:
-        'As on a DX7, read only for now. Carriers are the operators you hear; modulators shape them.',
+        'As on a DX7, read only. Carriers are the operators you hear; modulators shape them.',
+      carriersNote: 'Carriers are the operators you hear; modulators shape them.',
+      operatorTab: 'Op {{number}}',
+      mode: 'Mode',
+      modes: { ratio: 'Ratio', fixed: 'Fixed' },
+      coarse: 'Coarse',
+      fine: 'Fine',
+      frequencyAndLevel: 'Frequency and level',
+      rate: 'Rate {{number}}',
+      level: 'Level {{number}}',
+      scaling: 'Keyboard scaling and velocity',
+      unusedNote:
+        'Saved with your version, but the MD-7’s engine plays without these, so they don’t change what you hear.',
       algorithm: 'Algorithm',
       feedback: 'Feedback',
       routing: {
@@ -1264,12 +1302,6 @@ const enGB = {
       },
     },
     juno: {
-      unedited:
-        'Changes are saved in this browser as your own version of the patch. Press Play to hear them.',
-      edited: 'Your version of this patch, saved in this browser.',
-      reset: 'Reset to factory',
-      resetTitle: 'Reset {{name}}?',
-      resetBody: 'This deletes your version of the patch and goes back to the factory settings.',
       section: {
         lfo: 'LFO',
         dco: 'DCO',

@@ -1,6 +1,7 @@
 /**
- * The patch preview: C3, E3, G3 (C4 = 60), half a second each. The notes go to the MD-7 as MIDI,
- * or to the browser's synth (`./synth`) with no MD-7 to play them.
+ * The patch preview: four short notes, then a chord held long enough for a slow attack to swell.
+ * The notes go to the MD-7 as MIDI, or to the browser's synth (`./synth`) with no MD-7 to play
+ * them.
  *
  * Current firmware accepts no MIDI (ref 02 §4), so the MD-7 route is switched off until it does.
  * It plays whichever patch the MD-7 has loaded: choosing the row's patch first needs a
@@ -10,8 +11,18 @@
 /** Turn on once firmware plays notes it receives over MIDI. */
 export const PATCH_PREVIEW_SUPPORTED = false
 
-const PREVIEW_NOTES = [48, 52, 55] as const
-export const PREVIEW_NOTE_MS = 500
+/** The phrase: each note with when it starts and stops, in ms (C4 = 60). */
+const PHRASE: readonly (readonly [note: number, from: number, to: number])[] = [
+  [48, 0, 220], // C3
+  [55, 250, 470], // G3
+  [64, 500, 720], // E4
+  [62, 750, 1000], // D4
+  // C, G and E together, held.
+  [48, 1050, 2900],
+  [55, 1050, 2900],
+  [64, 1050, 2900],
+]
+export const PREVIEW_MS = 2900
 const VELOCITY = 100
 
 export type SendMidi = (bytes: Uint8Array) => void
@@ -36,37 +47,28 @@ export function midiNotes(send: SendMidi, channel = 1): NoteSender {
 }
 
 /**
- * Plays the preview notes one after another and calls `onEnd` after the last one stops. Returns a
- * stop function that silences the sounding note and cancels the rest.
+ * Plays the preview's phrase and calls `onEnd` after its last note stops. Returns a stop function
+ * that releases the sounding notes and cancels the rest.
  */
 export function playPatchPreview(
   notes: NoteSender,
   onEnd: () => void,
   { timers = globalThis as PreviewTimers } = {},
 ): () => void {
-  const handles: unknown[] = []
-  let sounding: number | null = null
-  const release = () => {
-    if (sounding !== null) notes.noteOff(sounding)
-    sounding = null
+  const sounding = new Set<number>()
+  const release = (note: number) => {
+    if (sounding.delete(note)) notes.noteOff(note)
   }
-  PREVIEW_NOTES.forEach((note, step) => {
-    handles.push(
-      timers.setTimeout(() => {
-        release()
-        notes.noteOn(note)
-        sounding = note
-      }, step * PREVIEW_NOTE_MS),
-    )
-  })
-  handles.push(
+  const handles = PHRASE.flatMap(([note, from, to]) => [
     timers.setTimeout(() => {
-      release()
-      onEnd()
-    }, PREVIEW_NOTES.length * PREVIEW_NOTE_MS),
-  )
+      sounding.add(note)
+      notes.noteOn(note)
+    }, from),
+    timers.setTimeout(() => release(note), to),
+  ])
+  handles.push(timers.setTimeout(onEnd, PREVIEW_MS))
   return () => {
     for (const handle of handles) timers.clearTimeout(handle)
-    release()
+    sounding.forEach(release)
   }
 }

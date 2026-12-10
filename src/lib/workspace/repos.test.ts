@@ -35,6 +35,17 @@ describe('IdbPatchMetaStore', () => {
     expect(await store.all()).toEqual([])
   })
 
+  it('keeps an edited DX7 voice the same way', async () => {
+    const store = new IdbPatchMetaStore(openWorkspaceDb())
+    const dx7 = '00'.repeat(156)
+    await store.set({ index: 128, favourite: false, tags: [], dx7 })
+    expect(await new IdbPatchMetaStore().all()).toEqual([
+      { index: 128, favourite: false, tags: [], dx7 },
+    ])
+    await store.set({ index: 128, favourite: false, tags: [], dx7: undefined })
+    expect(await store.all()).toEqual([])
+  })
+
   it('forgets a patch that is no longer a favourite and has no tags', async () => {
     const store = new IdbPatchMetaStore(openWorkspaceDb())
     await store.set({ index: 1, favourite: true, tags: [] })

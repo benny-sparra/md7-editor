@@ -1,13 +1,14 @@
 /** A user patch (258–359): a WAV slot the MD-7 lists after the factory patches (ref 05 §2.1). */
 import { Star } from 'lucide-react'
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, memo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { AuditionActions } from '@/hooks/use-audition'
 import type { SlotsState } from '@/hooks/use-slots'
 import type { AudioSource } from '@/hooks/use-set'
+import type { SlotNumber } from '@/lib/card/types'
 import { cn } from '@/lib/utils'
 import { AuditionButton } from '@/components/samples/audition-button'
-import type { AuditionController } from '@/components/samples/types'
 import { Button } from '@/components/ui/controls'
 import { RowMenu } from '@/components/ui/row-menu'
 
@@ -20,20 +21,23 @@ interface UserPatchRowProps {
   columns: number
   discClicks: number
   store: AudioSource | null
-  audition: AuditionController
+  playing: boolean
+  audition: AuditionActions
   foldId: string
   /** The sample editor, folded out beneath the row while open. */
   editor: ReactNode | null
-  onEdit: () => void
-  onFavourite: () => void
+  onEdit: (slot: SlotNumber, open: boolean) => void
+  onFavourite: (slot: SlotNumber) => Promise<boolean>
 }
 
-export function UserPatchRow({
+/** Memoised, so turning a factory patch's knob doesn't render these too. */
+export const UserPatchRow = memo(function UserPatchRow({
   row,
   showBank,
   columns,
   discClicks,
   store,
+  playing,
   audition,
   foldId,
   editor,
@@ -43,8 +47,9 @@ export function UserPatchRow({
   const { t } = useTranslation()
   const { slot, record } = row
   const name = row.displayName ?? record.file
-  const playing = audition.state.playing === `slot:${slot}`
   const open = editor !== null
+  const edit = () => onEdit(slot, open)
+  const star = () => void onFavourite(slot)
   return (
     <Fragment>
       <tr
@@ -67,15 +72,15 @@ export function UserPatchRow({
                 className={row.favourite ? 'fill-glow text-glow' : 'text-muted-foreground'}
               />
             }
-            onClick={onFavourite}
+            onClick={star}
           />
         </td>
         <td className="px-2 py-1">
           <AuditionButton
             playing={playing}
             label={t('patches.preview', { name })}
-            onPlay={() => store && void audition.actions.playSlot(store, record)}
-            onStop={audition.actions.stop}
+            onPlay={() => store && void audition.playSlot(store, record)}
+            onStop={audition.stop}
           />
         </td>
         <th scope="row" className="px-2 py-1.5 font-mono text-base font-normal text-glow">
@@ -88,7 +93,7 @@ export function UserPatchRow({
             aria-label={t('patches.editSample', { name, index: slot })}
             aria-expanded={open}
             aria-controls={open ? `${foldId}-${slot}` : undefined}
-            onClick={onEdit}
+            onClick={edit}
             className="block max-w-full cursor-pointer truncate rounded-xs text-left text-heading underline-offset-2 hover:underline"
           >
             {name}
@@ -109,12 +114,12 @@ export function UserPatchRow({
           <RowMenu
             label={t('patches.menu', { name })}
             items={[
-              { label: t('patches.action.editSample'), onSelect: onEdit },
+              { label: t('patches.action.editSample'), onSelect: edit },
               {
                 label: row.favourite
                   ? t('patches.action.unfavourite')
                   : t('patches.action.favourite'),
-                onSelect: onFavourite,
+                onSelect: star,
               },
             ]}
           />
@@ -129,4 +134,4 @@ export function UserPatchRow({
       )}
     </Fragment>
   )
-}
+})

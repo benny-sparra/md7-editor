@@ -216,8 +216,8 @@ screen silent until MIDI-in firmware ships, and even then only with the unit att
    `usePatchPreview` sends the notes to the MD-7 instead once `PATCH_PREVIEW_SUPPORTED` is on and
    one is connected. The Juno panel is editable. An edit is saved as the user's own version of that
    factory patch (`PatchMeta.juno`, its 18 bytes of tone data in hex, in the `patchMeta` store),
-   and Reset to factory deletes it. Piano and AMYboard patches have Play disabled, with the
-   reason (DX7 patches did too until item 7). Measured in the dev server (Chromium, an
+   and Reset to factory deletes it. Piano and AMYboard patches got Play in item 8, DX7 patches
+   in item 7. Measured in the dev server (Chromium, an
    `AnalyserNode` beside the output): A11 Brass Set 1 peaks at C3 and E3 an octave down (64 Hz and 82 Hz) with a spectral centre of 275 Hz;
    edited to 4′ with the cutoff full up it peaks two octaves higher, centre 1,049 Hz; reset, it is
    back to 267 Hz at the same peak level.
@@ -242,4 +242,21 @@ screen silent until MIDI-in firmware ships, and even then only with the unit att
    notes held on the four-voice synth (eight oscs a voice). TAKE OFF and EVOLUTION take two to three
    seconds to swell, so they are faint in the preview's half-second notes.
 
-8. **Hardware pass.** Compare recordings of a few patches from the MD-7 and the browser (§6).
+8. **Keyboard, phrase, piano, AMYboard and a DX7 editor. Done.** Play is now a phrase of under
+   three seconds (`preview.ts`), and a 13-key keyboard on the Patches screen holds notes for as
+   long as a key is down, so TAKE OFF and EVOLUTION can swell. A patch is loaded only when it
+   differs from the one loaded, so held notes aren't cut off. The piano and AMYboard patches play
+   with the build as it is: the piano uses AMY's interpolated partials, which are compiled in, not
+   PCM samples (`wire.ts`, from AMY's `src/patches.h`; a piano voice is 25 oscs of AMY's 250).
+   Neither has been compared with the MD-7's. The DX7 panel is editable, saved as
+   `PatchMeta.dx7`, the voice's 156 VCED bytes in hex. `dx7ToAmy` leaves out keyboard scaling,
+   velocity sensitivity, LFO delay, transpose and the sync switches (ref 08 §2.2), and the editor
+   says that changing them isn't heard.
+
+   Every factory Play was run through the real engine: 249 sound, and nine Juno-106 patches are
+   silent. Eight have every oscillator off (A82, B27, B28, B35, B36, B66, B75, B85), relying on the
+   Juno's filter whistling by itself, which AMY's doesn't, and B23 has a VCA level of zero. Their
+   Play and keys are disabled, with the reason, until an edit gives them a sound (`silentPatch`).
+   The strings are the MD-7's own, so it may well be silent on these too.
+
+9. **Hardware pass.** Compare recordings of a few patches from the MD-7 and the browser (§6).

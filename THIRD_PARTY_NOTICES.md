@@ -11,6 +11,10 @@ commit `b695f8e` (unchanged up to `9cdf615`), and `junoToAmy` ports `amy/juno.py
 formatting follows `amy/__init__.py`. `scripts/gen-dx7-amy.ts` runs `fm.py` at `9cdf615` to build the
 expected strings in `src/test/fixtures/dx7-amy.ts`.
 
+`src/lib/patches/wire.ts` holds the settings of the piano and AMYboard patches (factory patches 256
+and 257), taken from AMY's built-in patch table, `src/patches.h`, at commit `9c739c7`. The piano's
+level is lowered, and the AMYboard string leaves out its MIDI controller mappings.
+
 The editor also plays patches in the browser with AMY's engine, compiled to WebAssembly by
 `scripts/build-amy.sh` from AMY commit `9c739c7` into `public/amy/9c739c7/` (see the licence text
 below, which covers it). The build leaves out AMY's drum samples and its built-in patch table. It

@@ -543,3 +543,11 @@
   position-try-fallbacks: flip-block, flip-inline;
   box-shadow: 0 6px 16px rgb(0 0 0 / 0.5);
 }
+
+/*
+ * The Patches screen's keyboard stays at the foot of the window, so focus moving down the list
+ * scrolls clear of it (WCAG 2.4.11).
+ */
+html:has([role='tabpanel']:not([hidden]) [data-patch-keyboard]) {
+  scroll-padding-bottom: 12rem;
+}

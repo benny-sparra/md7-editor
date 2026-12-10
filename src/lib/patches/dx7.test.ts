@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decodeDx7, dx7FactoryVoice, encodeDx7 } from './dx7'
+import { decodeDx7, dx7FactoryVoice, dx7FromHex, dx7ToHex, encodeDx7 } from './dx7'
 import { FACTORY_PATCHES } from './factory'
 import { DX7_SOURCES } from './factory-sources'
 import { fromHex } from './hex'
@@ -38,6 +38,29 @@ describe('DX7 voices', () => {
       const bytes = fromHex(hex)
       expect(encodeDx7(decodeDx7(bytes))).toEqual(bytes)
     }
+  })
+
+  it('saves a voice as hex and reads every factory voice back', () => {
+    for (const hex of DX7_SOURCES) {
+      expect(dx7ToHex(dx7FromHex(hex)!)).toBe(hex)
+    }
+    const edited = { ...dx7FactoryVoice(128), algorithm: 32, feedback: 0 }
+    expect(dx7FromHex(dx7ToHex(edited))).toEqual(edited)
+  })
+
+  it('reads nothing from saved text that isn’t a voice', () => {
+    const hex = DX7_SOURCES[0]
+    const withByte = (at: number, byte: string) =>
+      hex.slice(0, at * 2) + byte + hex.slice(at * 2 + 2)
+    expect(dx7FromHex('')).toBeNull()
+    expect(dx7FromHex(hex.slice(2))).toBeNull()
+    expect(dx7FromHex(`${hex}00`)).toBeNull()
+    expect(dx7FromHex('zz'.repeat(156))).toBeNull()
+    expect(dx7FromHex(withByte(0, '-1'))).toBeNull()
+    // An envelope rate past 99, and an algorithm past the 32nd (stored from 0).
+    expect(dx7FromHex(withByte(0, '64'))).toBeNull()
+    expect(dx7FromHex(withByte(134, '20'))).toBeNull()
+    expect(dx7FromHex('ff'.repeat(156))).toBeNull()
   })
 
   it('rejects the wrong length and patches outside the bank', () => {
