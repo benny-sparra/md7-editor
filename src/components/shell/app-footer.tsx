@@ -5,8 +5,6 @@
 import { CodeXml, MessageCircleWarning } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Grille } from '@/components/ui/grille'
-
 const REPO_URL = 'https://github.com/benny-sparra/md7-editor'
 
 const footerButton = 'inline-flex items-center rounded-xs px-1.5 py-0.5 hover:bg-white/6'
@@ -33,9 +31,7 @@ export function AppFooter({ onOpenLog }: { onOpenLog: () => void }) {
         <button type="button" className={footerButton} onClick={onOpenLog}>
           {t('footer.log')}
         </button>
-        {/* The MD-7's side grille as a vent, centred in the room between the actions and the links. */}
-        <Grille slots={12} className="hidden h-4 md:mx-auto md:flex" />
-        <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:ml-auto md:ml-0">
+        <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:ml-auto">
           {links.map(([href, label, Icon]) => (
             <li key={href}>
               <a

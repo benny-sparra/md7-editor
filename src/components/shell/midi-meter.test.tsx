@@ -1,8 +1,11 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import '@/i18n'
 import { MidiParser, type MidiEvent } from '@/lib/midi/parse'
-import { MidiMeter } from './midi-meter'
+import { sendMidi } from '@/lib/midi/sent'
+import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
+import { MidiMeters } from './midi-meter'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
@@ -13,60 +16,80 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function renderMeter() {
+function renderMeters() {
   let listener: ((event: MidiEvent) => void) | undefined
   const unsubscribe = vi.fn()
   const view = render(
-    <MidiMeter
-      subscribe={(next) => {
+    <MidiMeters
+      subscribeIn={(next) => {
         listener = next
         return unsubscribe
       }}
     />,
   )
-  const meter = view.container.firstElementChild!
+  const meters = view.container.firstElementChild!
+  const [inLabel, inMeter, outLabel, outMeter] = Array.from(meters.children)
+  const midi = new VirtualMidiAccess([createVirtualMd7()])
+  const lit = (meter: Element) => meter.querySelectorAll('[data-lit]').length
   return {
     ...view,
-    meter,
+    meters,
+    labels: [inLabel.textContent, outLabel.textContent],
+    slots: [inMeter.children.length, outMeter.children.length],
     unsubscribe,
     receive: (...bytes: number[]) => {
       for (const event of new MidiParser().push(bytes)) listener?.(event)
     },
-    lit: () => meter.querySelectorAll('[data-lit]').length,
+    send: (...bytes: number[]) => sendMidi(midi, 'out', Uint8Array.from(bytes)),
+    litIn: () => lit(inMeter),
+    litOut: () => lit(outMeter),
   }
 }
 
-describe('MidiMeter', () => {
-  it('rests as twelve hidden, unfocusable slots', () => {
-    const { meter, lit } = renderMeter()
-    expect(meter.getAttribute('aria-hidden')).toBe('true')
-    expect(meter.children).toHaveLength(12)
-    expect(meter.querySelector('[tabindex]')).toBeNull()
-    expect(lit()).toBe(0)
+const wait = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms)
   })
 
-  it('lights by velocity, then falls back to rest', () => {
-    const { receive, lit } = renderMeter()
+describe('MidiMeters', () => {
+  it('rests as two labelled rows of twelve slots, hidden and unfocusable', () => {
+    const { meters, labels, slots, litIn, litOut } = renderMeters()
+    expect(labels).toEqual(['MIDI in', 'MIDI out'])
+    expect(slots).toEqual([12, 12])
+    expect(meters.getAttribute('aria-hidden')).toBe('true')
+    expect(meters.querySelector('[tabindex], a, button, input')).toBeNull()
+    expect(litIn() + litOut()).toBe(0)
+  })
+
+  it('lights only the in meter for what arrives, by velocity, then falls to rest', () => {
+    const { receive, litIn, litOut } = renderMeters()
     receive(0x90, 60, 64)
-    expect(lit()).toBe(7)
-    act(() => {
-      vi.advanceTimersByTime(150)
-    })
-    expect(lit()).toBeGreaterThan(0)
-    expect(lit()).toBeLessThan(7)
-    act(() => {
-      vi.advanceTimersByTime(1000)
-    })
-    expect(lit()).toBe(0)
+    expect(litIn()).toBe(7)
+    expect(litOut()).toBe(0)
+    wait(150)
+    expect(litIn()).toBeGreaterThan(0)
+    expect(litIn()).toBeLessThan(7)
+    wait(1000)
+    expect(litIn()).toBe(0)
     // The frame loop stops once at rest.
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('lights only the out meter for what is sent, then falls to rest', () => {
+    const { send, litIn, litOut } = renderMeters()
+    send(0x90, 60, 127)
+    expect(litOut()).toBe(12)
+    expect(litIn()).toBe(0)
+    wait(1000)
+    expect(litOut()).toBe(0)
+  })
+
   it('stops listening when it goes', () => {
-    const { receive, unmount, unsubscribe } = renderMeter()
+    const { receive, send, unmount, unsubscribe } = renderMeters()
     receive(0x90, 60, 127)
     unmount()
     expect(unsubscribe).toHaveBeenCalledOnce()
+    send(0x90, 60, 127)
     expect(vi.getTimerCount()).toBe(0)
   })
 })
