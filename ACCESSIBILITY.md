@@ -18,7 +18,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   along the home row, with the row above for the black keys; each key says its letter. With
   Play along on, the MD-7's own keys play the Set too, and its info tip says how. Samples
   go on a key by dragging a tile from the kit's crate, or without dragging by choosing the key
-  and then activating a tile, or with the key's slot select. Add a WAV, under the keys, names the
+  and then activating a tile, or with the key's slot select. Add audio, under the keys, names the
   chosen key and opens the file picker; the file goes into the Library and onto that key, the
   button says Adding while it works, and a failure is an error toast. While the Set has no
   samples, the search box is disabled and described by the message saying why. Fill from tags, on the Kit screen,
