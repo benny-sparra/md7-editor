@@ -152,6 +152,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   labelled rate and level knobs, which set the same values (a Juno-106 envelope's graph likewise),
   and the groups of
   settings the MD-7 doesn't play are described by a note saying that changing them isn't heard.
+  Above the list, On your MD-7 loads the factory patch you play or open onto a connected MD-7,
+  with a switch to stop it doing so and a status line saying what was sent. Its Sound controls
+  fold out as named groups of knobs and a filter type switch; the MD-7 can't report its settings,
+  so each control reads Not set until it's changed here.
   Each factory patch has a Play button that plays a phrase of about three seconds in the browser;
   it's marked pressed and named Stop while it plays, and its description says the sound is a
   preview from the MD-7's synth engine, not a recording of the instrument. The first Play loads the

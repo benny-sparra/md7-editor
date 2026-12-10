@@ -1501,8 +1501,6 @@ const enGB = {
     untagged: 'Took {{tag}} off {{name}}.',
     alreadyTagged: '{{name}} is already tagged {{tag}}.',
     notTagged: '{{name}} isn’t tagged {{tag}}.',
-    sendNote:
-      'Sending a patch to the MD-7 needs firmware that accepts patch changes over MIDI. Until then, turn M0 from patch 0 by the patch number: one click per patch.',
     bank: {
       mine: 'My patches',
       juno106: 'Juno-106',
@@ -1569,6 +1567,36 @@ const enGB = {
           'CC0-1.0': 'CC0 1.0 public domain dedication',
         },
       },
+    },
+  },
+  md7Control: {
+    title: 'On your MD-7',
+    connect:
+      'Connect your MD-7 to load patches on it and set its sound from here. Without it, turn M0 from patch 0 by the patch number: one click per patch.',
+    follow: 'Load the patches I pick',
+    pick: 'Play or open a factory patch to load it on the MD-7.',
+    sent: 'Sent {{name}} to the MD-7.',
+    notFollowing: 'The MD-7 keeps its own patch.',
+    own: '{{name}} is one of your own patches, which the MD-7 can’t load.',
+    needs:
+      'The MD-7 needs to be in Free Play, with firmware that accepts MIDI. It loads the factory version of a patch, without your changes.',
+    sound: 'Sound controls',
+    unread:
+      'The MD-7 can’t tell the editor its settings, so a control shows a value once you set it here.',
+    unset: 'Not set',
+    group: { filter: 'Filter', envelope: 'Envelope', modulation: 'Modulation' },
+    control: {
+      filterType: 'Type',
+      cutoff: 'Cutoff',
+      resonance: 'Resonance',
+      filterEnv: 'Envelope amount',
+      keyTracking: 'Key tracking',
+      attack: 'Attack',
+      decay: 'Decay',
+      sustain: 'Sustain',
+      release: 'Release',
+      mod: 'Mod',
+      vibrato: 'Vibrato',
     },
   },
   monitor: {

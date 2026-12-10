@@ -150,7 +150,9 @@ export default function App() {
                   subscribeMidi={monitor.actions.subscribe}
                 />
               )}
-              {route === 'patches' && <PatchesScreen card={card} set={set} />}
+              {route === 'patches' && (
+                <PatchesScreen card={card} set={set} monitor={monitor.state} />
+              )}
               {(route === 'sound' || route === 'effects' || route === 'settings') && (
                 <GatedScreen group={route} />
               )}

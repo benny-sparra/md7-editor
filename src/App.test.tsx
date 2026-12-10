@@ -464,15 +464,6 @@ describe('Patches screen', () => {
     await user.click(takeOff('intro'))
     await waitFor(() => expect(screen.queryByRole('list', { name })).toBeNull())
   })
-
-  it('explains in an info tip why patches can’t be sent', async () => {
-    await renderApp(fakeDevice(), 'patches')
-    expect(await screen.findByRole('button', { name: 'Needs firmware update' })).toBeTruthy()
-    const link = screen.getByRole('link', { name: /Follow the firmware request/, hidden: true })
-    expect(link.getAttribute('href')).toBe(
-      'https://github.com/moriarty486/md7_sound_engine_amy/issues/1',
-    )
-  })
 })
 
 describe('Firmware-gated screens', () => {
