@@ -19,6 +19,9 @@ const enGB = {
       connected: 'MD-7 connected',
       disconnected: 'MD-7 disconnected',
       'no-md7': 'No MD-7 found',
+      blocked: 'MIDI blocked',
+      blockedHint: 'Opens the settings, which say how to allow it.',
+      unavailable: 'MIDI unavailable',
     },
   },
   common: {

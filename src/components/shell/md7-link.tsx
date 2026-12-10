@@ -9,8 +9,45 @@ import { useTranslation } from 'react-i18next'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { cn } from '@/lib/utils'
 import { errorMessage } from '@/components/messages'
-import { Button, Notice, inputClass } from '@/components/ui/controls'
+import { Button, Notice, inputClass, type ButtonProps } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
+
+/**
+ * Asks for MIDI access, in the settings and in the header. While the browser is asking it stays
+ * focusable (`aria-disabled`, not `disabled`) and says what it is waiting for.
+ */
+export function ConnectMidiButton({
+  monitor,
+  onClick,
+  ...props
+}: Omit<ButtonProps, 'variant' | 'icon' | 'children'> & {
+  monitor: { state: MonitorState; actions: MonitorActions }
+}) {
+  const { t } = useTranslation()
+  const requesting = monitor.state.access === 'requesting'
+
+  return (
+    <Button
+      {...props}
+      variant="primary"
+      icon={
+        requesting ? (
+          <DiscIcon size={props.size === 'sm' ? 14 : undefined} turning />
+        ) : (
+          <Usb size={props.size === 'sm' ? 14 : 16} aria-hidden />
+        )
+      }
+      aria-disabled={requesting || undefined}
+      onClick={(event) => {
+        if (requesting) return
+        onClick?.(event)
+        void monitor.actions.connect()
+      }}
+    >
+      {requesting ? t('monitor.connecting') : t('monitor.connect')}
+    </Button>
+  )
+}
 
 export function Md7Link({
   monitor,
@@ -31,16 +68,7 @@ export function Md7Link({
             </Notice>
           )}
           <p>{t('monitor.connectIntro')}</p>
-          <Button
-            variant="primary"
-            icon={
-              state.access === 'requesting' ? <DiscIcon turning /> : <Usb size={16} aria-hidden />
-            }
-            disabled={state.access === 'requesting'}
-            onClick={() => void actions.connect()}
-          >
-            {state.access === 'requesting' ? t('monitor.connecting') : t('monitor.connect')}
-          </Button>
+          <ConnectMidiButton monitor={monitor} />
         </div>
       ) : (
         <div className="flex flex-col gap-1.5">

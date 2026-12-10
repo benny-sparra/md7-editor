@@ -7,7 +7,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'quietOnChrome' | 'onKey'
-export type ButtonSize = 'md' | 'icon'
+export type ButtonSize = 'md' | 'sm' | 'icon'
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary:
@@ -21,6 +21,8 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {
   md: 'gap-2 px-3 py-1.5 text-sm',
+  /** 24px high, the smallest target WCAG 2.2 AA allows, for a line of text. */
+  sm: 'h-6 gap-1.5 px-2 text-xs',
   /** A small square for an icon alone. */
   icon: 'size-6 justify-center p-0 text-xs',
 }

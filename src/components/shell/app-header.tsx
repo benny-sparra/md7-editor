@@ -7,7 +7,7 @@ import type { SetsController } from '@/hooks/use-sets'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
 import { Button } from '@/components/ui/controls'
-import { DiscIcon } from '@/components/ui/disc'
+import { HeaderMidiStatus } from '@/components/shell/header-midi-status'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
 import { SettingsMenu } from '@/components/shell/settings-menu'
 import { followLink, routeHref } from '@/components/shell/route'
@@ -24,7 +24,7 @@ function SideSlot() {
 }
 
 /**
- * The top bar: the name with the MIDI link's state beneath it, and on the right the active Set's
+ * The top bar: the name with the MIDI link's state (or a button to connect it) beneath it, and on the right the active Set's
  * switcher above the virtual MD-7 and MD-7 screen buttons and the editor settings drop-down.
  */
 export function AppHeader({
@@ -52,8 +52,6 @@ export function AppHeader({
 }) {
   const { t } = useTranslation()
   const device = useDevice()
-  const { connection } = monitor.state
-  const connected = connection === 'connected'
 
   return (
     <header className="relative z-20 border-b border-accent bg-chrome text-chrome-ink">
@@ -83,18 +81,7 @@ export function AppHeader({
               </a>
               <SideSlot />
             </h1>
-            <p className="flex items-center gap-2 text-sm" aria-live="polite">
-              <DiscIcon
-                size={14}
-                turning={connected}
-                slow
-                muted={!connected}
-                className={connected ? 'text-glow' : 'text-chrome-ink-muted'}
-              />
-              <span className={connected ? 'text-glow' : 'text-chrome-ink-muted'}>
-                {t(`app.midi.${connection}`)}
-              </span>
-            </p>
+            <HeaderMidiStatus monitor={monitor} onShowSettings={() => onSettingsOpenChange(true)} />
           </div>
         </div>
         <div className="flex w-full gap-2 sm:ml-auto sm:w-auto sm:flex-col">
