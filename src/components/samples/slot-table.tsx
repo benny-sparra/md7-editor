@@ -12,6 +12,7 @@ import { issueMessage, kitKeyName } from '@/components/messages'
 import { inputClass } from '@/components/ui/controls'
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
+import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
 import { matchesEveryWord, searchWords } from '@/lib/text-search'
@@ -131,12 +132,15 @@ export function SlotTable({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-end gap-4">
-        <p role="status" className="mr-auto text-sm text-muted-foreground">
-          {t('slots.count', {
-            count: shown.length,
-            filled: shown.filter((row) => row.record).length,
-          })}
-        </p>
+        <div className="mr-auto flex items-center gap-1">
+          <p role="status" className="text-sm text-muted-foreground">
+            {t('slots.count', {
+              count: shown.length,
+              filled: shown.filter((row) => row.record).length,
+            })}
+          </p>
+          <ModeSignpost data="slots" />
+        </div>
         <Switch label={t('slots.filledOnly')} checked={filledOnly} onChange={setFilledOnly} />
         <Switch
           label={t('slots.favouritesOnly')}
