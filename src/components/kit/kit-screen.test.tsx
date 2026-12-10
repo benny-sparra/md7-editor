@@ -6,9 +6,14 @@ import App from '@/App'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { readWavInfo } from '@/lib/wav/read'
 import { suggestSampleRole } from '@/lib/workspace/roles'
 import { typicalCard } from '@/test/fixtures/cards'
 import { md7Wav } from '@/test/fixtures/wav'
+
+// jsdom has no Web Audio, so conversion is replaced; its own tests live in `src/lib/wav/`.
+const convert = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/wav/convert', () => ({ convertToMd7: convert }))
 
 async function renderKit(
   device: FakeDevice = fakeDevice({
@@ -159,7 +164,7 @@ describe('KitScreen', () => {
     const crate = await renderKit()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'G4: Empty' }))
-    within(crate).getByRole('button', { name: 'Add a WAV to G4…' })
+    within(crate).getByRole('button', { name: 'Add audio to G4…' })
     const picker = crate.querySelector<HTMLInputElement>('input[type="file"]')!
 
     await user.upload(picker, new File([md7Wav(4800).slice()], 'ZAP.wav', { type: 'audio/wav' }))
@@ -173,6 +178,36 @@ describe('KitScreen', () => {
     expect(within(crate).getByRole('status').textContent).toBe('10 samples.')
   })
 
+  it('converts a file that is not a WAV on its way onto the key', async () => {
+    const bytes = md7Wav(2400)
+    const header = readWavInfo(bytes)
+    if (header.status !== 'ok') throw new Error('bad fixture')
+    convert.mockResolvedValue({ status: 'ok', bytes, info: header.info })
+    const crate = await renderKit()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'G4: Empty' }))
+    const picker = crate.querySelector<HTMLInputElement>('input[type="file"]')!
+
+    await user.upload(picker, new File(['ID3'], 'ZAP.mp3', { type: 'audio/mpeg' }))
+    await screen.findByRole('button', { name: 'G4: ZAP.wav' })
+    expect(convert).toHaveBeenCalledOnce()
+  })
+
+  it('says so when a file can’t be decoded, and leaves the key empty', async () => {
+    convert.mockResolvedValue({ status: 'error', code: 'decode-failed' })
+    const crate = await renderKit()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'G4: Empty' }))
+    const picker = crate.querySelector<HTMLInputElement>('input[type="file"]')!
+
+    await user.upload(picker, new File(['not audio'], 'BAD.flac', { type: 'audio/flac' }))
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The browser couldn’t decode this file.',
+    )
+    expect(screen.getByRole('button', { name: 'G4: Empty' })).toBeTruthy()
+    expect(within(crate).getByRole('status').textContent).toBe('9 samples.')
+  })
+
   it('disables the search, and says why, while the Set has no samples', async () => {
     const crate = await renderKit(fakeDevice({ seedSet: true, card: new MemoryCardStore() }))
     const search = within(crate).getByRole<HTMLInputElement>('searchbox', {
@@ -180,9 +215,9 @@ describe('KitScreen', () => {
     })
     expect(search.disabled).toBe(true)
     expect(document.getElementById(search.getAttribute('aria-describedby')!)?.textContent).toBe(
-      'No samples in this Set yet. Add a WAV from your computer to start.',
+      'No samples in this Set yet. Add audio from your computer to start.',
     )
-    within(crate).getByRole('button', { name: 'Add a WAV to C4…' })
+    within(crate).getByRole('button', { name: 'Add audio to C4…' })
   })
 
   it('moves between crates with the arrow keys', async () => {

@@ -21,7 +21,17 @@ import { ScreenControls } from './screen-controls'
 import { ScreenHelp } from './screen-help'
 import { ScreenView } from './screen-view'
 
-export function ScreenMirrorWindow({ onClose }: { onClose: () => void }) {
+export type ScreenWindowView = 'live' | 'learn'
+
+export function ScreenMirrorWindow({
+  view,
+  onViewChange,
+  onClose,
+}: {
+  view: ScreenWindowView
+  onViewChange: (view: ScreenWindowView) => void
+  onClose: () => void
+}) {
   const { t } = useTranslation()
   const device = useDevice()
   const emulated = device.kind === 'emulated'
@@ -32,7 +42,6 @@ export function ScreenMirrorWindow({ onClose }: { onClose: () => void }) {
   const connected = status === 'live' || status === 'paused'
   const reasonId = useId()
   const tabsId = useId()
-  const [view, setView] = useState<'live' | 'learn'>('live')
   const [showNotes, setShowNotes] = useState(false)
   const [sample] = useState(demoTree)
   const notesPage = connected && hasGuide(page) ? page : null
@@ -55,7 +64,7 @@ export function ScreenMirrorWindow({ onClose }: { onClose: () => void }) {
             { id: 'learn', label: t('screen.guide.tab') },
           ]}
           value={view}
-          onChange={setView}
+          onChange={onViewChange}
           idBase={tabsId}
         />
         <div

@@ -32,7 +32,7 @@ test('creates a set, adds a sample, applies it to a card and finds it up to date
 }) => {
   await seedCard(page, typicalCard())
   await page.goto('/?emulator=0')
-  await expect(page.getByRole('radio', { name: 'My MD-7' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'My first set' })).toBeChecked()
 
   await page.getByRole('button', { name: 'New set', exact: true }).click()
   const naming = page.getByRole('dialog', { name: 'New set' })

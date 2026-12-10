@@ -1,4 +1,5 @@
-import { Keyboard, ScreenShare } from 'lucide-react'
+import { Keyboard, Piano, ScreenShare } from 'lucide-react'
+import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
@@ -7,8 +8,9 @@ import type { SetsController } from '@/hooks/use-sets'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
 import { Button } from '@/components/ui/controls'
-import { DiscIcon } from '@/components/ui/disc'
+import { HeaderMidiStatus } from '@/components/shell/header-midi-status'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
+import { MidiMeters } from '@/components/shell/midi-meter'
 import { SettingsMenu } from '@/components/shell/settings-menu'
 import { followLink, routeHref } from '@/components/shell/route'
 import { SetSwitcher } from '@/components/sets/set-switcher'
@@ -24,11 +26,15 @@ function SideSlot() {
 }
 
 /**
- * The top bar: the name with the MIDI link's state beneath it, and on the right the active Set's
- * switcher above the virtual MD-7 and MD-7 screen buttons and the editor settings drop-down.
+ * The top bar: the name with the MIDI link's state (or a button to connect it) beneath it, and on
+ * the right the active Set's switcher above the keyboard, virtual MD-7 and MD-7 screen buttons and
+ * the editor settings drop-down.
  */
 export function AppHeader({
   monitor,
+  keyboardOpen,
+  onToggleKeyboard,
+  keyboardButtonRef,
   deviceOpen,
   onToggleDevice,
   screenOpen,
@@ -40,6 +46,10 @@ export function AppHeader({
   set,
 }: {
   monitor: { state: MonitorState; actions: MonitorActions }
+  keyboardOpen: boolean
+  onToggleKeyboard: () => void
+  /** Where focus goes back to as the keyboard closes. */
+  keyboardButtonRef: Ref<HTMLButtonElement>
   deviceOpen: boolean
   onToggleDevice: () => void
   screenOpen: boolean
@@ -52,8 +62,6 @@ export function AppHeader({
 }) {
   const { t } = useTranslation()
   const device = useDevice()
-  const { connection } = monitor.state
-  const connected = connection === 'connected'
 
   return (
     <header className="relative z-20 border-b border-accent bg-chrome text-chrome-ink">
@@ -67,7 +75,12 @@ export function AppHeader({
       </div>
       <div className="relative mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
         <div className="flex items-center gap-3">
-          <Md7Wireframe className="h-20 w-44 shrink-0" />
+          {/* The meters follow the name where there's room, and sit under a smaller drawing
+              where there isn't, so the header is no taller either way. */}
+          <div className="flex flex-col items-center gap-1 md:contents">
+            <Md7Wireframe className="h-11 w-24 shrink-0 md:h-20 md:w-44" />
+            <MidiMeters subscribeIn={monitor.actions.subscribe} className="md:order-last md:ml-4" />
+          </div>
           <div className="flex flex-col gap-2">
             <h1 className="flex items-stretch gap-5 text-chrome-ink">
               <SideSlot />
@@ -83,18 +96,7 @@ export function AppHeader({
               </a>
               <SideSlot />
             </h1>
-            <p className="flex items-center gap-2 text-sm" aria-live="polite">
-              <DiscIcon
-                size={14}
-                turning={connected}
-                slow
-                muted={!connected}
-                className={connected ? 'text-glow' : 'text-chrome-ink-muted'}
-              />
-              <span className={connected ? 'text-glow' : 'text-chrome-ink-muted'}>
-                {t(`app.midi.${connection}`)}
-              </span>
-            </p>
+            <HeaderMidiStatus monitor={monitor} onShowSettings={() => onSettingsOpenChange(true)} />
           </div>
         </div>
         <div className="flex w-full gap-2 sm:ml-auto sm:w-auto sm:flex-col">
@@ -103,6 +105,15 @@ export function AppHeader({
             <SetSwitcher sets={sets} set={set} />
           </div>
           <div className="grid flex-1 auto-cols-fr grid-flow-col gap-2 sm:flex-none">
+            <Button
+              ref={keyboardButtonRef}
+              className="flex-1 justify-center"
+              aria-pressed={keyboardOpen}
+              aria-label={t('app.keyboardToggle')}
+              title={t('app.keyboardToggle')}
+              icon={<Piano size={16} aria-hidden />}
+              onClick={onToggleKeyboard}
+            />
             {device.emulator && (
               <Button
                 className="flex-1 justify-center"

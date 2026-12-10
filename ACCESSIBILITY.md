@@ -18,7 +18,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   along the home row, with the row above for the black keys; each key says its letter. With
   Play along on, the MD-7's own keys play the Set too, and its info tip says how. Samples
   go on a key by dragging a tile from the kit's crate, or without dragging by choosing the key
-  and then activating a tile, or with the key's slot select. Add a WAV, under the keys, names the
+  and then activating a tile, or with the key's slot select. Add audio, under the keys, names the
   chosen key and opens the file picker; the file goes into the Library and onto that key, the
   button says Adding while it works, and a failure is an error toast. While the Set has no
   samples, the search box is disabled and described by the message saying why. Fill from tags, on the Kit screen,
@@ -34,10 +34,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   the Kit screen, opens the browser's print dialog with a sheet of the Set: a table of the 13 kit
   keys and one of every user patch, each with its tuning, trim and length, in dark ink on white
   whatever the screen's theme. Printing from the Kit screen in any other way gives the same
-  sheet. Record MIDI, in the footer, records what you play on the MD-7 on any screen and becomes
-  Stop and save, which downloads the take as a MIDI file; a status line says when recording
-  starts and how the take ended, and while the MD-7 isn't connected the button says why it can't
-  record. Trim
+  sheet. Trim
   markers take the arrow keys for fine steps, `Page Up` and `Page Down` for coarse ones, and
   `Shift` for ten times either. Mode switches are one tab stop moved with the arrow keys. Knobs
   are native sliders: the arrow keys, `Page Up`, `Page Down`, `Home` and `End` turn them, and a
@@ -45,6 +42,12 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   actions, and the card's rescan, open and close, sit in a menu behind a ⋮ button: the arrow
   keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
   The card's backups are in the editor settings.
+- **MIDI link.** If the browser already allows MIDI, the app connects as it opens, without a
+  prompt. Until access is granted, the line under the app's name is a Connect MIDI
+  button, described as asking the browser for permission; once connected, focus moves to the
+  state that replaces it. If permission is refused it becomes MIDI blocked, which opens the editor
+  settings, where the reason is given with a button to try again. Once access is granted, the
+  settings also hold the choice of MIDI input.
 - **Sets.** The header names the active set on a button that opens a list of every set: the
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
   closes it and returns focus to the button. When the active set isn't on a card yet, or has
@@ -103,12 +106,14 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   the Turntable plays tracks from the card's top folder and lists 32 items there, or why it can't
   copy; with no card open it is Open card for the Turntable instead. The result is a status line,
   a failure an alert. Beside the search, a select filters the Library by role, each option saying how many
-  samples it would leave. Kind filters (one-shots, loops, fits the patch sampler, mono, stereo,
-  edited) are toggle buttons marked pressed, one tab stop moved with the arrow keys, `Home` and
+  samples it would leave. A Filters button, marked expanded or not and saying how many are on,
+  shows the kind filters (one-shots, loops, fits the patch sampler, mono, stereo,
+  edited). They are toggle buttons marked pressed, one tab stop moved with the arrow keys, `Home` and
   `End`, each named with how many samples it would leave. The picked sample's role is a select,
   with a Use button for the role its name suggests while it has none; the ticked samples' toolbar
   has a Role menu, and the list's actions menu gives every sample without a role the one its name
-  suggests.
+  suggests. While the Library is empty it shows only a line saying so and an Import audio button,
+  which opens the Import tab and moves focus to that tab.
 - **Applying to a card.** Apply to card, in the active set's menu, asks for the card if none is
   open, then compares it with the set in a dialog that lists every file to write with its size and
   reason, the manifest change, the total, a warning if the card changed since the last apply, any
@@ -129,6 +134,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   why, and the new set becomes active. What
   was applied or imported is announced as a status in a toast. Each unused mic take's Add to Library is a
   plain button.
+- **Where slots are used.** The info button beside the count of filled slots, and beside the
+  count of patches in the Patches screen's User bank, opens a tooltip saying which MD-7 modes use
+  the sample slots, on hover, keyboard focus, click or tap. `Escape` closes it, and its text is
+  also the button's description.
 - **Editing.** A filled slot's name is a button that opens its
   editor in a row beneath it, like Edit… in its menu, and closes it again, as its Close button
   does, asking first about an unsaved audio edit; it says whether the editor is expanded. On the
@@ -152,25 +161,17 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   labelled rate and level knobs, which set the same values (a Juno-106 envelope's graph likewise),
   and the groups of
   settings the MD-7 doesn't play are described by a note saying that changing them isn't heard.
-  Above the list, On your MD-7 loads the factory patch you play or open onto a connected MD-7,
-  with a switch to stop it doing so and a status line saying what was sent. Its Sound controls
-  fold out as named groups of knobs and a filter type switch; the MD-7 can't report its settings,
-  so each control reads Not set until it's changed here.
+  While an MD-7 is connected, On your MD-7, above the list, loads the factory patch you play or
+  open onto it, with a switch to stop it doing so and a status line saying what was sent. Its Sound
+  controls fold out as named groups of knobs and a filter type switch; the MD-7 can't report its
+  settings, so each control reads Not set until it's changed here.
   Each factory patch has a Play button that plays a phrase of about three seconds in the browser;
   it's marked pressed and named Stop while it plays, and its description says the sound is a
-  preview from the MD-7's synth engine, not a recording of the instrument. The first Play loads the
-  synth, announced as a status, and if it can't play, an alert says why. A patch the synth would
+  preview from the MD-7's synth engine, not a recording of the instrument. The info button beside
+  the patch count shows the same note on hover, focus or press, and Escape closes it. The first
+  Play loads the synth, announced as a status, and if it can't play, an alert says why. A patch the synth would
   play as silence is marked Silent in text, and its Play button and the keyboard's keys are
   disabled and described by the reason and what to change.
-  A keyboard of 13 keys, in a named region under the list, plays the patch last played, opened or
-  changed, and says which. A key sounds for as long as it's held: with `Space` or `Enter`, or
-  with a pointer, even one that slides off it. A screen reader's activate plays a short note. The
-  keys are a toolbar with one tab stop moved with the arrow keys, `Home` and `End`, each named by
-  its note; a held key shows a dot as well as its octave's colour. Until a patch is chosen the keys
-  are disabled and described by a line saying how to choose one. Two buttons move the keys down or
-  up an octave and announce the new range; at either end the button stays focusable and says why
-  it does nothing. The keyboard stays at the foot of the window (not in short windows, where it
-  follows the list), and focus moving down the page scrolls clear of it.
   The Patches screen's two views, MD-7 patches and DX7 libraries, are one tab group moved with
   the arrow keys, `Home` and `End`; the chosen one is underlined as well as coloured. In both views
   search comes first, above the banks, and covers every bank: starting a search goes back to All,
@@ -230,6 +231,18 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   without sliding in, and the nav and mode-switch indicators snap into place.
 - **Language.** Every string comes from the locale files and the page's `lang` attribute follows
   the chosen language. British and American English are available so far.
+- **Keyboard.** The Keyboard button in the header, marked pressed while it's open, opens a
+  window of 13 keys over any screen, with focus on the keys. It plays the patch last played,
+  opened or changed on Patches (the first factory patch until then), and says which. A key sounds
+  for as long as it's held: with `Space` or `Enter`, or with a pointer, even one that slides off
+  it. A screen reader's activate plays a short note. The keys are a toolbar with one tab stop
+  moved with the arrow keys, `Home` and `End`, each named by its note; a held key shows a dot as
+  well as its octave's colour. On a patch that would be silent the keys are disabled and described
+  by the reason. Two buttons move the keys down or up an octave and announce the new range; at
+  either end the button stays focusable and says why it does nothing. `Escape` or the close button
+  shuts the window and returns focus to the header button.
+- **Floating windows.** The keyboard, the virtual MD-7 and the MD-7 screen drag by their title
+  bars with a pointer, or move with the arrow keys from the Move button in the title bar.
 - **MD-7 screen.** The MD-7 screen button in the header opens a window that mirrors the
   instrument's own screen, larger, over a USB cable to its Power In port (the emulator shows a
   sample page). The picture has a text alternative that lists the words on the screen. Under it,
@@ -241,7 +254,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   keys, `Home` and `End`. The current mode reads as pressed. `Space` or `Enter` holds a key or Fn
   for as long as it is down, as on the device. An AUX button the browser can't press on the
   current page says so in its description.
-- **Learn the MD-7.** A second tab of the MD-7 screen window, which needs no device, shows a
+- **Learn the MD-7.** A button at the end of the screen nav, and a second tab of the MD-7 screen
+  window, open a guide that needs no device. On a narrow screen the button shows only its icon and
+  keeps its name. The guide shows a
   sample Free Play screen and a numbered list of notes: what each thing on it shows, its range, and
   which control changes it. The list holds everything the guide says. Its note titles are one tab
   stop moved with the up and down arrows, `Home` and `End`, and each is described by its note. The
@@ -261,9 +276,6 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   device link needs Web MIDI, and the screen mirror Web Serial, which only Chromium browsers have.
 - **One dark theme.** There is no light theme, and the app does not yet adapt to forced colours
   (such as Windows High Contrast).
-- **Moving the floating windows.** The virtual MD-7 and the MD-7 screen can only be moved by
-  dragging their title bars with a pointer. Both are fully usable from the keyboard where they
-  open.
 
 If something else gets in your way, please report it.
 
@@ -279,10 +291,10 @@ Every change runs `npm run check`, which includes:
   tab with its Effects menu and an effect dialog, a Library sample's editor and its discard
   question, the loop slicer, the Library's role and kind filters with the Role menu open, the
   Fill from tags dialog, the tag picker from a Library row and from a kit key's menu, the
-  clear-slot question, the editor settings, the MIDI log, the footer while recording, the virtual
+  clear-slot question, the editor settings, the MIDI log, the virtual
   MD-7, the MD-7 screen with its help, its guide and the guide's notes on the live screen, a DX7
   patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
-  Patches keyboard off, with a key held and on a silent patch, and a patch preview loading,
+  floating keyboard idle, with a key held and on a silent patch, and a patch preview loading,
   playing and failing
   (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text

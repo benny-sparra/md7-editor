@@ -1,6 +1,7 @@
 /**
- * The MD-7's MIDI link (docs/v1-spec.md §8), in the editor settings: asking for MIDI, the input,
- * and whether the MD-7 is heard. The kit's keys light as the MD-7 plays them.
+ * The MD-7's MIDI link (docs/v1-spec.md §8), in the editor settings: why MIDI was refused and
+ * trying again, or the input and whether the MD-7 is heard. Asking the first time is the header's
+ * job. The kit's keys light as the MD-7 plays them.
  */
 import { Usb } from 'lucide-react'
 import { useId } from 'react'
@@ -9,8 +10,50 @@ import { useTranslation } from 'react-i18next'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { cn } from '@/lib/utils'
 import { errorMessage } from '@/components/messages'
-import { Button, Notice, inputClass } from '@/components/ui/controls'
+import { Button, Notice, inputClass, type ButtonProps } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
+
+/**
+ * Asks for MIDI access, in the settings and in the header. While the browser is asking it stays
+ * focusable (`aria-disabled`, not `disabled`) and says what it is waiting for.
+ */
+export function ConnectMidiButton({
+  monitor,
+  onClick,
+  hideIcon,
+  ...props
+}: Omit<ButtonProps, 'variant' | 'icon' | 'children'> & {
+  monitor: { state: MonitorState; actions: MonitorActions }
+  hideIcon?: boolean
+}) {
+  const { t } = useTranslation()
+  const requesting = monitor.state.access === 'requesting'
+
+  return (
+    <Button
+      {...props}
+      variant="primary"
+      icon={
+        hideIcon ? null : requesting ? (
+          <DiscIcon size={props.size === 'sm' ? 14 : undefined} turning />
+        ) : (
+          <Usb size={props.size === 'sm' ? 14 : 16} aria-hidden />
+        )
+      }
+      aria-disabled={requesting || undefined}
+      onClick={(event) => {
+        if (requesting) return
+        onClick?.(event)
+        void monitor.actions.connect()
+      }}
+    >
+      {/* The small button is as wide as the app's name, too narrow for the full wait message. */}
+      {requesting
+        ? t(props.size === 'sm' ? 'app.midi.waiting' : 'monitor.connecting')
+        : t('monitor.connect')}
+    </Button>
+  )
+}
 
 export function Md7Link({
   monitor,
@@ -30,17 +73,7 @@ export function Md7Link({
               {errorMessage(t, state.error)}
             </Notice>
           )}
-          <p>{t('monitor.connectIntro')}</p>
-          <Button
-            variant="primary"
-            icon={
-              state.access === 'requesting' ? <DiscIcon turning /> : <Usb size={16} aria-hidden />
-            }
-            disabled={state.access === 'requesting'}
-            onClick={() => void actions.connect()}
-          >
-            {state.access === 'requesting' ? t('monitor.connecting') : t('monitor.connect')}
-          </Button>
+          <ConnectMidiButton monitor={monitor} />
         </div>
       ) : (
         <div className="flex flex-col gap-1.5">

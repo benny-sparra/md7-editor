@@ -1,9 +1,18 @@
 /**
  * A window that floats over the screens and drags by its aluminium title bar, like the virtual
- * MD-7 and the live monitor. The last one touched comes to the front.
+ * MD-7 and the keyboard. Its Move button moves it with the arrow keys. The last one touched comes
+ * to the front.
  */
-import { X } from 'lucide-react'
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { Move, X } from 'lucide-react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
@@ -12,6 +21,14 @@ import { Grille } from '@/components/ui/grille'
 
 /** Keeps the title bar on screen. */
 const MARGIN = 8
+/** How far one arrow key press moves a window. */
+const STEP = 24
+const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-STEP, 0],
+  ArrowRight: [STEP, 0],
+  ArrowUp: [0, -STEP],
+  ArrowDown: [0, STEP],
+}
 /** Windows stack above the page (the z-20 header) in the order they were last touched. */
 let topZ = 30
 
@@ -25,6 +42,8 @@ interface FloatingWindowProps {
   width: string
   /** Publish the window's height as `--device-pad`, so the page leaves room under it. */
   padPage?: boolean
+  /** Escape closes the window while focus is in it. */
+  closeOnEscape?: boolean
   children: ReactNode
 }
 
@@ -35,6 +54,7 @@ export function FloatingWindow({
   placement,
   width,
   padPage = false,
+  closeOnEscape = false,
   children,
 }: FloatingWindowProps) {
   const { t } = useTranslation()
@@ -42,6 +62,7 @@ export function FloatingWindow({
   const [z, setZ] = useState(() => ++topZ)
   const ref = useRef<HTMLElement>(null)
   const drag = useRef<{ x: number; y: number } | null>(null)
+  const moveHintId = useId()
 
   useEffect(() => {
     const element = ref.current
@@ -68,6 +89,23 @@ export function FloatingWindow({
     }
   }, [padPage])
 
+  // Listeners, as the window itself is no control to hang handlers on.
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    // Focus arriving by keyboard brings the window forward, as a pointer does.
+    const raise = () => setZ((current) => (current === topZ ? current : ++topZ))
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (closeOnEscape && event.key === 'Escape' && !event.defaultPrevented) onClose()
+    }
+    element.addEventListener('focusin', raise)
+    element.addEventListener('keydown', escape)
+    return () => {
+      element.removeEventListener('focusin', raise)
+      element.removeEventListener('keydown', escape)
+    }
+  }, [closeOnEscape, onClose])
+
   const startDrag = (event: PointerEvent<HTMLDivElement>) => {
     const rect = ref.current?.getBoundingClientRect()
     if (!rect) return
@@ -75,17 +113,24 @@ export function FloatingWindow({
     setPosition({ left: rect.left, top: rect.top })
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
+  const moveTo = (left: number, top: number, wide: number) =>
+    setPosition({
+      left: Math.min(window.innerWidth - wide - MARGIN, Math.max(MARGIN, left)),
+      top: Math.min(window.innerHeight - 96, Math.max(MARGIN, top)),
+    })
   const moveDrag = (event: PointerEvent<HTMLDivElement>) => {
     const offset = drag.current
     const rect = ref.current?.getBoundingClientRect()
     if (!offset || !rect) return
-    setPosition({
-      left: Math.min(
-        window.innerWidth - rect.width - MARGIN,
-        Math.max(MARGIN, event.clientX - offset.x),
-      ),
-      top: Math.min(window.innerHeight - 96, Math.max(MARGIN, event.clientY - offset.y)),
-    })
+    moveTo(event.clientX - offset.x, event.clientY - offset.y, rect.width)
+  }
+  const nudge = (event: KeyboardEvent) => {
+    const by = ARROWS[event.key]
+    const rect = ref.current?.getBoundingClientRect()
+    if (!by || !rect) return
+    // Or the page would scroll.
+    event.preventDefault()
+    moveTo(rect.left + by[0], rect.top + by[1], rect.width)
   }
   const stopDrag = () => {
     drag.current = null
@@ -118,7 +163,19 @@ export function FloatingWindow({
         </span>
         <Button
           variant="quietOnChrome"
-          className="ml-auto px-1.5"
+          className="ml-auto cursor-move px-1.5"
+          aria-label={t('app.moveWindow', { title })}
+          aria-describedby={moveHintId}
+          title={t('app.moveWindowHint')}
+          icon={<Move size={16} aria-hidden />}
+          onKeyDown={nudge}
+        />
+        <span id={moveHintId} hidden>
+          {t('app.moveWindowHint')}
+        </span>
+        <Button
+          variant="quietOnChrome"
+          className="px-1.5"
           aria-label={closeLabel}
           icon={<X size={16} aria-hidden />}
           onPointerDown={(event) => event.stopPropagation()}

@@ -331,11 +331,11 @@ describe('SetsScreen', () => {
       </DeviceProvider>,
     )
     const user = userEvent.setup()
-    expect(await screen.findByRole('radio', { name: 'My MD-7', checked: true })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Set: My MD-7' })).toBeTruthy()
+    expect(await screen.findByRole('radio', { name: 'My first set', checked: true })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Set: My first set' })).toBeTruthy()
     expect(await device.sets.list()).toHaveLength(1)
 
-    await user.click(screen.getByRole('button', { name: 'Actions for My MD-7' }))
+    await user.click(screen.getByRole('button', { name: 'Actions for My first set' }))
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
     await user.click(screen.getByRole('button', { name: 'Delete set' }))
     expect(await screen.findByText(/^No sets yet\. Make a new one/)).toBeTruthy()

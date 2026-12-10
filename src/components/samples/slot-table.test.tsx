@@ -96,6 +96,7 @@ describe('SlotTable', () => {
       name: /filled slots only/i,
     })
 
+    await user.tab() // past the info button
     await user.tab()
     expect(document.activeElement).toBe(filter)
     await user.keyboard(' ')
@@ -111,6 +112,7 @@ describe('SlotTable', () => {
     renderTable()
     const search = screen.getByRole('searchbox', { name: 'Search slots' })
 
+    await user.tab() // past the info button
     await user.tab()
     await user.tab()
     await user.tab()
@@ -233,6 +235,7 @@ describe('SlotTable', () => {
     renderTable()
     const filter = screen.getByRole<HTMLInputElement>('switch', { name: 'Favourites only' })
 
+    await user.tab() // past the info button
     await user.tab()
     await user.tab()
     expect(document.activeElement).toBe(filter)

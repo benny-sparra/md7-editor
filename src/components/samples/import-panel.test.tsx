@@ -24,6 +24,7 @@ function state(items: ImportState['items']): ImportState {
     facets: [],
     roles: countRoles([], {}),
     facetCounts: countFacets([], {}),
+    total: 0,
     query: {},
     error: null,
   }

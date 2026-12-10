@@ -46,6 +46,11 @@ async function showOnly(query: string) {
   fireEvent.change(search, { target: { value: query } })
 }
 
+async function openKeyboard() {
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Keyboard' }))
+  await screen.findByRole('complementary', { name: 'Keyboard' }, { timeout: 10_000 })
+}
+
 const withCard = (files = typicalCard().files) =>
   fakeDevice({ seedSet: true, card: new MemoryCardStore(files) })
 
@@ -200,6 +205,13 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on an empty library', async () => {
+    await renderApp(fakeDevice(), 'samples')
+    await userEvent.setup().click(screen.getByRole('tab', { name: /^Library/ }))
+    screen.getByRole('button', { name: 'Import audio' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations on the library with a sample picked', async () => {
     const device = withCard()
     const bytes = md7Wav(4800)
@@ -257,7 +269,7 @@ describe('accessibility', () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
-    const panel = within(screen.getByRole('region', { name: 'On your MD-7' }))
+    const panel = within(await screen.findByRole('region', { name: 'On your MD-7' }))
     await panel.findByText('Sent DX7 BRASS 1 to the MD-7.')
     await user.click(panel.getByText('Sound controls'))
     await expectNoAxeViolations()
@@ -366,16 +378,13 @@ describe('accessibility', () => {
     }
   })
 
-  it('has no axe violations on the Patches keyboard, off and with a key held', async () => {
+  it('has no axe violations with the floating keyboard open, idle and with a key held', async () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
     await showOnly('Brass Set 1')
-    const key = screen.getByRole('button', { name: 'Key C4' })
-    expect(key.getAttribute('aria-disabled')).toBe('true')
+    await openKeyboard()
     await expectNoAxeViolations()
-    await user.click(
-      screen.getByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' }),
-    )
+    const key = screen.getByRole('button', { name: 'Key C4' })
     key.focus()
     await user.keyboard('{ >}')
     await waitFor(() => expect(key.getAttribute('data-held')).toBe('true'))
@@ -389,6 +398,7 @@ describe('accessibility', () => {
     await userEvent
       .setup()
       .click(screen.getByRole('button', { name: 'Juno B23 Orchestral Pad: settings and tags' }))
+    await openKeyboard()
     expect(screen.getByRole('button', { name: 'Key C4' }).getAttribute('aria-disabled')).toBe(
       'true',
     )
@@ -500,6 +510,7 @@ describe('accessibility', () => {
     await user.click(screen.getByRole('tab', { name: /^Library/ }))
     await user.click(await screen.findByRole('radio', { name: /^KICK/ }))
     screen.getByRole('combobox', { name: 'Role of KICK' })
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
     await user.click(screen.getByRole('button', { name: /^Loops/ }))
     await user.click(screen.getByRole('checkbox', { name: 'Tick all shown' }))
     await user.click(screen.getByRole('button', { name: /^Role for the/ }))
@@ -689,7 +700,7 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations with the editor settings, MIDI log, a take recording and virtual MD-7 open', async () => {
+  it('has no axe violations with the editor settings, MIDI log and virtual MD-7 open', async () => {
     await renderApp(withCard(), 'kit')
     const user = userEvent.setup()
 
@@ -700,11 +711,6 @@ describe('accessibility', () => {
 
     await user.click(screen.getByRole('button', { name: /^MIDI log/ }))
     screen.getByRole('dialog', { name: 'MIDI message log' })
-    await expectNoAxeViolations()
-
-    await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('button', { name: 'Record MIDI' }))
-    expect(screen.getAllByRole('button', { name: 'Stop and save' })).toHaveLength(2)
     await expectNoAxeViolations()
 
     cleanup()

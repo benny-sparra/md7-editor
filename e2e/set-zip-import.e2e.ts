@@ -65,7 +65,7 @@ test('exports a set, imports the zip as a new set and finds the card already hol
 
 test('refuses a zip with a path outside it, saying why', async ({ page }) => {
   await page.goto('/?emulator=0')
-  await expect(page.getByRole('radio', { name: 'My MD-7' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'My first set' })).toBeChecked()
   const zip = zipSync({
     'load_info.json': new TextEncoder().encode('{}'),
     '../escape.wav': new Uint8Array(4),

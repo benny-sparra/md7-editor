@@ -3,9 +3,8 @@ import { expect, test } from '@playwright/test'
 
 test('learns the Free Play page, then shows the notes on the mirrored screen', async ({ page }) => {
   await page.goto('/kit?emulator=1')
-  await page.getByRole('button', { name: 'MD-7 screen', exact: true }).click()
+  await page.getByRole('button', { name: 'Learn the MD-7' }).click()
   const window = page.getByRole('complementary', { name: 'MD-7 screen' })
-  await window.getByRole('tab', { name: 'Learn the MD-7' }).click()
 
   const picture = window.getByRole('img', { name: 'Sample MD-7 screen: Free Play' })
   await expect(picture).toBeVisible()

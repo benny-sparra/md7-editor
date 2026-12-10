@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { AppFooter } from '@/components/shell/app-footer'
 import { AppHeader } from '@/components/shell/app-header'
 import { AppNav } from '@/components/shell/app-nav'
+import type { ScreenWindowView } from '@/components/screen/screen-mirror-window'
 import { MidiLogDialog } from '@/components/shell/midi-log-dialog'
 import { useRoute } from '@/components/shell/route'
 import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
@@ -12,10 +13,10 @@ import { ToastRegion } from '@/components/ui/toast'
 import { useCard } from '@/hooks/use-card'
 import { useSet } from '@/hooks/use-set'
 import { useSets } from '@/hooks/use-sets'
-import { useMidiRecorder } from '@/hooks/use-midi-recorder'
 import { useMonitor } from '@/hooks/use-monitor'
 import { useTurningFavicon } from '@/hooks/use-turning-favicon'
 import { useDevice } from '@/lib/device/device-provider'
+import type { KeyboardPatch } from '@/components/patches/patch-keyboard'
 
 // Each screen is its own chunk, loaded when first visited, so the main chunk stays small.
 const SetsScreen = lazy(() =>
@@ -34,6 +35,9 @@ const ScreenMirrorWindow = lazy(() =>
   import('@/components/screen/screen-mirror-window').then((m) => ({
     default: m.ScreenMirrorWindow,
   })),
+)
+const PatchKeyboard = lazy(() =>
+  import('@/components/patches/patch-keyboard').then((m) => ({ default: m.PatchKeyboard })),
 )
 const GatedScreen = lazy(() =>
   import('@/components/gated/gated-screen').then((m) => ({ default: m.GatedScreen })),
@@ -54,9 +58,9 @@ export default function App() {
   const sets = useSets()
   const set = useSet(sets)
   const card = useCard(sets.actions)
-  // The real device asks for MIDI from the Kit screen, so the browser doesn't prompt on load.
+  // The real device waits for Connect MIDI unless access was granted before, so the browser
+  // doesn't prompt on load.
   const monitor = useMonitor({ autoConnect: device.kind === 'emulated' })
-  const recorder = useMidiRecorder(monitor.actions.subscribe)
   useTurningFavicon(monitor.state.connection === 'connected')
   const [route, navigate] = useRoute()
   const [logOpen, setLogOpen] = useState(false)
@@ -94,7 +98,17 @@ export default function App() {
   // The virtual MD-7 floats over the screen, so it starts closed; the header button opens it.
   const [deviceOpen, setDeviceOpen] = useState(false)
   // The MD-7 screen mirror floats too, and only talks to the device once Connect is pressed.
-  const [screenOpen, setScreenOpen] = useState(false)
+  // It holds the tab shown, or null while closed.
+  const [screenView, setScreenView] = useState<ScreenWindowView | null>(null)
+
+  // The keyboard floats over every screen, playing the patch last chosen on Patches.
+  const [keyboardOpen, setKeyboardOpen] = useState(false)
+  const [keyboardPatch, setKeyboardPatch] = useState<KeyboardPatch | null>(null)
+  const keyboardButton = useRef<HTMLButtonElement>(null)
+  const closeKeyboard = () => {
+    setKeyboardOpen(false)
+    keyboardButton.current?.focus()
+  }
 
   // A new screen starts at the top, as a new page would. Newer Chromium returns a promise from
   // `scrollTo`, which an effect must not return.
@@ -118,17 +132,24 @@ export default function App() {
         </a>
         <AppHeader
           monitor={monitor}
+          keyboardOpen={keyboardOpen}
+          onToggleKeyboard={() => setKeyboardOpen(!keyboardOpen)}
+          keyboardButtonRef={keyboardButton}
           deviceOpen={deviceOpen}
           onToggleDevice={() => setDeviceOpen(!deviceOpen)}
-          screenOpen={screenOpen}
-          onToggleScreen={() => setScreenOpen(!screenOpen)}
+          screenOpen={screenView !== null}
+          onToggleScreen={() => setScreenView(screenView ? null : 'live')}
           settingsOpen={settingsOpen}
           onSettingsOpenChange={setSettingsOpen}
           card={card}
           sets={sets}
           set={set}
         />
-        <AppNav route={route} />
+        <AppNav
+          route={route}
+          learnOpen={screenView === 'learn'}
+          onToggleLearn={() => setScreenView(screenView === 'learn' ? null : 'learn')}
+        />
         <UnsupportedNotice />
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-10">
           <main
@@ -151,7 +172,12 @@ export default function App() {
                 />
               )}
               {route === 'patches' && (
-                <PatchesScreen card={card} set={set} monitor={monitor.state} />
+                <PatchesScreen
+                  card={card}
+                  set={set}
+                  monitor={monitor.state}
+                  onKeyboardPatch={setKeyboardPatch}
+                />
               )}
               {(route === 'sound' || route === 'effects' || route === 'settings') && (
                 <GatedScreen group={route} />
@@ -159,11 +185,7 @@ export default function App() {
             </Suspense>
           </main>
         </div>
-        <AppFooter
-          onOpenLog={() => setLogOpen(true)}
-          recorder={recorder}
-          connected={monitor.state.connection === 'connected'}
-        />
+        <AppFooter onOpenLog={() => setLogOpen(true)} />
         <MidiLogDialog
           open={logOpen}
           log={monitor.state.monitor.log}
@@ -172,9 +194,18 @@ export default function App() {
           }
           onClose={() => setLogOpen(false)}
         />
-        {screenOpen && (
+        {keyboardOpen && (
           <Suspense fallback={null}>
-            <ScreenMirrorWindow onClose={() => setScreenOpen(false)} />
+            <PatchKeyboard patch={keyboardPatch} onClose={closeKeyboard} />
+          </Suspense>
+        )}
+        {screenView && (
+          <Suspense fallback={null}>
+            <ScreenMirrorWindow
+              view={screenView}
+              onViewChange={setScreenView}
+              onClose={() => setScreenView(null)}
+            />
           </Suspense>
         )}
         {device.emulator && deviceOpen && (

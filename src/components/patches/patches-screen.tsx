@@ -4,7 +4,7 @@
  * voices the user has copied from the DX7 libraries.
  */
 import { Star, X } from 'lucide-react'
-import { Fragment, memo, useCallback, useId, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
@@ -33,6 +33,7 @@ import { errorMessage, tKey } from '@/components/messages'
 import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { Button, inputClass } from '@/components/ui/controls'
 import { IconButton } from '@/components/ui/icon-button'
+import { InfoTip } from '@/components/ui/info-tip'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
@@ -42,7 +43,7 @@ import { JunoPanel } from './juno-panel'
 import { LibraryView } from './library-view'
 import { Md7Panel } from './md7-panel'
 import { MyPatchRow, myPatchWire } from './my-patch-row'
-import { PatchKeyboard } from './patch-keyboard'
+import type { KeyboardPatch } from './patch-keyboard'
 import { PatchTags, PatchTagsDialog } from './patch-tags'
 import { UserPatchRow } from './user-patch-row'
 import { ViewTabs } from '@/components/ui/view-tabs'
@@ -358,10 +359,13 @@ export function PatchesScreen({
   card,
   set,
   monitor,
+  onKeyboardPatch,
 }: {
   card: CardController
   set: SetController
   monitor: MonitorState
+  /** Tells the floating keyboard what to play. */
+  onKeyboardPatch: (patch: KeyboardPatch | null) => void
 }) {
   const { t } = useTranslation()
   const { state, actions } = usePatches()
@@ -454,6 +458,33 @@ export function PatchesScreen({
     (slot: SlotNumber, open: boolean) => (open ? closeEditor.current?.() : setEditing(slot)),
     [],
   )
+  const silentNote =
+    chosenPatch && chosenSilent
+      ? t(`patches.silent.${chosenSilent}`, { name: chosenPatch.name })
+      : null
+  const { get: getMine } = mine
+  const { edits } = actions
+  useEffect(() => {
+    // Nothing chosen on this visit: the keyboard keeps the patch from the last one.
+    if (chosen === null) return
+    onKeyboardPatch(
+      chosenMine
+        ? {
+            name: chosenMine.name,
+            wire: () => myPatchWire(getMine(chosenMine.id) ?? chosenMine),
+            silent: null,
+            onPlay: stop,
+          }
+        : chosenPatch
+          ? {
+              name: chosenPatch.name,
+              wire: () => factoryPatchWire(chosenPatch, edits(chosenPatch.index)),
+              silent: silentNote,
+              onPlay: stop,
+            }
+          : null,
+    )
+  }, [chosen, chosenMine, chosenPatch, silentNote, getMine, edits, stop, onKeyboardPatch])
   const tabsId = useId()
   const previewNoteId = useId()
   const foldId = useId()
@@ -520,14 +551,12 @@ export function PatchesScreen({
           label: t(`patches.view.${id}`),
         }))}
       />
-      {/* The User bank is the set's sample slots, which more modes use than the factory patches. */}
-      {view === 'factory' && <ModeSignpost data={tab === 'user' ? 'slots' : 'factoryPatches'} />}
       <div
         role="tabpanel"
         id={`${viewsId}-factory-panel`}
         aria-labelledby={`${viewsId}-factory`}
         hidden={view !== 'factory'}
-        className="grid gap-4 md:-mb-4 md:flex-1 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-6"
+        className="grid gap-4 md:flex-1 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-6"
       >
         {/* Search sits over the banks, as it covers them all; the counts show where it matched. */}
         <div className="flex flex-col gap-3">
@@ -578,7 +607,7 @@ export function PatchesScreen({
             />
           </div>
         </div>
-        {/* The bank's patches, and under them the keyboard, which stays whichever bank shows. */}
+        {/* The MD-7's panel, then the bank's patches. */}
         <div className="flex min-w-0 flex-col gap-2">
           <Md7Panel
             monitor={monitor}
@@ -595,22 +624,27 @@ export function PatchesScreen({
             className="flex min-w-0 flex-col gap-2"
           >
             <div className="flex flex-wrap items-center justify-end gap-4">
-              <p role="status" className="mr-auto text-sm text-muted-foreground">
-                {t('patches.count', {
-                  count: factoryRows.length + userRows.length + myRows.length,
-                })}
-              </p>
+              <div className="mr-auto flex items-center gap-1">
+                <p role="status" className="text-sm text-muted-foreground">
+                  {t('patches.count', {
+                    count: factoryRows.length + userRows.length + myRows.length,
+                  })}
+                </p>
+                {/* The User bank is the set's sample slots, which more modes use than the factory patches. */}
+                {tab === 'user' ? (
+                  <ModeSignpost data="slots" />
+                ) : (
+                  <InfoTip hover label={t('patches.previewInfo')} className="shrink-0">
+                    <span id={previewNoteId}>{t('patches.previewNote')}</span>
+                  </InfoTip>
+                )}
+              </div>
               <Switch
                 label={t('patches.favouritesOnly')}
                 checked={state.favouritesOnly}
                 onChange={actions.setFavouritesOnly}
               />
             </div>
-            {tab !== 'user' && (
-              <p id={previewNoteId} className="text-sm text-muted-foreground">
-                {t('patches.previewNote')}
-              </p>
-            )}
             {preview.loading && <Toast>{t('patches.synthLoading')}</Toast>}
             {error && (
               <Toast tone="error" onDismiss={dismissError}>
@@ -767,26 +801,6 @@ export function PatchesScreen({
               <p className="text-sm text-muted-foreground">{t('patches.userNeedsCard')}</p>
             )}
           </div>
-          <PatchKeyboard
-            patch={
-              chosenMine
-                ? {
-                    name: chosenMine.name,
-                    wire: () => myPatchWire(mine.get(chosenMine.id) ?? chosenMine),
-                    silent: null,
-                  }
-                : chosenPatch
-                  ? {
-                      name: chosenPatch.name,
-                      wire: () => factoryPatchWire(chosenPatch, actions.edits(chosenPatch.index)),
-                      silent:
-                        chosenSilent &&
-                        t(`patches.silent.${chosenSilent}`, { name: chosenPatch.name }),
-                    }
-                  : null
-            }
-            onPlay={preview.stop}
-          />
         </div>
       </div>
       {libraryShown && (

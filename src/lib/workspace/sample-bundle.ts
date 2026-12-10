@@ -20,6 +20,9 @@ export interface BundleSource {
 
 const AUDIO = /\.(?:wav|wave|aif|aiff|mp3|flac|ogg)$/i
 
+/** A file input's `accept` for the audio the import can convert. */
+export const AUDIO_ACCEPT = 'audio/*,.wav,.wave,.aif,.aiff,.mp3,.flac,.ogg'
+
 const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 
 /** Files the import can convert, judged by name or type. */

@@ -2,9 +2,18 @@
  * The local sample library: samples kept in this browser, ready to put on any card (§3). A list on
  * the left to search, tick and pick from, with a bar of actions for the ticked samples and a menu
  * for the whole library; on the right the picked sample alone: its waveform, details, tags and
- * actions.
+ * actions. An empty library is just a link to Import.
  */
-import { AudioLines, Check, ListPlus, Scissors, Tags, X } from 'lucide-react'
+import {
+  ArrowRight,
+  AudioLines,
+  Check,
+  ListPlus,
+  Scissors,
+  SlidersHorizontal,
+  Tags,
+  X,
+} from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -13,7 +22,6 @@ import type { PlaceResult } from '@/hooks/use-place-on-kit'
 import type { SetController } from '@/hooks/use-set'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { useSoundOrder } from '@/hooks/use-sound-features'
-import type { WorkspaceState } from '@/hooks/use-workspace'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { cn } from '@/lib/utils'
@@ -48,7 +56,8 @@ interface LibraryPanelProps {
   /** The active Set, for slicing a loop onto its kit; null when none is ready. */
   set?: SetController | null
   audition: AuditionController
-  workspace: WorkspaceState
+  /** Goes to the Import tab, offered while the library is empty. */
+  onImport: () => void
   /**
    * How many Sets use each sample, by id; a sample not listed is used by none. Without it the
    * panel shows no usage and offers no "Remove unused samples".
@@ -173,14 +182,13 @@ export function LibraryPanel({
   slotActions,
   set = null,
   audition,
-  workspace,
+  onImport,
   usedIn,
 }: LibraryPanelProps) {
   const { t, i18n } = useTranslation()
   const headingId = useId()
   const radioName = useId()
   const free = slots?.filter((row) => !row.record).map((row) => row.slot) ?? []
-  const { usage } = workspace
   const device = useDevice()
   const [bulkError, setBulkError] = useState<DeviceErrorCode | null>(null)
   // Ticked samples, kept while a search hides them; only the ones shown count.
@@ -246,15 +254,15 @@ export function LibraryPanel({
   const required = state.query.tags ?? []
   const excluded = state.query.notTags ?? []
   const facets = state.query.facets ?? []
-  const filtering =
-    Boolean(state.query.text?.trim()) ||
-    required.length + excluded.length + facets.length > 0 ||
-    state.query.role !== undefined
+  // Nothing to search, filter or pick: not the same as a search that matches nothing.
+  const empty = state.total === 0
+  // The kind filters stay folded away until asked for, unless one is already on.
+  const [showFacets, setShowFacets] = useState(facets.length > 0)
   /** The query with `key` set, or left out when `value` is empty. */
   const setFilter = <K extends 'role' | 'facets'>(key: K, value: SampleQuery[K]) => {
     const { [key]: _old, ...rest } = state.query
-    const empty = value === undefined || (Array.isArray(value) && value.length === 0)
-    actions.setQuery(empty ? rest : { ...rest, [key]: value })
+    const unset = value === undefined || (Array.isArray(value) && value.length === 0)
+    actions.setQuery(unset ? rest : { ...rest, [key]: value })
   }
   const setTagFilter = (tags: string[], notTags: string[]) => {
     const { tags: _tags, notTags: _notTags, ...rest } = state.query
@@ -309,15 +317,15 @@ export function LibraryPanel({
     // Fills the tab panel, so both boxes run as far down as the tab rail's divider.
     <section
       aria-labelledby={headingId}
-      className="grid h-full gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+      className={cn('grid h-full gap-4', !empty && 'md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]')}
     >
       <h2 id={headingId} className="sr-only">
         {t('library.title')}
       </h2>
 
       <div className={box}>
-        <div className="mb-3 flex flex-col gap-2">
-          <div className="flex gap-2">
+        <div hidden={empty} className={cn(!empty && 'mb-3 flex flex-col gap-2')}>
+          <div className="flex flex-wrap gap-2">
             <input
               type="search"
               aria-label={t('library.search')}
@@ -331,6 +339,16 @@ export function LibraryPanel({
               counts={state.roles}
               onChange={(role) => setFilter('role', role)}
             />
+            <Button
+              icon={<SlidersHorizontal size={14} aria-hidden />}
+              aria-expanded={showFacets}
+              aria-controls={`${headingId}-facets`}
+              onClick={() => setShowFacets(!showFacets)}
+            >
+              {facets.length > 0
+                ? t('library.filtersOn', { count: facets.length })
+                : t('library.filters')}
+            </Button>
             {state.tags.length > 0 && (
               <Button icon={<Tags size={14} aria-hidden />} onClick={() => setManaging(true)}>
                 {t('library.manageTags')}
@@ -367,11 +385,13 @@ export function LibraryPanel({
             excluded={excluded}
             onChange={setTagFilter}
           />
-          <FacetChips
-            value={facets}
-            counts={state.facetCounts}
-            onChange={(next) => setFilter('facets', next)}
-          />
+          <div id={`${headingId}-facets`} hidden={!showFacets}>
+            <FacetChips
+              value={facets}
+              counts={state.facetCounts}
+              onChange={(next) => setFilter('facets', next)}
+            />
+          </div>
           {required.length + excluded.length > 0 && (
             <Button
               variant="quiet"
@@ -408,48 +428,51 @@ export function LibraryPanel({
             {t('library.removeUnusedNone')}
           </Toast>
         )}
-        <LibraryBulk
-          targets={tickedShown}
-          shown={count}
-          tags={state.tags}
-          actions={actions}
-          free={slots ? free : null}
-          slotActions={slotActions}
-          audition={audition}
-          {...(usedIn ? { usedIn } : {})}
-          onUntick={(ids) => tick(ids, false)}
-          leading={
-            count > 0 && (
-              <input
-                ref={selectAll}
-                type="checkbox"
-                aria-label={t('library.tickAll')}
-                className="size-4 shrink-0 accent-accent"
-                checked={tickedShown.length === count}
-                onChange={(event) =>
-                  tick(
-                    listed.map((sample) => sample.id),
-                    event.target.checked,
-                  )
-                }
+        {/* Hidden rather than gone, so it can still say what removing the last samples did. */}
+        <div hidden={empty}>
+          <LibraryBulk
+            targets={tickedShown}
+            shown={count}
+            tags={state.tags}
+            actions={actions}
+            free={slots ? free : null}
+            slotActions={slotActions}
+            audition={audition}
+            {...(usedIn ? { usedIn } : {})}
+            onUntick={(ids) => tick(ids, false)}
+            leading={
+              count > 0 && (
+                <input
+                  ref={selectAll}
+                  type="checkbox"
+                  aria-label={t('library.tickAll')}
+                  className="size-4 shrink-0 accent-accent"
+                  checked={tickedShown.length === count}
+                  onChange={(event) =>
+                    tick(
+                      listed.map((sample) => sample.id),
+                      event.target.checked,
+                    )
+                  }
+                />
+              )
+            }
+            trailing={
+              <RowMenu
+                label={t('library.listMenu')}
+                items={[
+                  {
+                    label: t('library.acceptSuggested'),
+                    onSelect: () => void acceptSuggested(),
+                  },
+                  ...(usedIn
+                    ? [{ label: t('library.removeUnused'), onSelect: () => void askRemoveUnused() }]
+                    : []),
+                ]}
               />
-            )
-          }
-          trailing={
-            <RowMenu
-              label={t('library.listMenu')}
-              items={[
-                {
-                  label: t('library.acceptSuggested'),
-                  onSelect: () => void acceptSuggested(),
-                },
-                ...(usedIn
-                  ? [{ label: t('library.removeUnused'), onSelect: () => void askRemoveUnused() }]
-                  : []),
-              ]}
-            />
-          }
-        />
+            }
+          />
+        </div>
         {like && (
           <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             <span role="status" className="min-w-0 flex-1 text-muted-foreground">
@@ -467,10 +490,20 @@ export function LibraryPanel({
             </Button>
           </div>
         )}
-        {count === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {filtering ? t('library.noMatch') : t('library.empty')}
-          </p>
+        {empty ? (
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-sm text-muted-foreground">{t('library.empty')}</p>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 rounded-sm text-sm text-glow underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glow"
+              onClick={onImport}
+            >
+              {t('library.goToImport')}
+              <ArrowRight size={14} aria-hidden />
+            </button>
+          </div>
+        ) : count === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('library.noMatch')}</p>
         ) : (
           <fieldset className="-mx-1 flex flex-col gap-0.5">
             <legend className="sr-only">{t('library.list')}</legend>
@@ -562,19 +595,10 @@ export function LibraryPanel({
             })}
           </fieldset>
         )}
-        {usage && (
-          <p className="mt-auto pt-4 text-xs text-muted-foreground">
-            {t('library.usage', {
-              used: formatBytes(t, usage.used, i18n.language),
-              quota: formatBytes(t, usage.quota, i18n.language),
-            })}{' '}
-            {usage.persisted ? t('library.persisted') : t('library.notPersisted')}
-          </p>
-        )}
       </div>
 
-      <div className={box}>
-        {picked ? (
+      <div hidden={empty} className={cn(!empty && box)}>
+        {picked && (
           <section aria-labelledby={`${headingId}-picked`}>
             <div className="flex items-center gap-2">
               <h3
@@ -724,8 +748,6 @@ export function LibraryPanel({
               </span>
             </div>
           </section>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t('library.nothingPicked')}</p>
         )}
       </div>
 
