@@ -421,7 +421,7 @@ describe('PatchesScreen', () => {
       within(tabs)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['All267', 'Juno-106128', 'DX7128', 'Piano1', 'AMYboard1', 'User9'])
+    ).toEqual(['All267', 'Juno-106128', 'DX7128', 'Piano1', 'AMYboard1', 'User9', 'My patches0'])
     const numbers = screen.getAllByRole('rowheader').map((cell) => cell.textContent)
     expect(numbers.slice(256, 260)).toEqual([
       expect.stringMatching(/^256/),

@@ -8,6 +8,7 @@ import { useSets } from '@/hooks/use-sets'
 import { useSlots } from '@/hooks/use-slots'
 import {
   MemoryLibraryFavouriteStore,
+  MemoryMyPatchStore,
   MemoryPatchMetaStore,
   MemorySampleFavouriteStore,
   MemorySnapshotStore,
@@ -33,6 +34,7 @@ function emulator() {
       patchMeta: new MemoryPatchMetaStore(),
       sampleFavourites: new MemorySampleFavouriteStore(),
       libraryFavourites: new MemoryLibraryFavouriteStore(),
+      myPatches: new MemoryMyPatchStore(),
       snapshots: new MemorySnapshotStore(),
       createAudioContext: () => null,
     },

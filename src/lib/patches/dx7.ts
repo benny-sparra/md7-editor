@@ -219,6 +219,14 @@ export function dx7FromHex(hex: string): Dx7Voice | null {
   return bytes.every((byte, i) => byte <= BYTE_MAX[i]) ? decodeDx7(bytes) : null
 }
 
+/**
+ * `voice` with every value brought into the DX7's range. Some library voices hold values beyond
+ * it, which `dx7FromHex` wouldn't read back.
+ */
+export function clampDx7(voice: Dx7Voice): Dx7Voice {
+  return decodeDx7(encodeDx7(voice).map((byte, i) => Math.min(byte, BYTE_MAX[i])))
+}
+
 /** The source voice of factory patch 128–255. */
 export function dx7FactoryVoice(index: number): Dx7Voice {
   const hex = DX7_SOURCES[index - FIRST_PATCH]

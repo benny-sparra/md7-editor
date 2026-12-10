@@ -11,22 +11,22 @@ import { toSynthErrorCode, type PatchSynthErrorCode } from '@/lib/patches/synth'
 import { openPatchNotes } from './patch-notes'
 
 export interface PatchPreview {
-  /** The patch whose preview is loading or playing. */
-  playing: number | null
+  /** The patch whose preview is loading or playing: a factory number, or one of the user's ids. */
+  playing: number | string | null
   /** The browser's synth is loading, before it can play. */
   loading: boolean
   error: PatchSynthErrorCode | null
   /**
-   * Plays patch `index`. `wire` is the patch as an AMY string, for the browser's synth. Call from
+   * Plays `patch`. `wire` is the patch as an AMY string, for the browser's synth. Call from
    * a user gesture.
    */
-  play: (index: number, wire: string) => Promise<void>
+  play: (patch: number | string, wire: string) => Promise<void>
   stop: () => void
 }
 
 export function usePatchPreview({ deviceSupported = PATCH_PREVIEW_SUPPORTED } = {}): PatchPreview {
   const device = useDevice()
-  const [playing, setPlaying] = useState<number | null>(null)
+  const [playing, setPlaying] = useState<number | string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<PatchPreview['error']>(null)
   const stopNotes = useRef<(() => void) | null>(null)
@@ -44,7 +44,7 @@ export function usePatchPreview({ deviceSupported = PATCH_PREVIEW_SUPPORTED } = 
   useEffect(() => stop, [stop])
 
   const play = useCallback(
-    async (index: number, wire: string) => {
+    async (patch: number | string, wire: string) => {
       stop()
       setError(null)
       const turn = stops.current
@@ -53,7 +53,7 @@ export function usePatchPreview({ deviceSupported = PATCH_PREVIEW_SUPPORTED } = 
         stopNotes.current = null
         setPlaying(null)
       }
-      setPlaying(index)
+      setPlaying(patch)
       try {
         const notes = await openPatchNotes(device, wire, {
           deviceSupported,

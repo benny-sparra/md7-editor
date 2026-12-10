@@ -1,6 +1,6 @@
 /**
- * Over an editable patch's settings: whether they are the factory's or the user's own version, and
- * Reset to factory, which asks first.
+ * Over an editable patch's settings: whether they are as they started or the user's own version,
+ * and Reset, which asks first.
  */
 import { RotateCcw } from 'lucide-react'
 import { useState, type RefObject } from 'react'
@@ -11,11 +11,14 @@ import { Button } from '@/components/ui/controls'
 
 export function EditHeader({
   name,
+  copied = false,
   edited,
   onReset,
   panel,
 }: {
   name: string
+  /** A patch copied from a library, which resets to the copy rather than to a factory patch. */
+  copied?: boolean
   edited: boolean
   onReset: () => void
   /** The settings, focused after a reset as the button that asked for it is gone. */
@@ -23,20 +26,21 @@ export function EditHeader({
 }) {
   const { t } = useTranslation()
   const [resetting, setResetting] = useState(false)
+  const words = copied ? 'patches.mine.settings' : 'patches.yours'
   return (
     <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
       <p className="text-sm text-muted-foreground">
-        {t(edited ? 'patches.yours.edited' : 'patches.yours.unedited')}
+        {t(`${words}.${edited ? 'edited' : 'unedited'}`)}
       </p>
       {edited && (
         <Button icon={<RotateCcw size={14} aria-hidden />} onClick={() => setResetting(true)}>
-          {t('patches.yours.reset')}
+          {t(`${words}.reset`)}
         </Button>
       )}
       <ConfirmDialog
         open={resetting}
-        title={t('patches.yours.resetTitle', { name })}
-        confirmLabel={t('patches.yours.reset')}
+        title={t(`${words}.resetTitle`, { name })}
+        confirmLabel={t(`${words}.reset`)}
         closeLabel={t('common.close')}
         onCancel={() => setResetting(false)}
         onConfirm={() => {
@@ -46,7 +50,7 @@ export function EditHeader({
           requestAnimationFrame(() => panel.current?.focus())
         }}
       >
-        {t('patches.yours.resetBody')}
+        {t(`${words}.resetBody`)}
       </ConfirmDialog>
     </div>
   )

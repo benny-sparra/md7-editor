@@ -111,3 +111,18 @@ test('chooses a bank, finds a voice, stars it and exports it as .syx', async ({ 
   expect([...bankBytes.subarray(0, 6)]).toEqual([0xf0, 0x43, 0x00, 0x09, 0x20, 0x00])
   expect(bankBytes).toEqual(new Uint8Array(await readFile('public/patch-library/amy/amy-01.syx')))
 })
+
+test('copies a voice to My patches, which keeps it through a reload', async ({ page }) => {
+  await page.goto('/patches?emulator=0')
+  await page.getByRole('tab', { name: 'DX7 libraries' }).click()
+  const libraries = page.getByRole('tabpanel', { name: 'DX7 libraries' })
+  await libraries.getByRole('searchbox', { name: 'Search voices' }).fill('60-s organ')
+  await libraries.getByRole('button', { name: 'Actions for 60-S ORGAN' }).click()
+  await page.getByRole('menuitem', { name: 'Copy to My patches' }).click()
+  await expect(page.getByText('Copied 60-S ORGAN to My patches')).toBeVisible()
+
+  await page.reload()
+  await page.getByRole('tab', { name: /^My patches/ }).click()
+  await page.getByRole('button', { name: '60-S ORGAN: settings and tags' }).click()
+  await expect(page.getByRole('region', { name: 'Settings of 60-S ORGAN' })).toBeVisible()
+})

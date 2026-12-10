@@ -1,5 +1,5 @@
 /**
- * A factory patch's tags, edited as a sample's are and suggesting the tags already on patches: the
+ * A patch's tags, edited as a sample's are and suggesting the tags already on patches: the
  * Tags tab of its details (`PatchTags`, like a slot's Tags tab) and the tag picker in a dialog
  * from Tags… in its row menu (`PatchTagsDialog`).
  */
@@ -12,17 +12,14 @@ import { TagField } from '@/components/samples/tag-field'
 import { TagPicker, type TagReport } from '@/components/samples/tags-popover'
 import { Dialog } from '@/components/ui/dialog'
 
-/** Puts each tag in `given` on patch `index` or takes it off; resolves to 1 if it changed. */
-type PatchTagAction = (index: number, given: string, on: boolean) => Promise<number>
-
 interface PatchTagsProps {
-  index: number
   name: string
   /** The patch's tags. */
   tags: readonly string[]
-  /** Every tag on a factory patch, to suggest. */
+  /** Every tag on patches of its kind, to suggest. */
   known: readonly TagCount[]
-  onTag: PatchTagAction
+  /** Puts each tag in `given` on the patch or takes it off; resolves to 1 if it changed. */
+  onTag: (given: string, on: boolean) => Promise<number>
 }
 
 /** What the picker and field say after a change, naming the patch. */
@@ -35,7 +32,7 @@ function useReport(name: string): TagReport {
 }
 
 /** The Tags tab: a New tag field over the patch's tags as chips, or a note while it has none. */
-export function PatchTags({ index, name, tags, known, onTag }: PatchTagsProps) {
+export function PatchTags({ name, tags, known, onTag }: PatchTagsProps) {
   const { t } = useTranslation()
   const report = useReport(name)
   return (
@@ -44,7 +41,7 @@ export function PatchTags({ index, name, tags, known, onTag }: PatchTagsProps) {
         <TagField
           sample={{ tags: [...tags] }}
           tags={known}
-          onTag={(given, on) => onTag(index, given, on)}
+          onTag={onTag}
           report={report}
           suggestions={t('patches.tagSuggestions')}
         />
@@ -54,7 +51,7 @@ export function PatchTags({ index, name, tags, known, onTag }: PatchTagsProps) {
           tags={tags}
           label={t('patches.tagsFor', { name })}
           removeLabel={(tag) => t('patches.untagOne', { tag, name })}
-          onRemove={(tag) => void onTag(index, tag, false)}
+          onRemove={(tag) => void onTag(tag, false)}
         />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center rounded-sm bg-raised-hover px-4 py-3 text-center text-sm">
@@ -66,7 +63,6 @@ export function PatchTags({ index, name, tags, known, onTag }: PatchTagsProps) {
 }
 
 export function PatchTagsDialog({
-  index,
   name,
   tags,
   known,
@@ -88,7 +84,7 @@ export function PatchTagsDialog({
         <TagPicker
           targets={[{ tags: [...tags] }]}
           tags={known}
-          onTag={(given, on) => onTag(index, given, on)}
+          onTag={onTag}
           field={field}
           report={report}
         />

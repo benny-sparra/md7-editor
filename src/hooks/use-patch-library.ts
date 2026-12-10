@@ -146,6 +146,8 @@ export interface PatchLibraryActions {
   /** Shows a voice, fetching its bank if need be. */
   openVoice: (id: LibraryVoiceId) => Promise<void>
   closeVoice: () => void
+  /** The voice itself, or null when its bank couldn't be loaded, which sets `error`. */
+  readVoice: (id: LibraryVoiceId) => Promise<Dx7Voice | null>
   /** A DX7 single-voice dump of the voice. */
   exportVoice: (id: LibraryVoiceId) => Promise<PatchLibraryExport>
   /** The bank's file as bundled: a DX7 32-voice bulk dump. */
@@ -359,6 +361,22 @@ export function usePatchLibrary({ fetch = defaultFetch }: PatchLibraryOptions = 
     setOpen(null)
   }, [])
 
+  const readVoice = useCallback(
+    async (id: LibraryVoiceId) => {
+      const fail = (code: PatchLibraryErrorCode) => {
+        setError(code)
+        return null
+      }
+      const base = find(id)
+      if (!base) return fail('library.unknown-voice')
+      const result = await loadBank(base.bank.id)
+      if (!result.ok) return fail(`library.${result.code}`)
+      setError(null)
+      return result.voices[base.entry.slot]
+    },
+    [find, loadBank],
+  )
+
   const exportVoice = useCallback(
     async (id: LibraryVoiceId): Promise<PatchLibraryExport> => {
       const fail = (code: PatchLibraryErrorCode): PatchLibraryExport => {
@@ -424,10 +442,20 @@ export function usePatchLibrary({ fetch = defaultFetch }: PatchLibraryOptions = 
       toggleFavourite,
       openVoice,
       closeVoice,
+      readVoice,
       exportVoice,
       exportBank,
     }),
-    [setQuery, setGroup, toggleFavourite, openVoice, closeVoice, exportVoice, exportBank],
+    [
+      setQuery,
+      setGroup,
+      toggleFavourite,
+      openVoice,
+      closeVoice,
+      readVoice,
+      exportVoice,
+      exportBank,
+    ],
   )
 
   return {

@@ -170,15 +170,18 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   and each bank's count becomes its number of matches, so the bank names say where the matches
   are. A factory patch's tags are chips under its name, each with a button named for the tag that
   takes it off, one tab stop moved with the arrow keys as in the Library; Tags… in its menu
-  opens the Library's tag picker in a dialog, suggesting the tags already on patches. In DX7 libraries, the collections and their banks run down the side as a tree, one tab stop, each
+  opens the Library's tag picker in a dialog, suggesting the tags already on patches. My patches,
+  the last bank, holds the voices copied from the DX7 libraries. Its rows work as a factory patch's
+  do, with a dash read as having no patch number, and their menus add Rename…, in a dialog with the
+  name selected, and Remove…, which asks first and then moves focus to the list. In DX7 libraries, the collections and their banks run down the side as a tree, one tab stop, each
   named with its count: Up and Down move, Right opens a collection or steps into it, Left
   closes it or steps back out, `Home` and `End` go to the ends, and `Enter` or `Space` chooses.
   Collections start closed and say whether they're expanded. What the libraries are is behind an
   info button before the switches. The voices beside the tree are a table whose count of matches is a status; Show more voices adds 200 rows at a time. The info button and the plays-as-written and
   favourites switches come before it. Each row has a favourite button marked pressed, the
   voice's number in its bank as the row header, its name as a button that folds out its settings
-  beneath the row (marked expanded), its bank, its MD-7 fit as text and a menu with Export voice,
-  Export bank and Send to MD-7. Export voice and Export bank download `.syx` files; Send to
+  beneath the row (marked expanded), its bank, its MD-7 fit as text and a menu with Copy to
+  My patches, Export voice, Export bank and Send to MD-7. A copy is announced as a status. Export voice and Export bank download `.syx` files; Send to
   MD-7 is disabled with the reason as its description, and so is Export voice, once its bank is
   loaded, for a voice whose values pass the DX7 data sheet. The folded-out voice starts with a
   button, marked expanded, that shows the settings the MD-7 ignores by name, and a Close button
