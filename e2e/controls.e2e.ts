@@ -81,3 +81,15 @@ test('switches the Kit crates with the arrow keys, Home and End', async ({ page 
   await expect(tab(/^All/)).toHaveAttribute('aria-selected', 'true')
   await expect(panel.getByRole('button', { name: /^Put slot 258, KICK\.wav/ })).toBeVisible()
 })
+
+test('goes from an empty Library to Import from the keyboard', async ({ page }) => {
+  await page.goto('/samples?emulator=0')
+  await page.getByRole('tab', { name: /^Library/ }).click()
+  await expect(page.getByText('No samples yet.')).toBeVisible()
+  await expect(page.getByRole('searchbox', { name: 'Search the library' })).toBeHidden()
+
+  await page.getByRole('button', { name: 'Import audio' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('tab', { name: 'Import' })).toBeFocused()
+  await expect(page.getByRole('tabpanel', { name: 'Import' })).toBeVisible()
+})

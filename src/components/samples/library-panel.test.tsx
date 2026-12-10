@@ -36,6 +36,7 @@ const state = (
   items,
   progress: { finished: 0, total: 0 },
   busy: false,
+  total: list.length,
   samples: list,
   tags: countTags(list),
   facets: facetTags(list, query),
@@ -81,7 +82,7 @@ function renderPanel(
         slots={slots}
         slotActions={{ assignSample: vi.fn(async () => true) } as unknown as SlotsActions}
         audition={audition}
-        workspace={{ usage: null, snapshots: [], error: null }}
+        onImport={vi.fn()}
       />
     </DeviceProvider>,
   )
@@ -235,7 +236,7 @@ describe('LibraryPanel', () => {
           slots={rows([267])}
           slotActions={{ assignSample: vi.fn(async () => true) } as unknown as SlotsActions}
           audition={audition}
-          workspace={{ usage: null, snapshots: [], error: null }}
+          onImport={vi.fn()}
           usedIn={new Map([['c', 1]])}
         />
       </DeviceProvider>,
@@ -412,6 +413,7 @@ describe('LibraryPanel', () => {
     expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Filter by role' }))
     await user.tab()
     await user.tab()
+    await user.tab()
     expect(document.activeElement).toBe(chips[0])
     await user.keyboard('{ArrowRight}')
     expect(document.activeElement).toBe(chips[1])
@@ -551,7 +553,7 @@ describe('LibraryPanel', () => {
           slots={null}
           slotActions={{} as SlotsActions}
           audition={audition}
-          workspace={{ usage: null, snapshots: [], error: null }}
+          onImport={vi.fn()}
         />
       </DeviceProvider>,
     )
@@ -594,10 +596,49 @@ describe('LibraryPanel', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('explains the empty library', () => {
-    renderPanel([])
-    screen.getByText(/No samples yet/)
+  it('offers only a link to Import while the library is empty, from the keyboard', async () => {
+    const onImport = vi.fn()
+    render(
+      <DeviceProvider device={fakeDevice()}>
+        <LibraryPanel
+          state={state([])}
+          actions={actions()}
+          slots={null}
+          slotActions={{} as SlotsActions}
+          audition={audition}
+          onImport={onImport}
+        />
+      </DeviceProvider>,
+    )
+    screen.getByText('No samples yet.')
     expect(screen.queryByRole('group', { name: 'Library samples' })).toBeNull()
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    const user = userEvent.setup()
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Import audio' }))
+    await user.keyboard('{Enter}')
+    expect(onImport).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the search and filters when a search matches nothing', () => {
+    render(
+      <DeviceProvider device={fakeDevice()}>
+        <LibraryPanel
+          state={{ ...state([], [], { text: 'zzz' }), total: 3 }}
+          actions={actions()}
+          slots={null}
+          slotActions={{} as SlotsActions}
+          audition={audition}
+          onImport={vi.fn()}
+        />
+      </DeviceProvider>,
+    )
+    screen.getByText('No samples match the search and filters.')
+    screen.getByRole('searchbox', { name: 'Search the library' })
+    screen.getByRole('button', { name: 'Filters' })
+    expect(screen.queryByRole('button', { name: 'Import audio' })).toBeNull()
   })
 })
 
@@ -615,6 +656,13 @@ describe('LibraryPanel roles and facets', () => {
     ])
     await user.selectOptions(role, 'none')
     expect(spy.setQuery).toHaveBeenLastCalledWith({ role: 'none' })
+
+    expect(screen.queryByRole('group', { name: 'Filter by kind' })).toBeNull()
+    const filters = screen.getByRole('button', { name: 'Filters' })
+    expect(filters.getAttribute('aria-expanded')).toBe('false')
+    filters.focus()
+    await user.keyboard('{Enter}')
+    expect(filters.getAttribute('aria-expanded')).toBe('true')
 
     const group = screen.getByRole('group', { name: 'Filter by kind' })
     const toggles = within(group).getAllByRole('button')
@@ -640,6 +688,10 @@ describe('LibraryPanel roles and facets', () => {
   it('turns a facet on in place of its partner, and off again', async () => {
     const spy = renderPanel(samples, rows([267]), [], { facets: ['one-shot', 'mono'] })
     const user = userEvent.setup()
+    // With a filter on, they start open, and the button says how many are on.
+    expect(screen.getByRole('button', { name: 'Filters (2)' }).getAttribute('aria-expanded')).toBe(
+      'true',
+    )
     const group = screen.getByRole('group', { name: 'Filter by kind' })
     const loop = within(group).getByRole('button', { name: /^Loops/ })
     await user.click(loop)

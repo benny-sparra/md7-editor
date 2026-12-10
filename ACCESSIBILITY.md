@@ -107,12 +107,14 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   the Turntable plays tracks from the card's top folder and lists 32 items there, or why it can't
   copy; with no card open it is Open card for the Turntable instead. The result is a status line,
   a failure an alert. Beside the search, a select filters the Library by role, each option saying how many
-  samples it would leave. Kind filters (one-shots, loops, fits the patch sampler, mono, stereo,
-  edited) are toggle buttons marked pressed, one tab stop moved with the arrow keys, `Home` and
+  samples it would leave. A Filters button, marked expanded or not and saying how many are on,
+  shows the kind filters (one-shots, loops, fits the patch sampler, mono, stereo,
+  edited). They are toggle buttons marked pressed, one tab stop moved with the arrow keys, `Home` and
   `End`, each named with how many samples it would leave. The picked sample's role is a select,
   with a Use button for the role its name suggests while it has none; the ticked samples' toolbar
   has a Role menu, and the list's actions menu gives every sample without a role the one its name
-  suggests.
+  suggests. While the Library is empty it shows only a line saying so and an Import audio button,
+  which opens the Import tab and moves focus to that tab.
 - **Applying to a card.** Apply to card, in the active set's menu, asks for the card if none is
   open, then compares it with the set in a dialog that lists every file to write with its size and
   reason, the manifest change, the total, a warning if the card changed since the last apply, any
