@@ -27,6 +27,7 @@ import { AuditionButton } from '@/components/samples/audition-button'
 import { RemovableTags } from '@/components/samples/removable-tags'
 import { TrimEditor } from '@/components/samples/trim-editor'
 import { errorMessage, tKey } from '@/components/messages'
+import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { Button, inputClass } from '@/components/ui/controls'
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
@@ -479,6 +480,8 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
           label: t(`patches.view.${id}`),
         }))}
       />
+      {/* The User bank is the set's sample slots, which more modes use than the factory patches. */}
+      {view === 'factory' && <ModeSignpost data={tab === 'user' ? 'slots' : 'factoryPatches'} />}
       <div
         role="tabpanel"
         id={`${viewsId}-factory-panel`}

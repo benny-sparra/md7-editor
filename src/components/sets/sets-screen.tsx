@@ -22,6 +22,7 @@ import { SdCardArt } from '@/components/card/sd-card-art'
 import { useSetOnCard } from '@/components/card/set-on-card'
 import { IssueList, setFixes } from '@/components/card/issue-list'
 import { errorMessage } from '@/components/messages'
+import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, Panel } from '@/components/ui/controls'
 import { Toast } from '@/components/ui/toast'
@@ -74,6 +75,7 @@ function SetsHero() {
             {t('sets.hero.welcome')}
           </h2>
           <p className="mt-2 max-w-prose text-base text-heading">{t('sets.hero.lead')}</p>
+          <ModeSignpost data="set" className="mt-2 max-w-prose" />
         </div>
         <ol aria-label={t('sets.hero.steps')} className="grid gap-4 sm:grid-cols-3">
           {steps.map(({ key, icon: Icon }, index) => (

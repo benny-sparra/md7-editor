@@ -33,6 +33,7 @@ import { cn } from '@/lib/utils'
 import { NeedsSet } from '@/components/sets/needs-set'
 import { errorMessage, kitKeyName } from '@/components/messages'
 import { AuditionButton } from '@/components/samples/audition-button'
+import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { Button, inputClass } from '@/components/ui/controls'
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
@@ -279,6 +280,7 @@ function KitEditor({ set, monitor, subscribeMidi, onOpenSettings }: KitScreenPro
   return (
     <div className="flex flex-1 flex-col gap-4">
       <h2 className="sr-only">{t('kit.title')}</h2>
+      <ModeSignpost data="kit" />
       {auditionError && (
         <Toast tone="error" onDismiss={dismissAuditionError}>
           {errorMessage(t, auditionError)}

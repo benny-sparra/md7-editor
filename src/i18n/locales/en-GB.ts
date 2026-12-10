@@ -258,6 +258,23 @@ const enGB = {
     github: 'GitHub',
     issue: 'Report an issue',
   },
+  deviceModes: {
+    /** As the MD-7's own screen names them. */
+    name: {
+      freePlay: 'Free Play',
+      drumLooper: 'Drum Looper',
+      beatSampler: 'Beat & Sampler',
+      sequencer: 'Sequencer',
+      turntable: 'Turntable',
+      midiUsb: 'MIDI / USB',
+    },
+    usedIn: {
+      set: 'On the MD-7, a set’s samples and kit are used in {{modes}}.',
+      slots: 'On the MD-7, sample slots are used in {{modes}}.',
+      kit: 'On the MD-7, this kit is played in {{modes}}.',
+      factoryPatches: 'On the MD-7, factory patches are played in {{modes}}.',
+    },
+  },
   sets: {
     title: 'Sets',
     hero: {

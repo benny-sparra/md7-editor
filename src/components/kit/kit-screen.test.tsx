@@ -37,6 +37,7 @@ afterEach(() => {
 describe('KitScreen', () => {
   it('names the steps and the crate rail', async () => {
     await renderKit()
+    expect(screen.getByText('On the MD-7, this kit is played in Beat & Sampler.')).toBeTruthy()
     const steps = screen.getByRole('list', { name: 'How to build the kit' })
     expect(
       within(steps)
