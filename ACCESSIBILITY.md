@@ -251,7 +251,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   keys, `Home` and `End`. The current mode reads as pressed. `Space` or `Enter` holds a key or Fn
   for as long as it is down, as on the device. An AUX button the browser can't press on the
   current page says so in its description.
-- **Learn the MD-7.** A second tab of the MD-7 screen window, which needs no device, shows a
+- **Learn the MD-7.** A button at the end of the screen nav, and a second tab of the MD-7 screen
+  window, open a guide that needs no device. On a narrow screen the button shows only its icon and
+  keeps its name. The guide shows a
   sample Free Play screen and a numbered list of notes: what each thing on it shows, its range, and
   which control changes it. The list holds everything the guide says. Its note titles are one tab
   stop moved with the up and down arrows, `Home` and `End`, and each is described by its note. The

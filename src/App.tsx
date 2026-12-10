@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { AppFooter } from '@/components/shell/app-footer'
 import { AppHeader } from '@/components/shell/app-header'
 import { AppNav } from '@/components/shell/app-nav'
+import type { ScreenWindowView } from '@/components/screen/screen-mirror-window'
 import { MidiLogDialog } from '@/components/shell/midi-log-dialog'
 import { useRoute } from '@/components/shell/route'
 import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
@@ -94,7 +95,8 @@ export default function App() {
   // The virtual MD-7 floats over the screen, so it starts closed; the header button opens it.
   const [deviceOpen, setDeviceOpen] = useState(false)
   // The MD-7 screen mirror floats too, and only talks to the device once Connect is pressed.
-  const [screenOpen, setScreenOpen] = useState(false)
+  // It holds the tab shown, or null while closed.
+  const [screenView, setScreenView] = useState<ScreenWindowView | null>(null)
 
   // A new screen starts at the top, as a new page would. Newer Chromium returns a promise from
   // `scrollTo`, which an effect must not return.
@@ -120,15 +122,19 @@ export default function App() {
           monitor={monitor}
           deviceOpen={deviceOpen}
           onToggleDevice={() => setDeviceOpen(!deviceOpen)}
-          screenOpen={screenOpen}
-          onToggleScreen={() => setScreenOpen(!screenOpen)}
+          screenOpen={screenView !== null}
+          onToggleScreen={() => setScreenView(screenView ? null : 'live')}
           settingsOpen={settingsOpen}
           onSettingsOpenChange={setSettingsOpen}
           card={card}
           sets={sets}
           set={set}
         />
-        <AppNav route={route} />
+        <AppNav
+          route={route}
+          learnOpen={screenView === 'learn'}
+          onToggleLearn={() => setScreenView(screenView === 'learn' ? null : 'learn')}
+        />
         <UnsupportedNotice />
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-10">
           <main
@@ -173,9 +179,13 @@ export default function App() {
           }
           onClose={() => setLogOpen(false)}
         />
-        {screenOpen && (
+        {screenView && (
           <Suspense fallback={null}>
-            <ScreenMirrorWindow onClose={() => setScreenOpen(false)} />
+            <ScreenMirrorWindow
+              view={screenView}
+              onViewChange={setScreenView}
+              onClose={() => setScreenView(null)}
+            />
           </Suspense>
         )}
         {device.emulator && deviceOpen && (

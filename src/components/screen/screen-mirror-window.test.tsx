@@ -1,18 +1,24 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import type { Device } from '@/lib/device/types'
-import { ScreenMirrorWindow } from '@/components/screen/screen-mirror-window'
+import { ScreenMirrorWindow, type ScreenWindowView } from '@/components/screen/screen-mirror-window'
 
 afterEach(cleanup)
+
+function Window() {
+  const [view, setView] = useState<ScreenWindowView>('live')
+  return <ScreenMirrorWindow view={view} onViewChange={setView} onClose={() => {}} />
+}
 
 function renderWindow(device: Device = fakeDevice()) {
   render(
     <DeviceProvider device={device}>
-      <ScreenMirrorWindow onClose={() => {}} />
+      <Window />
     </DeviceProvider>,
   )
 }
