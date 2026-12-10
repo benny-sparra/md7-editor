@@ -6,6 +6,8 @@ import App from '@/App'
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { dx7FactoryVoice } from '@/lib/patches/dx7'
+import { dx7ToAmy } from '@/lib/patches/dx7-amy'
 import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
 import { junoToAmy } from '@/lib/patches/juno-amy'
@@ -53,20 +55,39 @@ afterEach(() => {
 })
 
 describe('PatchesScreen', () => {
-  it('plays Juno patches in the browser, and says why it can’t play the others', async () => {
+  it('plays Juno and DX7 patches in the browser, and says why it can’t play the others', async () => {
     await renderPatches()
     const description = (button: HTMLElement) =>
       document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent
-    const juno = await screen.findByRole<HTMLButtonElement>('button', {
-      name: 'Play Juno A11 Brass Set 1',
-    })
-    expect(juno.disabled).toBe(false)
-    expect(description(juno)).toMatch(/It isn’t a recording of the MD-7\.$/)
-    for (const name of ['Play DX7 BRASS 1', 'Play dpwe piano']) {
+    await screen.findByRole('button', { name: 'Play Juno A11 Brass Set 1' })
+    for (const name of ['Play Juno A11 Brass Set 1', 'Play DX7 BRASS 1']) {
+      const playable = screen.getByRole<HTMLButtonElement>('button', { name })
+      expect(playable.disabled).toBe(false)
+      expect(description(playable)).toMatch(/It isn’t a recording of the MD-7\.$/)
+    }
+    for (const name of ['Play dpwe piano', 'Play amyboard default']) {
       const other = screen.getByRole<HTMLButtonElement>('button', { name })
       expect(other.disabled).toBe(true)
-      expect(description(other)).toMatch(/^The browser can only preview Juno-106 patches so far\./)
+      expect(description(other)).toMatch(
+        /^The browser can only preview Juno-106 and DX7 patches so far\./,
+      )
     }
+  })
+
+  it('plays a DX7 patch from the keyboard, as its factory voice', async () => {
+    const device = patchesDevice()
+    await renderPatches({ device })
+    const user = userEvent.setup()
+    const play = screen.getByRole('button', { name: 'Play DX7 BRASS 1' })
+    play.focus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(device.synth.notes).toContain(48))
+    expect(device.synth.patches).toEqual([dx7ToAmy(dx7FactoryVoice(128))])
+    expect(play.getAttribute('aria-label')).toBe('Stop')
+
+    await user.keyboard('{Enter}')
+    expect(play.getAttribute('aria-label')).toBe('Play DX7 BRASS 1')
+    expect(device.synth.sounding.size).toBe(0)
   })
 
   it('loads the synth on the first Play, announcing it, then plays the patch', async () => {

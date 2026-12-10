@@ -146,11 +146,11 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   saying they're read only; each operator is a named group in a list; each envelope trace is
   decoration beside a sentence of its rates and levels; and the settings the MD-7 doesn't play sit
   in a disclosure.
-  Each Juno-106 patch has a Play button that plays three notes in the browser; it's marked pressed
-  and named Stop while it plays, and its description says the sound is a preview from the MD-7's
-  synth engine, not a recording of the instrument. The first Play loads the synth, announced as a
-  status, and if it can't play, an alert says why. Play is disabled on other patches, and says why
-  in its description.
+  Each Juno-106 and DX7 patch has a Play button that plays three notes in the browser; it's marked
+  pressed and named Stop while it plays, and its description says the sound is a preview from the
+  MD-7's synth engine, not a recording of the instrument. The first Play loads the synth, announced
+  as a status, and if it can't play, an alert says why. Play is disabled on other patches, and says
+  why in its description.
   The Patches screen's two views, MD-7 patches and DX7 libraries, are one tab group moved with
   the arrow keys, `Home` and `End`; the chosen one is underlined as well as coloured. In both views
   search comes first, above the banks, and covers every bank: starting a search goes back to All,
