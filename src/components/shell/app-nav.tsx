@@ -7,15 +7,14 @@ import { followLink, routeHref, type Route } from './route'
 
 /*
  * The screen index: the MD-7's screens as big words across the top, each led by the left disc as a
- * selector knob turned to that screen's detent (Sets at 12 o'clock, then clockwise), and the
- * screens that wait on firmware set small at the end. A bar slides under the current
- * one, taking that screen's tone so Samples, Kit and Patches tell apart at a glance.
+ * selector knob turned to that screen's detent (Sets at 12 o'clock, then clockwise). A bar slides
+ * under the current one, taking that screen's tone so Samples, Kit and Patches tell apart at a
+ * glance. The screens that wait on firmware have no link here (docs/plan/gated-tabs.md).
  */
 
 const LIVE: Route[] = ['home', 'samples', 'kit', 'patches']
-const GATED: Route[] = ['sound', 'effects', 'settings']
 
-// Literal class names so Tailwind finds them. Gated screens keep signal orange.
+// Literal class names so Tailwind finds them.
 const TONE: Partial<Record<Route, { bar: string; text: string }>> = {
   // Sets keeps signal orange.
   samples: { bar: 'bg-tone-samples', text: 'text-tone-samples' },
@@ -58,39 +57,32 @@ export function AppNav({ route }: { route: Route }) {
     return () => observer.disconnect()
   }, [route])
 
-  const link = (name: Route, index?: number) => (
+  const link = (name: Route, index: number) => (
     <a
       key={name}
       href={routeHref(name)}
       onClick={(event) => {
         // A click on the current screen changes no route, so spin its knob here.
-        if (index !== undefined && name === route) turn(name)
+        if (name === route) turn(name)
         followLink(event, name)
       }}
       aria-current={name === route ? 'page' : undefined}
       className={cn(
-        'group flex items-baseline gap-1.5 py-3 font-display font-bold tracking-[0.03em] whitespace-nowrap uppercase transition-colors',
-        index === undefined ? 'text-sm' : 'text-2xl leading-none',
-        name === route
-          ? 'text-heading'
-          : index === undefined
-            ? 'text-muted-foreground/60 hover:text-heading'
-            : 'text-muted-foreground hover:text-heading',
+        'group flex items-baseline gap-1.5 py-3 font-display text-2xl leading-none font-bold tracking-[0.03em] whitespace-nowrap uppercase transition-colors',
+        name === route ? 'text-heading' : 'text-muted-foreground hover:text-heading',
       )}
     >
-      {index !== undefined && (
-        <DetentKnob
-          key={spin?.name === name ? spin.count : 0}
-          position={index}
-          detents={LIVE.length}
-          size={22}
-          className={cn(
-            'self-center',
-            spin?.name === name && 'motion-safe:animate-knob-spin',
-            name === route ? (TONE[name]?.text ?? 'text-accent') : 'text-muted-foreground',
-          )}
-        />
-      )}
+      <DetentKnob
+        key={spin?.name === name ? spin.count : 0}
+        position={index}
+        detents={LIVE.length}
+        size={22}
+        className={cn(
+          'self-center',
+          spin?.name === name && 'motion-safe:animate-knob-spin',
+          name === route ? (TONE[name]?.text ?? 'text-accent') : 'text-muted-foreground',
+        )}
+      />
       {t(`nav.${name}`)}
     </a>
   )
@@ -102,12 +94,6 @@ export function AppNav({ route }: { route: Route }) {
         className="relative mx-auto flex max-w-6xl items-end gap-x-6 overflow-x-auto px-4"
       >
         {LIVE.map((name, index) => link(name, index))}
-        <div className="ml-auto flex items-baseline gap-3 pl-6">
-          <span className="font-display text-[10px] font-semibold tracking-[0.16em] whitespace-nowrap text-muted-foreground uppercase">
-            {t('nav.gated')}
-          </span>
-          {GATED.map((name) => link(name))}
-        </div>
         {bar && (
           <span
             aria-hidden

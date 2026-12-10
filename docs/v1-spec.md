@@ -176,6 +176,9 @@ The encoder (`src/lib/wav/`) is pure TypeScript and unit-tested. Decoding uses `
 
 ## 9. F6: Firmware-gated features (designed in v1, enabled later)
 
+The header doesn't link to these screens for now: they open only by address (`/sound`, `/effects`,
+`/settings`). What each one waits for is in [`plan/gated-tabs.md`](plan/gated-tabs.md).
+
 These screens exist in v1 with their controls disabled and a "Needs firmware update" notice
 linking to the upstream issue
 ([moriarty486/md7_sound_engine_amy#1](https://github.com/moriarty486/md7_sound_engine_amy/issues/1)).

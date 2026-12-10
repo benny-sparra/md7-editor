@@ -29,7 +29,6 @@ const enGB = {
   },
   nav: {
     label: 'Screens',
-    gated: 'Coming soon',
     home: 'Home',
     card: 'Card',
     samples: 'Samples',

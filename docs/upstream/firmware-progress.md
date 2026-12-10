@@ -34,6 +34,9 @@ error becomes a warning for 16-bit PCM and that entry goes.
 
 ## Open
 
+All four below were merged on 2026-12-10; see [`../plan/gated-tabs.md`](../plan/gated-tabs.md) for
+what that unblocks.
+
 | Change                                                                                                               | PR                                                                   | State                                                                                                                           |
 | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `CMD_MIDI_IN` (`0x8F`, Board C → A: source + 1–3 MIDI bytes)                                                         | [md7_protocol#1](https://github.com/moriarty486/md7_protocol/pull/1) | In review. Sound engine #4 is merged and uses it, so sound engine `main` doesn't build against protocol `main` until this lands |
