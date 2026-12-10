@@ -195,3 +195,43 @@ export function PanelSwitch({
     </Item>
   )
 }
+
+/**
+ * An on/off setting as one of the MD-7's round lamps, lit while it's on. It's a checkbox read as a
+ * switch, so Space flips it.
+ */
+export function PanelLamp({
+  control,
+  label,
+  on,
+  onChange,
+}: {
+  /** Marks the item for tests and styling. */
+  control?: string
+  label: string
+  on: boolean
+  onChange: (on: boolean) => void
+}) {
+  return (
+    <li className={cn('flex items-center', controlHeight)} data-control={control}>
+      <label className="relative flex min-h-6 cursor-pointer items-center gap-2">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={on}
+          aria-checked={on}
+          onChange={(event) => onChange(event.target.checked)}
+          className="peer sr-only"
+        />
+        <span
+          aria-hidden
+          className={cn(
+            'size-3.5 rounded-full border peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-glow',
+            on ? 'border-lamp-rim lamp-lit' : 'border-field-edge bg-well',
+          )}
+        />
+        <span className="text-xs leading-tight text-heading">{label}</span>
+      </label>
+    </li>
+  )
+}

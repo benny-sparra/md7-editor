@@ -169,7 +169,7 @@ export function AlgorithmDiagram({
 }
 
 /** An envelope's trace, decoration beside its values. */
-export function EnvelopeTrace({
+function EnvelopeTrace({
   envelope,
   pitch = false,
   className,

@@ -276,3 +276,52 @@ export function junoPanel(patch: JunoPatch): readonly JunoSectionView[] {
     },
   ]
 }
+
+type JunoEnvelope = Pick<JunoPatch, 'envAttack' | 'envDecay' | 'envSustain' | 'envRelease'>
+
+/* The envelope's drawing, in a 400 × 180 view box: each of its four stages has up to a quarter. */
+const ENV_LEFT = 8
+const ENV_STAGE = 96
+const ENV_TOP = 20
+const ENV_BOTTOM = 156
+
+const slider127 = (value: number) => Math.min(JUNO_SLIDER_MAX, Math.max(0, Math.round(value)))
+
+/**
+ * The envelope's corners: the attack's peak, where the decay reaches the sustain level, where the
+ * sustain ends (it holds for a fixed quarter) and where the release reaches silence. A longer
+ * time takes more of its quarter.
+ */
+export function junoEnvelopePoints({ envAttack, envDecay, envSustain, envRelease }: JunoEnvelope) {
+  const span = (value: number) => (value / JUNO_SLIDER_MAX) * ENV_STAGE
+  const y = ENV_BOTTOM - (envSustain / JUNO_SLIDER_MAX) * (ENV_BOTTOM - ENV_TOP)
+  const peak = { x: ENV_LEFT + span(envAttack), y: ENV_TOP }
+  const decayed = { x: peak.x + span(envDecay), y }
+  const released = { x: decayed.x + ENV_STAGE, y }
+  return [peak, decayed, released, { x: released.x + span(envRelease), y: ENV_BOTTOM }]
+}
+
+/** The settings a corner dragged to (`x`, `y`) changes, each time measured from the one before. */
+export function junoEnvelopeAt(
+  envelope: JunoEnvelope,
+  point: number,
+  x: number,
+  y: number,
+): Partial<JunoEnvelope> {
+  const [peak, , released] = junoEnvelopePoints(envelope)
+  const timeFrom = (from: number) => slider127(((x - from) / ENV_STAGE) * JUNO_SLIDER_MAX)
+  const envSustain = slider127(((ENV_BOTTOM - y) / (ENV_BOTTOM - ENV_TOP)) * JUNO_SLIDER_MAX)
+  const changes: Partial<JunoEnvelope>[] = [
+    { envAttack: timeFrom(ENV_LEFT) },
+    { envDecay: timeFrom(peak.x), envSustain },
+    { envSustain },
+    { envRelease: timeFrom(released.x) },
+  ]
+  return changes[point] ?? {}
+}
+
+/** The path of the envelope in its view box, from silence to silence. */
+export function junoEnvelopePath(envelope: JunoEnvelope): string {
+  const corners = junoEnvelopePoints(envelope).map(({ x, y }) => `L ${x} ${y}`)
+  return [`M ${ENV_LEFT} ${ENV_BOTTOM}`, ...corners].join(' ')
+}

@@ -9,12 +9,21 @@ import { useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Dx7Envelope, Dx7Operator, Dx7Voice } from '@/lib/patches/dx7'
-import { DX7_LFO_WAVES, dx7BreakPointNote, dx7Frequency, dx7Panel } from '@/lib/patches/dx7-view'
+import {
+  DX7_LFO_WAVES,
+  dx7BreakPointNote,
+  dx7EnvelopeAt,
+  dx7EnvelopePath,
+  dx7EnvelopePoints,
+  dx7Frequency,
+  dx7Panel,
+} from '@/lib/patches/dx7-view'
 import { Badge } from '@/components/ui/controls'
 import { ViewTabs } from '@/components/ui/view-tabs'
-import { AlgorithmDiagram, EnvelopeTrace, describeRouting, frequencyText } from './dx7-panel'
+import { AlgorithmDiagram, describeRouting, frequencyText } from './dx7-panel'
 import { EditHeader } from './edit-header'
-import { PanelGroup, PanelKnob, PanelSwitch } from './panel-group'
+import { EnvelopeGraph } from './envelope-graph'
+import { PanelGroup, PanelKnob, PanelLamp, PanelSwitch } from './panel-group'
 
 const KEY = 'patches.dx7'
 const ALGORITHMS = Array.from({ length: 32 }, (_, i) => String(i + 1))
@@ -55,7 +64,7 @@ function Dial({
   )
 }
 
-/** An envelope's trace over its four rates and four levels. */
+/** An envelope's graph, whose corners drag, over knobs for its four rates and four levels. */
 function EnvelopeKnobs({
   envelope,
   pitch = false,
@@ -84,7 +93,19 @@ function EnvelopeKnobs({
   )
   return (
     <>
-      <EnvelopeTrace envelope={envelope} pitch={pitch} className="h-16" />
+      <EnvelopeGraph
+        path={dx7EnvelopePath(envelope, pitch)}
+        points={dx7EnvelopePoints(envelope, pitch)}
+        baseline={pitch ? 88 : undefined}
+        onDrag={(point, x, y) => {
+          const { rate, level } = dx7EnvelopeAt(point, x, y, pitch)
+          const rates: [number, number, number, number] = [...envelope.rates]
+          const levels: [number, number, number, number] = [...envelope.levels]
+          rates[point] = rate
+          levels[point] = level
+          onChange({ ...envelope, rates, levels })
+        }}
+      />
       {row('rates', 'rate')}
       {row('levels', 'level')}
     </>
@@ -248,7 +269,6 @@ export function Dx7Editor({
   const { lfo } = voice
   const setLfo = (changes: Partial<Dx7Voice['lfo']>) => set({ lfo: { ...lfo, ...changes } })
   const at = Number(tab) - 1
-  const onOff = [t('patches.juno.option.off'), t('patches.juno.option.on')]
 
   return (
     <section
@@ -370,17 +390,15 @@ export function Dx7Editor({
             value={lfo.delay}
             onChange={(delay) => setLfo({ delay })}
           />
-          <PanelSwitch
+          <PanelLamp
             label={t(`${KEY}.unused.lfoSync`)}
-            options={onOff}
-            position={lfo.sync ? 1 : 0}
-            onSelect={(position) => setLfo({ sync: position === 1 })}
+            on={lfo.sync}
+            onChange={(sync) => setLfo({ sync })}
           />
-          <PanelSwitch
+          <PanelLamp
             label={t(`${KEY}.unused.oscillatorSync`)}
-            options={onOff}
-            position={voice.oscillatorSync ? 1 : 0}
-            onSelect={(position) => set({ oscillatorSync: position === 1 })}
+            on={voice.oscillatorSync}
+            onChange={(oscillatorSync) => set({ oscillatorSync })}
           />
         </ul>
       </PanelGroup>
