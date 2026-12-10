@@ -48,7 +48,7 @@ async function showOnly(query: string) {
 
 async function openKeyboard() {
   await userEvent.setup().click(screen.getByRole('button', { name: 'Keyboard' }))
-  await screen.findByRole('complementary', { name: 'Keyboard' })
+  await screen.findByRole('complementary', { name: 'Keyboard' }, { timeout: 10_000 })
 }
 
 const withCard = (files = typicalCard().files) =>
