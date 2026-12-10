@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { emulatorHref, midiSupported, persistStorage, storageStatus } from './browser-status'
+import { midiSupported, persistStorage, storageStatus } from './browser-status'
 
 const scope = (navigator: object) => ({ navigator }) as unknown as typeof globalThis
 
@@ -42,14 +42,5 @@ describe('persistStorage', () => {
       await persistStorage(scope({ storage: { persist: () => Promise.reject(new Error('no')) } })),
     ).toBe(false)
     expect(await persistStorage(scope({}))).toBe(false)
-  })
-})
-
-describe('emulatorHref', () => {
-  it('keeps the path and other parameters', () => {
-    expect(emulatorHref({ pathname: '/kit', search: '?a=1&emulator=1' }, false)).toBe(
-      '/kit?a=1&emulator=0',
-    )
-    expect(emulatorHref({ pathname: '/card', search: '' }, true)).toBe('/card?emulator=1')
   })
 })

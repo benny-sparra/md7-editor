@@ -1,9 +1,9 @@
 /**
  * Editor settings, dropped down from the header: the nuts and bolts rather than the MD-7's own
- * settings (the Settings screen): the MD-7 link, language, emulator or hardware, the open card's
- * backups beside the local workspace's storage, and what this browser can do.
+ * settings (the Settings screen): the MD-7 link, language, the open card's backups, the local
+ * workspace's storage, and what this browser can do.
  */
-import { Archive, Check, Cog, Cpu, Globe, HardDrive, Languages, Minus, Usb, X } from 'lucide-react'
+import { Archive, Check, Cog, Globe, HardDrive, Languages, Minus, Usb, X } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -21,7 +21,6 @@ import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { changeLocale } from '@/i18n'
 import { supportedLocales, type SupportedLocale } from '@/i18n/locale'
 import {
-  emulatorHref,
   midiSupported,
   persistStorage,
   storageStatus,
@@ -102,26 +101,6 @@ function LanguageSection() {
           </option>
         ))}
       </select>
-    </Section>
-  )
-}
-
-function ModeSection() {
-  const { t } = useTranslation()
-  const device = useDevice()
-  const emulated = device.kind === 'emulated'
-  return (
-    <Section icon={Cpu} title={t('editorSettings.mode')}>
-      <p className="text-sm text-heading">
-        {emulated ? t('editorSettings.modeEmulated') : t('editorSettings.modeReal')}
-      </p>
-      <a
-        href={emulatorHref(window.location, !emulated)}
-        title={t('editorSettings.modeReload')}
-        className="text-sm text-glow underline-offset-2 hover:underline"
-      >
-        {emulated ? t('editorSettings.useReal') : t('editorSettings.useEmulator')}
-      </a>
     </Section>
   )
 }
@@ -308,7 +287,7 @@ export function SettingsMenu({
           aria-labelledby={titleId}
           tabIndex={-1}
           style={anchor ? { top: anchor.top, right: anchor.right } : undefined}
-          className="fixed inset-auto m-0 flex max-h-[calc(100dvh-7rem)] w-[min(36rem,calc(100vw-1rem))] flex-col overflow-y-auto rounded-sm bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)] outline-none"
+          className="fixed inset-auto m-0 flex max-h-[calc(100dvh-7rem)] w-[min(26rem,calc(100vw-1rem))] flex-col overflow-y-auto rounded-sm bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)] outline-none"
         >
           <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-4">
             <Cog size={16} aria-hidden className="text-chrome-ink-muted" />
@@ -330,18 +309,13 @@ export function SettingsMenu({
             <Section icon={Usb} title={t('monitor.title')}>
               <Md7Link monitor={monitor} />
             </Section>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <LanguageSection />
-              <ModeSection />
-            </div>
-            <div className={cn('grid gap-3', card.state.status === 'ready' && 'sm:grid-cols-2')}>
-              {card.state.status === 'ready' && (
-                <Section icon={Archive} title={t('card.backup.title')}>
-                  <CardBackup card={card} set={set} />
-                </Section>
-              )}
-              <StorageSection />
-            </div>
+            <LanguageSection />
+            {card.state.status === 'ready' && (
+              <Section icon={Archive} title={t('card.backup.title')}>
+                <CardBackup card={card} set={set} />
+              </Section>
+            )}
+            <StorageSection />
             <BrowserSection />
           </div>
         </div>

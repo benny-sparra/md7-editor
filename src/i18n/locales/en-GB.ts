@@ -310,12 +310,6 @@ const enGB = {
   editorSettings: {
     title: 'Settings',
     language: 'Language',
-    mode: 'Mode',
-    modeEmulated: 'Emulator',
-    modeReal: 'MD-7 hardware',
-    useReal: 'Use the MD-7',
-    useEmulator: 'Use the emulator',
-    modeReload: 'Reloads the editor: save the card first',
     browser: 'This browser',
     support: {
       midi: 'Web MIDI',
