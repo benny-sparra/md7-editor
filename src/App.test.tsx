@@ -406,7 +406,7 @@ describe('Patches screen', () => {
     )
     expect(screen.getByText('128 patches')).toBeTruthy()
     await user.keyboard('{End}')
-    expect(screen.getByRole('tab', { name: 'User' })).toBe(document.activeElement)
+    expect(screen.getByRole('tab', { name: /^User/ })).toBe(document.activeElement)
     await user.keyboard('{ArrowUp}')
     expect(screen.getByRole('tab', { name: /^AMYboard/ })).toBe(document.activeElement)
     expect(screen.getByText('1 patch')).toBeTruthy()

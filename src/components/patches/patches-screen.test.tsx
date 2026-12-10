@@ -516,9 +516,18 @@ describe('PatchesScreen', () => {
 
   it('asks for a set on the User tab when none is active', async () => {
     await renderPatches({ withCard: false })
+    const user = userEvent.setup()
+    // A first visit comes with a set, so there is none only once it's deleted.
+    await user.click(screen.getByRole('link', { name: 'Home' }))
+    await user.click(await screen.findByRole('button', { name: 'Actions for My MD-7' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Delete set' }))
+    await screen.findByText(/^No sets yet\. Make a new one/)
+    await user.click(screen.getByRole('link', { name: 'Patches' }))
+    await screen.findByRole('tablist', { name: 'Patch banks' }, { timeout: 10_000 })
     expect(screen.getByText(/Choose a set to list your user patches/)).toBeTruthy()
     expect(userTab().textContent).toBe('User')
-    await userEvent.setup().click(userTab())
+    await user.click(userTab())
     const panel = await screen.findByRole('tabpanel', { name: /^User/ })
     expect(within(panel).getByText(/^Choose or make a set to use this screen/)).toBeTruthy()
     expect(within(panel).getByRole('link', { name: 'Go to Home' })).toBeTruthy()
