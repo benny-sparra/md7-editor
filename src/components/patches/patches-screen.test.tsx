@@ -808,7 +808,7 @@ describe('PatchesScreen', () => {
     const user = userEvent.setup()
     // A first visit comes with a set, so there is none only once it's deleted.
     await user.click(screen.getByRole('link', { name: 'Home' }))
-    await user.click(await screen.findByRole('button', { name: 'Actions for My MD-7' }))
+    await user.click(await screen.findByRole('button', { name: 'Actions for My first set' }))
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
     await user.click(screen.getByRole('button', { name: 'Delete set' }))
     await screen.findByText(/^No sets yet\. Make a new one/)
