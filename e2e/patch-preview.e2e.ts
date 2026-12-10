@@ -1,4 +1,4 @@
-/** Hearing patches in the browser, with no MD-7: Play, the keyboard, and editing a Juno patch. */
+/** Hearing patches in the browser, with no MD-7: Play, the keyboard, and editing a patch. */
 import { expect, test, type Page } from '@playwright/test'
 
 /**
@@ -138,6 +138,55 @@ test('holds notes on the keyboard for as long as a key or the pointer is down', 
   await expect.poll(async () => (await notes()).slice(-2)).toEqual(['i1n72l1Z', 'i1n72l0Z'])
   // The patch was loaded once, for all of those.
   expect(await patches(page)).toHaveLength(1)
+})
+
+test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async ({ page }) => {
+  await page.route('**/amy/9c739c7/amy.js', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: STUB }),
+  )
+  await page.goto('/?emulator=0')
+  await page.getByRole('link', { name: 'Patches' }).click()
+  const open = page.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' })
+  await open.click()
+  const panel = page.getByRole('region', { name: 'Settings of DX7 BRASS 1' })
+  const key = page.getByRole('button', { name: 'Key C4', exact: true })
+  await key.focus()
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await patches(page)).length).toBe(1)
+
+  const frequency = panel.getByRole('group', { name: 'Frequency and level' })
+  const coarse = frequency.getByRole('slider', { name: 'Coarse' })
+  await coarse.focus()
+  await page.keyboard.press('ArrowUp')
+  await expect(coarse).toHaveValue('1')
+  await expect(frequency.getByText('1.00×')).toBeVisible()
+  await key.focus()
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await patches(page)).length).toBe(2)
+
+  const algorithm = panel.getByRole('radiogroup', { name: 'Algorithm' })
+  await algorithm.getByRole('radio', { name: '22', exact: true }).focus()
+  await page.keyboard.press('Home')
+  await expect(algorithm.getByRole('radio', { name: '1', exact: true })).toBeChecked()
+  await key.focus()
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await patches(page)).length).toBe(3)
+  // Each change reached the engine as a different patch.
+  expect(new Set(await patches(page)).size).toBe(3)
+
+  await page.reload()
+  await open.click()
+  await expect(coarse).toHaveValue('1')
+  await expect(algorithm.getByRole('radio', { name: '1', exact: true })).toBeChecked()
+
+  await panel.getByRole('button', { name: 'Reset to factory' }).click()
+  await page
+    .getByRole('dialog', { name: 'Reset DX7 BRASS 1?' })
+    .getByRole('button', { name: 'Reset to factory' })
+    .click()
+  await expect(coarse).toHaveValue('0')
+  await expect(algorithm.getByRole('radio', { name: '22', exact: true })).toBeChecked()
+  await expect(panel).toBeFocused()
 })
 
 test('starts the real engine on Play', async ({ page }) => {

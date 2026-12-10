@@ -139,13 +139,14 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   and giving its value in real units. Each switch is a group of radio buttons named by its label,
   one tab stop moved with the arrow keys, `Home` and `End`. A change is saved as your own version
   of the patch, which the list marks Edited in text; Reset to factory asks first, with the
-  dialog's Close button focused, and then returns focus to the settings. A DX7 patch's name opens
-  its settings the same way, read only: the algorithm diagram is an image whose name says which
-  operators are heard, which modulate which and where the feedback goes; the algorithm, feedback,
-  LFO and each operator's output, detune and amp mod are knobs, disabled and described by a note
-  saying they're read only; each operator is a named group in a list; each envelope trace is
-  decoration beside a sentence of its rates and levels; and the settings the MD-7 doesn't play sit
-  in a disclosure.
+  dialog's Close button focused, and then returns focus to the settings. A DX7 patch's settings
+  are changed and saved the same way. The algorithm is chosen from a group of 32 radio buttons,
+  one tab stop moved with the arrow keys, `Home` and `End`, beside a diagram that is an image
+  whose name says which operators are heard, which modulate which and where the feedback goes.
+  The six operators are tabs, one tab stop moved the same way, showing one operator's named
+  groups at a time. A knob that sets a frequency is described by the frequency it gives, each
+  envelope trace is decoration beside its labelled rate and level knobs, and the groups of
+  settings the MD-7 doesn't play are described by a note saying that changing them isn't heard.
   Each factory patch has a Play button that plays a phrase of about three seconds in the browser;
   it's marked pressed and named Stop while it plays, and its description says the sound is a
   preview from the MD-7's synth engine, not a recording of the instrument. The first Play loads the
@@ -177,7 +178,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   MD-7 is disabled with the reason as its description, and so is Export voice, once its bank is
   loaded, for a voice whose values pass the DX7 data sheet. The folded-out voice starts with a
   button, marked expanded, that shows the settings the MD-7 ignores by name, and a Close button
-  that folds it away and returns focus to the voice's name; its settings use the DX7 panel above. Loading a bank is a status, and a bank that can't be loaded is an alert. Credits link each collection's source in a new
+  that folds it away and returns focus to the voice's name; its settings are read only: knobs,
+  disabled and described by a note saying so, with each operator a named group in a list, each
+  envelope trace beside a sentence of its rates and levels, and the settings the MD-7 doesn't
+  play in a disclosure. Loading a bank is a status, and a bank that can't be loaded is an alert. Credits link each collection's source in a new
   tab. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
   the editor is open, `Space` plays and stops its audio unless focus is on a control that uses
   `Space` itself. In a slot's Edit audio tab, Select all (or `Ctrl` or `Command` + `A`; `Escape` clears) and the
@@ -252,8 +256,9 @@ Every change runs `npm run check`, which includes:
   question, the loop slicer, the Library's role and kind filters with the Role menu open, the
   Fill from tags dialog, the tag picker from a Library row and from a kit key's menu, the
   clear-slot question, the editor settings, the MIDI log, the footer while recording, the virtual
-  MD-7, an edited Juno-106 patch and its reset question, and a patch preview loading, playing and
-  failing (`npm run test:a11y`).
+  MD-7, a DX7 patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
+  Patches keyboard off and with a key held, and a patch preview loading, playing and failing
+  (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text
   colour pairing from the theme tokens in `src/index.css`. jsdom has no layout, so axe cannot
   judge colour.

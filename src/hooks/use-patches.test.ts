@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { dx7FactoryVoice, dx7ToHex } from '@/lib/patches/dx7'
 import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
 import { fakeDevice, withDevice, type FakeDevice } from './test/fake-device'
@@ -69,6 +70,31 @@ describe('usePatches', () => {
     expect(again.result.current.state.results[0].junoEdit).toEqual(edited)
   })
 
+  it('saves an edited DX7 voice, loads it again, and forgets one put back or reset', async () => {
+    const device = fakeDevice()
+    device.patchMeta.items.set(128, { index: 128, favourite: true, tags: [] })
+    const { result } = await renderPatches(device)
+    const factory = dx7FactoryVoice(128)
+    const edited = { ...factory, feedback: 2 }
+    await act(() => result.current.actions.editDx7(128, edited))
+    expect(device.patchMeta.items.get(128)).toEqual({
+      index: 128,
+      favourite: true,
+      tags: [],
+      dx7: dx7ToHex(edited),
+    })
+    expect(result.current.actions.edits(128).dx7).toEqual(edited)
+    await act(() => result.current.actions.toggleFavourite(128))
+    const again = await renderPatches(device)
+    expect(again.result.current.state.results[128].dx7Edit).toEqual(edited)
+
+    await act(() => result.current.actions.editDx7(128, factory))
+    expect(device.patchMeta.items.get(128)?.dx7).toBeUndefined()
+    await act(() => result.current.actions.editDx7(128, edited))
+    await act(() => result.current.actions.editDx7(128, null))
+    expect(result.current.state.results[128].dx7Edit).toBeNull()
+  })
+
   it('keeps the rows’ actions and unchanged values through an edit, so they needn’t render', async () => {
     const device = fakeDevice()
     device.patchMeta.items.set(1, {
@@ -114,8 +140,10 @@ describe('usePatches', () => {
   it('ignores a stored edit that isn’t a patch', async () => {
     const device = fakeDevice()
     device.patchMeta.items.set(0, { index: 0, favourite: false, tags: [], juno: 'not a patch' })
+    device.patchMeta.items.set(128, { index: 128, favourite: false, tags: [], dx7: 'ff' })
     const { result } = await renderPatches(device)
     expect(result.current.state.results[0].junoEdit).toBeNull()
+    expect(result.current.state.results[128].dx7Edit).toBeNull()
   })
 
   it('loads, toggles and stores favourites and tags', async () => {

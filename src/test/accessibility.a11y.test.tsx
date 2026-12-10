@@ -7,6 +7,7 @@ import App from '@/App'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { dx7FactoryVoice, dx7ToHex } from '@/lib/patches/dx7'
 import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
 import { expectNoAxeViolations } from '@/test/accessibility'
 import { readWavInfo } from '@/lib/wav/read'
@@ -292,8 +293,8 @@ describe('accessibility', () => {
     await act(async () => device.synth.finishLoading())
     await waitFor(() => expect(play.getAttribute('aria-pressed')).toBe('true'))
     await expectNoAxeViolations()
-    // The preview ends by itself after a second and a half.
-    await waitFor(() => expect(play.getAttribute('aria-pressed')).toBe('false'), { timeout: 3000 })
+    // The preview ends by itself after about three seconds.
+    await waitFor(() => expect(play.getAttribute('aria-pressed')).toBe('false'), { timeout: 5000 })
     device.synth.failWith = 'synth.load-failed'
     await user.click(play)
     await screen.findByRole('alert')
@@ -303,9 +304,44 @@ describe('accessibility', () => {
   it('has no axe violations on the Patches screen with a DX7 patch’s settings open', async () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
-    await user.click(await screen.findByText('Not played by the MD-7'))
+    await showOnly('DX7 BRASS 1')
+    await user.click(screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
+    await screen.findByRole('region', { name: 'Settings of DX7 BRASS 1' })
     await expectNoAxeViolations()
+    // Another operator’s tab.
+    await user.click(screen.getByRole('tab', { name: 'Op 2' }))
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations on an edited DX7 patch, and asking before it is reset', async () => {
+    const device = withCard()
+    const dx7 = dx7ToHex({ ...dx7FactoryVoice(128), algorithm: 5 })
+    device.patchMeta.items.set(128, { index: 128, favourite: false, tags: [], dx7 })
+    await renderApp(device, 'patches')
+    const user = userEvent.setup()
+    await screen.findByText('Edited')
+    await showOnly('DX7 BRASS 1')
+    await user.click(screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
+    await user.click(await screen.findByRole('button', { name: 'Reset to factory' }))
+    await screen.findByRole('dialog', { name: 'Reset DX7 BRASS 1?' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations on the Patches keyboard, off and with a key held', async () => {
+    await renderApp(withCard(), 'patches')
+    const user = userEvent.setup()
+    await showOnly('Brass Set 1')
+    const key = screen.getByRole('button', { name: 'Key C4' })
+    expect(key.getAttribute('aria-disabled')).toBe('true')
+    await expectNoAxeViolations()
+    await user.click(
+      screen.getByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' }),
+    )
+    key.focus()
+    await user.keyboard('{ >}')
+    await waitFor(() => expect(key.getAttribute('data-held')).toBe('true'))
+    await expectNoAxeViolations()
+    await user.keyboard('{/ }')
   })
 
   it('has no axe violations on a factory patch’s Tags tab, with chips and suggestions', async () => {

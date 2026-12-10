@@ -1,8 +1,9 @@
 /**
- * A DX7 voice's settings (a factory patch's source voice, or a sound library voice), as the FM1 Editor & Librarian lays out a DX7 voice: the
- * algorithm with its diagram, the LFO and pitch envelope, then the six operators side by side,
- * each setting on the site's rotaries. Read only for now. What the MD-7's engine leaves out is set
- * apart under its own heading.
+ * A sound library voice's settings, read only, as the FM1 Editor & Librarian lays out a DX7 voice:
+ * the algorithm with its diagram, the LFO and pitch envelope, then the six operators side by side,
+ * each setting on the site's rotaries. What the MD-7's engine leaves out is set apart under its
+ * own heading. A factory patch's voice can be changed instead, in `dx7-editor.tsx`, which shares
+ * this file's diagram and traces.
  */
 import type { TFunction } from 'i18next'
 import { useId, useMemo } from 'react'
@@ -36,7 +37,12 @@ const cellClass = 'px-2 py-1.5 align-middle'
 const headClass =
   'px-2 py-1 font-display text-[10px] font-normal tracking-[0.14em] text-muted-foreground uppercase'
 
-function frequencyText(t: TFunction, frequency: Dx7Frequency, locale: string, compact = false) {
+export function frequencyText(
+  t: TFunction,
+  frequency: Dx7Frequency,
+  locale: string,
+  compact = false,
+) {
   if (frequency.mode === 'ratio') {
     const ratio = formatNumber(frequency.ratio, locale, 2)
     return compact ? ratio : t(`${KEY}.ratio`, { value: ratio })
@@ -50,7 +56,12 @@ const list = (locale: string, numbers: readonly number[]) =>
   new Intl.ListFormat(locale, { type: 'conjunction' }).format(numbers.map(String))
 
 /** The algorithm in words, for readers who can't see the diagram. */
-function describeRouting(t: TFunction, algorithm: number, routing: Dx7Routing, locale: string) {
+export function describeRouting(
+  t: TFunction,
+  algorithm: number,
+  routing: Dx7Routing,
+  locale: string,
+) {
   const targets = new Map<number, number[]>()
   routing.modulators.forEach((modulators, index) => {
     for (const from of modulators) targets.set(from, [...(targets.get(from) ?? []), index + 1])
@@ -74,7 +85,7 @@ function describeRouting(t: TFunction, algorithm: number, routing: Dx7Routing, l
 }
 
 /** The algorithm as the DX7 prints it, each box carrying its operator's frequency. */
-function AlgorithmDiagram({
+export function AlgorithmDiagram({
   algorithm,
   label,
   frequencies,
@@ -158,7 +169,7 @@ function AlgorithmDiagram({
 }
 
 /** An envelope's trace, decoration beside its values. */
-function EnvelopeTrace({
+export function EnvelopeTrace({
   envelope,
   pitch = false,
   className,

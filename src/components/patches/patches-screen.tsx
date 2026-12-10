@@ -13,7 +13,7 @@ import { usePatchPreview } from '@/hooks/use-patch-preview'
 import { usePatches } from '@/hooks/use-patches'
 import { useSlots } from '@/hooks/use-slots'
 import type { SlotNumber } from '@/lib/card/types'
-import { dx7FactoryVoice } from '@/lib/patches/dx7'
+import type { Dx7Voice } from '@/lib/patches/dx7'
 import { FACTORY_PATCHES, type PatchBank } from '@/lib/patches/factory'
 import type { JunoPatch } from '@/lib/patches/juno'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, patchMatcher } from '@/lib/patches/search'
@@ -34,7 +34,7 @@ import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
 import { Toast, useDismissable } from '@/components/ui/toast'
-import { Dx7Panel } from './dx7-panel'
+import { Dx7Editor } from './dx7-editor'
 import { JunoPanel } from './juno-panel'
 import { LibraryView } from './library-view'
 import { PatchKeyboard } from './patch-keyboard'
@@ -60,7 +60,7 @@ const Library = memo(LibraryView)
 /**
  * One patch: favourite star, Play, number, name with its tags, bank (on the All tab) and its menu.
  * The name folds out the patch's details beneath the row, framed like a slot's edit area: tabs for
- * its settings (Juno-106, editable, and DX7, read only) and its tags, and a close button.
+ * its settings (Juno-106 and DX7, which can be changed) and its tags, and a close button.
  *
  * Memoised: every step of a settings knob changes the patch metadata, and only the row being
  * edited may render for it. So its props are plain values and functions that keep their identity.
@@ -74,6 +74,7 @@ const PatchRow = memo(function PatchRow({
   tags,
   discClicks,
   junoEdit,
+  dx7Edit,
   playing,
   onPlay,
   onStop,
@@ -87,6 +88,7 @@ const PatchRow = memo(function PatchRow({
   onSaveTags,
   onTag,
   onEditJuno,
+  onEditDx7,
 }: {
   index: number
   name: string
@@ -97,6 +99,8 @@ const PatchRow = memo(function PatchRow({
   discClicks: number
   /** The user's version of a Juno-106 patch, which is what Play plays and the settings show. */
   junoEdit: JunoPatch | null
+  /** The same for a DX7 patch. */
+  dx7Edit: Dx7Voice | null
   /** Its preview is loading or playing. */
   playing: boolean
   onPlay: (index: number, wire: string) => void
@@ -115,6 +119,7 @@ const PatchRow = memo(function PatchRow({
   onSaveTags: (index: number, tags: readonly string[]) => Promise<boolean>
   onTag: (index: number, given: string, on: boolean) => Promise<number>
   onEditJuno: (index: number, patch: JunoPatch | null) => Promise<boolean>
+  onEditDx7: (index: number, voice: Dx7Voice | null) => Promise<boolean>
 }) {
   const { t } = useTranslation()
   const [tagging, setTagging] = useState(false)
@@ -126,7 +131,8 @@ const PatchRow = memo(function PatchRow({
   const nameButton = useRef<HTMLButtonElement>(null)
   const tabsId = useId()
   const headingId = useId()
-  const play = () => onPlay(index, factoryPatchWire({ index, bank }, { juno: junoEdit }))
+  const play = () =>
+    onPlay(index, factoryPatchWire({ index, bank }, { juno: junoEdit, dx7: dx7Edit }))
   const toggle = () => onToggle(index)
   const star = () => void onFavourite(index)
   const detailsId = `${foldId}-${index}`
@@ -188,7 +194,7 @@ const PatchRow = memo(function PatchRow({
             >
               {name}
             </button>
-            {junoEdit && (
+            {(junoEdit || dx7Edit) && (
               <span className="shrink-0 rounded-xs border border-border-strong px-1 font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
                 {t('patches.edited')}
               </span>
@@ -290,7 +296,12 @@ const PatchRow = memo(function PatchRow({
                   aria-labelledby={`${tabsId}-settings`}
                 >
                   {bank === 'dx7' ? (
-                    <Dx7Panel voice={dx7FactoryVoice(index)} name={name} />
+                    <Dx7Editor
+                      index={index}
+                      name={name}
+                      edit={dx7Edit}
+                      onChange={(voice) => void onEditDx7(index, voice)}
+                    />
                   ) : (
                     <JunoPanel
                       index={index}
@@ -378,13 +389,20 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
     },
     [play],
   )
-  const { editJuno } = actions
+  const { editJuno, editDx7 } = actions
   const changeJuno = useCallback(
     (index: number, patch: JunoPatch | null) => {
       setChosen(index)
       return editJuno(index, patch)
     },
     [editJuno],
+  )
+  const changeDx7 = useCallback(
+    (index: number, voice: Dx7Voice | null) => {
+      setChosen(index)
+      return editDx7(index, voice)
+    },
+    [editDx7],
   )
   const editSample = useCallback(
     // Closing goes through the editor, which asks first about an unsaved edit.
@@ -575,32 +593,36 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {factoryRows.map(({ patch, favourite, tags, junoEdit, discClicks }) => (
-                      <PatchRow
-                        key={patch.index}
-                        index={patch.index}
-                        name={patch.name}
-                        bank={patch.bank}
-                        showBank={showBank}
-                        favourite={favourite}
-                        tags={tags}
-                        discClicks={discClicks}
-                        junoEdit={junoEdit}
-                        playing={preview.playing === patch.index}
-                        onPlay={playPatch}
-                        onStop={preview.stop}
-                        previewNoteId={previewNoteId}
-                        knownTags={state.tags}
-                        columns={columns}
-                        foldId={foldId}
-                        open={inspecting === patch.index}
-                        onToggle={toggleDetails}
-                        onFavourite={actions.toggleFavourite}
-                        onSaveTags={actions.setTags}
-                        onTag={actions.tag}
-                        onEditJuno={changeJuno}
-                      />
-                    ))}
+                    {factoryRows.map(
+                      ({ patch, favourite, tags, junoEdit, dx7Edit, discClicks }) => (
+                        <PatchRow
+                          key={patch.index}
+                          index={patch.index}
+                          name={patch.name}
+                          bank={patch.bank}
+                          showBank={showBank}
+                          favourite={favourite}
+                          tags={tags}
+                          discClicks={discClicks}
+                          junoEdit={junoEdit}
+                          dx7Edit={dx7Edit}
+                          playing={preview.playing === patch.index}
+                          onPlay={playPatch}
+                          onStop={preview.stop}
+                          previewNoteId={previewNoteId}
+                          knownTags={state.tags}
+                          columns={columns}
+                          foldId={foldId}
+                          open={inspecting === patch.index}
+                          onToggle={toggleDetails}
+                          onFavourite={actions.toggleFavourite}
+                          onSaveTags={actions.setTags}
+                          onTag={actions.tag}
+                          onEditJuno={changeJuno}
+                          onEditDx7={changeDx7}
+                        />
+                      ),
+                    )}
                     {userRows.map((row) => (
                       <UserPatchRow
                         key={row.slot}

@@ -3,7 +3,7 @@
  * 18 bytes into the firmware's patch strings; this module only reads and writes the bytes.
  */
 import { JUNO_SOURCES } from './factory-sources'
-import { fromHex } from './hex'
+import { fromHex, toHex } from './hex'
 
 /** The 16 sliders, in tone-data byte order. Each is 0..127. */
 export const JUNO_SLIDERS = [
@@ -93,7 +93,7 @@ export function encodeJuno(patch: JunoPatch): Uint8Array {
 
 /** The patch's tone data in hex, the way the workspace keeps an edited one. */
 export function junoToHex(patch: JunoPatch): string {
-  return Array.from(encodeJuno(patch), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return toHex(encodeJuno(patch))
 }
 
 /** Reads hex written by `junoToHex`, or null when it isn't a patch. */

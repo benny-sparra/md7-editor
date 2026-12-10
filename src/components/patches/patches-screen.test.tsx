@@ -6,7 +6,7 @@ import App from '@/App'
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
-import { dx7FactoryVoice } from '@/lib/patches/dx7'
+import { dx7FactoryVoice, dx7ToHex } from '@/lib/patches/dx7'
 import { dx7ToAmy } from '@/lib/patches/dx7-amy'
 import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
@@ -525,24 +525,20 @@ describe('PatchesScreen', () => {
     expect(screen.queryByRole('region', { name: /^Settings of/ })).toBeNull()
   })
 
-  it('lays out a DX7 patch’s algorithm, LFO, pitch envelope and operators', async () => {
+  it('lays out a DX7 patch’s algorithm, LFO, pitch envelope and one operator at a time', async () => {
     await renderPatches()
     const user = userEvent.setup()
     const name = screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' })
     name.focus()
     await user.keyboard('{Enter}')
     const panel = screen.getByRole('region', { name: 'Settings of DX7 BRASS 1' })
-    expect(
-      within(panel)
-        .getAllByRole('group')
-        .map((group) => group.textContent?.slice(0, 5)),
-    ).toEqual(['Algor', 'LFOWa', 'Pitch', ...[1, 2, 3, 4, 5, 6].map(() => 'Opera'), 'Not p'])
-    const knob = (group: HTMLElement, label: string) =>
-      within(group).getByRole('slider', { name: label }).getAttribute('aria-valuetext')
-    const lfo = within(panel).getByRole('group', { name: 'LFO' })
-    expect(knob(lfo, 'Wave')).toBe('Sine')
-    expect(knob(lfo, 'Speed')).toBe('37')
-    expect(knob(within(panel).getByRole('group', { name: 'Algorithm' }), 'Feedback')).toBe('7')
+    const group = (label: string) => within(panel).getByRole('group', { name: label })
+    const value = (label: string, knob: string) =>
+      within(group(label)).getByRole('slider', { name: knob }).getAttribute('aria-valuetext')
+    expect(value('LFO', 'Wave')).toBe('Sine')
+    expect(value('LFO', 'Speed')).toBe('37')
+    expect(value('Pitch envelope', 'Level 1')).toBe('50')
+    expect(value('Algorithm', 'Feedback')).toBe('7')
     // The diagram says in words what it draws.
     expect(
       within(panel).getByRole('img', {
@@ -551,25 +547,127 @@ describe('PatchesScreen', () => {
           'Operator 6 modulates 3, 4 and 5. Operator 6 feeds back into itself.',
       }),
     ).toBeTruthy()
-    const operators = within(panel).getByRole('list', { name: 'Operators' })
-    const first = within(operators).getByRole('group', { name: 'Operator 1' })
-    expect(within(first).getByText('Carrier')).toBeTruthy()
-    expect(within(first).getByText('0.50×')).toBeTruthy()
-    expect(knob(first, 'Output')).toBe('98')
-    expect(knob(first, 'Detune')).toBe('+7')
-    expect(knob(first, 'Amp mod')).toBe('0')
-    expect(within(first).getByText(/^Rates \d+, \d+, \d+, \d+; levels 99, 88, 96, 0$/)).toBeTruthy()
-    expect(
-      within(within(operators).getByRole('group', { name: 'Operator 2' })).getByText('Modulator'),
-    ).toBeTruthy()
+    const frequency = group('Frequency and level')
+    expect(within(frequency).getByText('Carrier')).toBeTruthy()
+    expect(within(frequency).getByText('0.50×')).toBeTruthy()
+    expect(value('Frequency and level', 'Output')).toBe('98')
+    expect(value('Frequency and level', 'Detune')).toBe('+7')
+    expect(value('Frequency and level', 'Amp mod')).toBe('0')
+    expect([1, 2, 3, 4].map((step) => value('Envelope', `Level ${step}`))).toEqual([
+      '99',
+      '88',
+      '96',
+      '0',
+    ])
+    // What the MD-7 leaves out can be changed, and says it won’t be heard.
+    for (const label of ['Keyboard scaling and velocity', 'Not played by the MD-7']) {
+      const described = group(label).getAttribute('aria-describedby') ?? ''
+      expect(document.getElementById(described)?.textContent).toMatch(
+        /don’t change what you hear\.$/,
+      )
+    }
+  })
 
-    // What the MD-7 leaves out waits behind its own disclosure.
-    const unused = within(panel).getByText('Not played by the MD-7')
-    expect(unused.closest('details')?.open).toBe(false)
-    await user.click(unused)
+  it('edits a DX7 patch from the keyboard, saves it and plays the edit', async () => {
+    const device = patchesDevice()
+    await renderPatches({ device })
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
+    const panel = screen.getByRole('region', { name: 'Settings of DX7 BRASS 1' })
+
+    // The algorithm picker is one tab stop moved with the arrow keys, Home and End.
+    const picker = within(panel).getByRole('radiogroup', { name: 'Algorithm' })
+    const algorithms = within(picker).getAllByRole<HTMLInputElement>('radio')
+    expect(algorithms).toHaveLength(32)
+    expect(algorithms[21].checked).toBe(true)
+    algorithms[21].focus()
+    await user.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(algorithms[22])
+    await user.keyboard('{End}')
+    expect(document.activeElement).toBe(algorithms[31])
+    await user.keyboard('{Home}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}')
+    expect(document.activeElement).toBe(algorithms[4])
+    expect(algorithms[4].checked).toBe(true)
+    await user.tab()
+    expect(picker.contains(document.activeElement)).toBe(false)
+    expect(within(panel).getByRole('img', { name: /^Algorithm 5\./ })).toBeTruthy()
+
+    // So are the operators’ tabs.
+    const tabs = within(panel).getByRole('tablist', { name: 'Operators' })
+    const operator = (number: number) => within(tabs).getByRole('tab', { name: `Op ${number}` })
+    operator(1).focus()
+    await user.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(operator(2))
+    expect(operator(2).getAttribute('aria-selected')).toBe('true')
+    await user.keyboard('{End}')
+    expect(document.activeElement).toBe(operator(6))
+    await user.keyboard('{Home}')
+    expect(document.activeElement).toBe(operator(1))
+
+    const frequency = within(panel).getByRole('group', { name: 'Frequency and level' })
+    const coarse = within(frequency).getByRole('slider', { name: 'Coarse' })
+    fireEvent.change(coarse, { target: { value: '3' } })
+    // The frequency the knob sets is its description.
+    const described = coarse.getAttribute('aria-describedby') ?? ''
+    expect(document.getElementById(described)?.textContent).toBe('3.00×')
+
+    const factory = dx7FactoryVoice(128)
+    const edited = {
+      ...factory,
+      algorithm: 5,
+      operators: factory.operators.map((op, i) => (i === 0 ? { ...op, coarse: 3 } : op)),
+    }
+    await waitFor(() => expect(device.patchMeta.items.get(128)?.dx7).toBe(dx7ToHex(edited)))
     expect(
-      within(panel).getByRole('table', { name: 'Operator settings the MD-7 doesn’t play' }),
+      within(panel).getByText('Your version of this patch, saved in this browser.'),
     ).toBeTruthy()
+    expect(screen.getByText('Edited')).toBeTruthy()
+
+    screen.getByRole('button', { name: 'Key C4' }).focus()
+    await user.keyboard('{ >}')
+    await waitFor(() => expect([...device.synth.sounding]).toEqual([60]))
+    expect(device.synth.patches).toEqual([dx7ToAmy(edited)])
+    await user.keyboard('{/ }')
+
+    // The next Play has the next change.
+    fireEvent.change(within(frequency).getByRole('slider', { name: 'Output' }), {
+      target: { value: '60' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Play DX7 BRASS 1' }))
+    const quieter = {
+      ...edited,
+      operators: edited.operators.map((op, i) => (i === 0 ? { ...op, outputLevel: 60 } : op)),
+    }
+    await waitFor(() => expect(device.synth.patches.at(-1)).toBe(dx7ToAmy(quieter)))
+  })
+
+  it('shows a saved DX7 edit again, and resets it to the factory voice after asking', async () => {
+    const device = patchesDevice()
+    device.patchMeta.items.set(128, {
+      index: 128,
+      favourite: false,
+      tags: [],
+      dx7: dx7ToHex({ ...dx7FactoryVoice(128), algorithm: 5 }),
+    })
+    await renderPatches({ device })
+    const user = userEvent.setup()
+    await screen.findByText('Edited')
+    await user.click(screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
+    const panel = screen.getByRole('region', { name: 'Settings of DX7 BRASS 1' })
+    const checked = () =>
+      within(within(panel).getByRole('radiogroup', { name: 'Algorithm' })).getByRole('radio', {
+        checked: true,
+      }) as HTMLInputElement
+    expect(checked().labels?.[0].textContent).toBe('5')
+
+    await user.click(within(panel).getByRole('button', { name: 'Reset to factory' }))
+    const dialog = screen.getByRole('dialog', { name: 'Reset DX7 BRASS 1?' })
+    expect(device.patchMeta.items.get(128)?.dx7).toBeDefined()
+    await user.click(within(dialog).getByRole('button', { name: 'Reset to factory' }))
+    expect(checked().labels?.[0].textContent).toBe('22')
+    await waitFor(() => expect(device.patchMeta.items.get(128)?.dx7).toBeUndefined())
+    expect(screen.queryByText('Edited')).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(panel))
   })
 
   it('tags a patch from the Tags tab of its details, as a slot’s Tags tab does', async () => {

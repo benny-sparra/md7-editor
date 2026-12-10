@@ -1207,9 +1207,29 @@ const enGB = {
     tagSuggestions: 'Tags on patches',
     tagsNone: 'Add tags like pad or brass to find patches by them.',
     settingsOf: 'Settings of {{name}}',
+    yours: {
+      unedited:
+        'Changes are saved in this browser as your own version of the patch. Press Play or the keyboard to hear them.',
+      edited: 'Your version of this patch, saved in this browser.',
+      reset: 'Reset to factory',
+      resetTitle: 'Reset {{name}}?',
+      resetBody: 'This deletes your version of the patch and goes back to the factory settings.',
+    },
     dx7: {
       readOnly:
-        'As on a DX7, read only for now. Carriers are the operators you hear; modulators shape them.',
+        'As on a DX7, read only. Carriers are the operators you hear; modulators shape them.',
+      carriersNote: 'Carriers are the operators you hear; modulators shape them.',
+      operatorTab: 'Op {{number}}',
+      mode: 'Mode',
+      modes: { ratio: 'Ratio', fixed: 'Fixed' },
+      coarse: 'Coarse',
+      fine: 'Fine',
+      frequencyAndLevel: 'Frequency and level',
+      rate: 'Rate {{number}}',
+      level: 'Level {{number}}',
+      scaling: 'Keyboard scaling and velocity',
+      unusedNote:
+        'Saved with your version, but the MD-7’s engine plays without these, so they don’t change what you hear.',
       algorithm: 'Algorithm',
       feedback: 'Feedback',
       routing: {
@@ -1274,12 +1294,6 @@ const enGB = {
       },
     },
     juno: {
-      unedited:
-        'Changes are saved in this browser as your own version of the patch. Press Play to hear them.',
-      edited: 'Your version of this patch, saved in this browser.',
-      reset: 'Reset to factory',
-      resetTitle: 'Reset {{name}}?',
-      resetBody: 'This deletes your version of the patch and goes back to the factory settings.',
       section: {
         lfo: 'LFO',
         dco: 'DCO',

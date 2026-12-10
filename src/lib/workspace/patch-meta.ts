@@ -1,4 +1,4 @@
-/** Favourites, tags and edited Juno patches per patch, in the workspace database's `patchMeta` store. */
+/** Favourites, tags and the user's own versions of patches, in the workspace database's `patchMeta` store. */
 import { openWorkspaceDb, type WorkspaceDb } from './db'
 import { toWorkspaceError } from './errors'
 import { normaliseTags } from './samples-shared'
@@ -29,10 +29,13 @@ export class IdbPatchMetaStore implements PatchMetaStore {
   async set(meta: PatchMeta): Promise<void> {
     try {
       const db = await this.#db()
-      const { index, favourite, juno } = meta
+      const { index, favourite, juno, dx7 } = meta
       const tags = normaliseTags(meta.tags)
-      if (!favourite && tags.length === 0 && !juno) await db.delete('patchMeta', index)
-      else await db.put('patchMeta', { index, favourite, tags, ...(juno && { juno }) })
+      if (!favourite && tags.length === 0 && !juno && !dx7) await db.delete('patchMeta', index)
+      else {
+        const edits = { ...(juno && { juno }), ...(dx7 && { dx7 }) }
+        await db.put('patchMeta', { index, favourite, tags, ...edits })
+      }
     } catch (error) {
       throw toWorkspaceError(error)
     }

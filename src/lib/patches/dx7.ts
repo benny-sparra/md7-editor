@@ -6,7 +6,7 @@
  * sensitivity, LFO delay, transpose, oscillator sync and LFO sync (ref 08 §2.2).
  */
 import { DX7_SOURCES } from './factory-sources'
-import { fromHex } from './hex'
+import { fromHex, toHex } from './hex'
 
 const DX7_BYTES = 156
 const OPERATOR_BYTES = 21
@@ -15,13 +15,32 @@ const FIRST_PATCH = 128
 /** VCED byte 155, the operator on/off mask. All six on in every factory voice. */
 const ALL_OPERATORS_ON = 0x3f
 
+/** The highest value of each of an operator's bytes, and of the bytes after the six operators. */
+// prettier-ignore
+const OPERATOR_MAX = [
+  99, 99, 99, 99, 99, 99, 99, 99, // envelope rates and levels
+  99, 99, 99, 3, 3, // level scaling: break point, depths, curves
+  7, 3, 7, 99, // rate scaling, amp mod and velocity sensitivity, output level
+  1, 31, 99, 14, // mode, coarse, fine, detune
+]
+// prettier-ignore
+const GLOBAL_MAX = [
+  99, 99, 99, 99, 99, 99, 99, 99, // pitch envelope
+  31, 7, 1, // algorithm, feedback, oscillator sync
+  99, 99, 99, 99, 1, 5, 7, // LFO speed, delay, depths, sync, wave, pitch mod sensitivity
+  48, // transpose
+  ...Array.from({ length: 10 }, () => 127), // name
+  ALL_OPERATORS_ON,
+]
+const BYTE_MAX = [...Array.from({ length: 6 }, () => OPERATOR_MAX).flat(), ...GLOBAL_MAX]
+
 /** Four rates then four levels, each 0..99. */
-interface Dx7Envelope {
+export interface Dx7Envelope {
   readonly rates: readonly [number, number, number, number]
   readonly levels: readonly [number, number, number, number]
 }
 
-interface Dx7Operator {
+export interface Dx7Operator {
   readonly envelope: Dx7Envelope
   /** Keyboard level scaling. Break point 0..99 (39 is C3); depths 0..99; curves 0..3. */
   readonly levelScaling: {
@@ -186,6 +205,18 @@ export function encodeDx7(voice: Dx7Voice): Uint8Array {
   )
   bytes[DX7_BYTES - 1] = ALL_OPERATORS_ON
   return bytes
+}
+
+/** The voice's 156 bytes in hex, the way the workspace keeps an edited one. */
+export function dx7ToHex(voice: Dx7Voice): string {
+  return toHex(encodeDx7(voice))
+}
+
+/** Reads hex written by `dx7ToHex`, or null when it isn't a voice with every value in range. */
+export function dx7FromHex(hex: string): Dx7Voice | null {
+  if (hex.length !== DX7_BYTES * 2 || !/^[0-9a-f]*$/i.test(hex)) return null
+  const bytes = fromHex(hex)
+  return bytes.every((byte, i) => byte <= BYTE_MAX[i]) ? decodeDx7(bytes) : null
 }
 
 /** The source voice of factory patch 128–255. */
