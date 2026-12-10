@@ -1,4 +1,5 @@
-import { Keyboard, ScreenShare } from 'lucide-react'
+import { Keyboard, Piano, ScreenShare } from 'lucide-react'
+import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
@@ -25,11 +26,15 @@ function SideSlot() {
 }
 
 /**
- * The top bar: the name with the MIDI link's state (or a button to connect it) beneath it, and on the right the active Set's
- * switcher above the virtual MD-7 and MD-7 screen buttons and the editor settings drop-down.
+ * The top bar: the name with the MIDI link's state (or a button to connect it) beneath it, and on
+ * the right the active Set's switcher above the keyboard, virtual MD-7 and MD-7 screen buttons and
+ * the editor settings drop-down.
  */
 export function AppHeader({
   monitor,
+  keyboardOpen,
+  onToggleKeyboard,
+  keyboardButtonRef,
   deviceOpen,
   onToggleDevice,
   screenOpen,
@@ -41,6 +46,10 @@ export function AppHeader({
   set,
 }: {
   monitor: { state: MonitorState; actions: MonitorActions }
+  keyboardOpen: boolean
+  onToggleKeyboard: () => void
+  /** Where focus goes back to as the keyboard closes. */
+  keyboardButtonRef: Ref<HTMLButtonElement>
   deviceOpen: boolean
   onToggleDevice: () => void
   screenOpen: boolean
@@ -96,6 +105,15 @@ export function AppHeader({
             <SetSwitcher sets={sets} set={set} />
           </div>
           <div className="grid flex-1 auto-cols-fr grid-flow-col gap-2 sm:flex-none">
+            <Button
+              ref={keyboardButtonRef}
+              className="flex-1 justify-center"
+              aria-pressed={keyboardOpen}
+              aria-label={t('app.keyboardToggle')}
+              title={t('app.keyboardToggle')}
+              icon={<Piano size={16} aria-hidden />}
+              onClick={onToggleKeyboard}
+            />
             {device.emulator && (
               <Button
                 className="flex-1 justify-center"

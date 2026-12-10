@@ -31,6 +31,12 @@ async function renderPatches({ withCard = true, device = patchesDevice({ withCar
   return screen.findByRole('tablist', { name: 'Patch banks' }, { timeout: 10_000 })
 }
 
+/** Opens the floating keyboard from the header; it loads lazily. */
+async function openKeyboard() {
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Keyboard' }))
+  return screen.findByRole('complementary', { name: 'Keyboard' })
+}
+
 const userTab = () => screen.getByRole('tab', { name: /^User/ })
 
 /**
@@ -97,6 +103,7 @@ describe('PatchesScreen', () => {
 
   it('says why a silent patch can’t be played, until an edit gives it a sound', async () => {
     await renderPatches()
+    await openKeyboard()
     const user = userEvent.setup()
     const play = screen.getByRole<HTMLButtonElement>('button', {
       name: 'Play Juno B23 Orchestral Pad',
@@ -121,32 +128,73 @@ describe('PatchesScreen', () => {
     expect(within(play.closest('tr')!).queryByText('Silent')).toBeNull()
   })
 
-  it('keeps the keyboard off until a patch is chosen, and says why', async () => {
+  it('plays the first patch on the keyboard until one is chosen', async () => {
     const device = patchesDevice()
     await renderPatches({ device })
     const user = userEvent.setup()
-    const keyboard = screen.getByRole('region', { name: 'Keyboard' })
-    const keys = within(within(keyboard).getByRole('toolbar', { name: 'Keyboard keys' }))
-    const c = keys.getByRole('button', { name: 'Key C4' })
-    expect(c.getAttribute('aria-disabled')).toBe('true')
-    expect(document.getElementById(c.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
-      'To use the keyboard, choose a patch: press its Play button or open it.',
-    )
-    await user.click(c)
-    expect(device.synth.loads).toBe(0)
+    const keyboard = await openKeyboard()
+    expect(within(keyboard).getByText(/^Plays Juno A11 Brass Set 1\./)).toBeTruthy()
+    // Opening takes focus to the keys.
+    const c = within(keyboard).getByRole('button', { name: 'Key C4' })
+    await waitFor(() => expect(document.activeElement).toBe(c))
+    await user.keyboard('{ >}')
+    await waitFor(() => expect([...device.synth.sounding]).toEqual([60]))
+    expect(device.synth.patches).toEqual([junoToAmy(junoFactoryPatch(0))])
+    await user.keyboard('{/ }')
 
     // Opening a patch chooses it.
     await user.click(screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
     expect(within(keyboard).getByText(/^Plays DX7 BRASS 1\./)).toBeTruthy()
-    expect(c.getAttribute('aria-disabled')).toBeNull()
     // So does playing one.
     await user.click(screen.getByRole('button', { name: 'Play dpwe piano' }))
     expect(within(keyboard).getByText(/^Plays dpwe piano\./)).toBeTruthy()
   })
 
+  it('keeps the keyboard and its patch on other screens, and closes it with Escape or ×', async () => {
+    await renderPatches()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
+    const toggle = screen.getByRole('button', { name: 'Keyboard' })
+    await openKeyboard()
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+
+    await user.click(screen.getByRole('link', { name: 'Home' }))
+    const keyboard = screen.getByRole('complementary', { name: 'Keyboard' })
+    expect(within(keyboard).getByText(/^Plays DX7 BRASS 1\./)).toBeTruthy()
+    within(keyboard).getByRole('button', { name: 'Key C4' }).focus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('complementary', { name: 'Keyboard' })).toBeNull()
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(document.activeElement).toBe(toggle)
+
+    // Back on Patches with nothing chosen yet, it still plays the last one.
+    await user.click(screen.getByRole('link', { name: 'Patches' }))
+    const again = await openKeyboard()
+    expect(within(again).getByText(/^Plays DX7 BRASS 1\./)).toBeTruthy()
+    await user.click(within(again).getByRole('button', { name: 'Close the keyboard' }))
+    expect(screen.queryByRole('complementary', { name: 'Keyboard' })).toBeNull()
+    expect(document.activeElement).toBe(toggle)
+  })
+
+  it('moves the keyboard’s window with the arrow keys', async () => {
+    await renderPatches()
+    const keyboard = await openKeyboard()
+    const move = within(keyboard).getByRole('button', { name: 'Move the Keyboard window' })
+    expect(document.getElementById(move.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+      'Drag, or use the arrow keys, to move this window.',
+    )
+    vi.spyOn(keyboard, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 200, 300, 200))
+    move.focus()
+    await userEvent.setup().keyboard('{ArrowRight}')
+    expect([keyboard.style.left, keyboard.style.top]).toEqual(['124px', '200px'])
+    await userEvent.setup().keyboard('{ArrowUp}')
+    expect([keyboard.style.left, keyboard.style.top]).toEqual(['100px', '176px'])
+  })
+
   it('holds a note while Space, Enter or the pointer holds its key', async () => {
     const device = patchesDevice()
     await renderPatches({ device })
+    await openKeyboard()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
     const keys = within(screen.getByRole('toolbar', { name: 'Keyboard keys' }))
@@ -190,6 +238,7 @@ describe('PatchesScreen', () => {
   it('plays a short note for a click with no key or pointer behind it, as screen readers send', async () => {
     const device = patchesDevice()
     await renderPatches({ device })
+    await openKeyboard()
     await userEvent
       .setup()
       .click(screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
@@ -201,6 +250,7 @@ describe('PatchesScreen', () => {
   it('moves the keyboard by octaves, saying why it stops at each end', async () => {
     const device = patchesDevice()
     await renderPatches({ device })
+    await openKeyboard()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
     const octave = within(screen.getByRole('group', { name: 'Octave' }))
@@ -232,6 +282,7 @@ describe('PatchesScreen', () => {
   it('plays an edit from the keyboard, and stops the preview to do it', async () => {
     const device = patchesDevice()
     await renderPatches({ device })
+    await openKeyboard()
     const user = userEvent.setup()
     const play = screen.getByRole('button', { name: 'Play Juno A11 Brass Set 1' })
     await user.click(play)
@@ -629,6 +680,7 @@ describe('PatchesScreen', () => {
   it('edits a DX7 patch from the keyboard, saves it and plays the edit', async () => {
     const device = patchesDevice()
     await renderPatches({ device })
+    await openKeyboard()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
     const panel = screen.getByRole('region', { name: 'Settings of DX7 BRASS 1' })

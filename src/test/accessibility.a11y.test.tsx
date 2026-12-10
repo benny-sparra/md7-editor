@@ -46,6 +46,11 @@ async function showOnly(query: string) {
   fireEvent.change(search, { target: { value: query } })
 }
 
+async function openKeyboard() {
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Keyboard' }))
+  await screen.findByRole('complementary', { name: 'Keyboard' })
+}
+
 const withCard = (files = typicalCard().files) =>
   fakeDevice({ seedSet: true, card: new MemoryCardStore(files) })
 
@@ -373,16 +378,13 @@ describe('accessibility', () => {
     }
   })
 
-  it('has no axe violations on the Patches keyboard, off and with a key held', async () => {
+  it('has no axe violations with the floating keyboard open, idle and with a key held', async () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
     await showOnly('Brass Set 1')
-    const key = screen.getByRole('button', { name: 'Key C4' })
-    expect(key.getAttribute('aria-disabled')).toBe('true')
+    await openKeyboard()
     await expectNoAxeViolations()
-    await user.click(
-      screen.getByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' }),
-    )
+    const key = screen.getByRole('button', { name: 'Key C4' })
     key.focus()
     await user.keyboard('{ >}')
     await waitFor(() => expect(key.getAttribute('data-held')).toBe('true'))
@@ -396,6 +398,7 @@ describe('accessibility', () => {
     await userEvent
       .setup()
       .click(screen.getByRole('button', { name: 'Juno B23 Orchestral Pad: settings and tags' }))
+    await openKeyboard()
     expect(screen.getByRole('button', { name: 'Key C4' }).getAttribute('aria-disabled')).toBe(
       'true',
     )
