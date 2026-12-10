@@ -162,15 +162,6 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   synth, announced as a status, and if it can't play, an alert says why. A patch the synth would
   play as silence is marked Silent in text, and its Play button and the keyboard's keys are
   disabled and described by the reason and what to change.
-  A keyboard of 13 keys, in a named region under the list, plays the patch last played, opened or
-  changed, and says which. A key sounds for as long as it's held: with `Space` or `Enter`, or
-  with a pointer, even one that slides off it. A screen reader's activate plays a short note. The
-  keys are a toolbar with one tab stop moved with the arrow keys, `Home` and `End`, each named by
-  its note; a held key shows a dot as well as its octave's colour. Until a patch is chosen the keys
-  are disabled and described by a line saying how to choose one. Two buttons move the keys down or
-  up an octave and announce the new range; at either end the button stays focusable and says why
-  it does nothing. The keyboard stays at the foot of the window (not in short windows, where it
-  follows the list), and focus moving down the page scrolls clear of it.
   The Patches screen's two views, MD-7 patches and DX7 libraries, are one tab group moved with
   the arrow keys, `Home` and `End`; the chosen one is underlined as well as coloured. In both views
   search comes first, above the banks, and covers every bank: starting a search goes back to All,
@@ -230,6 +221,18 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   without sliding in, and the nav and mode-switch indicators snap into place.
 - **Language.** Every string comes from the locale files and the page's `lang` attribute follows
   the chosen language. British and American English are available so far.
+- **Keyboard.** The Keyboard button in the header, marked pressed while it's open, opens a
+  window of 13 keys over any screen, with focus on the keys. It plays the patch last played,
+  opened or changed on Patches (the first factory patch until then), and says which. A key sounds
+  for as long as it's held: with `Space` or `Enter`, or with a pointer, even one that slides off
+  it. A screen reader's activate plays a short note. The keys are a toolbar with one tab stop
+  moved with the arrow keys, `Home` and `End`, each named by its note; a held key shows a dot as
+  well as its octave's colour. On a patch that would be silent the keys are disabled and described
+  by the reason. Two buttons move the keys down or up an octave and announce the new range; at
+  either end the button stays focusable and says why it does nothing. `Escape` or the close button
+  shuts the window and returns focus to the header button.
+- **Floating windows.** The keyboard, the virtual MD-7 and the MD-7 screen drag by their title
+  bars with a pointer, or move with the arrow keys from the Move button in the title bar.
 - **MD-7 screen.** The MD-7 screen button in the header opens a window that mirrors the
   instrument's own screen, larger, over a USB cable to its Power In port (the emulator shows a
   sample page). The picture has a text alternative that lists the words on the screen. Under it,
@@ -261,9 +264,6 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   device link needs Web MIDI, and the screen mirror Web Serial, which only Chromium browsers have.
 - **One dark theme.** There is no light theme, and the app does not yet adapt to forced colours
   (such as Windows High Contrast).
-- **Moving the floating windows.** The virtual MD-7 and the MD-7 screen can only be moved by
-  dragging their title bars with a pointer. Both are fully usable from the keyboard where they
-  open.
 
 If something else gets in your way, please report it.
 
@@ -282,7 +282,7 @@ Every change runs `npm run check`, which includes:
   clear-slot question, the editor settings, the MIDI log, the footer while recording, the virtual
   MD-7, the MD-7 screen with its help, its guide and the guide's notes on the live screen, a DX7
   patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
-  Patches keyboard off, with a key held and on a silent patch, and a patch preview loading,
+  floating keyboard idle, with a key held and on a silent patch, and a patch preview loading,
   playing and failing
   (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text

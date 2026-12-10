@@ -16,6 +16,7 @@ import { useMidiRecorder } from '@/hooks/use-midi-recorder'
 import { useMonitor } from '@/hooks/use-monitor'
 import { useTurningFavicon } from '@/hooks/use-turning-favicon'
 import { useDevice } from '@/lib/device/device-provider'
+import type { KeyboardPatch } from '@/components/patches/patch-keyboard'
 
 // Each screen is its own chunk, loaded when first visited, so the main chunk stays small.
 const SetsScreen = lazy(() =>
@@ -34,6 +35,9 @@ const ScreenMirrorWindow = lazy(() =>
   import('@/components/screen/screen-mirror-window').then((m) => ({
     default: m.ScreenMirrorWindow,
   })),
+)
+const PatchKeyboard = lazy(() =>
+  import('@/components/patches/patch-keyboard').then((m) => ({ default: m.PatchKeyboard })),
 )
 const GatedScreen = lazy(() =>
   import('@/components/gated/gated-screen').then((m) => ({ default: m.GatedScreen })),
@@ -96,6 +100,15 @@ export default function App() {
   // The MD-7 screen mirror floats too, and only talks to the device once Connect is pressed.
   const [screenOpen, setScreenOpen] = useState(false)
 
+  // The keyboard floats over every screen, playing the patch last chosen on Patches.
+  const [keyboardOpen, setKeyboardOpen] = useState(false)
+  const [keyboardPatch, setKeyboardPatch] = useState<KeyboardPatch | null>(null)
+  const keyboardButton = useRef<HTMLButtonElement>(null)
+  const closeKeyboard = () => {
+    setKeyboardOpen(false)
+    keyboardButton.current?.focus()
+  }
+
   // A new screen starts at the top, as a new page would. Newer Chromium returns a promise from
   // `scrollTo`, which an effect must not return.
   useEffect(() => {
@@ -118,6 +131,9 @@ export default function App() {
         </a>
         <AppHeader
           monitor={monitor}
+          keyboardOpen={keyboardOpen}
+          onToggleKeyboard={() => setKeyboardOpen(!keyboardOpen)}
+          keyboardButtonRef={keyboardButton}
           deviceOpen={deviceOpen}
           onToggleDevice={() => setDeviceOpen(!deviceOpen)}
           screenOpen={screenOpen}
@@ -151,7 +167,12 @@ export default function App() {
                 />
               )}
               {route === 'patches' && (
-                <PatchesScreen card={card} set={set} monitor={monitor.state} />
+                <PatchesScreen
+                  card={card}
+                  set={set}
+                  monitor={monitor.state}
+                  onKeyboardPatch={setKeyboardPatch}
+                />
               )}
               {(route === 'sound' || route === 'effects' || route === 'settings') && (
                 <GatedScreen group={route} />
@@ -172,6 +193,11 @@ export default function App() {
           }
           onClose={() => setLogOpen(false)}
         />
+        {keyboardOpen && (
+          <Suspense fallback={null}>
+            <PatchKeyboard patch={keyboardPatch} onClose={closeKeyboard} />
+          </Suspense>
+        )}
         {screenOpen && (
           <Suspense fallback={null}>
             <ScreenMirrorWindow onClose={() => setScreenOpen(false)} />

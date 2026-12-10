@@ -15,6 +15,9 @@ const enGB = {
     screenToggle: 'MD-7 screen',
     editorSettings: 'Editor settings',
     dragWindow: 'Drag to move',
+    moveWindow: 'Move the {{title}} window',
+    moveWindowHint: 'Drag, or use the arrow keys, to move this window.',
+    keyboardToggle: 'Keyboard',
     midi: {
       connected: 'MD-7 connected',
       disconnected: 'MD-7 disconnected',
@@ -1292,7 +1295,7 @@ const enGB = {
       title: 'Keyboard',
       keys: 'Keyboard keys',
       plays: 'Plays {{name}}. Hold a key to hold its note.',
-      choose: 'To use the keyboard, choose a patch: press its Play button or open it.',
+      close: 'Close the keyboard',
       key: 'Key {{note}}',
       octave: 'Octave',
       octaveDown: 'Octave down',

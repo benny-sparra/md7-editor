@@ -101,9 +101,12 @@ test('holds notes on the keyboard for as long as a key or the pointer is down', 
   )
   await page.goto('/?emulator=0')
   await page.getByRole('link', { name: 'Patches' }).click()
-  const keyboard = page.getByRole('region', { name: 'Keyboard' })
+  const toggle = page.getByRole('button', { name: 'Keyboard', exact: true })
+  await toggle.click()
+  const keyboard = page.getByRole('complementary', { name: 'Keyboard' })
   const key = (note: string) => keyboard.getByRole('button', { name: `Key ${note}`, exact: true })
-  await expect(key('C4')).toBeDisabled()
+  await expect(keyboard.getByText(/^Plays Juno A11 Brass Set 1\./)).toBeVisible()
+  await expect(key('C4')).toBeFocused()
   await page.getByRole('button', { name: 'DX7 TAKE OFF: settings and tags' }).click()
   await expect(keyboard.getByText(/^Plays DX7 TAKE OFF\./)).toBeVisible()
   const notes = async () => (await sent(page)).filter((message) => /^i1n\d+l[01]Z$/.test(message))
@@ -138,6 +141,17 @@ test('holds notes on the keyboard for as long as a key or the pointer is down', 
   await expect.poll(async () => (await notes()).slice(-2)).toEqual(['i1n72l1Z', 'i1n72l0Z'])
   // The patch was loaded once, for all of those.
   expect(await patches(page)).toHaveLength(1)
+
+  // It floats over the other screens, moves with the arrow keys, and Escape closes it.
+  await page.getByRole('link', { name: 'Home' }).click()
+  await expect(keyboard.getByText(/^Plays DX7 TAKE OFF\./)).toBeVisible()
+  const before = (await keyboard.boundingBox())!
+  await keyboard.getByRole('button', { name: 'Move the Keyboard window' }).focus()
+  await page.keyboard.press('ArrowUp')
+  await expect.poll(async () => (await keyboard.boundingBox())!.y).toBeLessThan(before.y)
+  await page.keyboard.press('Escape')
+  await expect(keyboard).toBeHidden()
+  await expect(toggle).toBeFocused()
 })
 
 test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async ({ page }) => {
@@ -149,6 +163,7 @@ test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async
   const open = page.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' })
   await open.click()
   const panel = page.getByRole('region', { name: 'Settings of DX7 BRASS 1' })
+  await page.getByRole('button', { name: 'Keyboard', exact: true }).click()
   const key = page.getByRole('button', { name: 'Key C4', exact: true })
   await key.focus()
   await page.keyboard.press('Space')

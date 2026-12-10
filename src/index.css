@@ -549,11 +549,11 @@
 }
 
 /*
- * The Patches screen's keyboard stays at the foot of the window, so focus moving down the list
- * scrolls clear of it (WCAG 2.4.11).
+ * The floating keyboard opens at the foot of the window, so focus moving down the page scrolls
+ * clear of it (WCAG 2.4.11).
  */
-html:has([role='tabpanel']:not([hidden]) [data-patch-keyboard]) {
-  scroll-padding-bottom: 12rem;
+html:has([data-patch-keyboard]) {
+  scroll-padding-bottom: 20rem;
 }
 
 @utility lamp-lit {
