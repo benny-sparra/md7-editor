@@ -220,6 +220,10 @@ export function SettingsMenu({
   const titleId = useId()
   const panelId = useId()
   const [anchor, setAnchor] = useState<{ top: number; right: number } | null>(null)
+  // Until MIDI is granted or refused, the header's Connect MIDI is all there is to say. Once
+  // shown, the section stays, so trying again doesn't remove the button that was pressed.
+  const [showLink, setShowLink] = useState(false)
+  if (!showLink && (monitor.state.access === 'ready' || monitor.state.error)) setShowLink(true)
 
   // The panel sits in the top layer, above the floating windows, so it is placed by hand under
   // the button's right edge.
@@ -306,9 +310,11 @@ export function SettingsMenu({
             />
           </div>
           <div className="flex flex-col gap-3 p-3">
-            <Section icon={Usb} title={t('monitor.title')}>
-              <Md7Link monitor={monitor} />
-            </Section>
+            {showLink && (
+              <Section icon={Usb} title={t('monitor.title')}>
+                <Md7Link monitor={monitor} />
+              </Section>
+            )}
             <LanguageSection />
             {card.state.status === 'ready' && (
               <Section icon={Archive} title={t('card.backup.title')}>

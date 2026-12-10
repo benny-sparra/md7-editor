@@ -53,3 +53,12 @@ test('closes the editor settings on a press outside', async ({ page }) => {
   await page.getByRole('heading', { name: 'Kit' }).click({ force: true })
   await expect(settings).toBeHidden()
 })
+
+test('leaves connecting MIDI to the header until it has been asked for', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Connect MIDI' })).toBeVisible()
+  await page.getByRole('button', { name: 'Editor settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await expect(settings.getByRole('region', { name: 'This browser' })).toBeVisible()
+  await expect(settings.getByRole('region', { name: 'MD-7 link' })).toHaveCount(0)
+})
