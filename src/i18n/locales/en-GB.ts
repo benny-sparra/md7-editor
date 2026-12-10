@@ -1218,7 +1218,7 @@ const enGB = {
     crate: { all: 'All', favourites: 'Favourites', unused: 'Unused' },
     steps: 'How to build the kit',
     step: { key: 'Pick a key', sample: 'Drop a sample on it' },
-    addFile: 'Add a WAV to {{note}}…',
+    addFile: 'Add audio to {{note}}…',
     addingFile: 'Adding…',
     count_one: '{{count}} sample.',
     count_other: '{{count}} samples.',
@@ -1232,7 +1232,7 @@ const enGB = {
     noFavourites: 'No favourite slots. Star samples on the Samples screen.',
     noUnused: 'Every slot in use is on a key.',
     assignTo: 'Put slot {{slot}}, {{name}}, on {{note}}',
-    noSlots: 'No samples in this Set yet. Add a WAV from your computer to start.',
+    noSlots: 'No samples in this Set yet. Add audio from your computer to start.',
     print: 'Print kit sheet',
   },
   tagCrates: {

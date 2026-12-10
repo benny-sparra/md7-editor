@@ -1,7 +1,7 @@
 /**
  * F3: assign the 13 keys (C4–C5) to slots (docs/v1-spec.md §6). A crate of slot tiles sits under
- * the key bed: pick a key, then click a tile to put it there, or drag a tile onto any key. A WAV from
- * the computer goes straight onto the picked key, by way of the Library. The rail
+ * the key bed: pick a key, then click a tile to put it there, or drag a tile onto any key. An audio file
+ * from the computer goes straight onto the picked key, by way of the Library. The rail
  * filters the crate, as the bank rail does on the Patches screen, and the search narrows it by
  * slot number, name or path. Tiles are one line each, so all 102 user slots stay browsable.
  */
@@ -32,6 +32,7 @@ import {
   type TagCrate,
 } from '@/lib/workspace/tag-crates'
 import { cn } from '@/lib/utils'
+import { AUDIO_ACCEPT } from '@/lib/workspace/sample-bundle'
 import { NeedsSet } from '@/components/sets/needs-set'
 import { errorMessage, kitKeyName } from '@/components/messages'
 import { AuditionButton } from '@/components/samples/audition-button'
@@ -584,7 +585,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
                 ref={fileInput}
                 type="file"
                 hidden
-                accept=".wav,.wave,.aif,.aiff,audio/wav,audio/aiff"
+                accept={AUDIO_ACCEPT}
                 onChange={(event) => {
                   const file = event.target.files?.[0]
                   if (file) fileImport.add(file, selected)

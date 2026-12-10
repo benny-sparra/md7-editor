@@ -19,7 +19,7 @@ import type { ImportActions, ImportState } from '@/hooks/use-import'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import type { TurntableTracksActions, TurntableTracksState } from '@/hooks/use-turntable-tracks'
 import { cn } from '@/lib/utils'
-import { expandSources, type BundleSource } from '@/lib/workspace/sample-bundle'
+import { AUDIO_ACCEPT, expandSources, type BundleSource } from '@/lib/workspace/sample-bundle'
 import { errorMessage } from '@/components/messages'
 import { Badge, Button, inputClass } from '@/components/ui/controls'
 import { DiscIcon, DiscProgress } from '@/components/ui/disc'
@@ -31,7 +31,7 @@ type Option = (typeof OPTIONS)[number]
 
 const STEPS = ['add', 'check', 'place'] as const
 
-const ACCEPT = 'audio/*,.wav,.wave,.aif,.aiff,.mp3,.flac,.ogg,.zip,application/zip'
+const ACCEPT = `${AUDIO_ACCEPT},.zip,application/zip`
 
 /** Chromium's folder picker; not in React's input attributes. */
 const FOLDER_PICKER = { webkitdirectory: '' } as Record<string, string>
