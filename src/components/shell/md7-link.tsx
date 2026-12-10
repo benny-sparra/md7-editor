@@ -44,7 +44,10 @@ export function ConnectMidiButton({
         void monitor.actions.connect()
       }}
     >
-      {requesting ? t('monitor.connecting') : t('monitor.connect')}
+      {/* The small button is as wide as the app's name, too narrow for the full wait message. */}
+      {requesting
+        ? t(props.size === 'sm' ? 'app.midi.waiting' : 'monitor.connecting')
+        : t('monitor.connect')}
     </Button>
   )
 }

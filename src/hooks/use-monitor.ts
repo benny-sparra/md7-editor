@@ -13,6 +13,7 @@ import {
   type Md7MonitorState,
 } from '@/lib/midi/md7-state'
 import type { MidiAccess, MidiInputInfo } from '@/lib/midi/midi-access'
+import { isMidiAllowed } from '@/lib/midi/permission'
 import { MidiParser, type MidiEvent } from '@/lib/midi/parse'
 
 export interface MonitorState {
@@ -71,8 +72,19 @@ export function useMonitor(options: { autoConnect?: boolean } = {}): {
     }
   }, [device])
 
+  // Without `autoConnect`, connect only where that can't make the browser prompt.
   useEffect(() => {
-    if (autoConnect) void connect()
+    if (autoConnect) {
+      void connect()
+      return
+    }
+    let current = true
+    void isMidiAllowed().then((allowed) => {
+      if (allowed && current) void connect()
+    })
+    return () => {
+      current = false
+    }
   }, [autoConnect, connect])
 
   useEffect(() => {

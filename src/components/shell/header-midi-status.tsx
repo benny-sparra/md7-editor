@@ -46,6 +46,7 @@ export function HeaderMidiStatus({
           <ConnectMidiButton
             monitor={monitor}
             size="sm"
+            className="w-full justify-center"
             aria-describedby={hintId}
             title={t('monitor.connectIntro')}
             onClick={() => {
@@ -60,6 +61,7 @@ export function HeaderMidiStatus({
         <>
           <Button
             size="sm"
+            className="w-full justify-center"
             icon={<Usb size={14} aria-hidden />}
             aria-haspopup="dialog"
             aria-describedby={hintId}

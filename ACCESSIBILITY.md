@@ -45,7 +45,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   actions, and the card's rescan, open and close, sit in a menu behind a ⋮ button: the arrow
   keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
   The card's backups are in the editor settings.
-- **MIDI link.** Until MIDI access is granted, the line under the app's name is a Connect MIDI
+- **MIDI link.** If the browser already allows MIDI, the app connects as it opens, without a
+  prompt. Until access is granted, the line under the app's name is a Connect MIDI
   button, described as asking the browser for permission; once connected, focus moves to the
   state that replaces it. If permission is refused it becomes MIDI blocked, which opens the editor
   settings, where the reason is given.

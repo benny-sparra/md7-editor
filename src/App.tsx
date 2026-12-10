@@ -54,7 +54,8 @@ export default function App() {
   const sets = useSets()
   const set = useSet(sets)
   const card = useCard(sets.actions)
-  // The real device asks for MIDI from the Kit screen, so the browser doesn't prompt on load.
+  // The real device waits for Connect MIDI unless access was granted before, so the browser
+  // doesn't prompt on load.
   const monitor = useMonitor({ autoConnect: device.kind === 'emulated' })
   const recorder = useMidiRecorder(monitor.actions.subscribe)
   useTurningFavicon(monitor.state.connection === 'connected')

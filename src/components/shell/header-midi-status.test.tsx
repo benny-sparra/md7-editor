@@ -55,7 +55,7 @@ describe('HeaderMidiStatus', () => {
     const { user } = renderStatus(device)
 
     await user.click(connectButton())
-    const waiting = screen.getByRole('button', { name: 'Waiting for permission…' })
+    const waiting = screen.getByRole('button', { name: 'Waiting…' })
     expect(waiting.getAttribute('aria-disabled')).toBe('true')
     expect(document.activeElement).toBe(waiting)
     await user.click(waiting)
