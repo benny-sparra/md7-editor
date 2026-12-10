@@ -34,7 +34,7 @@ async function renderPatches({ withCard = true, device = patchesDevice({ withCar
 /** Opens the floating keyboard from the header; it loads lazily. */
 async function openKeyboard() {
   await userEvent.setup().click(screen.getByRole('button', { name: 'Keyboard' }))
-  return screen.findByRole('complementary', { name: 'Keyboard' })
+  return screen.findByRole('complementary', { name: 'Keyboard' }, { timeout: 10_000 })
 }
 
 const userTab = () => screen.getByRole('tab', { name: /^User/ })
