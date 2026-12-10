@@ -5,7 +5,7 @@ import { dx7ToAmy } from './dx7-amy'
 import { FACTORY_PATCHES } from './factory'
 import { junoFactoryPatch } from './juno'
 import { junoToAmy } from './juno-amy'
-import { factoryPatchWire } from './wire'
+import { factoryPatchWire, silentPatch } from './wire'
 
 describe('factoryPatchWire', () => {
   it('gives every factory patch a well-formed AMY string', () => {
@@ -33,5 +33,32 @@ describe('factoryPatchWire', () => {
 
   it('leaves AMYboard’s MIDI controller mappings out', () => {
     expect(factoryPatchWire({ index: 257, bank: 'amyboard' })).not.toContain('%')
+  })
+})
+
+describe('silentPatch', () => {
+  it('knows the nine factory patches AMY plays as silence', () => {
+    const silent = FACTORY_PATCHES.flatMap((patch) => {
+      const why = silentPatch(patch)
+      return why ? [`${patch.name}: ${why}`] : []
+    })
+    expect(silent).toEqual([
+      'Juno A82 Resonance Funk: noSource',
+      'Juno B23 Orchestral Pad: noLevel',
+      'Juno B27 FX Rise 1: noSource',
+      'Juno B28 FX Rise 2: noSource',
+      'Juno B35 Tomita: noSource',
+      'Juno B36 FX Sweep 1: noSource',
+      'Juno B66 Toy Rhodes: noSource',
+      'Juno B75 High Bells: noSource',
+      'Juno B85 Rocket Men: noSource',
+    ])
+  })
+
+  it('goes by the user’s version when there is one', () => {
+    const pad = { index: 74, bank: 'juno106' } as const
+    expect(silentPatch(pad, { juno: { ...junoFactoryPatch(74), vcaLevel: 80 } })).toBeNull()
+    const brass = { index: 0, bank: 'juno106' } as const
+    expect(silentPatch(brass, { juno: { ...junoFactoryPatch(0), saw: false } })).toBe('noSource')
   })
 })

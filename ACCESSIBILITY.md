@@ -150,7 +150,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   Each factory patch has a Play button that plays a phrase of about three seconds in the browser;
   it's marked pressed and named Stop while it plays, and its description says the sound is a
   preview from the MD-7's synth engine, not a recording of the instrument. The first Play loads the
-  synth, announced as a status, and if it can't play, an alert says why.
+  synth, announced as a status, and if it can't play, an alert says why. A patch the synth would
+  play as silence is marked Silent in text, and its Play button and the keyboard's keys are
+  disabled and described by the reason and what to change.
   A keyboard of 13 keys, in a named region under the list, plays the patch last played, opened or
   changed, and says which. A key sounds for as long as it's held: with `Space` or `Enter`, or
   with a pointer, even one that slides off it. A screen reader's activate plays a short note. The
@@ -257,7 +259,8 @@ Every change runs `npm run check`, which includes:
   Fill from tags dialog, the tag picker from a Library row and from a kit key's menu, the
   clear-slot question, the editor settings, the MIDI log, the footer while recording, the virtual
   MD-7, a DX7 patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
-  Patches keyboard off and with a key held, and a patch preview loading, playing and failing
+  Patches keyboard off, with a key held and on a silent patch, and a patch preview loading,
+  playing and failing
   (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text
   colour pairing from the theme tokens in `src/index.css`. jsdom has no layout, so axe cannot

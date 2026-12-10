@@ -82,6 +82,32 @@ describe('PatchesScreen', () => {
     )
   })
 
+  it('says why a silent patch can’t be played, until an edit gives it a sound', async () => {
+    await renderPatches()
+    const user = userEvent.setup()
+    const play = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Play Juno B23 Orchestral Pad',
+    })
+    const why = (element: HTMLElement) =>
+      document.getElementById(element.getAttribute('aria-describedby') ?? '')?.textContent
+    expect(play.disabled).toBe(true)
+    expect(why(play)).toMatch(/is silent: its VCA level is at zero\./)
+    expect(within(play.closest('tr')!).getByText('Silent')).toBeTruthy()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Juno B23 Orchestral Pad: settings and tags' }),
+    )
+    const key = screen.getByRole('button', { name: 'Key C4' })
+    expect(key.getAttribute('aria-disabled')).toBe('true')
+    expect(why(key)).toMatch(/is silent: its VCA level is at zero\./)
+
+    const vca = within(screen.getByRole('group', { name: 'VCA' }))
+    fireEvent.change(vca.getByRole('slider', { name: 'Level' }), { target: { value: '80' } })
+    expect(play.disabled).toBe(false)
+    expect(key.getAttribute('aria-disabled')).toBeNull()
+    expect(within(play.closest('tr')!).queryByText('Silent')).toBeNull()
+  })
+
   it('keeps the keyboard off until a patch is chosen, and says why', async () => {
     const device = patchesDevice()
     await renderPatches({ device })

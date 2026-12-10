@@ -60,8 +60,11 @@ export function PatchKeyboard({
   patch,
   onPlay,
 }: {
-  /** What the keys play, or null until a patch is chosen. `wire` is its AMY string as it is now. */
-  patch: { name: string; wire: () => string } | null
+  /**
+   * What the keys play, or null until a patch is chosen. `wire` is its AMY string as it is now,
+   * and `silent` says why it would make no sound, if it wouldn't.
+   */
+  patch: { name: string; wire: () => string; silent: string | null } | null
   /** Called as a key starts a note. */
   onPlay: () => void
 }) {
@@ -73,9 +76,10 @@ export function PatchKeyboard({
   const headingId = useId()
   const noteId = useId()
   const first = KIT_FIRST_NOTE + 12 * octave
+  const off = !patch || patch.silent !== null
 
   const press = (note: number) => {
-    if (!patch) return
+    if (!patch || off) return
     onPlay()
     void keys.press(note, patch.wire())
   }
@@ -94,8 +98,13 @@ export function PatchKeyboard({
         >
           {t('patches.keyboard.title')}
         </h3>
-        <p id={noteId} className="mr-auto min-w-0 truncate text-sm text-foreground">
-          {patch ? t('patches.keyboard.plays', { name: patch.name }) : t('patches.keyboard.choose')}
+        <p
+          id={noteId}
+          className={cn('mr-auto min-w-0 text-sm text-foreground', !patch?.silent && 'truncate')}
+        >
+          {patch
+            ? (patch.silent ?? t('patches.keyboard.plays', { name: patch.name }))
+            : t('patches.keyboard.choose')}
         </p>
         <div
           role="group"
@@ -137,8 +146,8 @@ export function PatchKeyboard({
               data-held={held || undefined}
               tabIndex={focused === key ? 0 : -1}
               aria-label={t('patches.keyboard.key', { note: noteName(note) })}
-              aria-disabled={patch ? undefined : true}
-              aria-describedby={patch ? undefined : noteId}
+              aria-disabled={off || undefined}
+              aria-describedby={off ? noteId : undefined}
               onFocus={() => setFocused(key)}
               onPointerDown={(event) => {
                 if (event.button !== 0) return
@@ -163,7 +172,7 @@ export function PatchKeyboard({
               onBlur={() => keys.release(note)}
               onClick={(event) => {
                 // A click with no pointer or key behind it, as a screen reader sends: a short note.
-                if (event.detail !== 0 || !patch) return
+                if (event.detail !== 0 || off) return
                 press(note)
                 setTimeout(() => keys.release(note), SHORT_NOTE_MS)
               }}

@@ -17,7 +17,7 @@ import type { Dx7Voice } from '@/lib/patches/dx7'
 import { FACTORY_PATCHES, type PatchBank } from '@/lib/patches/factory'
 import type { JunoPatch } from '@/lib/patches/juno'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, patchMatcher } from '@/lib/patches/search'
-import { factoryPatchWire } from '@/lib/patches/wire'
+import { factoryPatchWire, silentPatch } from '@/lib/patches/wire'
 import { cn } from '@/lib/utils'
 import type { TagCount } from '@/lib/workspace/tags'
 import { CardError } from '@/components/card/card-gate'
@@ -136,6 +136,8 @@ const PatchRow = memo(function PatchRow({
   const toggle = () => onToggle(index)
   const star = () => void onFavourite(index)
   const detailsId = `${foldId}-${index}`
+  const silent = silentPatch({ index, bank }, { juno: junoEdit })
+  const silentId = `${detailsId}-silent`
   const tabs: DetailsTab[] = hasSettings ? ['settings', 'tags'] : ['tags']
   const showing = hasSettings ? tab : 'tags'
   const choose = (next: DetailsTab) => {
@@ -172,10 +174,17 @@ const PatchRow = memo(function PatchRow({
           <AuditionButton
             playing={playing}
             label={t('patches.preview', { name })}
-            describedBy={previewNoteId}
+            // Still a Stop if an edit silences a patch that's playing.
+            disabled={silent !== null && !playing}
+            describedBy={silent ? silentId : previewNoteId}
             onPlay={play}
             onStop={onStop}
           />
+          {silent && (
+            <span id={silentId} hidden>
+              {t(`patches.silent.${silent}`, { name })}
+            </span>
+          )}
         </td>
         <th scope="row" className="px-2 py-1.5 font-mono text-base font-normal text-glow">
           <span title={t('patches.discPosition', { count: discClicks })}>{index}</span>
@@ -197,6 +206,11 @@ const PatchRow = memo(function PatchRow({
             {(junoEdit || dx7Edit) && (
               <span className="shrink-0 rounded-xs border border-border-strong px-1 font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
                 {t('patches.edited')}
+              </span>
+            )}
+            {silent && (
+              <span className="shrink-0 rounded-xs border border-border-strong px-1 font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+                {t('patches.silent.marker')}
               </span>
             )}
           </span>
@@ -377,6 +391,9 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
   // The factory patch the keyboard plays: the last one played, opened or changed.
   const [chosen, setChosen] = useState<number | null>(null)
   const chosenPatch = FACTORY_PATCHES.find((patch) => patch.index === chosen)
+  const chosenSilent = chosenPatch
+    ? silentPatch(chosenPatch, actions.edits(chosenPatch.index))
+    : null
   const toggleDetails = useCallback((index: number) => {
     setChosen(index)
     setInspecting((current) => (current === index ? null : index))
@@ -674,6 +691,9 @@ export function PatchesScreen({ card, set }: { card: CardController; set: SetCon
                 ? {
                     name: chosenPatch.name,
                     wire: () => factoryPatchWire(chosenPatch, actions.edits(chosenPatch.index)),
+                    silent:
+                      chosenSilent &&
+                      t(`patches.silent.${chosenSilent}`, { name: chosenPatch.name }),
                   }
                 : null
             }

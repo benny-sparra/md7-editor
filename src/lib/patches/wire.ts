@@ -49,3 +49,21 @@ export function factoryPatchWire(
       return AMYBOARD
   }
 }
+
+/** Why a patch would make no sound: no oscillator is on, or the VCA level is at zero. */
+export type SilentPatch = 'noSource' | 'noLevel'
+
+/**
+ * Nine factory Juno-106 patches play as silence in AMY: its filter doesn't whistle by itself as
+ * the Juno's does, so a patch with every oscillator off has nothing to hear, and it takes a VCA
+ * level of zero literally. An edit can fix either.
+ */
+export function silentPatch(
+  { index, bank }: Pick<FactoryPatch, 'index' | 'bank'>,
+  edits: PatchEdits = {},
+): SilentPatch | null {
+  if (bank !== 'juno106') return null
+  const { pulse, saw, dcoSub, dcoNoise, vcaLevel } = edits.juno ?? junoFactoryPatch(index)
+  if (!pulse && !saw && dcoSub === 0 && dcoNoise === 0) return 'noSource'
+  return vcaLevel === 0 ? 'noLevel' : null
+}

@@ -253,4 +253,10 @@ screen silent until MIDI-in firmware ships, and even then only with the unit att
    velocity sensitivity, LFO delay, transpose and the sync switches (ref 08 §2.2), and the editor
    says that changing them isn't heard.
 
+   Every factory Play was run through the real engine: 249 sound, and nine Juno-106 patches are
+   silent. Eight have every oscillator off (A82, B27, B28, B35, B36, B66, B75, B85), relying on the
+   Juno's filter whistling by itself, which AMY's doesn't, and B23 has a VCA level of zero. Their
+   Play and keys are disabled, with the reason, until an edit gives them a sound (`silentPatch`).
+   The strings are the MD-7's own, so it may well be silent on these too.
+
 9. **Hardware pass.** Compare recordings of a few patches from the MD-7 and the browser (§6).

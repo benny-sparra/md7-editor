@@ -344,6 +344,18 @@ describe('accessibility', () => {
     await user.keyboard('{/ }')
   })
 
+  it('has no axe violations on a silent patch, with Play and the keyboard off', async () => {
+    await renderApp(withCard(), 'patches')
+    await showOnly('Orchestral Pad')
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Juno B23 Orchestral Pad: settings and tags' }))
+    expect(screen.getByRole('button', { name: 'Key C4' }).getAttribute('aria-disabled')).toBe(
+      'true',
+    )
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations on a factory patch’s Tags tab, with chips and suggestions', async () => {
     const device = withCard()
     device.patchMeta.items.set(0, { index: 0, favourite: false, tags: ['brass'] })

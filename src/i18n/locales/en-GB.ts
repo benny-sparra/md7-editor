@@ -1176,6 +1176,13 @@ const enGB = {
     previewNote:
       'Play and the keyboard sound a patch in your browser, as AMY, the MD-7’s synth engine, plays it. It isn’t a recording of the MD-7.',
     synthLoading: 'Loading the synth…',
+    silent: {
+      marker: 'Silent',
+      noSource:
+        '{{name}} is silent: no oscillator is on. A Juno-106 can sound its filter on its own, which AMY can’t. Turn on Pulse or Saw, or raise Sub or Noise, in its settings.',
+      noLevel:
+        '{{name}} is silent: its VCA level is at zero. Raise Level under VCA in its settings.',
+    },
     keyboard: {
       title: 'Keyboard',
       keys: 'Keyboard keys',
