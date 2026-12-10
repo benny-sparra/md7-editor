@@ -1,7 +1,9 @@
+import { CircleQuestionMark } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/controls'
 import { DetentKnob } from '@/components/ui/disc'
 import { followLink, routeHref, type Route } from './route'
 
@@ -9,7 +11,8 @@ import { followLink, routeHref, type Route } from './route'
  * The screen index: the MD-7's screens as big words across the top, each led by the left disc as a
  * selector knob turned to that screen's detent (Sets at 12 o'clock, then clockwise). A bar slides
  * under the current one, taking that screen's tone so Samples, Kit and Patches tell apart at a
- * glance. The screens that wait on firmware have no link here (docs/plan/gated-tabs.md).
+ * glance. The screens that wait on firmware have no link here (docs/plan/gated-tabs.md). At the end
+ * of the row, outside the index, a button opens the "Learn the MD-7" guide.
  */
 
 const LIVE: Route[] = ['home', 'samples', 'kit', 'patches']
@@ -22,7 +25,15 @@ const TONE: Partial<Record<Route, { bar: string; text: string }>> = {
   patches: { bar: 'bg-tone-patches', text: 'text-tone-patches' },
 }
 
-export function AppNav({ route }: { route: Route }) {
+export function AppNav({
+  route,
+  learnOpen,
+  onToggleLearn,
+}: {
+  route: Route
+  learnOpen: boolean
+  onToggleLearn: () => void
+}) {
   const { t } = useTranslation()
   const listRef = useRef<HTMLDivElement>(null)
   const [bar, setBar] = useState<{ left: number; width: number } | null>(null)
@@ -88,23 +99,33 @@ export function AppNav({ route }: { route: Route }) {
   )
 
   return (
-    <nav aria-label={t('nav.label')} className="border-b border-border bg-chrome">
-      <div
-        ref={listRef}
-        className="relative mx-auto flex max-w-6xl items-end gap-x-6 overflow-x-auto px-4"
-      >
-        {LIVE.map((name, index) => link(name, index))}
-        {bar && (
-          <span
-            aria-hidden
-            className={cn(
-              'pointer-events-none absolute bottom-0 h-[3px] transition-[left,width,background-color] duration-300 ease-[cubic-bezier(0.3,1.3,0.5,1)] motion-reduce:transition-none',
-              TONE[route]?.bar ?? 'bg-accent',
+    <div className="border-b border-border bg-chrome">
+      <div className="mx-auto flex max-w-6xl items-center">
+        <nav aria-label={t('nav.label')} className="min-w-0 flex-1">
+          <div ref={listRef} className="relative flex items-end gap-x-6 overflow-x-auto px-4">
+            {LIVE.map((name, index) => link(name, index))}
+            {bar && (
+              <span
+                aria-hidden
+                className={cn(
+                  'pointer-events-none absolute bottom-0 h-[3px] transition-[left,width,background-color] duration-300 ease-[cubic-bezier(0.3,1.3,0.5,1)] motion-reduce:transition-none',
+                  TONE[route]?.bar ?? 'bg-accent',
+                )}
+                style={{ left: bar.left, width: bar.width }}
+              />
             )}
-            style={{ left: bar.left, width: bar.width }}
-          />
-        )}
+          </div>
+        </nav>
+        <Button
+          className="mr-4 shrink-0"
+          aria-pressed={learnOpen}
+          title={t('screen.guide.tab')}
+          icon={<CircleQuestionMark size={16} aria-hidden />}
+          onClick={onToggleLearn}
+        >
+          <span className="sr-only sm:not-sr-only">{t('screen.guide.tab')}</span>
+        </Button>
       </div>
-    </nav>
+    </div>
   )
 }
