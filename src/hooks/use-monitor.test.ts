@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MidiAccessError } from '@/lib/midi/midi-access'
 import { createVirtualMd7 } from '@/lib/midi/virtual-md7'
@@ -12,7 +12,40 @@ async function renderMonitor(device: FakeDevice = fakeDevice(), autoConnect = tr
   return { device, ...hook }
 }
 
+/** What the browser says about the MIDI permission; jsdom has no Permissions API of its own. */
+function stubMidiPermission(state: PermissionState) {
+  const query = vi.fn().mockResolvedValue({ state })
+  Object.defineProperty(navigator, 'permissions', { configurable: true, value: { query } })
+  return query
+}
+
 describe('useMonitor', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'permissions')
+  })
+
+  it('connects without being asked when MIDI is already allowed', async () => {
+    const query = stubMidiPermission('granted')
+    const { result } = await renderMonitor(fakeDevice(), false)
+    await waitFor(() => expect(result.current.state.access).toBe('ready'))
+    expect(query).toHaveBeenCalledWith({ name: 'midi', sysex: false })
+  })
+
+  it.each(['prompt', 'denied'] as const)(
+    'doesn’t connect by itself while the permission is %s',
+    async (permission) => {
+      const query = stubMidiPermission(permission)
+      const device = fakeDevice()
+      const requestMidi = vi.spyOn(device, 'requestMidi')
+      const { result } = await renderMonitor(device, false)
+      await act(async () => {
+        await query.mock.results[0]?.value
+      })
+      expect(requestMidi).not.toHaveBeenCalled()
+      expect(result.current.state.access).toBe('idle')
+    },
+  )
+
   it('connects and auto-selects the MD-7', async () => {
     const { result, device } = await renderMonitor()
     expect(result.current.state).toMatchObject({
