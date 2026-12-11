@@ -34,6 +34,14 @@ export function NameDialog({
       initialFocus={field}
       onClose={onCancel}
       className="w-[min(26rem,calc(100vw-1rem))]"
+      footer={
+        <div className="flex justify-end border-t border-border px-4 py-3">
+          {/* Enter in the field submits the form; the button saves the same way. */}
+          <Button variant="primary" disabled={!trimmed} onClick={() => onSave(trimmed)}>
+            {t('sets.save')}
+          </Button>
+        </div>
+      }
     >
       <form
         className="flex flex-col gap-4 p-4"
@@ -54,12 +62,6 @@ export function NameDialog({
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        <div className="flex justify-end gap-2">
-          {/* Enter in the field submits the form; the button saves the same way. */}
-          <Button variant="primary" disabled={!trimmed} onClick={() => onSave(trimmed)}>
-            {t('sets.save')}
-          </Button>
-        </div>
       </form>
     </Dialog>
   )

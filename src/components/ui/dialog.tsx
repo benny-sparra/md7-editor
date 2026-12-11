@@ -2,7 +2,8 @@
  * The app's modal window: a native modal `<dialog>` with a chrome title bar and a close button, so
  * Escape closes it, the page behind is inert and focus returns to the control that opened it. Every
  * way out (the close button, Escape, a backdrop click with `lightDismiss`, or the owner unmounting
- * it) closes the element, which is what hands focus back.
+ * it) closes the element, which is what hands focus back. The title bar and the `footer` stay put:
+ * only the body between them scrolls.
  */
 import { X } from 'lucide-react'
 import {
@@ -55,6 +56,8 @@ export interface DialogProps extends Omit<
   initialFocus?: 'close' | RefObject<HTMLElement | null>
   /** Sets the width, such as `w-[min(30rem,calc(100vw-1rem))]`. */
   className?: string
+  /** Stays under the body while it scrolls, such as the dialog's action. */
+  footer?: ReactNode
   children: ReactNode
 }
 
@@ -69,6 +72,7 @@ export function Dialog({
   lightDismiss = false,
   initialFocus,
   className,
+  footer,
   children,
   ...props
 }: DialogProps) {
@@ -124,6 +128,8 @@ export function Dialog({
       {...(lightDismiss ? { closedby: 'any' } : {})}
       {...props}
       onCancel={(event) => {
+        // React bubbles this from a dialog inside this one, which is that dialog's business.
+        if (event.target !== event.currentTarget) return
         // Escape, or a backdrop click with lightDismiss. Left alone, the browser closes the dialog.
         if (!dismissible || onDismiss) event.preventDefault()
         if (dismissible) onDismiss?.()
@@ -137,7 +143,7 @@ export function Dialog({
         if (!dialog.current?.open) onClose()
       }}
       className={cn(
-        'm-auto rounded-sm border border-black/60 bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60',
+        'm-auto max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-sm border border-black/60 bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60 open:flex',
         className,
       )}
     >
@@ -156,7 +162,8 @@ export function Dialog({
           onClick={dismiss}
         />
       </div>
-      {children}
+      <div className="relative min-h-0 overflow-y-auto">{children}</div>
+      {footer}
     </dialog>
   )
 }

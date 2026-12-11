@@ -104,8 +104,25 @@ export function KitFillDialog({
       onClose={onClose}
       dismissible={!busy}
       className="w-[min(40rem,calc(100vw-1rem))]"
+      footer={
+        <div className="flex justify-end border-t border-border p-3">
+          <Button
+            variant="primary"
+            icon={busy ? <DiscIcon turning muted /> : <Grid3x3 size={14} aria-hidden />}
+            aria-disabled={why || !all ? true : undefined}
+            aria-describedby={why ? `${id}-why` : undefined}
+            className={cn((why || !all) && 'opacity-50')}
+            onClick={() => void apply()}
+          >
+            {busy ? t('kitFill.filling') : t('kitFill.apply')}
+          </Button>
+          <span id={`${id}-why`} hidden>
+            {why}
+          </span>
+        </div>
+      }
     >
-      <div className="flex max-h-[75vh] flex-col gap-4 overflow-y-auto p-4 text-sm">
+      <div className="flex flex-col gap-4 p-4 text-sm">
         {loadError && <p role="alert">{errorMessage(t, loadError)}</p>}
         {!all && !loadError && (
           <p role="status" className="text-muted-foreground">
@@ -203,21 +220,6 @@ export function KitFillDialog({
             )}
           </>
         )}
-      </div>
-      <div className="flex justify-end border-t border-border p-3">
-        <Button
-          variant="primary"
-          icon={busy ? <DiscIcon turning muted /> : <Grid3x3 size={14} aria-hidden />}
-          aria-disabled={why || !all ? true : undefined}
-          aria-describedby={why ? `${id}-why` : undefined}
-          className={cn((why || !all) && 'opacity-50')}
-          onClick={() => void apply()}
-        >
-          {busy ? t('kitFill.filling') : t('kitFill.apply')}
-        </Button>
-        <span id={`${id}-why`} hidden>
-          {why}
-        </span>
       </div>
     </Dialog>
   )

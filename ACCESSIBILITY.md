@@ -205,7 +205,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   two selection edges replace dragging across the waveform: the edges take the same keys as the
   trim markers, and the selection's start, end and length are shown as text. The edit tools are
   one toolbar tab stop moved with the arrow keys, `Home` and `End`; its Effects button opens a
-  menu moved with the up and down arrows, and effects that need settings open a dialog.
+  menu moved with the up and down arrows, and effects that need settings open a dialog on its
+  first field, which Close or `Escape` leaves for the Effects button.
   `Ctrl` or `Command` + `Z` undoes (with `Shift`, redoes) anywhere in the editor except a text
   field. The edits made so far are listed as text under History, so the result can be checked
   without the waveform. The playhead line shown while audio plays is decoration.
@@ -244,7 +245,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   either end the button stays focusable and says why it does nothing. `Escape` or the close button
   shuts the window and returns focus to the header button.
 - **Floating windows.** The keyboard, the virtual MD-7 and the MD-7 screen drag by their title
-  bars with a pointer, or move with the arrow keys from the Move button in the title bar.
+  bars with a pointer, or move with the arrow keys from the Move button, the grille at the start
+  of the title bar. In these windows and in dialogs, the title bar and any footer stay in place
+  while the content between them scrolls.
 - **MD-7 screen.** Learn the MD-7, at the end of the screen nav, opens a window whose Live
   screen tab mirrors the instrument's own screen, larger, over a USB cable to its Power In port
   (the emulator shows a sample page). The picture has a text alternative that lists the words on the screen. Under it,

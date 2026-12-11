@@ -761,7 +761,6 @@ const enGB = {
     normaliseTitle: 'Normalise',
     normaliseDb: 'Peak level (dBFS, 0 or below)',
     apply: 'Apply',
-    cancel: 'Cancel',
     history: 'History ({{count}})',
     savedEdit: '{{edit}} (saved)',
     op: {

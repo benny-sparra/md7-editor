@@ -292,9 +292,9 @@ export function SettingsMenu({
           aria-labelledby={titleId}
           tabIndex={-1}
           style={anchor ? { top: anchor.top, right: anchor.right } : undefined}
-          className="fixed inset-auto m-0 flex max-h-[calc(100dvh-7rem)] w-[min(26rem,calc(100vw-1rem))] flex-col overflow-y-auto rounded-sm bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)] outline-none"
+          className="fixed inset-auto m-0 flex max-h-[calc(100dvh-7rem)] w-[min(26rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-sm bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)] outline-none"
         >
-          <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-4">
+          <div className="flex items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-4">
             <Cog size={16} aria-hidden className="text-chrome-ink-muted" />
             <h2 id={titleId} className="text-base text-chrome-ink">
               {t('editorSettings.title')}
@@ -310,7 +310,7 @@ export function SettingsMenu({
               }}
             />
           </div>
-          <div className="flex flex-col gap-3 p-3">
+          <div className="relative flex min-h-0 flex-col gap-3 overflow-y-auto p-3">
             <Section
               icon={Usb}
               title={t('monitor.title')}
