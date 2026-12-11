@@ -203,7 +203,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   two selection edges replace dragging across the waveform: the edges take the same keys as the
   trim markers, and the selection's start, end and length are shown as text. The edit tools are
   one toolbar tab stop moved with the arrow keys, `Home` and `End`; its Effects button opens a
-  menu moved with the up and down arrows, and effects that need settings open a dialog.
+  menu moved with the up and down arrows, and effects that need settings open a dialog on its
+  first field, which Close or `Escape` leaves for the Effects button.
   `Ctrl` or `Command` + `Z` undoes (with `Shift`, redoes) anywhere in the editor except a text
   field. The edits made so far are listed as text under History, so the result can be checked
   without the waveform. The playhead line shown while audio plays is decoration.

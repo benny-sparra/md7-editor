@@ -46,6 +46,7 @@ import { cn } from '@/lib/utils'
 import { formatNumber, framesToMs } from '@/components/format'
 import { errorMessage } from '@/components/messages'
 import { Button, Notice, inputClass, labelClass } from '@/components/ui/controls'
+import { Dialog } from '@/components/ui/dialog'
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 
@@ -233,7 +234,9 @@ export function AudioEditor({
   const track = useRef<HTMLDivElement>(null)
   const toolbar = useRef<HTMLDivElement>(null)
   const menu = useRef<HTMLDivElement>(null)
-  const dialog = useRef<HTMLDialogElement>(null)
+  const effectForm = useRef<HTMLFormElement | null>(null)
+  // The effect's dialog opens on its first field rather than its close button.
+  const effectField = useRef<HTMLElement | null>(null)
   const preselected = useRef<string | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const onUndoKey = useRef<(event: globalThis.KeyboardEvent) => void>(() => {})
@@ -492,27 +495,16 @@ export function AudioEditor({
   }
 
   const closeDialog = () => {
-    const element = dialog.current
-    if (element?.close) element.close()
-    else {
-      element?.removeAttribute('open')
-      setForm(null)
-      effectsButton()?.focus()
-    }
+    setForm(null)
+    effectsButton()?.focus()
   }
-
-  useEffect(() => {
-    const element = dialog.current
-    if (!form || !element || element.open) return
-    if (element.showModal) element.showModal()
-    else element.setAttribute('open', '')
-    element.querySelector<HTMLElement>('input, select')?.focus()
-  }, [form])
 
   const onEffect = (effect: Effect) => {
     if (why(effect)) return
     closeMenu()
     if (isForm(effect)) {
+      // The dialog hands focus back to whatever had it when it opened.
+      effectsButton()?.focus()
       setForm(effect)
       return
     }
@@ -1030,41 +1022,37 @@ export function AudioEditor({
         </span>
       ))}
 
-      <dialog
-        ref={dialog}
-        aria-label={current?.title}
-        onClose={() => {
-          setForm(null)
-          effectsButton()?.focus()
-        }}
-        {...{ closedby: 'any' }}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(20rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-sm border border-black/60 bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60 open:flex"
-      >
-        {current && (
+      {current && (
+        <Dialog
+          title={current.title}
+          onClose={closeDialog}
+          initialFocus={effectField}
+          lightDismiss
+          className="w-[min(20rem,calc(100vw-1rem))]"
+          footer={
+            <div className="flex justify-end border-t border-border px-4 py-3">
+              <Button variant="primary" onClick={() => effectForm.current?.requestSubmit()}>
+                {t('sampleEdit.apply')}
+              </Button>
+            </div>
+          }
+        >
           <form
             key={form}
-            className="flex min-h-0 flex-col"
+            ref={(element) => {
+              effectForm.current = element
+              effectField.current = element?.querySelector('input, select') ?? null
+            }}
+            className="flex flex-col gap-3 p-4"
             onSubmit={(event: FormEvent<HTMLFormElement>) => {
               event.preventDefault()
               if (run(current.toOp(new FormData(event.currentTarget)))) closeDialog()
             }}
           >
-            <h3 className="px-4 pt-4 pb-3 text-base text-heading">{current.title}</h3>
-            <div className="relative flex min-h-0 flex-col gap-3 overflow-y-auto px-4 py-1">
-              {current.body}
-            </div>
-            <div className="flex justify-end gap-2 px-4 pt-3 pb-4">
-              <Button onClick={closeDialog}>{t('sampleEdit.cancel')}</Button>
-              <Button
-                variant="primary"
-                onClick={(event) => event.currentTarget.form?.requestSubmit()}
-              >
-                {t('sampleEdit.apply')}
-              </Button>
-            </div>
+            {current.body}
           </form>
-        )}
-      </dialog>
+        </Dialog>
+      )}
     </div>
   )
 }

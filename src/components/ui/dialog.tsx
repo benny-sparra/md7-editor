@@ -128,6 +128,8 @@ export function Dialog({
       {...(lightDismiss ? { closedby: 'any' } : {})}
       {...props}
       onCancel={(event) => {
+        // React bubbles this from a dialog inside this one, which is that dialog's business.
+        if (event.target !== event.currentTarget) return
         // Escape, or a backdrop click with lightDismiss. Left alone, the browser closes the dialog.
         if (!dismissible || onDismiss) event.preventDefault()
         if (dismissible) onDismiss?.()

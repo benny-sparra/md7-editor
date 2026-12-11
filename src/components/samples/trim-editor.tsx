@@ -27,6 +27,7 @@ import type { WavInfo } from '@/lib/wav/types'
 import { cn } from '@/lib/utils'
 import { formatNumber, framesToMs } from '@/components/format'
 import { errorMessage } from '@/components/messages'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, Notice, inputClass, labelClass } from '@/components/ui/controls'
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
@@ -90,29 +91,12 @@ export function TrimEditor({
   const editPanel = useRef<HTMLDivElement>(null)
   const [tagsFloor, setTagsFloor] = useState<number | undefined>(undefined)
   const [confirming, setConfirming] = useState(false)
-  const confirmRef = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    const dialog = confirmRef.current
-    if (!confirming || !dialog || dialog.open) return
-    if (dialog.showModal) dialog.showModal()
-    else dialog.setAttribute('open', '')
-  }, [confirming])
-
   const close = () => {
     if (editDirty) setConfirming(true)
     else onClose()
   }
   useImperativeHandle(closeRef, () => close)
 
-  const closeConfirm = () => {
-    const dialog = confirmRef.current
-    if (dialog?.close) dialog.close()
-    else {
-      dialog?.removeAttribute('open')
-      setConfirming(false)
-    }
-  }
   const frames = record.frames
   const rate = record.sample_rate_hz
   const [zoom, setZoom] = useState(1)
@@ -498,32 +482,19 @@ export function TrimEditor({
           </fieldset>
         </div>
       </div>
-      <dialog
-        ref={confirmRef}
-        aria-labelledby={`${headingId}-confirm`}
-        aria-describedby={`${headingId}-confirm-body`}
-        onClose={() => setConfirming(false)}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-sm border border-black/60 bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60 open:flex"
+      <ConfirmDialog
+        open={confirming}
+        title={t('sampleEdit.confirmTitle')}
+        confirmLabel={t('sampleEdit.confirmDiscard')}
+        closeLabel={t('sampleEdit.confirmKeep')}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setConfirming(false)
+          onClose()
+        }}
       >
-        <h2 id={`${headingId}-confirm`} className="px-4 pt-4 pb-2 text-base text-heading">
-          {t('sampleEdit.confirmTitle')}
-        </h2>
-        <p id={`${headingId}-confirm-body`} className="min-h-0 overflow-y-auto px-4 text-sm">
-          {t('sampleEdit.confirmBody')}
-        </p>
-        <div className="flex justify-end gap-2 p-4">
-          <Button onClick={closeConfirm}>{t('sampleEdit.confirmKeep')}</Button>
-          <Button
-            variant="primary"
-            onClick={() => {
-              closeConfirm()
-              onClose()
-            }}
-          >
-            {t('sampleEdit.confirmDiscard')}
-          </Button>
-        </div>
-      </dialog>
+        {t('sampleEdit.confirmBody')}
+      </ConfirmDialog>
     </section>
   )
 }

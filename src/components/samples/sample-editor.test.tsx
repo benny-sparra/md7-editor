@@ -133,6 +133,17 @@ describe('SampleEditor', () => {
     expect(within(editor).getAllByRole('listitem', { hidden: true })).toHaveLength(1)
   })
 
+  it('opens an effect on its field, and Close returns to Effects with no Cancel', async () => {
+    const { user } = await openEditAudio()
+    await effect(user, 'Gain…')
+    const form = screen.getByRole('dialog', { name: 'Gain' })
+    expect(document.activeElement).toBe(within(form).getByRole('spinbutton', { name: 'Gain (dB)' }))
+    expect(within(form).queryByRole('button', { name: 'Cancel' })).toBeNull()
+    await user.click(within(form).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog', { name: 'Gain' })).toBeNull()
+    expect(document.activeElement).toBe(tool('Effects'))
+  })
+
   it('keeps a normalise level above 0 dBFS out of the edits', async () => {
     const { user, editor } = await openEditAudio()
     await effect(user, 'Normalise…')

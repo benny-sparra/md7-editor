@@ -32,6 +32,22 @@ describe('Dialog', () => {
     expect(body?.contains(screen.getByRole('button', { name: 'Save' }))).toBe(false)
   })
 
+  it('ignores Escape meant for a dialog inside it', () => {
+    const onDismiss = vi.fn()
+    render(
+      <Dialog title="Edit sample" onDismiss={onDismiss} onClose={() => {}}>
+        <Dialog title="Gain" onClose={() => {}}>
+          <input aria-label="Amount" />
+        </Dialog>
+      </Dialog>,
+    )
+    fireEvent(
+      screen.getByRole('dialog', { name: 'Gain' }),
+      new Event('cancel', { bubbles: false, cancelable: true }),
+    )
+    expect(onDismiss).not.toHaveBeenCalled()
+  })
+
   it('closes from the close button', async () => {
     const user = userEvent.setup()
     const { onClose, dialog } = renderDialog()
