@@ -37,11 +37,15 @@ describe('SettingsMenu MD-7 link', () => {
     )
     const user = userEvent.setup()
     const settings = screen.getByRole('dialog', { name: 'Settings' })
-    expect(within(settings).queryByRole('region', { name: 'MD-7 link' })).toBeNull()
+    // Before then it shows only where the header has no room for its own Connect button.
+    const link = within(settings).getByRole('region', { name: 'MD-7 link' })
+    expect(link.classList).toContain('sm:hidden')
 
-    await user.click(screen.getByRole('button', { name: 'Connect MIDI' }))
-    const link = await within(settings).findByRole('region', { name: 'MD-7 link' })
-    expect(within(link).getByRole('alert').textContent).toMatch(/MIDI permission was refused/)
+    // The header's button comes first.
+    await user.click(screen.getAllByRole('button', { name: 'Connect MIDI' })[0]!)
+    const alert = await within(link).findByRole('alert')
+    expect(alert.textContent).toMatch(/MIDI permission was refused/)
+    expect(link.classList).not.toContain('sm:hidden')
 
     device.midiError = null
     within(link).getByRole('button', { name: 'Connect MIDI' }).focus()

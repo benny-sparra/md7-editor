@@ -28,6 +28,7 @@ export function ConnectMidiButton({
 }) {
   const { t } = useTranslation()
   const requesting = monitor.state.access === 'requesting'
+  const small = props.size === 'sm'
 
   return (
     <Button
@@ -40,6 +41,8 @@ export function ConnectMidiButton({
           <Usb size={props.size === 'sm' ? 14 : 16} aria-hidden />
         )
       }
+      // In the header the visible word is just "Connect", under the box's MIDI heading.
+      aria-label={small && !requesting ? t('monitor.connect') : undefined}
       aria-disabled={requesting || undefined}
       onClick={(event) => {
         if (requesting) return
@@ -47,10 +50,10 @@ export function ConnectMidiButton({
         void monitor.actions.connect()
       }}
     >
-      {/* The small button is as wide as the app's name, too narrow for the full wait message. */}
+      {/* The small button sits in the header's narrow MIDI box, so it says less. */}
       {requesting
-        ? t(props.size === 'sm' ? 'app.midi.waiting' : 'monitor.connecting')
-        : t('monitor.connect')}
+        ? t(small ? 'app.midi.waiting' : 'monitor.connecting')
+        : t(small ? 'app.midi.connect' : 'monitor.connect')}
     </Button>
   )
 }

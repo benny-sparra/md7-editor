@@ -43,11 +43,12 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
   The card's backups are in the editor settings.
 - **MIDI link.** If the browser already allows MIDI, the app connects as it opens, without a
-  prompt. Until access is granted, the header's MIDI box, beside the set switcher,
-  holds a Connect MIDI button, described as asking the browser for permission; once connected, focus moves to the
-  state that replaces it. If permission is refused it becomes MIDI blocked, which opens the editor
-  settings, where the reason is given with a button to try again. Once access is granted, the
-  settings also hold the choice of MIDI input.
+  prompt. Until access is granted, the header's MIDI group, beside the set switcher, holds a
+  Connect button (named Connect MIDI), described as asking the browser for permission; once
+  connected, focus moves to the state that replaces it. If permission is refused it becomes MIDI
+  blocked, which opens the editor settings, where the reason is given with a button to try again.
+  Once access is granted, the settings also hold the choice of MIDI input. Windows narrower than
+  640px leave the header's group out, and the editor settings hold the Connect MIDI button instead.
 - **Sets.** The header names the active set on a button that opens a list of every set: the
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
   or the button again closes it and returns focus to the button. When the active set isn't on a card yet, or has

@@ -27,14 +27,14 @@ export function MidiMeters({
     <div
       aria-hidden
       className={cn(
-        'grid grid-cols-[auto_auto] items-center gap-x-1.5 gap-y-1 text-[0.6875rem]/4 whitespace-nowrap text-chrome-ink-muted md:gap-x-2 md:text-xs/4',
+        'grid grid-cols-[auto_auto] items-center justify-start gap-x-2 gap-y-0.5 text-[0.6875rem]/3 whitespace-nowrap text-chrome-ink-muted',
         className,
       )}
     >
       <span>{t('app.meter.in')}</span>
-      <MidiMeter subscribe={subscribeIn} className="h-3" />
+      <MidiMeter subscribe={subscribeIn} className="h-2.5" />
       <span>{t('app.meter.out')}</span>
-      <MidiMeter subscribe={subscribeSentMidi} className="h-3" />
+      <MidiMeter subscribe={subscribeSentMidi} className="h-2.5" />
     </div>
   )
 }

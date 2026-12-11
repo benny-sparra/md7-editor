@@ -30,6 +30,7 @@ const connectButton = () => screen.getByRole('button', { name: 'Connect MIDI' })
 describe('HeaderMidiStatus', () => {
   it('connects from the keyboard and moves focus to the state', async () => {
     const { device, user } = renderStatus()
+    expect(connectButton().textContent).toBe('Connect')
     expect(
       document.getElementById(connectButton().getAttribute('aria-describedby') ?? '')?.textContent,
     ).toBe('Your browser will ask for permission.')

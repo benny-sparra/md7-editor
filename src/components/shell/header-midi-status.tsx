@@ -38,8 +38,8 @@ export function HeaderMidiStatus({
   }, [offerConnect, access])
 
   return (
-    // As high as the text it can hold, so a button doesn't make the header taller.
-    <div className="flex h-5 items-center text-sm" aria-live="polite">
+    // As high as the button it can hold, so connecting doesn't move the meters.
+    <div className="flex h-6 w-full items-center text-sm" aria-live="polite">
       {offerConnect ? (
         <>
           <ConnectMidiButton
