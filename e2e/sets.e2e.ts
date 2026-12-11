@@ -114,7 +114,16 @@ test('switches sets from the header and sees the transfer size change', async ({
   await expect(page.getByRole('button', { name: 'Set: typical' })).toBeFocused()
   await expectUpToDate(page)
 
-  await page.getByRole('button', { name: 'Set: typical' }).click()
+  // Pressing the button a second time closes the list, rather than reopening it.
+  const trigger = page.getByRole('button', { name: 'Set: typical' })
+  await trigger.click()
+  await expect(list).toBeVisible()
+  await trigger.click()
+  await expect(list).toBeHidden()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  await expect(trigger).toBeFocused()
+
+  await trigger.click()
   await page.getByRole('option', { name: /^typical copy/ }).click()
   await expectToWrite(page, 'samples/Clap.wav', '94 KB')
 })

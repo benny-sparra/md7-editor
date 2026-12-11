@@ -83,21 +83,22 @@ export function SetSwitcher({ sets, set }: { sets: SetsController; set: SetContr
         aria-label={t('sets.switcher.label', { name })}
         aria-describedby={markText ? `${id}-mark` : undefined}
         popoverTarget={POPOVER ? id : undefined}
+        // Pressing it while open leaves focus in the list, so the list's blur doesn't close it
+        // before the press does, which would open it again.
+        onMouseDown={open ? (event) => event.preventDefault() : undefined}
         onClick={
           POPOVER
             ? undefined
             : () => {
-                setOpen(!open)
-                if (!open) requestAnimationFrame(focusSelected)
+                if (open) return close()
+                setOpen(true)
+                requestAnimationFrame(focusSelected)
               }
         }
         className="flex w-full min-w-0 items-center gap-2 rounded-sm border border-accent bg-well px-3 py-1.5 text-left text-sm text-chrome-ink hover:border-glow"
       >
         <Layers size={16} aria-hidden className="shrink-0 text-accent" />
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          <span className="font-display text-[10px] font-semibold tracking-[0.16em] text-chrome-ink-muted uppercase">
-            {t('sets.switcher.heading')}
-          </span>
           <span className="truncate text-chrome-ink">{name}</span>
           {markText && (
             <span id={`${id}-mark`} className="truncate text-xs text-accent">

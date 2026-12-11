@@ -43,14 +43,14 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
   The card's backups are in the editor settings.
 - **MIDI link.** If the browser already allows MIDI, the app connects as it opens, without a
-  prompt. Until access is granted, the line under the app's name is a Connect MIDI
-  button, described as asking the browser for permission; once connected, focus moves to the
+  prompt. Until access is granted, the header's MIDI box, beside the set switcher,
+  holds a Connect MIDI button, described as asking the browser for permission; once connected, focus moves to the
   state that replaces it. If permission is refused it becomes MIDI blocked, which opens the editor
   settings, where the reason is given with a button to try again. Once access is granted, the
   settings also hold the choice of MIDI input.
 - **Sets.** The header names the active set on a button that opens a list of every set: the
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
-  closes it and returns focus to the button. When the active set isn't on a card yet, or has
+  or the button again closes it and returns focus to the button. When the active set isn't on a card yet, or has
   changed since it was last applied, the button says so in its accessible description as well as
   in text. The Home screen welcomes you, says what a set is, and lists every set as an item with its sample count, last update, and how many slots and kit keys it fills (the gauges are a definition list, so each count is read with its name); its radio buttons are one tab stop that picks the active set with the arrow keys. Each item has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete, and for the active set Apply to card and Versions first. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
   Rename and Duplicate ask for a name in a dialog whose field takes focus, and `Enter` saves.
@@ -243,9 +243,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   shuts the window and returns focus to the header button.
 - **Floating windows.** The keyboard, the virtual MD-7 and the MD-7 screen drag by their title
   bars with a pointer, or move with the arrow keys from the Move button in the title bar.
-- **MD-7 screen.** The MD-7 screen button in the header opens a window that mirrors the
-  instrument's own screen, larger, over a USB cable to its Power In port (the emulator shows a
-  sample page). The picture has a text alternative that lists the words on the screen. Under it,
+- **MD-7 screen.** Learn the MD-7, at the end of the screen nav, opens a window whose Live
+  screen tab mirrors the instrument's own screen, larger, over a USB cable to its Power In port
+  (the emulator shows a sample page). The picture has a text alternative that lists the words on the screen. Under it,
   help for the page on screen is plain text: a heading, a summary, and a list of what each control
   does there. Connect, Pause and Disconnect are ordinary buttons, a status line says whether the
   mirror is live, and errors are announced. Where the browser has no Web Serial, Connect is

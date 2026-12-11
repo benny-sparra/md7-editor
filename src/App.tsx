@@ -137,8 +137,6 @@ export default function App() {
           keyboardButtonRef={keyboardButton}
           deviceOpen={deviceOpen}
           onToggleDevice={() => setDeviceOpen(!deviceOpen)}
-          screenOpen={screenView !== null}
-          onToggleScreen={() => setScreenView(screenView ? null : 'live')}
           settingsOpen={settingsOpen}
           onSettingsOpenChange={setSettingsOpen}
           card={card}

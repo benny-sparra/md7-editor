@@ -12,7 +12,6 @@ const enGB = {
     skip: 'Skip to content',
     loadingScreen: 'Loading…',
     deviceToggle: 'Virtual MD-7',
-    screenToggle: 'MD-7 screen',
     editorSettings: 'Editor settings',
     dragWindow: 'Drag to move',
     meter: { in: 'MIDI in', out: 'MIDI out' },
@@ -456,7 +455,6 @@ const enGB = {
     },
     switcher: {
       label: 'Set: {{name}}',
-      heading: 'Set',
       none: 'No set',
       list: 'Sets',
       empty: 'No sets yet.',
