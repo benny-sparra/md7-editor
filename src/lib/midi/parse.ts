@@ -1,14 +1,16 @@
 /**
  * A stateful parser from raw MIDI bytes to typed events.
  *
- * The MD-7 sends only note on, note off, CC1 (a velocity mirror after every note on and note off)
- * and CC123, never with running status (ref 02 §4). The parser still handles the whole MIDI 1.0
+ * The MD-7 sends notes, a velocity mirror CC after every note on and note off, CC123 and, with
+ * newer firmware, its Free Play settings (`md7-control.ts`), never with running status (ref 02 §4). The parser still handles the whole MIDI 1.0
  * byte stream, so a keyboard or DAW standing in for the device, or a future firmware, can't
  * confuse it.
  */
 
-/** CC1, which the firmware sends right after each note on (`Bn 01 vel`) and note off (`Bn 01 00`). */
-export const CC_VELOCITY_MIRROR = 1
+/** The CC the firmware sends right after each note on (`Bn 69 vel`) and note off (`Bn 69 00`). */
+export const CC_VELOCITY_MIRROR = 105
+/** The mirror's number in older firmware. Newer firmware uses CC1 for MOD. */
+const CC_VELOCITY_MIRROR_OLD = 1
 /** CC123, the firmware's panic (`Bn 7B 00`). */
 export const CC_ALL_NOTES_OFF = 123
 
@@ -40,7 +42,7 @@ interface ControlChangeEvent extends EventBase {
   controller: number
   value: number
   /**
-   * The note whose CC1 velocity mirror this is (ref 02 §4), when it directly follows that note's
+   * The note whose velocity mirror this is (ref 02 §4), when it directly follows that note's
    * note on or note off on the same channel with the matching value. `undefined` for any other CC.
    */
   mirrorOf?: number
@@ -72,7 +74,7 @@ export class MidiParser {
   private data: number[] = []
   private expected = 0
   private sysex: number[] | null = null
-  /** The CC1 mirror the firmware sends next, if the last message was a note on or note off. */
+  /** The mirror the firmware sends next, if the last message was a note on or note off. */
   private pendingMirror: { channel: number; note: number; value: number } | null = null
 
   /** Parses a chunk of bytes. Messages may span chunks; incomplete ones wait for the next chunk. */
@@ -183,7 +185,7 @@ export class MidiParser {
         }
         if (
           pending &&
-          d1 === CC_VELOCITY_MIRROR &&
+          (d1 === CC_VELOCITY_MIRROR || d1 === CC_VELOCITY_MIRROR_OLD) &&
           pending.channel === channel &&
           pending.value === d2
         ) {

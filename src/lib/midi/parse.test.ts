@@ -109,10 +109,10 @@ describe('MidiParser', () => {
       expect(split).toHaveLength(fixture.messages.length)
     })
 
-    it('pairs every CC1 mirror with the note before it', () => {
+    it('pairs every velocity mirror with the note before it', () => {
       const events = new MidiParser().push(flatten(fixture.messages))
       const pairs = events.flatMap((event, index) => {
-        if (event.type !== 'cc' || event.controller !== 1) return []
+        if (event.type !== 'cc' || event.controller !== 105) return []
         const before = events[index - 1]
         const note = before.type === 'note-on' || before.type === 'note-off' ? before.note : null
         return [{ before: before.type, note, mirrorOf: event.mirrorOf }]

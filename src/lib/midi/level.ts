@@ -14,7 +14,7 @@ const REST = 0.04
 
 export function raiseLevel(level: number, event: MidiEvent): number {
   if (event.type === 'note-on') return Math.max(level, event.velocity / 127)
-  // A release isn't a hit, and the MD-7's CC1 mirror repeats the note before it.
+  // A release isn't a hit, and the MD-7's velocity mirror repeats the note before it.
   if (event.type === 'note-off' || (event.type === 'cc' && event.mirrorOf !== undefined)) {
     return level
   }

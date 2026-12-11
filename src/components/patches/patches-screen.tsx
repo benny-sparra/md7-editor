@@ -8,7 +8,7 @@ import { Fragment, memo, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
-import type { MonitorState } from '@/hooks/use-monitor'
+import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { useMyPatches } from '@/hooks/use-my-patches'
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
@@ -359,11 +359,13 @@ export function PatchesScreen({
   card,
   set,
   monitor,
+  subscribeMidi,
   onKeyboardPatch,
 }: {
   card: CardController
   set: SetController
   monitor: MonitorState
+  subscribeMidi: MonitorActions['subscribe']
   /** Tells the floating keyboard what to play. */
   onKeyboardPatch: (patch: KeyboardPatch | null) => void
 }) {
@@ -611,6 +613,7 @@ export function PatchesScreen({
         <div className="flex min-w-0 flex-col gap-2">
           <Md7Panel
             monitor={monitor}
+            subscribe={subscribeMidi}
             patch={chosenPatch?.index ?? null}
             ownPatch={chosenMine?.name ?? null}
           />

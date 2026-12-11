@@ -72,7 +72,7 @@ describe('useMonitor', () => {
       channel: 3,
       noteCount: 2,
     })
-    // Note on plus CC1 mirror for each key.
+    // Note on plus velocity mirror for each key.
     expect(result.current.state.monitor.log).toHaveLength(4)
     act(() => device.md7.release(60))
     expect(result.current.state.monitor.heldNotes).toEqual([])
@@ -91,7 +91,7 @@ describe('useMonitor', () => {
       device.md7.press(62, 100)
       device.md7.release(62)
     })
-    expect(seen).toEqual(['note-on 62', 'cc1', 'note-off 62', 'cc1'])
+    expect(seen).toEqual(['note-on 62', 'cc105', 'note-off 62', 'cc105'])
     unsubscribe()
     act(() => device.md7.press(64))
     expect(seen).toHaveLength(4)

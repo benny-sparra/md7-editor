@@ -163,8 +163,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   settings the MD-7 doesn't play are described by a note saying that changing them isn't heard.
   While an MD-7 is connected, On your MD-7, above the list, loads the factory patch you play or
   open onto it, with a switch to stop it doing so and a status line saying what was sent. Its Sound
-  controls fold out as named groups of knobs and a filter type switch; the MD-7 can't report its
-  settings, so each control reads Not set until it's changed here.
+  controls fold out as named groups of knobs and a filter type switch. In Free Play the MD-7
+  reports its patch and settings, so the controls and the status line follow changes made on it;
+  with older firmware each control reads Not set until it's changed here.
   Each factory patch has a Play button that plays a phrase of about three seconds in the browser;
   it's marked pressed and named Stop while it plays, and its description says the sound is a
   preview from the MD-7's synth engine, not a recording of the instrument. The info button beside

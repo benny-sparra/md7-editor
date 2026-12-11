@@ -176,6 +176,7 @@ export default function App() {
                   card={card}
                   set={set}
                   monitor={monitor.state}
+                  subscribeMidi={monitor.actions.subscribe}
                   onKeyboardPatch={setKeyboardPatch}
                 />
               )}

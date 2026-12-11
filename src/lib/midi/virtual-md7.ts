@@ -45,7 +45,11 @@ interface VirtualPortListener {
   stateChange(): void
 }
 
-export type VirtualMd7Device = VirtualMd7 & VirtualMidiDevice
+export type VirtualMd7Device = VirtualMd7 &
+  VirtualMidiDevice & {
+    /** Sends any message, for what `press` and `release` don't cover. */
+    emit(...bytes: number[]): void
+  }
 
 const DEFAULT_VELOCITY = 100
 
@@ -108,6 +112,7 @@ export function createVirtualMd7(options: VirtualMd7Options = {}): VirtualMd7Dev
     allNotesOff() {
       send(0xb0 | (channel - 1), CC_ALL_NOTES_OFF, 0)
     },
+    emit: send,
     disconnect() {
       setState(false)
     },
