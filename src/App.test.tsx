@@ -267,6 +267,28 @@ describe('Card screen', () => {
     expect(await device.sets.list()).toHaveLength(2)
   })
 
+  it('says how to get the card ready, then can keep its sounds instead of replacing them', async () => {
+    const device = fakeDevice()
+    await device.sets.put(emptySet())
+    const user = userEvent.setup()
+    await renderApp(device)
+    // Plugged in after the app opened, so no card is open yet.
+    device.card = new MemoryCardStore(typicalCard().files)
+    await activeSetMenu(user)
+    await user.click(screen.getByRole('menuitem', { name: 'Apply to card' }))
+    const insert = screen.getByRole('dialog', { name: 'Get your SD card ready' })
+    const choose = within(insert).getByRole('button', { name: 'Choose card…' })
+    expect(document.activeElement).toBe(choose)
+    await user.keyboard('{Enter}')
+    const dialog = await screen.findByRole('dialog', { name: /^Apply .+ to / }, { timeout: 5_000 })
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Import this card as a set instead' }),
+    )
+    expect(await screen.findByText(/^Imported the card as a new set\./)).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: /^Apply .+ to / })).toBeNull()
+    expect(await device.sets.list()).toHaveLength(2)
+  })
+
   it('warns that the pads are empty, fills them, then says what to do on the MD-7', async () => {
     const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
     const [seeded] = await device.sets.list()

@@ -43,6 +43,11 @@ export interface ApplyPlan {
    * only if the user asks. Never a mic take, and never a file no manifest used.
    */
   removable: string[]
+  /**
+   * Files the card's current manifest uses whose audio the MD-7 won't play after applying: the Set
+   * leaves them out, or writes something else over them. As the card spells them.
+   */
+  dropped: string[]
   /** Card paths the Set uses that have no Library sample behind them, so nothing can be written. */
   unresolved: string[]
   manifest: 'same' | 'changed'
@@ -191,14 +196,18 @@ export async function planApply(
   const manifest = manifestIsSame(card.manifestText, manifestText) ? 'same' : 'changed'
 
   const setKeys = new Set(setPaths.map((path) => path.toLowerCase()))
+  const overwritten = new Set(
+    writes.filter((write) => write.reason === 'different').map((write) => write.path.toLowerCase()),
+  )
   const removable: string[] = []
+  const dropped: string[] = []
   if (card.manifestText !== undefined) {
     for (const path of manifestPaths(parseLoadInfo(card.manifestText).info)) {
       const key = path.toLowerCase()
       const entry = onCard.get(key)
-      if (!entry || setKeys.has(key) || MIC_TAKE.test(baseName(entry.path))) continue
-      if (key === MANIFEST_PATH || key === MANIFEST_TMP_PATH) continue
-      removable.push(entry.path)
+      if (!entry || key === MANIFEST_PATH || key === MANIFEST_TMP_PATH) continue
+      if (!setKeys.has(key) || overwritten.has(key)) dropped.push(entry.path)
+      if (!setKeys.has(key) && !MIC_TAKE.test(baseName(entry.path))) removable.push(entry.path)
     }
   }
 
@@ -222,6 +231,7 @@ export async function planApply(
     writes,
     unchanged,
     removable,
+    dropped,
     unresolved,
     manifest,
     manifestText,

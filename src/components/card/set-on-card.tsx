@@ -1,6 +1,6 @@
 /**
  * The active set and the SD card (docs/plan/sets-build.md §2). "Apply to card" opens the card if
- * none is open, then compares it with the set in a dialog before anything is written. "Import
+ * none is open, after saying how to get it to this computer, then compares it with the set in a dialog before anything is written. "Import
  * card" asks for a card and keeps it as a new set. What they're doing and did shows as toasts,
  * and the apply dialog while it's open.
  */
@@ -16,6 +16,7 @@ import { Toast } from '@/components/ui/toast'
 import { ApplyDialog } from './apply-dialog'
 import { useTimeFormat } from './card-backup'
 import { CardError } from './card-gate'
+import { InsertCardDialog } from './insert-card-dialog'
 import { NextStepsDialog } from './next-steps-dialog'
 
 export function useSetOnCard(
@@ -34,6 +35,8 @@ export function useSetOnCard(
   const time = useTimeFormat()
   const record = set.state.status === 'ready' ? set.state.record : null
   const [applying, setApplying] = useState<SetPlan | null>(null)
+  // Apply was asked for with no card open, so first say how to get the card to this computer.
+  const [askingCard, setAskingCard] = useState(false)
   const [done, setDone] = useState<'applied' | 'imported' | null>(null)
   const [skipped, setSkipped] = useState(0)
   // How many samples the apply dialog's button just put on the pads.
@@ -43,6 +46,7 @@ export function useSetOnCard(
   const [seenReadOnly, setSeenReadOnly] = useState<string | null>(null)
 
   const openApply = async () => {
+    setAskingCard(false)
     setDone(null)
     setFilled(0)
     if (!record || !(await set.actions.flush())) return
@@ -72,16 +76,25 @@ export function useSetOnCard(
     if (ok) setDone('applied')
   }
 
-  const importCard = async () => {
-    setDone(null)
-    await set.actions.flush()
-    // A card is always asked for: importing is how a card you choose comes in.
-    if (!(await card.actions.open())) return
+  const importOpenCard = async () => {
     const imported = await card.actions.importAsSet()
     if (imported) {
       setDone('imported')
       setSkipped(imported.issues.length)
     }
+  }
+
+  const importCard = async () => {
+    setDone(null)
+    await set.actions.flush()
+    // A card is always asked for: importing is how a card you choose comes in.
+    if (await card.actions.open()) await importOpenCard()
+  }
+
+  const keepCard = async () => {
+    setApplying(null)
+    await set.actions.flush()
+    await importOpenCard()
   }
 
   const free = busy === null && cardStatus !== 'opening' && cardStatus !== 'loading'
@@ -114,6 +127,9 @@ export function useSetOnCard(
 
   const dialog = (
     <>
+      {askingCard && (
+        <InsertCardDialog onChoose={() => void openApply()} onClose={() => setAskingCard(false)} />
+      )}
       {applying && record && label && (
         <ApplyDialog
           plan={applying}
@@ -125,6 +141,7 @@ export function useSetOnCard(
           emptyPads={!hasPads && record.info.slots.length > 0}
           filledPads={filled}
           onFillPads={() => void fillPads()}
+          onKeepCard={() => void keepCard()}
           onApply={(options) => void apply(options)}
           onCancel={() => setApplying(null)}
         />
@@ -136,7 +153,10 @@ export function useSetOnCard(
   )
 
   return {
-    apply: record && free ? () => void openApply() : null,
+    apply:
+      record && free
+        ? () => (cardStatus === 'ready' ? void openApply() : setAskingCard(true))
+        : null,
     importCard: free ? () => void importCard() : null,
     status,
     dialog,

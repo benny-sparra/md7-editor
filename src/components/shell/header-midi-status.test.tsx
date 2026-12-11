@@ -29,7 +29,7 @@ const connectButton = () => screen.getByRole('button', { name: 'Connect MIDI' })
 
 describe('HeaderMidiStatus', () => {
   it('connects from the keyboard and moves focus to the state', async () => {
-    const { device, user } = renderStatus()
+    const { user } = renderStatus()
     expect(connectButton().textContent).toBe('Connect')
     expect(
       document.getElementById(connectButton().getAttribute('aria-describedby') ?? '')?.textContent,
@@ -42,11 +42,22 @@ describe('HeaderMidiStatus', () => {
     await waitFor(() => expect(screen.getByText('MD-7 connected')).toBeTruthy())
     expect(screen.queryByRole('button')).toBeNull()
     expect(document.activeElement?.textContent).toBe('MD-7 connected')
+  })
 
-    // With access granted there is nothing to press: the state follows the cable.
+  it('opens the connection help when the MD-7 isn’t there', async () => {
+    const { device, user, onShowSettings } = renderStatus()
+    await user.click(connectButton())
+    await screen.findByText('MD-7 connected')
+
     act(() => device.md7.disconnect())
-    expect(screen.getByText('MD-7 disconnected')).toBeTruthy()
-    expect(screen.queryByRole('button')).toBeNull()
+    const help = screen.getByRole('button', { name: 'MD-7 disconnected' })
+    expect(document.getElementById(help.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+      'Opens the settings, which say how to connect it.',
+    )
+    await user.tab()
+    expect(document.activeElement).toBe(help)
+    await user.keyboard('{Enter}')
+    expect(onShowSettings).toHaveBeenCalledOnce()
   })
 
   it('stays focused and says so while the browser is asking', async () => {
