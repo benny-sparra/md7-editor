@@ -6,7 +6,7 @@ import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import { clearKitKey, clearSlot, setTrim } from '@/lib/card/model'
 import { SLOT_MAX, SLOT_MIN, type Issue, type Severity } from '@/lib/card/types'
-import { Badge, Button } from '@/components/ui/controls'
+import { Button } from '@/components/ui/controls'
 import { issueMessage } from '@/components/messages'
 
 const SEVERITIES: Severity[] = ['error', 'warning', 'info']
@@ -92,15 +92,6 @@ export function IssueList({
 
   return (
     <div className="flex flex-col gap-4">
-      <ul aria-label={t('card.issues.summary')} className="flex flex-wrap gap-2">
-        {SEVERITIES.map((severity) => (
-          <li key={severity}>
-            <Badge tone={severity}>
-              {t(`card.issues.count.${severity}`, { count: bySeverity(severity).length })}
-            </Badge>
-          </li>
-        ))}
-      </ul>
       {SEVERITIES.map((severity) => {
         const list = bySeverity(severity)
         if (list.length === 0) return null
