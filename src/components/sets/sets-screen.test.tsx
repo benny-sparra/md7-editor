@@ -57,6 +57,21 @@ describe('SetsScreen', () => {
     ).toEqual(['Build', 'Apply', 'Import'])
   })
 
+  it('opens the Learn the MD-7 guide from the drawing, using the keyboard', async () => {
+    await renderSets(await twoSets())
+    const user = userEvent.setup()
+    const hero = screen.getByRole('region', { name: 'Welcome to the MD-7 Editor' })
+    const drawing = within(hero).getByRole('button', { name: 'New to the MD-7, click for a guide' })
+    expect(drawing.getAttribute('aria-pressed')).toBeNull()
+
+    drawing.focus()
+    await user.keyboard('{Enter}')
+    await screen.findByRole('complementary', { name: 'Learn the MD-7' })
+    // Pressing it again keeps the guide open; the nav's toggle closes it.
+    await user.click(drawing)
+    expect(screen.getByRole('complementary', { name: 'Learn the MD-7' })).toBeTruthy()
+  })
+
   it('lists each set as an item with its samples, last update, slots and kit keys', async () => {
     const list = await renderSets(await twoSets())
     const items = within(list).getAllByRole('listitem')
