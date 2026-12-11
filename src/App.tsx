@@ -158,7 +158,14 @@ export default function App() {
             className="flex min-w-0 flex-1 flex-col pb-(--device-pad,0px) motion-safe:animate-enter"
           >
             <Suspense fallback={<ScreenLoading />}>
-              {route === 'home' && <SetsScreen sets={sets} set={set} card={card} />}
+              {route === 'home' && (
+                <SetsScreen
+                  sets={sets}
+                  set={set}
+                  card={card}
+                  onOpenGuide={() => setScreenOpen(true)}
+                />
+              )}
               {route === 'samples' && <SamplesScreen card={card} sets={sets} set={set} />}
               {route === 'kit' && (
                 <KitScreen

@@ -259,7 +259,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   of the title bar. In these windows and in dialogs, the title bar and any footer stay in place
   while the content between them scrolls.
 - **Learn the MD-7.** A button at the end of the screen nav opens a guide that needs no device. On
-  a narrow screen the button shows only its icon and keeps its name. The guide lists the MD-7's
+  a narrow screen the button shows only its icon and keeps its name. On the home screen the MD-7
+  drawing is a button that opens the guide too, named by the line of text on it. The guide lists the MD-7's
   modes as its own mode menu does, as vertical tabs: one tab stop, where the up and down arrows,
   `Home` and `End` move and choose. Each mode shows a sample screen, whose text alternative lists
   the words on it, with numbered markers over it, and buttons below it for the notes that have

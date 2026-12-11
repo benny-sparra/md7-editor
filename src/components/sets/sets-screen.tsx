@@ -7,7 +7,7 @@
  */
 import { ChevronDown, HardDriveUpload, Import, Plus, SlidersHorizontal } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
@@ -43,9 +43,10 @@ type Naming =
 
 /**
  * The screen's first panel: the MD-7 drawing on a platter's grooves beside what a Set is and the
- * three things you do with one. The drawing is decoration only.
+ * three things you do with one. The drawing is a button that opens the "Learn the MD-7" guide, named
+ * by the line of text on it; the drawing itself is decoration.
  */
-function SetsHero() {
+function SetsHero({ onOpenGuide }: { onOpenGuide: () => void }) {
   const { t } = useTranslation()
   const steps = [
     { key: 'build', icon: SlidersHorizontal },
@@ -58,17 +59,26 @@ function SetsHero() {
       className="grid overflow-hidden rounded-sm border border-border bg-surface md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
     >
       {/* The drawing runs to the panel's edges; only the text keeps padding. */}
-      <div
-        aria-hidden
-        className="relative h-56 min-w-0 overflow-hidden sm:h-72 md:h-auto md:min-h-72"
+      <button
+        type="button"
+        onClick={onOpenGuide}
+        className="group relative h-56 min-w-0 cursor-pointer overflow-hidden text-left focus-visible:-outline-offset-4 sm:h-72 md:h-auto md:min-h-72"
       >
-        <span className="absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
-        {/* Larger than its column, so the model fills it; the far ends of its sway are clipped. */}
-        <Md7Wireframe
-          weight={1.6}
-          className="absolute -top-12 -left-10 h-[calc(100%+6rem)] w-[calc(100%+5rem)]"
-        />
-      </div>
+        <span aria-hidden>
+          <span className="absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
+          {/* Larger than its column, so the model fills it; the far ends of its sway are clipped. */}
+          <Md7Wireframe
+            weight={1.6}
+            className="absolute -top-12 -left-10 h-[calc(100%+6rem)] w-[calc(100%+5rem)]"
+          />
+        </span>
+        <span className="absolute bottom-4 left-4 rounded-xs bg-surface px-1.5 text-sm text-muted-foreground group-hover:text-heading">
+          <Trans
+            i18nKey="sets.hero.guidePrompt"
+            components={{ u: <span className="underline" /> }}
+          />
+        </span>
+      </button>
       <div className="flex min-w-0 flex-col justify-center gap-5 p-6">
         <div>
           <h2 id="sets-title" className="font-display text-2xl font-bold text-heading sm:text-3xl">
@@ -232,10 +242,13 @@ export function SetsScreen({
   sets,
   set,
   card,
+  onOpenGuide,
 }: {
   sets: SetsController
   set: SetController
   card: CardController
+  /** Opens the "Learn the MD-7" guide. */
+  onOpenGuide: () => void
 }) {
   const { t } = useTranslation()
   const [naming, setNaming] = useState<Naming | null>(null)
@@ -300,7 +313,7 @@ export function SetsScreen({
 
   return (
     <div className="flex flex-col gap-4">
-      <SetsHero />
+      <SetsHero onOpenGuide={onOpenGuide} />
       <Panel
         title={t('sets.list')}
         labelledBy="sets-heading"

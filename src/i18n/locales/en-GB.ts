@@ -482,6 +482,7 @@ const enGB = {
       import: 'Import',
       importBody:
         'Bring in a card you already have, or a set someone shared as a zip. Keep as many as you like and switch between them from the header.',
+      guidePrompt: 'New to the MD-7, <u>click</u> for a guide',
     },
     list: 'Your sets',
     choose: 'Active set',
