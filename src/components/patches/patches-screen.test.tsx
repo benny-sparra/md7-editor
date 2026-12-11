@@ -1031,13 +1031,10 @@ describe('PatchesScreen', () => {
       return { device, keyboard, md7, browser, user: userEvent.setup() }
     }
 
-    it('is the browser until the MD-7 is chosen, which says what it needs', async () => {
+    it('is the browser until the MD-7 is chosen', async () => {
       const { device, keyboard, md7, browser, user } = await openWithMd7()
       expect(within(keyboard).getByRole('radiogroup', { name: 'Play on' })).toBeTruthy()
       expect((browser as HTMLInputElement).checked).toBe(true)
-      const note = document.getElementById(md7.getAttribute('aria-describedby') ?? '')!
-      expect(note.textContent).toMatch(/only in Free Play, and older firmware ignores them/)
-      expect(note.hidden).toBe(true)
 
       await user.keyboard('{a>}')
       await waitFor(() => expect([...device.synth.sounding]).toEqual([60]))
@@ -1048,7 +1045,6 @@ describe('PatchesScreen', () => {
       await user.keyboard('{ArrowRight}')
       expect(document.activeElement).toBe(md7)
       expect((md7 as HTMLInputElement).checked).toBe(true)
-      expect(note.hidden).toBe(false)
       await user.keyboard('{Home}')
       expect(document.activeElement).toBe(browser)
       await user.keyboard('{End}')

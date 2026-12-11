@@ -1298,8 +1298,6 @@ const enGB = {
       highest: 'This is the highest octave.',
       output: 'Play on',
       outputs: { browser: 'Browser', md7: 'MD-7' },
-      md7Note:
-        'The MD-7 plays these keys only in Free Play, and older firmware ignores them. It loads its own version of the patch, so your changes aren’t heard.',
       notOnMd7:
         '{{name}} is one of your own patches, which the MD-7 can’t play. Choose Browser to hear it.',
     },

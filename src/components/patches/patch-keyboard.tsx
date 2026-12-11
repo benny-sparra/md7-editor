@@ -3,8 +3,8 @@
  * patch last chosen on the Patches screen (the first factory patch until then) for as long as a
  * key is held, by pointer, with Space or Enter, or with the computer keyboard
  * (`@/lib/computer-keys`) while focus is in the window. The keys are one tab stop moved with the
- * arrow keys, Home and End; two buttons, or Z and X, move them down or up an octave, and a held
- * key lights in that octave's colour, as on the device. While an MD-7 is connected, a switch
+ * arrow keys, Home and End; two buttons, or Z and X, move them down or up an octave. The keys are
+ * outlined in that octave's colour, and light in it while held, as on the device. While an MD-7 is connected, a switch
  * sends the notes to it instead of the browser's synth.
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -26,7 +26,7 @@ import {
 import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { factoryPatchWire } from '@/lib/patches/wire'
 import { cn } from '@/lib/utils'
-import { keyCapClass } from '@/components/device/md7-device'
+import { keyCapClass, keyOctaveEdgeClass } from '@/components/device/md7-device'
 import { KeyBed } from '@/components/kit/key-bed'
 import { errorMessage, noteName } from '@/components/messages'
 import { FloatingWindow } from '@/components/shell/floating-window'
@@ -60,16 +60,7 @@ const OUTPUTS = ['browser', 'md7'] as const
 type Output = (typeof OUTPUTS)[number]
 
 /** Where the notes play: radio buttons, so one tab stop moved with the arrow keys. */
-function OutputSwitch({
-  value,
-  noteId,
-  onChange,
-}: {
-  value: Output
-  /** What to know about playing on the MD-7. */
-  noteId: string
-  onChange: (output: Output) => void
-}) {
+function OutputSwitch({ value, onChange }: { value: Output; onChange: (output: Output) => void }) {
   const { t } = useTranslation()
   const name = useId()
 
@@ -104,7 +95,6 @@ function OutputSwitch({
             checked={output === value}
             onChange={() => onChange(output)}
             onKeyDown={jump}
-            aria-describedby={output === 'md7' ? noteId : undefined}
             className="absolute inset-0 cursor-pointer opacity-0"
           />
           {t(`patches.keyboard.outputs.${output}`)}
@@ -179,7 +169,6 @@ export function PatchKeyboard({
   const patch = chosen ?? DEFAULT_PATCH
   const first = KIT_FIRST_NOTE + 12 * octave
   const [output, setOutput] = useState<Output>('browser')
-  const outputNoteId = useId()
   const connected = monitor.connection === 'connected'
   const toMd7 = connected && output === 'md7'
   const openMd7 = useMd7Notes({
@@ -276,9 +265,7 @@ export function PatchKeyboard({
       >
         <div data-patch-keyboard className="flex flex-col gap-3 p-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {connected && (
-              <OutputSwitch value={output} noteId={outputNoteId} onChange={setOutput} />
-            )}
+            {connected && <OutputSwitch value={output} onChange={setOutput} />}
             <div
               role="group"
               aria-label={t('patches.keyboard.octave')}
@@ -315,12 +302,6 @@ export function PatchKeyboard({
           {off && (
             <p id={noteId} className="text-sm text-foreground">
               {why}
-            </p>
-          )}
-          {connected && (
-            // Read as the MD-7 button's description even while it isn't shown.
-            <p id={outputNoteId} hidden={!toMd7} className="text-sm text-muted-foreground">
-              {t('patches.keyboard.md7Note')}
             </p>
           )}
           <KeyBed
@@ -375,6 +356,7 @@ export function PatchKeyboard({
                     'flex w-full min-w-0 touch-none flex-col items-center justify-end gap-0.5 pb-1.5 font-mono text-[11px] outline-offset-2 select-none aria-disabled:cursor-not-allowed',
                     black ? 'h-12' : 'h-16',
                     keyCapClass(black, held, false, octave),
+                    keyOctaveEdgeClass(octave),
                   )}
                 >
                   <kbd aria-hidden className="font-mono">

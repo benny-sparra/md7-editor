@@ -241,9 +241,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   and up an octave; each key and octave button shows its letter. These single-letter shortcuts
   work only while focus is inside the window, and not with `Ctrl`, `Command` or `Alt`. While an
   MD-7 is connected, Play on is a group of two radio buttons, Browser (the default) and MD-7, one
-  tab stop moved with the arrow keys, `Home` and `End`. The MD-7 button is described by a note,
-  shown while it's chosen, that the MD-7 plays only in Free Play, that older firmware ignores the
-  keys and that your changes to a patch aren't heard. On one of your own patches, which the MD-7
+  tab stop moved with the arrow keys, `Home` and `End`. On one of your own patches, which the MD-7
   doesn't have, the keys are disabled and described by the reason. The keys are a toolbar with one tab stop
   moved with the arrow keys, `Home` and `End`, each named by its note; a held key shows a dot as
   well as its octave's colour. On a patch that would be silent the keys are disabled and described

@@ -230,14 +230,11 @@ test('switches the keyboard between the browser and a connected MD-7', async ({ 
   const keyboard = page.getByRole('complementary', { name: 'Keyboard' })
   const browser = keyboard.getByRole('radio', { name: 'Browser' })
   const md7 = keyboard.getByRole('radio', { name: 'MD-7' })
-  const note = keyboard.getByText(/^The MD-7 plays these keys only in Free Play/)
   await expect(browser).toBeChecked()
-  await expect(note).toBeHidden()
 
   await browser.focus()
   await page.keyboard.press('ArrowRight')
   await expect(md7).toBeChecked()
-  await expect(note).toBeVisible()
   // The computer keys play with focus on the switch.
   const key = keyboard.getByRole('button', { name: 'Key C4', exact: true })
   await page.keyboard.down('a')
