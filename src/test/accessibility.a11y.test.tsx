@@ -12,6 +12,7 @@ import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
 import { expectNoAxeViolations } from '@/test/accessibility'
 import { readWavInfo } from '@/lib/wav/read'
 import { brokenCard, typicalCard } from '@/test/fixtures/cards'
+import { KIT_EMPTY } from '@/lib/card/types'
 import { emptySet } from '@/test/fixtures/sets'
 import { md7Wav } from '@/test/fixtures/wav'
 
@@ -698,6 +699,24 @@ describe('accessibility', () => {
     const dialog = await screen.findByRole('dialog', { name: /^Apply Empty to / })
     // Applying an empty Set leaves every file the card's manifest used unused.
     within(dialog).getByRole('checkbox', { name: 'Remove files no longer used' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations warning of empty pads, then saying what to do next', async () => {
+    const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
+    const [seeded] = await device.sets.list()
+    const kit = seeded.info.kit.map(() => KIT_EMPTY)
+    await device.sets.put({ ...seeded, info: { ...seeded.info, kit } })
+    await renderApp(device, 'home')
+    const user = userEvent.setup()
+    const button = await screen.findByRole('button', { name: 'Apply to card' })
+    await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false))
+    await user.click(button)
+    const dialog = await screen.findByRole('dialog', { name: /^Apply .+ to / }, { timeout: 5_000 })
+    within(dialog).getByRole('button', { name: 'Put my samples on the pads' })
+    await expectNoAxeViolations()
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }))
+    await screen.findByRole('dialog', { name: 'Next, on your MD-7' }, { timeout: 5_000 })
     await expectNoAxeViolations()
   })
 

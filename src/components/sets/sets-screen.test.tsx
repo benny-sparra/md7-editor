@@ -81,7 +81,7 @@ describe('SetsScreen', () => {
       within(empty)
         .getAllByRole('term')
         .map((term) => term.textContent),
-    ).toEqual(['Slots used', 'Kit keys'])
+    ).toEqual(['Slots used', 'Pads'])
     expect(within(empty).getByRole('button', { name: 'Actions for Empty' })).toBeTruthy()
   })
 

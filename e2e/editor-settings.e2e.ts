@@ -50,7 +50,7 @@ test('closes the editor settings on a press outside', async ({ page }) => {
   await page.getByRole('button', { name: 'Editor settings' }).click()
   const settings = page.getByRole('dialog', { name: 'Settings' })
   await expect(settings).toBeVisible()
-  await page.getByRole('heading', { name: 'Kit' }).click({ force: true })
+  await page.getByRole('heading', { name: 'Pads' }).click({ force: true })
   await expect(settings).toBeHidden()
 })
 

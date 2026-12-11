@@ -63,7 +63,7 @@ test('imports drums with suggested roles, fills the kit from their tag and swaps
   await expect(list.getByText(/^Tom · /)).toBeVisible()
 
   // Fill the kit from the Drums tag with the General MIDI layout.
-  await page.getByRole('link', { name: 'Kit' }).click()
+  await page.getByRole('link', { name: 'Pads' }).click()
   await page.getByRole('button', { name: 'Fill from tags…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Fill the kit from tags' })
   await dialog.getByRole('button', { name: /^Drums, 6 samples, not filtering/ }).click()

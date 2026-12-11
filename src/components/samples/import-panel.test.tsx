@@ -79,6 +79,7 @@ describe('ImportPanel', () => {
         actions={actions()}
         slots={null}
         slotActions={slotActions()}
+        onPutOnPads={null}
         onFirstImport={() => {}}
         turntable={turntable()}
       />,
@@ -96,6 +97,7 @@ describe('ImportPanel', () => {
         actions={actions()}
         slots={null}
         slotActions={slotActions()}
+        onPutOnPads={null}
         onFirstImport={() => {}}
         turntable={turntable()}
       />,
@@ -114,6 +116,7 @@ describe('ImportPanel', () => {
         actions={actions()}
         slots={rows([260, 261])}
         slotActions={slots}
+        onPutOnPads={null}
         onFirstImport={() => {}}
         turntable={turntable()}
       />,
@@ -128,6 +131,27 @@ describe('ImportPanel', () => {
     expect(slots.assignSample).toHaveBeenCalledWith(261, 'b')
     await screen.findByText(/Added 2 samples to the set/)
     expect(screen.queryByRole('button', { name: /to free slots?$/ })).toBeNull()
+  })
+
+  it('offers to put the samples it added on the pads', async () => {
+    const put = vi.fn()
+    render(
+      <ImportPanel
+        state={state(done)}
+        actions={actions()}
+        slots={rows([260, 261])}
+        slotActions={slotActions()}
+        onPutOnPads={put}
+        onFirstImport={() => {}}
+        turntable={turntable()}
+      />,
+    )
+    const user = userEvent.setup()
+    expect(screen.queryByRole('button', { name: 'Put on pads' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Add 2 to free slots' }))
+    screen.getByRole('button', { name: 'Put on pads' }).focus()
+    await user.keyboard('{Enter}')
+    expect(put).toHaveBeenCalledWith([260, 261])
   })
 
   it('says when a file was already in the Library, and shows the tags each file got', async () => {
@@ -149,6 +173,7 @@ describe('ImportPanel', () => {
         actions={actions()}
         slots={rows([260])}
         slotActions={slots}
+        onPutOnPads={null}
         onFirstImport={() => {}}
         turntable={turntable()}
       />,
@@ -172,6 +197,7 @@ describe('ImportPanel', () => {
         actions={add}
         slots={null}
         slotActions={slotActions()}
+        onPutOnPads={null}
         onFirstImport={onFirstImport}
         turntable={turntable()}
       />,
@@ -227,6 +253,7 @@ describe('ImportPanel', () => {
         actions={add}
         slots={null}
         slotActions={slotActions()}
+        onPutOnPads={null}
         onFirstImport={vi.fn()}
         turntable={turntable()}
       />,
@@ -262,6 +289,7 @@ describe('ImportPanel', () => {
         actions={actions()}
         slots={null}
         slotActions={slotActions()}
+        onPutOnPads={null}
         onFirstImport={() => {}}
         turntable={turntable()}
       />,
@@ -279,6 +307,7 @@ describe('ImportPanel', () => {
         actions={actions()}
         slots={rows([], [260])}
         slotActions={slotActions()}
+        onPutOnPads={null}
         onFirstImport={() => {}}
         turntable={turntable()}
       />,
@@ -296,6 +325,7 @@ describe('ImportPanel', () => {
         actions={actions()}
         slots={null}
         slotActions={slotActions()}
+        onPutOnPads={null}
         onFirstImport={() => {}}
         turntable={turntable()}
       />,
@@ -316,6 +346,7 @@ describe('ImportPanel', () => {
         actions={actions()}
         slots={null}
         slotActions={slotActions()}
+        onPutOnPads={null}
         onFirstImport={() => {}}
         turntable={tracks}
       />,
@@ -342,6 +373,7 @@ describe('ImportPanel', () => {
         actions={actions()}
         slots={null}
         slotActions={slotActions()}
+        onPutOnPads={null}
         onFirstImport={() => {}}
         turntable={tracks}
       />,
@@ -360,6 +392,7 @@ describe('ImportPanel', () => {
         actions={actions()}
         slots={null}
         slotActions={slotActions()}
+        onPutOnPads={null}
         onFirstImport={() => {}}
         turntable={turntable('read-only')}
       />,
@@ -377,6 +410,7 @@ describe('ImportPanel', () => {
         actions={actions()}
         slots={null}
         slotActions={slotActions()}
+        onPutOnPads={null}
         onFirstImport={() => {}}
         turntable={turntable('ready', { result: { written: 1, left: 1 } })}
       />,
@@ -390,6 +424,7 @@ describe('ImportPanel', () => {
         actions={actions()}
         slots={null}
         slotActions={slotActions()}
+        onPutOnPads={null}
         onFirstImport={() => {}}
         turntable={turntable('ready', { error: 'card.quota' })}
       />,

@@ -9,11 +9,14 @@ import { useTranslation } from 'react-i18next'
 
 import type { CardController, SetPlan } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
+import { fillEmptyKeys } from '@/lib/card/model'
+import { KIT_EMPTY } from '@/lib/card/types'
 import { DiscIcon } from '@/components/ui/disc'
 import { Toast } from '@/components/ui/toast'
 import { ApplyDialog } from './apply-dialog'
 import { useTimeFormat } from './card-backup'
 import { CardError } from './card-gate'
+import { NextStepsDialog } from './next-steps-dialog'
 
 export function useSetOnCard(
   card: CardController,
@@ -33,16 +36,33 @@ export function useSetOnCard(
   const [applying, setApplying] = useState<SetPlan | null>(null)
   const [done, setDone] = useState<'applied' | 'imported' | null>(null)
   const [skipped, setSkipped] = useState(0)
+  // How many samples the apply dialog's button just put on the pads.
+  const [filled, setFilled] = useState(0)
   // Notices already dismissed, so each shows once per backup and per card.
   const [seenBackup, setSeenBackup] = useState<number | null>(null)
   const [seenReadOnly, setSeenReadOnly] = useState<string | null>(null)
 
   const openApply = async () => {
     setDone(null)
+    setFilled(0)
     if (!record || !(await set.actions.flush())) return
     if (cardStatus !== 'ready' && !(await card.actions.open())) return
     const fresh = await card.actions.plan(record)
     if (fresh) setApplying(fresh)
+  }
+
+  const hasPads = Boolean(record?.info.kit.some((value) => value !== KIT_EMPTY))
+
+  /** Puts the set's samples on the empty pads, then compares the card with it again. */
+  const fillPads = async () => {
+    if (!record) return
+    const slots = record.info.slots.map((item) => item.slot)
+    const info = fillEmptyKeys(record.info, slots)
+    set.actions.edit(() => info)
+    if (!(await set.actions.flush())) return setApplying(null)
+    // A plan that can't be redone closes the dialog: the old one would write the empty pads.
+    setApplying(await card.actions.plan({ ...record, info }))
+    setFilled(info.kit.filter((value) => value !== KIT_EMPTY).length)
   }
 
   const apply = async (options: { removeUnused: boolean }) => {
@@ -75,14 +95,10 @@ export function useSetOnCard(
       {busy === 'importing' && (
         <Toast icon={<DiscIcon turning />}>{t('card.importSet.importing')}</Toast>
       )}
-      {done && (
+      {done === 'imported' && (
         <Toast onDismiss={() => setDone(null)} autoDismiss>
-          {done === 'applied'
-            ? t('card.apply.done', { set: record?.name ?? '' })
-            : t('card.importSet.done')}
-          {done === 'imported' &&
-            skipped > 0 &&
-            ` ${t('card.importSet.skipped', { count: skipped })}`}
+          {t('card.importSet.done')}
+          {skipped > 0 && ` ${t('card.importSet.skipped', { count: skipped })}`}
         </Toast>
       )}
       {backupZip && backupZip.takenAt !== seenBackup && (
@@ -96,17 +112,27 @@ export function useSetOnCard(
     </>
   )
 
-  const dialog = applying && record && label && (
-    <ApplyDialog
-      plan={applying}
-      setName={record.name}
-      cardLabel={label}
-      applying={busy === 'applying'}
-      held={busy !== null && busy !== 'applying'}
-      progress={progress}
-      onApply={(options) => void apply(options)}
-      onCancel={() => setApplying(null)}
-    />
+  const dialog = (
+    <>
+      {applying && record && label && (
+        <ApplyDialog
+          plan={applying}
+          setName={record.name}
+          cardLabel={label}
+          applying={busy === 'applying'}
+          held={busy !== null && busy !== 'applying'}
+          progress={progress}
+          emptyPads={!hasPads && record.info.slots.length > 0}
+          filledPads={filled}
+          onFillPads={() => void fillPads()}
+          onApply={(options) => void apply(options)}
+          onCancel={() => setApplying(null)}
+        />
+      )}
+      {done === 'applied' && record && (
+        <NextStepsDialog setName={record.name} hasPads={hasPads} onClose={() => setDone(null)} />
+      )}
+    </>
   )
 
   return {

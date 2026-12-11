@@ -41,7 +41,7 @@ const enGB = {
     home: 'Home',
     card: 'Card',
     samples: 'Samples',
-    kit: 'Kit',
+    kit: 'Pads',
     patches: 'Patches',
     monitor: 'Monitor',
     sound: 'Sound',
@@ -464,7 +464,7 @@ const enGB = {
     usedIn: {
       set: 'On the MD-7, a set’s samples and kit are used in {{modes}}.',
       slots: 'On the MD-7, sample slots are used in {{modes}}.',
-      kit: 'On the MD-7, this kit is played in {{modes}}.',
+      kit: 'On the MD-7, these pads are played in {{modes}}.',
     },
   },
   sets: {
@@ -475,7 +475,7 @@ const enGB = {
       steps: 'How sets work',
       build: 'Build',
       buildBody:
-        'A set is everything one SD card holds: the samples in its slots and its kit. Shape the active one on the Samples, Kit and Patches screens.',
+        'A set is everything one SD card holds: the samples in its slots and its kit. Shape the active one on the Samples, Pads and Patches screens.',
       apply: 'Apply',
       applyBody:
         'Sets save in this browser as you go. When one’s ready, write it to an SD card; nothing reaches a card until you do.',
@@ -631,6 +631,20 @@ const enGB = {
       starting: 'Starting…',
       progress: 'Written {{done}} of {{total}}: {{path}}',
       done: 'Applied {{set}} to the card.',
+      noPads: 'None of your pads has a sample, so there’s nothing to play in Beat & Sampler yet.',
+      fillPads: 'Put my samples on the pads',
+      filledPads_one: 'Put {{count}} sample on the pads.',
+      filledPads_other: 'Put {{count}} samples on the pads.',
+    },
+    next: {
+      title: 'Next, on your MD-7',
+      eject: 'Eject the card from your computer.',
+      restart:
+        'Put it in the MD-7, then switch the MD-7 off and on. It only reads the card when it starts.',
+      mode: 'Hold Fn, turn the left disc to Beat & Sampler, then let go.',
+      assign:
+        'Your pads are empty: turn the left disc to a pad, press AUX2, choose a sample, then press AUX1.',
+      play: 'Press a pad to play it.',
     },
     importSet: {
       button: 'Import as new set',
@@ -654,7 +668,7 @@ const enGB = {
       readOnly: 'Read only',
       wavs: 'WAV files',
       slots: 'Slots used',
-      keys: 'Kit keys',
+      keys: 'Pads',
       of: 'of {{max}}',
       /** The total as it shows beside the count, read aloud as `of` instead. */
       fraction: '/{{max}}',
@@ -664,16 +678,7 @@ const enGB = {
       none: 'No problems found. The MD-7 should load this card as it is.',
       found_one: '{{count}} problem to look at',
       found_other: '{{count}} problems to look at',
-      summary: 'Problems by severity',
       slot: 'Slot {{slot}}',
-      count: {
-        error_one: '{{count}} error',
-        error_other: '{{count}} errors',
-        warning_one: '{{count}} warning',
-        warning_other: '{{count}} warnings',
-        info_one: '{{count}} notice',
-        info_other: '{{count}} notices',
-      },
       heading: {
         error_one: 'Error: won’t work on the MD-7 ({{count}})',
         error_other: 'Errors: won’t work on the MD-7 ({{count}})',
@@ -946,6 +951,7 @@ const enGB = {
     clearFinished: 'Clear finished',
     addToSlots_one: 'Add {{count}} to a free slot',
     addToSlots_other: 'Add {{count}} to free slots',
+    putOnPads: 'Put on pads',
     noCard: 'Choose a set to put these in slots. They’re in the Library meanwhile.',
     noFreeSlots: 'Every slot in this set is in use.',
     turntable: {
@@ -1300,10 +1306,10 @@ const enGB = {
   },
   kit: {
     preview: 'Play slot {{slot}}, {{name}}',
-    title: 'Kit',
+    title: 'Pads',
     bootNote:
       'The MD-7 reads the kit when it starts. Save, put the card back in the MD-7 and switch it on for the changes to take effect.',
-    pads: 'Kit keys',
+    pads: 'Pads',
     pad: '{{note}}: {{name}}',
     screenOctave: 'Octave {{octave}}',
     empty: 'Empty',
@@ -1317,7 +1323,7 @@ const enGB = {
     crates: 'Slot crates',
     crate: { all: 'All', favourites: 'Favourites', unused: 'Unused' },
     steps: 'How to build the kit',
-    step: { key: 'Pick a key', sample: 'Drop a sample on it' },
+    step: { key: 'Pick a pad', sample: 'Click a sample to put it there' },
     addFile: 'Add audio to {{note}}…',
     addingFile: 'Adding…',
     count_one: '{{count}} sample.',

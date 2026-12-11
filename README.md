@@ -14,7 +14,7 @@ update rather than faking it.
 - **Samples:** import WAVs one at a time, as zips or as whole folders, convert them to the format
   the MD-7 plays, and assign them to the user slots (258–359). The sample library is kept in the
   browser and can be exported as one zip.
-- **Kit:** assign the 13 keys (C4–C5) to slots on a drawing of the device, and play them. With the
+- **Pads:** assign the 13 keys (C4–C5) to slots on a drawing of the device, and play them. With the
   MD-7 plugged in over USB, the keys light as you play the hardware, with velocity and channel.
 - **Patches:** browse the 258 factory patches by bank, search them, and keep favourites and tags.
   Copy voices from the DX7 libraries into My patches to play and change them.

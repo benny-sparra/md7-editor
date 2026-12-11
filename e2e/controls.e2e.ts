@@ -22,7 +22,7 @@ test('opens an info tip from the keyboard and the pointer', async ({ page }) => 
   await button.click()
   await expect(tip).toBeVisible()
   // A press anywhere else closes it.
-  await page.getByRole('heading', { name: 'Kit' }).click({ force: true })
+  await page.getByRole('heading', { name: 'Pads' }).click({ force: true })
   await expect(tip).toBeHidden()
 })
 

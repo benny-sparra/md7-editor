@@ -26,7 +26,7 @@ describe('ModeSignpost', () => {
       'set',
       'On the MD-7, a set’s samples and kit are used in Free Play, Drum Looper, Beat & Sampler and Sequencer.',
     ],
-    ['kit', 'On the MD-7, this kit is played in Beat & Sampler.'],
+    ['kit', 'On the MD-7, these pads are played in Beat & Sampler.'],
   ])('says where %s is used, as plain text', (data, text) => {
     render(<ModeSignpost data={data} />)
     expect(screen.getByText(text).tagName).toBe('P')

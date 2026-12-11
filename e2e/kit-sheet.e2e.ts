@@ -11,7 +11,7 @@ test('prints the kit keys and user patches, and nothing else', async ({ page }) 
   await seedCard(page, typicalCard())
   await page.goto('/?emulator=0')
   await openCardAsSet(page)
-  await page.getByRole('link', { name: 'Kit' }).click()
+  await page.getByRole('link', { name: 'Pads' }).click()
 
   // The button opens the browser's print dialog, which the test stands in for.
   await page.evaluate(() => {

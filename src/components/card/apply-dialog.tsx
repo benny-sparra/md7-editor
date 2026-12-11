@@ -28,6 +28,9 @@ export function ApplyDialog({
   applying,
   held = false,
   progress,
+  emptyPads = false,
+  filledPads = 0,
+  onFillPads,
   onApply,
   onCancel,
 }: {
@@ -38,6 +41,11 @@ export function ApplyDialog({
   /** The card is busy with something else, such as a rescan, so applying must wait. */
   held?: boolean
   progress: ApplyProgress | null
+  /** The set has samples but none is on a pad. */
+  emptyPads?: boolean
+  /** How many samples `onFillPads` just put on the pads. */
+  filledPads?: number
+  onFillPads?: () => void
   onApply: (options: { removeUnused: boolean }) => void
   onCancel: () => void
 }) {
@@ -83,6 +91,20 @@ export function ApplyDialog({
           <Notice tone="warning" icon={<TriangleAlert size={16} aria-hidden />}>
             {t('card.apply.drift')}
           </Notice>
+        )}
+        {emptyPads && (
+          <Notice tone="warning" icon={<TriangleAlert size={16} aria-hidden />}>
+            <p>{t('card.apply.noPads')}</p>
+            <Button className="mt-2" disabled={applying || held} onClick={onFillPads}>
+              {t('card.apply.fillPads')}
+            </Button>
+          </Notice>
+        )}
+        {/* Takes the focus of the button it replaces. */}
+        {filledPads > 0 && (
+          <p role="status" tabIndex={-1} ref={(element) => element?.focus()}>
+            {t('card.apply.filledPads', { count: filledPads })}
+          </p>
         )}
         {blocked && (
           <Notice tone="error">

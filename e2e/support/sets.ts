@@ -60,5 +60,7 @@ export async function applyToCard(page: Page, options: { removeUnused?: boolean 
     await dialog.getByRole('checkbox', { name: 'Remove files no longer used' }).check()
   }
   await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
-  await expect(page.getByText(/^Applied .+ to the card\.$/)).toBeVisible()
+  const next = page.getByRole('dialog', { name: 'Next, on your MD-7' })
+  await expect(next.getByText(/^Applied .+ to the card\.$/)).toBeVisible()
+  await next.getByRole('button', { name: 'Close' }).click()
 }

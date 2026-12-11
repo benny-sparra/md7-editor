@@ -11,10 +11,12 @@ import { useImport } from '@/hooks/use-import'
 import { useSlots } from '@/hooks/use-slots'
 import { useTurntableTracks } from '@/hooks/use-turntable-tracks'
 import { useWorkspace } from '@/hooks/use-workspace'
-import type { SlotNumber } from '@/lib/card/types'
+import { fillEmptyKeys } from '@/lib/card/model'
+import { KIT_EMPTY, type SlotNumber } from '@/lib/card/types'
 import { CardError } from '@/components/card/card-gate'
 import { NeedsSet } from '@/components/sets/needs-set'
 import { errorMessage } from '@/components/messages'
+import { navigate } from '@/components/shell/route'
 import { Rocker } from '@/components/ui/rocker'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { ImportPanel } from './import-panel'
@@ -69,6 +71,13 @@ export function SamplesScreen({
 
   const trimRow = slots.state.rows.find((row) => row.slot === trimming && row.record)
   const pickRow = slots.state.rows.find((row) => row.slot === picking)
+
+  const putOnPads = (filled: number[]) => {
+    set.actions.edit((info) => fillEmptyKeys(info, filled))
+    navigate('kit')
+    // The button goes with this screen, so focus moves to the one it opened.
+    requestAnimationFrame(() => document.getElementById('main')?.focus())
+  }
 
   const onFirstImport = () => {
     if (askedPersist.current || workspace.state.usage?.persisted) return
@@ -223,6 +232,7 @@ export function SamplesScreen({
               actions={imports.actions}
               slots={ready ? slots.state.rows : null}
               slotActions={slots.actions}
+              onPutOnPads={ready && set.state.info.kit.includes(KIT_EMPTY) ? putOnPads : null}
               onFirstImport={onFirstImport}
               turntable={turntable}
             />

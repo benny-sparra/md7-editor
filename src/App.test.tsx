@@ -58,7 +58,9 @@ async function applyToCard(user: ReturnType<typeof userEvent.setup>) {
   const dialog = await screen.findByRole('dialog', { name: /^Apply .+ to / }, { timeout: 5_000 })
   await user.click(within(dialog).getByRole('button', { name: 'Apply' }))
   // Applying zips the backup first, which takes a while when the suite shares the CPU.
-  await screen.findByText(/^Applied .+ to the card\.$/, {}, { timeout: 5_000 })
+  const next = await screen.findByRole('dialog', { name: 'Next, on your MD-7' }, { timeout: 5_000 })
+  expect(within(next).getByText(/^Applied .+ to the card\.$/)).toBeTruthy()
+  await user.click(within(next).getByRole('button', { name: 'Close' }))
 }
 
 beforeEach(() => {
@@ -122,7 +124,7 @@ describe('App shell', () => {
     expect(window.location.pathname + window.location.search + window.location.hash).toBe(
       '/patches?emulator=1',
     )
-    await userEvent.setup().click(screen.getByRole('link', { name: 'Kit' }))
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Pads' }))
     await waitFor(() => expect(window.location.pathname).toBe('/kit'))
     expect(window.location.search).toBe('?emulator=1')
   })
@@ -265,6 +267,32 @@ describe('Card screen', () => {
     expect(await device.sets.list()).toHaveLength(2)
   })
 
+  it('warns that the pads are empty, fills them, then says what to do on the MD-7', async () => {
+    const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
+    const [seeded] = await device.sets.list()
+    const kit = seeded.info.kit.map(() => KIT_EMPTY)
+    await device.sets.put({ ...seeded, info: { ...seeded.info, kit } })
+    const user = userEvent.setup()
+    await renderApp(device)
+    const button = await screen.findByRole('button', { name: 'Apply to card' })
+    await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false))
+    await user.click(button)
+    const dialog = await screen.findByRole('dialog', { name: /^Apply .+ to / }, { timeout: 5_000 })
+    await user.click(within(dialog).getByRole('button', { name: 'Put my samples on the pads' }))
+    expect(await within(dialog).findByText(/^Put \d+ samples on the pads\.$/)).toBeTruthy()
+    const apply = within(dialog).getByRole('button', { name: 'Apply' })
+    await waitFor(() => expect(apply.hasAttribute('disabled')).toBe(false))
+    await user.click(apply)
+    const next = await screen.findByRole(
+      'dialog',
+      { name: 'Next, on your MD-7' },
+      { timeout: 5_000 },
+    )
+    expect(within(next).getAllByRole('listitem')).toHaveLength(4)
+    const [saved] = await device.sets.list()
+    expect(saved.info.kit[0]).toBe(saved.info.slots[0].slot)
+  })
+
   it('adds an unused mic take to the Library, which can then remove it as unused', async () => {
     const files = [
       ...typicalCard().files,
@@ -317,7 +345,7 @@ describe('Kit screen', () => {
     await renderApp(fakeDevice({ seedSet: true, card: store }), 'kit')
     await cardOpened()
 
-    const pads = within(screen.getByRole('toolbar', { name: 'Kit keys' }))
+    const pads = within(screen.getByRole('toolbar', { name: 'Pads' }))
       .getAllByRole('button')
       .filter((button) => button.dataset.key !== undefined)
     expect(pads).toHaveLength(13)
