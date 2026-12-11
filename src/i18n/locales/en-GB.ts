@@ -678,16 +678,7 @@ const enGB = {
       none: 'No problems found. The MD-7 should load this card as it is.',
       found_one: '{{count}} problem to look at',
       found_other: '{{count}} problems to look at',
-      summary: 'Problems by severity',
       slot: 'Slot {{slot}}',
-      count: {
-        error_one: '{{count}} error',
-        error_other: '{{count}} errors',
-        warning_one: '{{count}} warning',
-        warning_other: '{{count}} warnings',
-        info_one: '{{count}} notice',
-        info_other: '{{count}} notices',
-      },
       heading: {
         error_one: 'Error: won’t work on the MD-7 ({{count}})',
         error_other: 'Errors: won’t work on the MD-7 ({{count}})',

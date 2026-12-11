@@ -108,6 +108,18 @@ describe('FsaCardStore', () => {
     await expect(FsaCardStore.open(fs.root)).rejects.toMatchObject({ code: 'unknown' })
   })
 
+  it('walks past system folders the computer will not let it read', async () => {
+    const fs = new FakeFileSystem([
+      ['.Spotlight-V100/store.db', 'x'],
+      ['System Volume Information/guid', 'x'],
+      ['a.wav', 'a'],
+    ])
+    fs.fail('entries', 'NotAllowedError', '.Spotlight-V100')
+    const paths = []
+    for await (const entry of (await FsaCardStore.open(fs.root)).walk()) paths.push(entry.path)
+    expect(paths).toEqual(['a.wav'])
+  })
+
   it('reads ranges without reading the whole file', async () => {
     const fs = new FakeFileSystem([['a.wav', new Uint8Array(1000).fill(5)]])
     const store = await FsaCardStore.open(fs.root)

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { Issue } from '@/lib/card/types'
@@ -21,8 +21,6 @@ describe('IssueList', () => {
         none=""
       />,
     )
-    const summary = screen.getByRole('list', { name: 'Problems by severity' })
-    expect(within(summary).getByText('2 notices')).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Notices: good to know (2)' })).toBeTruthy()
   })
 })
