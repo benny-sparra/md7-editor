@@ -44,6 +44,18 @@ type PickerWindow = typeof globalThis & {
 const encoder = new TextEncoder()
 
 /**
+ * Folders macOS and Windows keep at the top of a removable drive, in lower case. The system can
+ * refuse to read them (macOS does for `.Spotlight-V100`), and nothing in them belongs to the card.
+ */
+const SYSTEM_FOLDERS = new Set([
+  '.fseventsd',
+  '.spotlight-v100',
+  '.temporaryitems',
+  '.trashes',
+  'system volume information',
+])
+
+/**
  * Turns a DOM error into a `CardStoreError`, keeping the original as `cause`. `TypeMismatchError`
  * means the entry exists but is the wrong kind, so the caller says which kind it wanted.
  */
@@ -101,6 +113,8 @@ export class FsaCardStore implements CardStore {
       path: string,
     ): AsyncGenerator<CardEntry> {
       for (const entry of await children(handle, path)) {
+        // `entry.path` is a bare name only at the top of the card, where these folders live.
+        if (entry.kind === 'dir' && SYSTEM_FOLDERS.has(entry.path.toLowerCase())) continue
         yield entry
         if (entry.kind === 'dir') {
           yield* visit(await handle.getDirectoryHandle(baseName(entry.path)), entry.path)
