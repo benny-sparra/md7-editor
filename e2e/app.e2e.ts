@@ -18,7 +18,8 @@ test('opens the editor shell', { tag: '@smoke' }, async ({ page, browserName }) 
 
 test('browses the factory patches', async ({ page }) => {
   await page.goto('/patches?emulator=0')
-  await expect(page.getByText('258 patches')).toBeVisible()
+  // The 258 factory patches, and the nine example drums of a first visit's set.
+  await expect(page.getByText('267 patches')).toBeVisible()
   await page.getByRole('searchbox', { name: 'Search patches' }).fill('piano')
   await expect(
     page.getByRole('table', { name: 'Patches' }).getByRole('cell', { name: /piano/i }).first(),

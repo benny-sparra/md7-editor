@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '@/App'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
+import { emptyLoadInfo } from '@/lib/card/parse'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { readWavInfo } from '@/lib/wav/read'
@@ -209,7 +210,18 @@ describe('KitScreen', () => {
   })
 
   it('disables the search, and says why, while the Set has no samples', async () => {
-    const crate = await renderKit(fakeDevice({ seedSet: true, card: new MemoryCardStore() }))
+    const device = fakeDevice()
+    // A first visit's set comes with the example kit, so this one is made empty.
+    await device.sets.put({
+      id: 'empty',
+      name: 'Empty',
+      createdAt: 0,
+      updatedAt: 0,
+      info: emptyLoadInfo(),
+      files: {},
+      origin: { kind: 'new' },
+    })
+    const crate = await renderKit(device)
     const search = within(crate).getByRole<HTMLInputElement>('searchbox', {
       name: 'Search samples',
     })

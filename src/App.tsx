@@ -65,18 +65,18 @@ export default function App() {
   const [logOpen, setLogOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
-  // A first visit starts with a set matching a new MD-7 (no samples, an empty kit), so every
-  // screen works before the user has to learn what a set is. Only checked once, on load: deleting
+  // A first visit starts with a set holding an example drum kit, so every screen works, and
+  // makes a sound, before the user has to learn what a set is. Only checked once, on load: deleting
   // the last set leaves none until the next visit.
   const checkedForSets = useRef(false)
   const { status: setsStatus, sets: setList, error: setsError } = sets.state
-  const { create: createSet } = sets.actions
+  const { createStarter } = sets.actions
   useEffect(() => {
     if (setsStatus !== 'ready' || checkedForSets.current) return
     checkedForSets.current = true
     // A list that couldn't be read looks empty, but isn't known to be.
-    if (setList.length === 0 && !setsError) void createSet(t('sets.firstName'))
-  }, [setsStatus, setList, setsError, createSet, t])
+    if (setList.length === 0 && !setsError) void createStarter(t('sets.firstName'))
+  }, [setsStatus, setList, setsError, createStarter, t])
 
   // The emulator opens its demo card straight away, so there is something to edit on arrival.
   // The ref stops Strict Mode's second effect run opening it twice.
