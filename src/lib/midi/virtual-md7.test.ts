@@ -47,11 +47,11 @@ describe('createVirtualMd7', () => {
 
     expect(messages).toEqual([
       [0x90, 60, 101],
-      [0xb0, 1, 101],
+      [0xb0, 105, 101],
       [0x80, 60, 0],
-      [0xb0, 1, 0],
+      [0xb0, 105, 0],
       [0x9f, 72, 100],
-      [0xbf, 1, 100],
+      [0xbf, 105, 100],
       [0xbf, 123, 0],
     ])
     expect(timestamps).toEqual([10, 11, 12, 13, 14, 15, 16])
@@ -213,7 +213,7 @@ describe('play', () => {
     ])
     await vi.runAllTimersAsync()
     await done
-    expect(messages.filter((message) => message[1] !== 1)).toEqual([
+    expect(messages.filter((message) => message[1] !== 105)).toEqual([
       [0x90, 61, 100],
       [0x90, 60, 100],
       [0x80, 60, 0],

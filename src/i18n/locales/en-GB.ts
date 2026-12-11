@@ -1571,13 +1571,15 @@ const enGB = {
     follow: 'Load the patches I pick',
     pick: 'Play or open a factory patch to load it on the MD-7.',
     sent: 'Sent {{name}} to the MD-7.',
+    current: 'The MD-7 is on {{name}}.',
+    currentSlot: 'The MD-7 is on sample slot {{number}}.',
     notFollowing: 'The MD-7 keeps its own patch.',
     own: '{{name}} is one of your own patches, which the MD-7 can’t load.',
     needs:
       'The MD-7 needs to be in Free Play, with firmware that accepts MIDI. It loads the factory version of a patch, without your changes.',
     sound: 'Sound controls',
     unread:
-      'The MD-7 can’t tell the editor its settings, so a control shows a value once you set it here.',
+      'The values are read from the MD-7 while it’s in Free Play. With older firmware, a control shows a value once you set it here.',
     unset: 'Not set',
     group: { filter: 'Filter', envelope: 'Envelope', modulation: 'Modulation' },
     control: {
@@ -1626,7 +1628,7 @@ const enGB = {
     event: {
       noteOn: 'Note on {{note}}, velocity {{velocity}}',
       noteOff: 'Note off {{note}}',
-      mirror: 'CC1 velocity mirror for {{note}}: {{value}}',
+      mirror: 'Velocity mirror for {{note}}: {{value}}',
       cc: 'CC{{controller}}: {{value}}',
       other: 'Other message',
     },

@@ -17,8 +17,10 @@ async function renderPatches() {
   const panel = within(
     await screen.findByRole('region', { name: 'On your MD-7' }, { timeout: 10_000 }),
   )
-  const sent = () => device.midi.sent.map((message) => [...message])
-  return { device, panel, sent }
+  const all = () => device.midi.sent.map((message) => [...message])
+  // Without the requests for the MD-7's settings, which have a test of their own.
+  const sent = () => all().filter((message) => message[1] !== 119)
+  return { device, panel, sent, all }
 }
 
 const open = (name: string) =>
@@ -82,6 +84,32 @@ describe('Md7Panel', () => {
     })
     await open('DX7 BRASS 1')
     await waitFor(() => expect(sent().at(-1)).toEqual([0xc9, 0]))
+  })
+
+  it('asks the MD-7 for its settings and shows what it reports', async () => {
+    const { device, panel, all } = await renderPatches()
+    await waitFor(() => expect(all()).toContainEqual([0xb0, 119, 0]))
+
+    act(() => {
+      device.md7.emit(0xb0, 0, 1)
+      device.md7.emit(0xc0, 0)
+      device.md7.emit(0xb0, 74, 90)
+      device.md7.emit(0xb0, 104, 80)
+    })
+    expect(panel.getByRole('status').textContent).toBe('The MD-7 is on DX7 BRASS 1.')
+    const cutoff = panel.getByRole('slider', { name: 'Cutoff', hidden: true })
+    expect(cutoff.getAttribute('aria-valuetext')).toBe('90')
+    expect(panel.getByRole('radio', { name: 'BP', hidden: true })).toHaveProperty('checked', true)
+  })
+
+  it('doesn’t take an older MD-7’s velocity mirror for Mod', async () => {
+    const { device, panel } = await renderPatches()
+    const mod = await panel.findByRole('slider', { name: 'Mod', hidden: true })
+    act(() => {
+      device.md7.emit(0x90, 60, 100)
+      device.md7.emit(0xb0, 1, 100)
+    })
+    expect(mod.getAttribute('aria-valuetext')).toBe('Not set')
   })
 
   it('goes away when the MD-7 is unplugged', async () => {
