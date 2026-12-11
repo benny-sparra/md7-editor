@@ -1,10 +1,10 @@
-/** The "Learn the MD-7" guide in the MD-7 screen window, with the emulator (`?emulator=1`). */
+/** The "Learn the MD-7" guide window, with the emulator (`?emulator=1`). */
 import { expect, test } from '@playwright/test'
 
-test('learns the Free Play page, then shows the notes on the mirrored screen', async ({ page }) => {
+test('learns the Free Play page from its notes', async ({ page }) => {
   await page.goto('/kit?emulator=1')
   await page.getByRole('button', { name: 'Learn the MD-7' }).click()
-  const window = page.getByRole('complementary', { name: 'MD-7 screen' })
+  const window = page.getByRole('complementary', { name: 'Learn the MD-7' })
 
   const picture = window.getByRole('img', { name: 'Sample MD-7 screen: Free Play' })
   await expect(picture).toBeVisible()
@@ -29,12 +29,4 @@ test('learns the Free Play page, then shows the notes on the mirrored screen', a
     'aria-current',
     'true',
   )
-
-  await window.getByRole('tab', { name: 'Live screen' }).click()
-  await window.getByRole('button', { name: 'Connect' }).click()
-  await window.getByRole('button', { name: 'Show notes' }).click()
-  await expect(window.getByRole('img', { name: 'MD-7 screen: Free Play' })).toBeVisible()
-  await expect(window.getByRole('toolbar', { name: 'Notes on the screen' })).toBeVisible()
-  await window.getByRole('button', { name: 'Show notes' }).click()
-  await expect(window.getByRole('toolbar', { name: 'Notes on the screen' })).toBeHidden()
 })

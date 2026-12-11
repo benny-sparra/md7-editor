@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { demoTree } from './demo'
-import { GUIDE_NOTES, findGuideBoxes, hasGuide, type GuideNote } from './guide'
+import { GUIDE_NOTES, findGuideBoxes, type GuideNote } from './guide'
 import { SCREEN_HEIGHT, SCREEN_WIDTH, type ScreenNode, type ScreenTree } from './tree'
 
 const notes = GUIDE_NOTES['free-play']
@@ -107,13 +107,5 @@ describe('findGuideBoxes', () => {
   it('takes the first of two labels with the same text', () => {
     const tree = treeOf(label('FILT', 0, 0, 10, 10), label('FILT', 100, 100, 110, 110))
     expect(find(tree).filter?.x).toBe(0)
-  })
-})
-
-describe('hasGuide', () => {
-  it('is true only for pages with notes', () => {
-    expect(hasGuide('free-play')).toBe(true)
-    expect(hasGuide('turntable')).toBe(false)
-    expect(hasGuide('unknown')).toBe(false)
   })
 })

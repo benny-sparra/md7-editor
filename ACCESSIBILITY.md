@@ -244,41 +244,26 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   by the reason. Two buttons move the keys down or up an octave and announce the new range; at
   either end the button stays focusable and says why it does nothing. `Escape` or the close button
   shuts the window and returns focus to the header button.
-- **Floating windows.** The keyboard, the virtual MD-7 and the MD-7 screen drag by their title
+- **Floating windows.** The keyboard, the virtual MD-7 and the guide drag by their title
   bars with a pointer, or move with the arrow keys from the Move button, the grille at the start
   of the title bar. In these windows and in dialogs, the title bar and any footer stay in place
   while the content between them scrolls.
-- **MD-7 screen.** Learn the MD-7, at the end of the screen nav, opens a window whose Live
-  screen tab mirrors the instrument's own screen, larger, over a USB cable to its Power In port
-  (the emulator shows a sample page). The picture has a text alternative that lists the words on the screen. Under it,
-  help for the page on screen is plain text: a heading, a summary, and a list of what each control
-  does there. Connect, Pause and Disconnect are ordinary buttons, a status line says whether the
-  mirror is live, and errors are announced. Where the browser has no Web Serial, Connect is
-  disabled and says why. While connected, Remote control presses the MD-7's own controls: the
-  mode buttons, the AUX and Fn buttons, and the 13 keys are each one tab stop moved with the arrow
-  keys, `Home` and `End`. The current mode reads as pressed. `Space` or `Enter` holds a key or Fn
-  for as long as it is down, as on the device. An AUX button the browser can't press on the
-  current page says so in its description.
-- **Learn the MD-7.** A button at the end of the screen nav, and a second tab of the MD-7 screen
-  window, open a guide that needs no device. On a narrow screen the button shows only its icon and
-  keeps its name. The guide shows a
-  sample Free Play screen and a numbered list of notes: what each thing on it shows, its range, and
+- **Learn the MD-7.** A button at the end of the screen nav opens a guide that needs no device. On
+  a narrow screen the button shows only its icon and keeps its name. The guide shows a sample Free
+  Play screen, whose text alternative lists the words on it, and a numbered list of notes: what each thing on it shows, its range, and
   which control changes it. The list holds everything the guide says. Its note titles are one tab
   stop moved with the up and down arrows, `Home` and `End`, and each is described by its note. The
   numbered markers over the screen are a second tab stop moved with the left and right arrows,
   `Home` and `End`, named by their note. Hovering or focusing either marks the note, its place on
   the screen and its control on a drawing of the MD-7; the drawing is hidden from assistive
-  technology, as the note names the control in text. While the live screen shows Free Play, Show
-  notes, a toggle button, puts the same markers and list on it, and a note whose place isn't on the
-  screen says so.
+  technology, as the note names the control in text.
 
 ## Known barriers
 
-- **The MD-7 itself.** The app cannot make the instrument's own keys or sound more accessible.
-  The screen mirror shows its screen larger and as text, but it needs a second USB cable and
-  reads the firmware's test console, so a firmware update can break it.
+- **The MD-7 itself.** The app cannot make the instrument's own screen, keys or sound more
+  accessible.
 - **Browser support.** The card editor needs the File System Access directory picker and the
-  device link needs Web MIDI, and the screen mirror Web Serial, which only Chromium browsers have.
+  device link needs Web MIDI, which only Chromium browsers have.
 - **One dark theme.** There is no light theme, and the app does not yet adapt to forced colours
   (such as Windows High Contrast).
 
@@ -297,7 +282,7 @@ Every change runs `npm run check`, which includes:
   question, the loop slicer, the Library's role and kind filters with the Role menu open, the
   Fill from tags dialog, the tag picker from a Library row and from a kit key's menu, the
   clear-slot question, the editor settings, the MIDI log, the virtual
-  MD-7, the MD-7 screen with its help, its guide and the guide's notes on the live screen, a DX7
+  MD-7, the Learn the MD-7 guide, a DX7
   patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
   floating keyboard idle, with a key held and on a silent patch, and a patch preview loading,
   playing and failing
