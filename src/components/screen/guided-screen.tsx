@@ -1,7 +1,8 @@
 /**
  * A screen with the "Learn the MD-7" notes on it: a numbered marker over each thing a note is
- * about, the notes beside it, and the device with the note's control picked out. The list is the
- * real content; the markers are a second way into it, and the drawing is decoration.
+ * about, and under the screen the device, with the note's control picked out, beside the one note
+ * that is picked. Notes with nothing to mark on the screen get a button below it. The markers and
+ * those buttons are one toolbar; the drawing is decoration.
  */
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -29,75 +30,66 @@ export function GuidedScreen({
   tree,
   page,
   label,
-  dimmed,
 }: {
   tree: ScreenTree
   page: GuidePage
-  /** The picture's accessible name, when it isn't the live screen. */
-  label?: string
-  dimmed?: boolean
+  /** The picture's accessible name. */
+  label: string
 }) {
   const { t } = useTranslation()
   const idBase = useId()
-  const notes = GUIDE_NOTES[page]
-  const boxes = findGuideBoxes(tree, notes)
-  const numbered = notes.map((note, index) => ({
+  const boxes = findGuideBoxes(tree, GUIDE_NOTES[page])
+  const notes = GUIDE_NOTES[page].map((note, index) => ({
     ...note,
     number: index + 1,
     title: t(`screen.guide.notes.${page}.${note.id}.title`),
     box: boxes.get(note.id),
   }))
-  const marked = numbered.flatMap(({ box, ...note }) => (box ? [{ ...note, box }] : []))
-  const [activeId, setActiveId] = useState<string | null>(null)
-  const control = numbered.find((note) => note.id === activeId)?.control
-  const markers = useRoving(marked.length)
-  const list = useRoving(numbered.length, 'vertical')
+  const [activeId, setActiveId] = useState<string>(notes[0]!.id)
+  const control = notes.find((note) => note.id === activeId)?.control
+  const roving = useRoving(notes.length)
+
+  // Marked notes come first in the list, so a note's index is also its place in the toolbar.
+  const noteButton = (note: (typeof notes)[number], index: number) => {
+    const props = roving.itemProps(index)
+    return {
+      ...props,
+      onFocus: () => {
+        props.onFocus()
+        setActiveId(note.id)
+      },
+      onPointerEnter: () => setActiveId(note.id),
+      onClick: () => setActiveId(note.id),
+      'aria-label': t('screen.guide.marker', { number: note.number, title: note.title }),
+      'aria-describedby': `${idBase}-${note.id}`,
+      'aria-current': note.id === activeId || undefined,
+    }
+  }
 
   return (
-    <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="flex min-w-0 flex-col gap-3">
+    <div className="flex flex-col gap-2">
+      <div
+        role="toolbar"
+        tabIndex={-1}
+        aria-label={t('screen.guide.markers')}
+        onKeyDown={roving.onKeyDown}
+        className="flex flex-col gap-2"
+      >
         <ScreenView
           tree={tree}
-          page={page}
           label={label}
-          dimmed={dimmed}
           overlay={
-            <div
-              role="toolbar"
-              tabIndex={-1}
-              aria-label={t('screen.guide.markers')}
-              onKeyDown={markers.onKeyDown}
-              className="absolute inset-0"
-            >
-              {marked.map((note, index) => {
-                const active = note.id === activeId
-                const props = markers.itemProps(index)
-                return (
+            <div className="absolute inset-0">
+              {notes.map((note, index) =>
+                note.box ? (
                   <button
                     key={note.id}
                     type="button"
-                    {...props}
-                    onFocus={() => {
-                      props.onFocus()
-                      setActiveId(note.id)
-                    }}
-                    onPointerEnter={() => setActiveId(note.id)}
-                    onClick={() => {
-                      setActiveId(note.id)
-                      document
-                        .getElementById(`${idBase}-${note.id}`)
-                        ?.scrollIntoView?.({ block: 'nearest' })
-                    }}
-                    aria-label={t('screen.guide.marker', {
-                      number: note.number,
-                      title: note.title,
-                    })}
-                    aria-describedby={`${idBase}-${note.id}-text`}
-                    aria-current={active || undefined}
+                    {...noteButton(note, index)}
                     style={position(note.box)}
                     className={cn(
                       'absolute min-h-6 min-w-6 rounded-xs border-accent',
-                      active ? 'z-10 border-2 bg-accent/25' : 'border border-dashed',
+                      note.id === activeId ? 'z-10 border-2 bg-accent/25' : 'border border-dashed',
                     )}
                   >
                     <span
@@ -110,12 +102,35 @@ export function GuidedScreen({
                       {note.number}
                     </span>
                   </button>
-                )
-              })}
+                ) : null,
+              )}
             </div>
           }
         />
-        <div aria-hidden className="mx-auto flex w-full max-w-xs flex-col gap-1">
+        <div className="flex flex-wrap justify-center gap-2">
+          {notes.map((note, index) =>
+            note.box ? null : (
+              <button
+                key={note.id}
+                type="button"
+                {...noteButton(note, index)}
+                className={cn(
+                  'flex min-h-7 items-center gap-1.5 rounded-xs border px-2 text-sm text-heading',
+                  note.id === activeId ? 'border-accent bg-raised' : 'border-field-edge',
+                )}
+              >
+                <span aria-hidden className={cn(numberClass, 'bg-accent text-on-accent')}>
+                  {note.number}
+                </span>
+                {note.title}
+              </button>
+            ),
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div aria-hidden className="mx-auto w-full max-w-52 self-center sm:max-w-xs">
           <Md7Device
             label={t('screen.guide.device')}
             highlight={control === 'keys' ? undefined : control}
@@ -130,79 +145,43 @@ export function GuidedScreen({
               />
             )}
           />
-          <p className="min-h-5 text-center text-xs text-muted-foreground">
-            {control && t('screen.guide.control', { control: t(`screen.control.${control}`) })}
-          </p>
+        </div>
+        {/* Every note sits in the same cell, so the longest one sets the height for all. */}
+        <div className="grid rounded-xs border border-border bg-raised p-2">
+          {notes.map((note) => {
+            const key = `screen.guide.notes.${page}.${note.id}` as const
+            return (
+              <div
+                key={note.id}
+                className={cn('col-start-1 row-start-1', note.id !== activeId && 'invisible')}
+              >
+                <h3 className="flex items-center gap-2 text-sm font-medium text-heading">
+                  <span aria-hidden className={cn(numberClass, 'bg-accent text-on-accent')}>
+                    {note.number}
+                  </span>
+                  {note.title}
+                </h3>
+                <div
+                  id={`${idBase}-${note.id}`}
+                  className="mt-1 flex flex-col gap-1 text-sm text-foreground"
+                >
+                  <p>{t(`${key}.shows`)}</p>
+                  <p>{t('screen.guide.range', { range: t(`${key}.range`) })}</p>
+                  <p>{t(`${key}.change`)}</p>
+                  {note.control && (
+                    <p className="text-xs text-muted-foreground">
+                      {t('screen.guide.control', { control: t(`screen.control.${note.control}`) })}
+                    </p>
+                  )}
+                  {!note.box && (
+                    <p className="text-xs text-muted-foreground">{t('screen.guide.unmarked')}</p>
+                  )}
+                </div>
+              </div>
+            )
+          })}
         </div>
       </div>
-
-      <ol
-        aria-label={t('screen.guide.list', { page: t(`screen.page.${page}.title`) })}
-        data-roving-group
-        className="flex flex-col gap-1.5 lg:max-h-[50vh] lg:overflow-y-auto lg:p-0.5"
-      >
-        {numbered.map((note, index) => {
-          const active = note.id === activeId
-          const props = list.itemProps(index)
-          const key = `screen.guide.notes.${page}.${note.id}` as const
-          return (
-            <li
-              key={note.id}
-              id={`${idBase}-${note.id}`}
-              onPointerEnter={() => setActiveId(note.id)}
-              className={cn(
-                'rounded-xs border p-2',
-                active ? 'border-accent bg-raised' : 'border-border',
-              )}
-            >
-              <button
-                type="button"
-                {...props}
-                onFocus={() => {
-                  props.onFocus()
-                  setActiveId(note.id)
-                }}
-                onClick={() => setActiveId(note.id)}
-                onKeyDown={list.onKeyDown}
-                aria-describedby={`${idBase}-${note.id}-text`}
-                aria-current={active || undefined}
-                className="flex w-full items-center gap-2 text-left text-sm font-medium text-heading"
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    numberClass,
-                    note.box
-                      ? 'bg-accent text-on-accent'
-                      : 'border border-field-edge text-muted-foreground',
-                  )}
-                >
-                  {note.number}
-                </span>
-                {note.title}
-              </button>
-              <div
-                id={`${idBase}-${note.id}-text`}
-                className="mt-1 flex flex-col gap-1 text-sm text-foreground"
-              >
-                <p>{t(`${key}.shows`)}</p>
-                <p>{t('screen.guide.range', { range: t(`${key}.range`) })}</p>
-                <p>{t(`${key}.change`)}</p>
-                {note.control && (
-                  <p className="text-xs text-muted-foreground">
-                    {t('screen.guide.control', { control: t(`screen.control.${note.control}`) })}
-                  </p>
-                )}
-                {!note.box && (
-                  <p className="text-xs text-muted-foreground">
-                    {t(note.anchor ? 'screen.guide.missing' : 'screen.guide.unmarked')}
-                  </p>
-                )}
-              </div>
-            </li>
-          )
-        })}
-      </ol>
     </div>
   )
 }

@@ -30,6 +30,13 @@ export function ImportCardDialog({
       aria-describedby={`${id}-intro`}
       onClose={onClose}
       className="w-[min(30rem,calc(100vw-1rem))]"
+      footer={
+        <div className="flex justify-end border-t border-border px-4 py-3">
+          <Button ref={action} variant="primary" onClick={onChoose}>
+            {t('sets.importDialog.choose')}
+          </Button>
+        </div>
+      }
     >
       <div className="flex flex-col gap-4 p-4 text-sm">
         <p id={`${id}-intro`}>{t('sets.importDialog.intro')}</p>
@@ -43,11 +50,6 @@ export function ImportCardDialog({
             </li>
           ))}
         </ol>
-        <div className="flex justify-end">
-          <Button ref={action} variant="primary" onClick={onChoose}>
-            {t('sets.importDialog.choose')}
-          </Button>
-        </div>
       </div>
     </Dialog>
   )

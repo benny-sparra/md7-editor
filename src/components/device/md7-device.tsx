@@ -85,6 +85,11 @@ const OCTAVE_CLASS: Record<number, string> = {
   2: 'key-octave-up-2',
 }
 
+/** Outlines a key cap in its octave's colour, lit or not. */
+export function keyOctaveEdgeClass(octave: number) {
+  return `${OCTAVE_CLASS[octave] ?? OCTAVE_CLASS[0]} border-2 border-(--key-lit)`
+}
+
 /**
  * Class names for a key cap in a given state: lit while it plays, in the colour of the octave it
  * plays in, and dashed when nothing is on it. Every cap with something on it has the key's dish.

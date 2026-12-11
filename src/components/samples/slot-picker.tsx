@@ -152,6 +152,24 @@ export function SlotPicker({
       lightDismiss
       onClose={finish}
       className="w-[min(52rem,calc(100vw-1rem))]"
+      footer={
+        <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+          <Button
+            variant="primary"
+            face="display"
+            onClick={() => void assign(pick)}
+            disabled={!pick || busy}
+            aria-describedby={pick ? undefined : `${id}-why`}
+          >
+            {replacing ? t('picker.replace') : t('picker.assign')}
+          </Button>
+          {!pick && (
+            <span id={`${id}-why`} className="sr-only">
+              {t('picker.pickFirst')}
+            </span>
+          )}
+        </div>
+      }
     >
       <div className="flex flex-col gap-3 p-4">
         {replacing && <p className="text-sm">{t('picker.replaceHint')}</p>}
@@ -212,23 +230,6 @@ export function SlotPicker({
             )}
           </fieldset>
         </div>
-      </div>
-
-      <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
-        <Button
-          variant="primary"
-          face="display"
-          onClick={() => void assign(pick)}
-          disabled={!pick || busy}
-          aria-describedby={pick ? undefined : `${id}-why`}
-        >
-          {replacing ? t('picker.replace') : t('picker.assign')}
-        </Button>
-        {!pick && (
-          <span id={`${id}-why`} className="sr-only">
-            {t('picker.pickFirst')}
-          </span>
-        )}
       </div>
     </Dialog>
   )

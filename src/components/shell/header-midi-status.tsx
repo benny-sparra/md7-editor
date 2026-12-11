@@ -1,5 +1,5 @@
 /**
- * The line under the app's name: the MD-7 link's state, or a button while pressing one can help.
+ * The top line of the header's MIDI box: the MD-7 link's state, or a button while pressing one helps.
  * Before MIDI access is granted that is Connect MIDI; once it is refused, a way to the settings
  * that explain it. With access granted the MD-7 is picked up as soon as it is plugged in, so
  * there is only the state to report.
@@ -38,8 +38,8 @@ export function HeaderMidiStatus({
   }, [offerConnect, access])
 
   return (
-    // As high as the text it can hold, so a button doesn't make the header taller.
-    <div className="flex h-5 items-center text-sm" aria-live="polite">
+    // As high as the button it can hold, so connecting doesn't move the meters.
+    <div className="flex h-6 w-full items-center text-sm" aria-live="polite">
       {offerConnect ? (
         <>
           <ConnectMidiButton

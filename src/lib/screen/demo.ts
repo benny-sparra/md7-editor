@@ -1,9 +1,7 @@
 /**
- * A stand-in for Board A's console, for the emulator and tests: it answers `tre` with a sample
- * Free Play page, in the same record format as the firmware (see `tree.ts`). The page is a sketch
- * made for this editor, not a capture.
+ * A sample Free Play page for the guide, in the record format Board A's console prints (see
+ * `tree.ts`). The page is a sketch made for this editor, not a capture.
  */
-import { checkCommand, type LinkOpener } from './link'
 import { SCREEN_HEIGHT, SCREEN_WIDTH, TreeReader, type ScreenTree } from './tree'
 
 interface DemoObject {
@@ -194,22 +192,4 @@ export function demoTree(): ScreenTree {
     if (event.type === 'tree') return event.tree
   }
   return { nodes: [] }
-}
-
-/** A link that answers `tre` with the sample page, a moment later, as the device would. */
-export const demoOpener: LinkOpener = async ({ onText }) => {
-  let open = true
-  return {
-    async send(command) {
-      checkCommand(command)
-      if (!open) return
-      const reply = command === 'tre' ? demoTreeDump() : ''
-      setTimeout(() => {
-        if (open && reply) onText(reply)
-      }, 20)
-    },
-    async close() {
-      open = false
-    },
-  }
 }

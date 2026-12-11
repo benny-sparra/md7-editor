@@ -43,16 +43,17 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
   The card's backups are in the editor settings.
 - **MIDI link.** If the browser already allows MIDI, the app connects as it opens, without a
-  prompt. Until access is granted, the line under the app's name is a Connect MIDI
-  button, described as asking the browser for permission; once connected, focus moves to the
-  state that replaces it. If permission is refused it becomes MIDI blocked, which opens the editor
-  settings, where the reason is given with a button to try again. Once access is granted, the
-  settings also hold the choice of MIDI input.
+  prompt. Until access is granted, the header's MIDI group, beside the set switcher, holds a
+  Connect button (named Connect MIDI), described as asking the browser for permission; once
+  connected, focus moves to the state that replaces it. If permission is refused it becomes MIDI
+  blocked, which opens the editor settings, where the reason is given with a button to try again.
+  Once access is granted, the settings also hold the choice of MIDI input. Windows narrower than
+  640px leave the header's group out, and the editor settings hold the Connect MIDI button instead.
 - **Sets.** The header names the active set on a button that opens a list of every set: the
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
-  closes it and returns focus to the button. When the active set isn't on a card yet, or has
+  or the button again closes it and returns focus to the button. When the active set isn't on a card yet, or has
   changed since it was last applied, the button says so in its accessible description as well as
-  in text. The Home screen welcomes you, says what a set is, and lists every set as an item with its sample count, last update, and how many slots and kit keys it fills (the gauges are a definition list, so each count is read with its name); its radio buttons are one tab stop that picks the active set with the arrow keys. Each item has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete, and for the active set Apply to card and Versions first. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
+  in text (windows narrower than 640px keep only the description). The Home screen welcomes you, says what a set is, and lists every set as an item with its sample count, last update, and how many slots and kit keys it fills (the gauges are a definition list, so each count is read with its name); its radio buttons are one tab stop that picks the active set with the arrow keys. Each item has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete, and for the active set Apply to card and Versions first. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
   Rename and Duplicate ask for a name in a dialog whose field takes focus, and `Enter` saves.
   Delete asks first, says the set's audio stays in the Library, and focuses the dialog's Close
   button so `Enter` never deletes by accident. Each save keeps a version; Versions opens a dialog
@@ -204,7 +205,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   two selection edges replace dragging across the waveform: the edges take the same keys as the
   trim markers, and the selection's start, end and length are shown as text. The edit tools are
   one toolbar tab stop moved with the arrow keys, `Home` and `End`; its Effects button opens a
-  menu moved with the up and down arrows, and effects that need settings open a dialog.
+  menu moved with the up and down arrows, and effects that need settings open a dialog on its
+  first field, which Close or `Escape` leaves for the Effects button.
   `Ctrl` or `Command` + `Z` undoes (with `Shift`, redoes) anywhere in the editor except a text
   field. The edits made so far are listed as text under History, so the result can be checked
   without the waveform. The playhead line shown while audio plays is decoration.
@@ -234,47 +236,40 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   the chosen language. British and American English are available so far.
 - **Keyboard.** The Keyboard button in the header, marked pressed while it's open, opens a
   window of 13 keys over any screen, with focus on the keys. It plays the patch last played,
-  opened or changed on Patches (the first factory patch until then), and says which. A key sounds
+  opened or changed on Patches (the first factory patch until then). A key sounds
   for as long as it's held: with `Space` or `Enter`, or with a pointer, even one that slides off
-  it. A screen reader's activate plays a short note. The keys are a toolbar with one tab stop
+  it. A screen reader's activate plays a short note. The computer keyboard plays the keys too,
+  `A` to `K` along the home row with the row above for the black keys, and `Z` and `X` move down
+  and up an octave; each key and octave button shows its letter. These single-letter shortcuts
+  work only while focus is inside the window, and not with `Ctrl`, `Command` or `Alt`. While an
+  MD-7 is connected, Play on is a group of two radio buttons, Browser (the default) and MD-7, one
+  tab stop moved with the arrow keys, `Home` and `End`. On one of your own patches, which the MD-7
+  doesn't have, the keys are disabled and described by the reason. The keys are a toolbar with one tab stop
   moved with the arrow keys, `Home` and `End`, each named by its note; a held key shows a dot as
   well as its octave's colour. On a patch that would be silent the keys are disabled and described
   by the reason. Two buttons move the keys down or up an octave and announce the new range; at
   either end the button stays focusable and says why it does nothing. `Escape` or the close button
   shuts the window and returns focus to the header button.
-- **Floating windows.** The keyboard, the virtual MD-7 and the MD-7 screen drag by their title
-  bars with a pointer, or move with the arrow keys from the Move button in the title bar.
-- **MD-7 screen.** The MD-7 screen button in the header opens a window that mirrors the
-  instrument's own screen, larger, over a USB cable to its Power In port (the emulator shows a
-  sample page). The picture has a text alternative that lists the words on the screen. Under it,
-  help for the page on screen is plain text: a heading, a summary, and a list of what each control
-  does there. Connect, Pause and Disconnect are ordinary buttons, a status line says whether the
-  mirror is live, and errors are announced. Where the browser has no Web Serial, Connect is
-  disabled and says why. While connected, Remote control presses the MD-7's own controls: the
-  mode buttons, the AUX and Fn buttons, and the 13 keys are each one tab stop moved with the arrow
-  keys, `Home` and `End`. The current mode reads as pressed. `Space` or `Enter` holds a key or Fn
-  for as long as it is down, as on the device. An AUX button the browser can't press on the
-  current page says so in its description.
-- **Learn the MD-7.** A button at the end of the screen nav, and a second tab of the MD-7 screen
-  window, open a guide that needs no device. On a narrow screen the button shows only its icon and
-  keeps its name. The guide shows a
-  sample Free Play screen and a numbered list of notes: what each thing on it shows, its range, and
-  which control changes it. The list holds everything the guide says. Its note titles are one tab
-  stop moved with the up and down arrows, `Home` and `End`, and each is described by its note. The
-  numbered markers over the screen are a second tab stop moved with the left and right arrows,
-  `Home` and `End`, named by their note. Hovering or focusing either marks the note, its place on
-  the screen and its control on a drawing of the MD-7; the drawing is hidden from assistive
-  technology, as the note names the control in text. While the live screen shows Free Play, Show
-  notes, a toggle button, puts the same markers and list on it, and a note whose place isn't on the
-  screen says so.
+- **Floating windows.** The keyboard, the virtual MD-7 and the guide drag by their title
+  bars with a pointer, or move with the arrow keys from the Move button, the grille at the start
+  of the title bar. In these windows and in dialogs, the title bar and any footer stay in place
+  while the content between them scrolls.
+- **Learn the MD-7.** A button at the end of the screen nav opens a guide that needs no device. On
+  a narrow screen the button shows only its icon and keeps its name. The guide shows a sample Free
+  Play screen, whose text alternative lists the words on it, with numbered markers over it, and
+  buttons below it for the notes that have nothing to mark. The markers and buttons are one toolbar
+  and one tab stop, moved with the left and right arrows, `Home` and `End`. Each is named by its
+  note and described by the note's whole text: what the thing shows, its range, and which control
+  changes it. Hovering, focusing or pressing one shows that note, which stays until another is
+  picked, and picks its control out on a drawing of the MD-7; the drawing is hidden from assistive
+  technology, as the note names the control in text.
 
 ## Known barriers
 
-- **The MD-7 itself.** The app cannot make the instrument's own keys or sound more accessible.
-  The screen mirror shows its screen larger and as text, but it needs a second USB cable and
-  reads the firmware's test console, so a firmware update can break it.
+- **The MD-7 itself.** The app cannot make the instrument's own screen, keys or sound more
+  accessible.
 - **Browser support.** The card editor needs the File System Access directory picker and the
-  device link needs Web MIDI, and the screen mirror Web Serial, which only Chromium browsers have.
+  device link needs Web MIDI, which only Chromium browsers have.
 - **One dark theme.** There is no light theme, and the app does not yet adapt to forced colours
   (such as Windows High Contrast).
 
@@ -293,7 +288,7 @@ Every change runs `npm run check`, which includes:
   question, the loop slicer, the Library's role and kind filters with the Role menu open, the
   Fill from tags dialog, the tag picker from a Library row and from a kit key's menu, the
   clear-slot question, the editor settings, the MIDI log, the virtual
-  MD-7, the MD-7 screen with its help, its guide and the guide's notes on the live screen, a DX7
+  MD-7, the Learn the MD-7 guide, a DX7
   patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
   floating keyboard idle, with a key held and on a silent patch, and a patch preview loading,
   playing and failing

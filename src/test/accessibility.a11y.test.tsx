@@ -390,6 +390,8 @@ describe('accessibility', () => {
     await waitFor(() => expect(key.getAttribute('data-held')).toBe('true'))
     await expectNoAxeViolations()
     await user.keyboard('{/ }')
+    await user.click(screen.getByRole('radio', { name: 'MD-7' }))
+    await expectNoAxeViolations()
   })
 
   it('has no axe violations on a silent patch, with Play and the keyboard off', async () => {
@@ -720,27 +722,13 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations with the MD-7 screen mirroring a page, with its help', async () => {
-    await renderApp(withCard(), 'kit')
-    const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'MD-7 screen' }))
-    const mirror = await screen.findByRole('complementary', { name: 'MD-7 screen' })
-    await expectNoAxeViolations()
-    await user.click(within(mirror).getByRole('button', { name: 'Connect' }))
-    await within(mirror).findByRole('img', { name: 'MD-7 screen: Free Play' })
-    await expectNoAxeViolations()
-    await user.click(within(mirror).getByRole('button', { name: 'Show notes' }))
-    within(mirror).getByRole('toolbar', { name: 'Notes on the screen' })
-    await expectNoAxeViolations()
-  })
-
   it('has no axe violations on the Learn the MD-7 guide with a note picked', async () => {
     await renderApp(withCard(), 'kit')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'MD-7 screen' }))
-    const mirror = await screen.findByRole('complementary', { name: 'MD-7 screen' })
-    await user.click(within(mirror).getByRole('tab', { name: 'Learn the MD-7' }))
-    await user.click(within(mirror).getByRole('button', { name: '5. Filter' }))
+    await user.click(screen.getByRole('button', { name: 'Learn the MD-7' }))
+    const guide = await screen.findByRole('complementary', { name: 'Learn the MD-7' })
+    await expectNoAxeViolations()
+    await user.click(within(guide).getByRole('button', { name: '5. Filter' }))
     await expectNoAxeViolations()
   })
 })

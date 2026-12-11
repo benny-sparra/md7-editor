@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { AppFooter } from '@/components/shell/app-footer'
 import { AppHeader } from '@/components/shell/app-header'
 import { AppNav } from '@/components/shell/app-nav'
-import type { ScreenWindowView } from '@/components/screen/screen-mirror-window'
 import { MidiLogDialog } from '@/components/shell/midi-log-dialog'
 import { useRoute } from '@/components/shell/route'
 import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
@@ -97,9 +96,8 @@ export default function App() {
   }, [route, navigate])
   // The virtual MD-7 floats over the screen, so it starts closed; the header button opens it.
   const [deviceOpen, setDeviceOpen] = useState(false)
-  // The MD-7 screen mirror floats too, and only talks to the device once Connect is pressed.
-  // It holds the tab shown, or null while closed.
-  const [screenView, setScreenView] = useState<ScreenWindowView | null>(null)
+  // The "Learn the MD-7" guide floats too.
+  const [screenOpen, setScreenOpen] = useState(false)
 
   // The keyboard floats over every screen, playing the patch last chosen on Patches.
   const [keyboardOpen, setKeyboardOpen] = useState(false)
@@ -137,8 +135,6 @@ export default function App() {
           keyboardButtonRef={keyboardButton}
           deviceOpen={deviceOpen}
           onToggleDevice={() => setDeviceOpen(!deviceOpen)}
-          screenOpen={screenView !== null}
-          onToggleScreen={() => setScreenView(screenView ? null : 'live')}
           settingsOpen={settingsOpen}
           onSettingsOpenChange={setSettingsOpen}
           card={card}
@@ -147,8 +143,8 @@ export default function App() {
         />
         <AppNav
           route={route}
-          learnOpen={screenView === 'learn'}
-          onToggleLearn={() => setScreenView(screenView === 'learn' ? null : 'learn')}
+          learnOpen={screenOpen}
+          onToggleLearn={() => setScreenOpen(!screenOpen)}
         />
         <UnsupportedNotice />
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-10">
@@ -197,16 +193,17 @@ export default function App() {
         />
         {keyboardOpen && (
           <Suspense fallback={null}>
-            <PatchKeyboard patch={keyboardPatch} onClose={closeKeyboard} />
+            <PatchKeyboard
+              patch={keyboardPatch}
+              monitor={monitor.state}
+              subscribeMidi={monitor.actions.subscribe}
+              onClose={closeKeyboard}
+            />
           </Suspense>
         )}
-        {screenView && (
+        {screenOpen && (
           <Suspense fallback={null}>
-            <ScreenMirrorWindow
-              view={screenView}
-              onViewChange={setScreenView}
-              onClose={() => setScreenView(null)}
-            />
+            <ScreenMirrorWindow onClose={() => setScreenOpen(false)} />
           </Suspense>
         )}
         {device.emulator && deviceOpen && (

@@ -35,30 +35,32 @@ export function MidiLogDialog({
       }
       onClose={onClose}
       className="w-[min(44rem,calc(100vw-1rem))]"
+      footer={
+        log.length > 0 && (
+          <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+            <Button
+              icon={<Download size={16} aria-hidden />}
+              onClick={() => {
+                const savedAt = new Date()
+                const json = captureJson(
+                  log.map(({ event }) => event),
+                  input,
+                  savedAt,
+                )
+                device.download(
+                  new TextEncoder().encode(json),
+                  captureFileName(savedAt),
+                  'application/json',
+                )
+              }}
+            >
+              {t('monitor.saveLog')}
+            </Button>
+          </div>
+        )
+      }
     >
       <div className="p-4">{open && <MidiLog log={log} />}</div>
-      {log.length > 0 && (
-        <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
-          <Button
-            icon={<Download size={16} aria-hidden />}
-            onClick={() => {
-              const savedAt = new Date()
-              const json = captureJson(
-                log.map(({ event }) => event),
-                input,
-                savedAt,
-              )
-              device.download(
-                new TextEncoder().encode(json),
-                captureFileName(savedAt),
-                'application/json',
-              )
-            }}
-          >
-            {t('monitor.saveLog')}
-          </Button>
-        </div>
-      )}
     </Dialog>
   )
 }

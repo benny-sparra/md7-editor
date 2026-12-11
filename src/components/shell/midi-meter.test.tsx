@@ -54,7 +54,7 @@ const wait = (ms: number) =>
 describe('MidiMeters', () => {
   it('rests as two labelled rows of twelve slots, hidden and unfocusable', () => {
     const { meters, labels, slots, litIn, litOut } = renderMeters()
-    expect(labels).toEqual(['MIDI in', 'MIDI out'])
+    expect(labels).toEqual(['In', 'Out'])
     expect(slots).toEqual([12, 12])
     expect(meters.getAttribute('aria-hidden')).toBe('true')
     expect(meters.querySelector('[tabindex], a, button, input')).toBeNull()

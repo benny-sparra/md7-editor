@@ -6,7 +6,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { ScreenPage } from '@/lib/screen/page'
 import { lvglText } from '@/lib/screen/symbols'
 import {
   SCREEN_HEIGHT,
@@ -210,17 +209,12 @@ function useWidth() {
 
 export function ScreenView({
   tree,
-  page,
-  dimmed = false,
   label,
   overlay,
 }: {
   tree: ScreenTree | null
-  page: ScreenPage
-  /** Greys the picture out when it is no longer live. */
-  dimmed?: boolean
-  /** The picture's accessible name, when it isn't the live screen. */
-  label?: string
+  /** The picture's accessible name. */
+  label: string
   /** Drawn over the picture, in a box of the same size. */
   overlay?: ReactNode
 }) {
@@ -236,14 +230,13 @@ export function ScreenView({
         <div
           ref={ref}
           role="img"
-          aria-label={label ?? t('screen.view', { page: t(`screen.page.${page}.title`) })}
+          aria-label={label}
           aria-describedby={descriptionId}
           className="relative overflow-hidden rounded-xs bg-black"
           style={{ height: SCREEN_HEIGHT * scale }}
         >
           {tree && (
             <div
-              className={dimmed ? 'opacity-50 grayscale' : undefined}
               style={{
                 position: 'absolute',
                 width: SCREEN_WIDTH,
