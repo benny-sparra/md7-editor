@@ -14,6 +14,7 @@ const plan = (overrides: Partial<SetPlan> = {}): SetPlan => ({
   ],
   unchanged: [],
   removable: ['samples/OLD.wav'],
+  dropped: [],
   unresolved: [],
   manifest: 'changed',
   manifestText: '{}',
@@ -28,6 +29,7 @@ const plan = (overrides: Partial<SetPlan> = {}): SetPlan => ({
 function renderDialog(props: Partial<Parameters<typeof ApplyDialog>[0]> = {}) {
   const onApply = vi.fn()
   const onCancel = vi.fn()
+  const onKeepCard = vi.fn()
   render(
     <ApplyDialog
       plan={plan()}
@@ -37,10 +39,12 @@ function renderDialog(props: Partial<Parameters<typeof ApplyDialog>[0]> = {}) {
       progress={null}
       onApply={onApply}
       onCancel={onCancel}
+      onKeepCard={onKeepCard}
       {...props}
     />,
   )
-  return { dialog: screen.getByRole('dialog', { name: 'Apply Drums to SD' }), onApply, onCancel }
+  const dialog = screen.getByRole('dialog', { name: 'Apply Drums to SD' })
+  return { dialog, onApply, onCancel, onKeepCard }
 }
 
 afterEach(cleanup)
@@ -81,6 +85,21 @@ describe('ApplyDialog', () => {
     expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Apply' }))
     await user.keyboard('{Enter}')
     expect(onApply).toHaveBeenCalledWith({ removeUnused: true })
+  })
+
+  it('names the sounds that will stop playing, and offers to import the card instead', async () => {
+    const { dialog, onKeepCard, onApply } = renderDialog({
+      plan: plan({ dropped: ['samples/OLD.wav', 'samples/MINE.wav'] }),
+    })
+    expect(
+      within(dialog).getByText('2 sounds on this card will no longer play on your MD-7.'),
+    ).toBeTruthy()
+    expect(within(dialog).getByText('samples/MINE.wav')).toBeTruthy()
+    const keep = within(dialog).getByRole('button', { name: 'Import this card as a set instead' })
+    keep.focus()
+    await userEvent.setup().keyboard('{Enter}')
+    expect(onKeepCard).toHaveBeenCalledOnce()
+    expect(onApply).not.toHaveBeenCalled()
   })
 
   it('warns when the card changed since the last apply', () => {

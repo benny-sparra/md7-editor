@@ -107,7 +107,19 @@ export function Md7Link({
           >
             {t(`monitor.state.${state.connection}`)}
           </p>
-          {state.connection !== 'connected' && <p>{t('monitor.help')}</p>}
+          {state.connection !== 'connected' && (
+            <>
+              <ol
+                aria-label={t('monitor.help.steps')}
+                className="flex list-decimal flex-col gap-1 pl-5"
+              >
+                <li>{t('monitor.help.cable')}</li>
+                <li>{t('monitor.help.mode')}</li>
+                <li>{t('monitor.help.usb')}</li>
+              </ol>
+              <p className="text-muted-foreground">{t('monitor.help.bluetooth')}</p>
+            </>
+          )}
         </div>
       )}
     </div>
