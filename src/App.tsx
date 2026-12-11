@@ -193,7 +193,12 @@ export default function App() {
         />
         {keyboardOpen && (
           <Suspense fallback={null}>
-            <PatchKeyboard patch={keyboardPatch} onClose={closeKeyboard} />
+            <PatchKeyboard
+              patch={keyboardPatch}
+              monitor={monitor.state}
+              subscribeMidi={monitor.actions.subscribe}
+              onClose={closeKeyboard}
+            />
           </Suspense>
         )}
         {screenOpen && (

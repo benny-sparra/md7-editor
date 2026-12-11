@@ -1140,7 +1140,6 @@ const enGB = {
     keyboard: {
       title: 'Keyboard',
       keys: 'Keyboard keys',
-      plays: 'Plays {{name}}. Hold a key to hold its note.',
       close: 'Close the keyboard',
       key: 'Key {{note}}',
       octave: 'Octave',
@@ -1149,6 +1148,10 @@ const enGB = {
       range: '{{from}}–{{to}}',
       lowest: 'This is the lowest octave.',
       highest: 'This is the highest octave.',
+      output: 'Play on',
+      outputs: { browser: 'Browser', md7: 'MD-7' },
+      notOnMd7:
+        '{{name}} is one of your own patches, which the MD-7 can’t play. Choose Browser to hear it.',
     },
     edited: 'Edited',
     tagsFor: 'Tags for {{name}}',

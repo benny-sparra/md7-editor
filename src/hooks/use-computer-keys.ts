@@ -14,15 +14,9 @@ function ownsKeys(target: EventTarget | null) {
   return target instanceof Element && target.closest(OWN_KEYS) !== null
 }
 
-/**
- * Plays the kit from the computer keyboard (`@/lib/computer-keys`) while mounted. `onPress` runs
- * once per press, not on auto-repeat; `held` lists the kit keys down now.
- */
-export function useComputerKeys(onPress: (key: number) => void) {
-  const [held, setHeld] = useState<readonly number[]>([])
+/** What the user's keyboard layout prints on each physical key, where the browser can say. */
+export function useKeyboardLayout() {
   const [layout, setLayout] = useState<LayoutMap>()
-  const onPressRef = useRef(onPress)
-  onPressRef.current = onPress
 
   useEffect(() => {
     let live = true
@@ -34,6 +28,19 @@ export function useComputerKeys(onPress: (key: number) => void) {
       live = false
     }
   }, [])
+
+  return layout
+}
+
+/**
+ * Plays the kit from the computer keyboard (`@/lib/computer-keys`) while mounted. `onPress` runs
+ * once per press, not on auto-repeat; `held` lists the kit keys down now.
+ */
+export function useComputerKeys(onPress: (key: number) => void) {
+  const [held, setHeld] = useState<readonly number[]>([])
+  const layout = useKeyboardLayout()
+  const onPressRef = useRef(onPress)
+  onPressRef.current = onPress
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {

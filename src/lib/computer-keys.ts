@@ -19,14 +19,22 @@ export const KIT_KEY_CODES = [
   'KeyK',
 ] as const
 
+/** Move the floating keyboard down or up an octave. */
+export const OCTAVE_DOWN_CODE = 'KeyZ'
+export const OCTAVE_UP_CODE = 'KeyX'
+
 /** The kit key a physical key plays, or null. */
 export function kitKeyForCode(code: string): number | null {
   const key = (KIT_KEY_CODES as readonly string[]).indexOf(code)
   return key < 0 ? null : key
 }
 
-/** What the layout prints on a kit key's physical key; its QWERTY letter without a layout map. */
-export function computerKeyLabel(key: number, layout?: ReadonlyMap<string, string>) {
-  const code = KIT_KEY_CODES[key]
+/** What the layout prints on a physical letter key; its QWERTY letter without a layout map. */
+export function codeLabel(code: string, layout?: ReadonlyMap<string, string>) {
   return (layout?.get(code) ?? code.slice(3)).toUpperCase()
+}
+
+/** The label of the physical key that plays a kit key. */
+export function computerKeyLabel(key: number, layout?: ReadonlyMap<string, string>) {
+  return codeLabel(KIT_KEY_CODES[key], layout)
 }
