@@ -7,7 +7,14 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { GUIDE_NOTES, findGuideBoxes, type GuideBox, type GuidePage } from '@/lib/screen/guide'
+import {
+  GUIDE_NOTES,
+  findGuideBoxes,
+  type GuideBox,
+  type GuideNote,
+  type GuideNoteKey,
+  type GuidePage,
+} from '@/lib/screen/guide'
 import { SCREEN_HEIGHT, SCREEN_WIDTH, type ScreenTree } from '@/lib/screen/tree'
 import { cn } from '@/lib/utils'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
@@ -38,11 +45,14 @@ export function GuidedScreen({
 }) {
   const { t } = useTranslation()
   const idBase = useId()
-  const boxes = findGuideBoxes(tree, GUIDE_NOTES[page])
-  const notes = GUIDE_NOTES[page].map((note, index) => ({
+  const list: GuideNote[] = GUIDE_NOTES[page]
+  const boxes = findGuideBoxes(tree, list)
+  // Each id came from this page's list, which the types can't tell from the two apart.
+  const wordsKey = (id: string) => `screen.guide.notes.${`${page}.${id}` as GuideNoteKey}` as const
+  const notes = list.map((note, index) => ({
     ...note,
     number: index + 1,
-    title: t(`screen.guide.notes.${page}.${note.id}.title`),
+    title: t(`${wordsKey(note.id)}.title`),
     box: boxes.get(note.id),
   }))
   const [activeId, setActiveId] = useState<string>(notes[0]!.id)
@@ -149,7 +159,7 @@ export function GuidedScreen({
         {/* Every note sits in the same cell, so the longest one sets the height for all. */}
         <div className="grid rounded-xs border border-border bg-raised p-2">
           {notes.map((note) => {
-            const key = `screen.guide.notes.${page}.${note.id}` as const
+            const key = wordsKey(note.id)
             return (
               <div
                 key={note.id}

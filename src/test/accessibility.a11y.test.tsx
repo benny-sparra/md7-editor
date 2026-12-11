@@ -27,14 +27,18 @@ async function renderApp(device: FakeDevice, route: string) {
       <App />
     </DeviceProvider>,
   )
-  await waitFor(() => {
-    // With a card, the fake device seeds a Set from it; until then Set screens ask for one.
-    const waits = [/^Loading…$/, /^Opening…$/, /Reading \d+ WAV/]
-    if (device.card) waits.push(/^Choose or make a set to use this screen/)
-    for (const busy of waits) {
-      if (screen.queryByText(busy)) throw new Error('still loading')
-    }
-  })
+  await waitFor(
+    () => {
+      // With a card, the fake device seeds a Set from it; until then Set screens ask for one.
+      const waits = [/^Loading…$/, /^Opening…$/, /Reading \d+ WAV/]
+      if (device.card) waits.push(/^Choose or make a set to use this screen/)
+      for (const busy of waits) {
+        if (screen.queryByText(busy)) throw new Error('still loading')
+      }
+    },
+    // A screen's code and its card load on first use, which can pass the default second on CI.
+    { timeout: 5000 },
+  )
 }
 
 /**
@@ -729,6 +733,18 @@ describe('accessibility', () => {
     const guide = await screen.findByRole('complementary', { name: 'Learn the MD-7' })
     await expectNoAxeViolations()
     await user.click(within(guide).getByRole('button', { name: '5. Filter' }))
+    await expectNoAxeViolations()
+    await user.click(within(guide).getByRole('tab', { name: 'Drum Looper' }))
+    await expectNoAxeViolations()
+    await user.click(within(guide).getByRole('tab', { name: 'Beat & Sampler' }))
+    await expectNoAxeViolations()
+    await user.click(within(guide).getByRole('tab', { name: 'Sequencer' }))
+    await expectNoAxeViolations()
+    await user.click(within(guide).getByRole('tab', { name: 'Turntable' }))
+    await expectNoAxeViolations()
+    await user.click(within(guide).getByRole('tab', { name: 'MIDI / USB' }))
+    await expectNoAxeViolations()
+    await user.click(within(guide).getByRole('tab', { name: 'Settings' }))
     await expectNoAxeViolations()
   })
 })

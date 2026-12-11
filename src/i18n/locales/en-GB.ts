@@ -66,12 +66,266 @@ const enGB = {
       close: 'Close the guide',
       sample: 'Sample MD-7 screen: {{page}}',
       markers: 'Notes',
+      modes: 'Modes',
       marker: '{{number}}. {{title}}',
       device: 'The MD-7’s controls',
       range: 'Range: {{range}}',
       control: 'Control: {{control}}',
       unmarked: 'Not marked on the screen.',
       notes: {
+        'beat-sampler': {
+          kit: {
+            title: 'Kit keys',
+            shows: 'Your kit, drawn like the MD-7’s keys. A dash means the key has nothing on it.',
+            range: '13 keys, from C to the high C.',
+            change: 'Press a key to play its sample.',
+          },
+          chosen: {
+            title: 'Chosen key',
+            shows: 'The outlined key is the one you’re setting up. Here it’s A♯.',
+            range: 'Any of the 13 keys.',
+            change: 'Turn M0, the left disc.',
+          },
+          patch: {
+            title: 'Patch',
+            shows: 'What’s on the chosen key. EMPTY means nothing yet.',
+            range: 'Any sample slot on the card, or nothing.',
+            change:
+              'Press AUX2 to open the picker, choose a sample, then press AUX1 to put it on the key. In the picker, AUX3 clears the key.',
+          },
+          load: {
+            title: 'Load a WAV',
+            shows: 'A reminder of what AUX1 and AUX2 do.',
+            range: 'Any WAV file on the card.',
+            change:
+              'Press AUX1 to open the loader and bring a WAV from the card into a slot. In the loader, AUX3 records from a USB mic.',
+          },
+          octave: {
+            title: 'Octave',
+            shows: 'How high or low the keys play.',
+            range: '−2 to +2.',
+            change: 'Turn M1, the right disc.',
+          },
+        },
+        sequencer: {
+          transport: {
+            title: 'Play and record',
+            shows: 'Whether the loop is stopped, playing or recording.',
+            range: 'Stop, Play or Record.',
+            change:
+              'Tap AUX2 to play or stop. Tap AUX3 to record: it starts when you press your first key.',
+          },
+          effect: {
+            title: 'Effect',
+            shows: 'The effect setting picked for the chosen track.',
+            range: 'Attack, low-pass, high-pass, pitch, release or pan.',
+            change:
+              'Turn the right half of M0 to pick one. Double-tap AUX1 to open the effects, then turn M1 to set the value.',
+          },
+          master: {
+            title: 'Tempo and timing',
+            shows:
+              'The tempo, the time signature, and QNT when recorded notes snap to the beat. These apply to all four tracks.',
+            range: '50 to 180 BPM.',
+            change: 'Double-tap AUX3 for the master settings.',
+          },
+          tracks: {
+            title: 'Tracks',
+            shows: 'The four tracks. The one with the white outline is chosen.',
+            range: 'T1 to T4.',
+            change: 'Turn the left half of M0.',
+          },
+          settings: {
+            title: 'Track settings',
+            shows:
+              'What the track plays: notes or samples. A notes track also shows its sound number and octave, and each track shows how many bars long it is.',
+            range: '1 to 99 bars. Octave −2 to +2.',
+            change: 'Double-tap AUX2, pick a setting with M0, then change it with M1.',
+          },
+          loop: {
+            title: 'Loop',
+            shows: 'The track’s loop, where its recorded notes appear.',
+            range: 'One lane for each track.',
+            change:
+              'Tap AUX1 to mute the track. Hold it to clear the track; hold AUX3 to clear all four.',
+          },
+          step: {
+            title: 'Step',
+            shows: 'The step you’re on, out of the steps in the loop.',
+            range: 'One step for each beat: four to a bar in 4/4.',
+            change: 'Turn M1, the right disc.',
+          },
+          notes: {
+            title: 'Notes on this step',
+            shows: 'What plays on this step. EMPTY means nothing.',
+            range: 'Any of the 13 keys.',
+            change:
+              'While stopped, press a key to add it to this step, or press it again to remove it.',
+          },
+        },
+        turntable: {
+          file: {
+            title: 'File',
+            shows: 'The WAV on the deck. NO WAV FILES means the card’s top folder has none.',
+            range: 'Any WAV in the top folder of the card.',
+            change: 'Press AUX1 for the next one.',
+          },
+          browse: {
+            title: 'Button reminder',
+            shows: 'What AUX1, AUX2 and AUX3 do here.',
+            range: 'Next file, file list, play or stop.',
+            change: 'Press AUX2 to open the list of files.',
+          },
+          position: {
+            title: 'Playback',
+            shows: 'How far through the file you are, and what the deck is doing.',
+            range: 'From the start of the file to its end.',
+            change: 'Press AUX3 to start or stop the platter.',
+          },
+          pitch: {
+            title: 'Pitch',
+            shows: 'How much faster or slower than normal the platter turns.',
+            range: '−50% to +50%. 0% is normal speed.',
+            change: 'Turn M0, the left disc. The E key sets it back to 0%.',
+          },
+          platter: {
+            title: 'Platter',
+            shows: 'The record, which turns as the file plays.',
+            range: 'Either direction.',
+            change: 'Spin or scratch M1, the right disc.',
+          },
+          keys: {
+            title: 'Keys',
+            shows: 'The keys work as deck buttons here.',
+            range: 'C to E.',
+            change:
+              'C plays or stops, C♯ stops the deck, D and D♯ step through the files, and E sets the pitch back to 0%.',
+          },
+        },
+        midi: {
+          bluetooth: {
+            title: 'Bluetooth',
+            shows:
+              'Whether MIDI over Bluetooth is on. It is dimmed while USB is on: only one works at a time.',
+            range: 'Off, Starting, Advertise or Linked.',
+            change: 'Turn USB off, move to this row, then press AUX3.',
+          },
+          usb: {
+            title: 'USB',
+            shows: 'Whether MIDI over the USB cable is on. Ready means the computer has found it.',
+            range: 'Off, No host, Loading or Ready.',
+            change: 'Move to this row and press AUX3. Part of the MD-7 restarts when you do.',
+          },
+          channel: {
+            title: 'MIDI channel',
+            shows: 'The channel the MD-7 uses for MIDI.',
+            range: '1 to 16.',
+            change: 'Move to this row and press AUX3.',
+          },
+          rows: {
+            title: 'Disc settings',
+            shows:
+              'Control is how each disc feels to turn. Feature is what turning it does on your computer.',
+            range:
+              'Control: Detents 101, Detents 9, Free spin, Spring return or Clicks 24. Feature: Off, Scroll Y, Scroll X, Pointer X or MIDI CC7.',
+            change: 'Move to a row and press AUX3.',
+          },
+          discs: {
+            title: 'Discs',
+            shows: 'M0 on the left and M1 on the right, each with its two settings under it.',
+            range: 'The same choices as the disc rows.',
+            change: 'Turn a disc to send MIDI the way it is set.',
+          },
+          move: {
+            title: 'Moving around',
+            shows: 'The chosen row is shown in green. The keys play no notes on this page.',
+            range: 'Seven rows.',
+            change:
+              'AUX1 or the C key moves down a row and AUX2 or C♯ moves up. AUX3 or D♯ changes the value forwards, and D changes it back.',
+          },
+        },
+        settings: {
+          usbAudio: {
+            title: 'USB audio',
+            shows: 'Whether the MD-7 works as a sound device over the USB cable.',
+            range: 'On or Off.',
+            change: 'Choose this row and press AUX1. Part of the MD-7 restarts when you do.',
+          },
+          dualOut: {
+            title: 'Dual out',
+            shows: 'Whether the speaker stays on while headphones are plugged in.',
+            range: 'On or Off.',
+            change: 'Choose this row and press AUX1.',
+          },
+          led: {
+            title: 'LED brightness',
+            shows: 'How bright the lights are.',
+            range: '0% to 100%.',
+            change: 'Choose this row and turn M1, the right disc.',
+          },
+          notch: {
+            title: 'Disc notch zero',
+            shows: 'Resets where the discs think zero is.',
+            range: 'Both discs.',
+            change:
+              'Choose this row and press AUX1. The discs turn freely: set them, then press Fn to confirm.',
+          },
+          diagnostics: {
+            title: 'Diagnostics',
+            shows: 'A self-test of the keys, screen, lights, sound, discs and card.',
+            range: 'One check at a time.',
+            change: 'Choose this row and press AUX1. Fn moves between the checks.',
+          },
+          firmware: {
+            title: 'Firmware',
+            shows: 'The software your MD-7 runs.',
+            range: 'Opens from this row.',
+            change: 'Choose this row and press AUX1.',
+          },
+          move: {
+            title: 'Moving around',
+            shows:
+              'The chosen row is shown in green. The MD-7 makes no sound while you’re in Settings.',
+            range: 'Six rows.',
+            change: 'Turn M0, the left disc, to move between rows.',
+          },
+        },
+        'drum-looper': {
+          voices: {
+            title: 'Voices',
+            shows: 'The seven drums in the loop, one to a row.',
+            range: '21 built-in drums, or a sample from the card.',
+            change:
+              'Press AUX1 for the sound menu of the selected voice, then turn M0 to choose its sound.',
+          },
+          pattern: {
+            title: 'Pattern',
+            shows:
+              'A filled square is a hit: that row’s drum plays on that step. The white lines split the loop into four bars.',
+            range: '16 steps for each of the seven voices.',
+            change:
+              'Move to a step, then press a white key to turn a hit on or off: C is the top row, B the bottom one. The pattern is lost when you leave the Drum Looper.',
+          },
+          step: {
+            title: 'Step',
+            shows: 'The step you’re on, also marked by the shaded column.',
+            range: '1 to 16.',
+            change: 'Turn M1, the right disc, to move one step. Turn M0 to move between bars.',
+          },
+          tempo: {
+            title: 'Tempo',
+            shows: 'How fast the loop plays, in beats per minute.',
+            range: '60 to 400 BPM.',
+            change:
+              'Tap AUX2 for the next preset, from 60 to 180 in steps of 20. Hold AUX2 to set it exactly with M0.',
+          },
+          state: {
+            title: 'Play or pause',
+            shows: 'Whether the loop is playing. It starts paused.',
+            range: 'Play or Pause.',
+            change: 'Press AUX3.',
+          },
+        },
         'free-play': {
           mode: {
             title: 'Disc mode',
@@ -161,6 +415,12 @@ const enGB = {
     },
     page: {
       'free-play': { title: 'Free Play' },
+      'drum-looper': { title: 'Drum Looper' },
+      'beat-sampler': { title: 'Beat & Sampler' },
+      sequencer: { title: 'Sequencer' },
+      turntable: { title: 'Turntable' },
+      midi: { title: 'MIDI / USB' },
+      settings: { title: 'Settings' },
     },
   },
   editorSettings: {

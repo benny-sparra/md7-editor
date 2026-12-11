@@ -255,9 +255,11 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   of the title bar. In these windows and in dialogs, the title bar and any footer stay in place
   while the content between them scrolls.
 - **Learn the MD-7.** A button at the end of the screen nav opens a guide that needs no device. On
-  a narrow screen the button shows only its icon and keeps its name. The guide shows a sample Free
-  Play screen, whose text alternative lists the words on it, with numbered markers over it, and
-  buttons below it for the notes that have nothing to mark. The markers and buttons are one toolbar
+  a narrow screen the button shows only its icon and keeps its name. The guide lists the MD-7's
+  modes as its own mode menu does, as vertical tabs: one tab stop, where the up and down arrows,
+  `Home` and `End` move and choose. Each mode shows a sample screen, whose text alternative lists
+  the words on it, with numbered markers over it, and buttons below it for the notes that have
+  nothing to mark. The markers and buttons are one toolbar
   and one tab stop, moved with the left and right arrows, `Home` and `End`. Each is named by its
   note and described by the note's whole text: what the thing shows, its range, and which control
   changes it. Hovering, focusing or pressing one shows that note, which stays until another is

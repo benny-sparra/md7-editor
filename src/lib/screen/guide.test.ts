@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { demoTree } from './demo'
+import {
+  beatSamplerTree,
+  demoTree,
+  drumLooperTree,
+  midiTree,
+  sequencerTree,
+  settingsTree,
+  turntableTree,
+} from './demo'
 import { GUIDE_NOTES, findGuideBoxes, type GuideNote } from './guide'
 import { SCREEN_HEIGHT, SCREEN_WIDTH, type ScreenNode, type ScreenTree } from './tree'
 
@@ -50,6 +58,53 @@ describe('findGuideBoxes', () => {
     // Caption, arc and value.
     expect(boxes.get('filter')).toEqual({ x: 176, y: 22, width: 36, height: 61 })
     expect(boxes.get('volume')).toEqual({ x: 340, y: 24, width: 83, height: 73 })
+  })
+
+  it('finds every Drum Looper note on its sample page', () => {
+    const tree = drumLooperTree()
+    const drums = GUIDE_NOTES['drum-looper']
+    const boxes = findGuideBoxes(tree, drums)
+    expect([...boxes.keys()]).toEqual(drums.map((n) => n.id))
+    // All seven names, then everything to their right.
+    expect(boxes.get('voices')).toEqual({ x: 2, y: 24, width: 47, height: 118 })
+    expect(boxes.get('pattern')).toEqual({ x: 49, y: 24, width: 379, height: 118 })
+    // The number and its unit, which the device draws as two labels.
+    expect(boxes.get('tempo')).toEqual({ x: 232, y: 2, width: 76, height: 18 })
+  })
+
+  it('finds every placed Beat & Sampler note on its sample page', () => {
+    const sampler = GUIDE_NOTES['beat-sampler']
+    const boxes = findGuideBoxes(beatSamplerTree(), sampler)
+    expect([...boxes.keys()]).toEqual(['kit', 'chosen', 'patch', 'load'])
+    expect(boxes.get('patch')).toEqual({ x: 110, y: 124, width: 156, height: 16 })
+  })
+
+  it('finds every Sequencer note on its sample page', () => {
+    const sequencer = GUIDE_NOTES.sequencer
+    const boxes = findGuideBoxes(sequencerTree(), sequencer)
+    expect([...boxes.keys()]).toEqual(sequencer.map((n) => n.id))
+    // The badge, not just its word.
+    expect(boxes.get('transport')).toEqual({ x: 5, y: 1, width: 74, height: 19 })
+  })
+
+  it('finds every placed Turntable note on its sample page', () => {
+    const boxes = findGuideBoxes(turntableTree(), GUIDE_NOTES.turntable)
+    expect([...boxes.keys()]).toEqual(['file', 'browse', 'position', 'pitch', 'platter'])
+  })
+
+  it('places every MIDI note but the one about moving around', () => {
+    const tree = midiTree()
+    expect(tree.nodes.length).toBeGreaterThan(0)
+    const boxes = findGuideBoxes(tree, GUIDE_NOTES.midi)
+    expect([...boxes.keys()]).toEqual(['bluetooth', 'usb', 'channel', 'rows', 'discs'])
+  })
+
+  it('finds every Settings note on its sample page', () => {
+    const settings = GUIDE_NOTES.settings
+    const boxes = findGuideBoxes(settingsTree(), settings)
+    expect([...boxes.keys()]).toEqual(settings.map((n) => n.id))
+    // The whole row, not just its name.
+    expect(boxes.get('led')).toEqual({ x: 4, y: 40, width: 420, height: 20 })
   })
 
   it('leaves out a note whose label is missing, and keeps the rest', () => {
