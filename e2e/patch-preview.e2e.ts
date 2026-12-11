@@ -105,10 +105,8 @@ test('holds notes on the keyboard for as long as a key or the pointer is down', 
   await toggle.click()
   const keyboard = page.getByRole('complementary', { name: 'Keyboard' })
   const key = (note: string) => keyboard.getByRole('button', { name: `Key ${note}`, exact: true })
-  await expect(keyboard.getByText(/^Plays Juno A11 Brass Set 1\./)).toBeVisible()
   await expect(key('C4')).toBeFocused()
   await page.getByRole('button', { name: 'DX7 TAKE OFF: settings and tags' }).click()
-  await expect(keyboard.getByText(/^Plays DX7 TAKE OFF\./)).toBeVisible()
   const notes = async () => (await sent(page)).filter((message) => /^i1n\d+l[01]Z$/.test(message))
 
   await key('C4').focus()
@@ -139,12 +137,22 @@ test('holds notes on the keyboard for as long as a key or the pointer is down', 
   await key('C5').focus()
   await page.keyboard.press('Space')
   await expect.poll(async () => (await notes()).slice(-2)).toEqual(['i1n72l1Z', 'i1n72l0Z'])
+  // The computer keys play too, from anywhere in the window; Z moves them down an octave.
+  await page.keyboard.down('a')
+  await expect.poll(async () => (await notes()).at(-1)).toBe('i1n72l1Z')
+  await page.keyboard.up('a')
+  await expect.poll(async () => (await notes()).at(-1)).toBe('i1n72l0Z')
+  await page.keyboard.press('z')
+  await page.keyboard.down('w')
+  await expect.poll(async () => (await notes()).at(-1)).toBe('i1n61l1Z')
+  await page.keyboard.up('w')
+  await expect.poll(async () => (await notes()).at(-1)).toBe('i1n61l0Z')
   // The patch was loaded once, for all of those.
   expect(await patches(page)).toHaveLength(1)
 
   // It floats over the other screens, moves with the arrow keys, and Escape closes it.
   await page.getByRole('link', { name: 'Home' }).click()
-  await expect(keyboard.getByText(/^Plays DX7 TAKE OFF\./)).toBeVisible()
+  await expect(keyboard).toBeVisible()
   const before = (await keyboard.boundingBox())!
   await keyboard.getByRole('button', { name: 'Move the Keyboard window' }).focus()
   await page.keyboard.press('ArrowUp')

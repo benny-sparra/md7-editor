@@ -1288,7 +1288,6 @@ const enGB = {
     keyboard: {
       title: 'Keyboard',
       keys: 'Keyboard keys',
-      plays: 'Plays {{name}}. Hold a key to hold its note.',
       close: 'Close the keyboard',
       key: 'Key {{note}}',
       octave: 'Octave',

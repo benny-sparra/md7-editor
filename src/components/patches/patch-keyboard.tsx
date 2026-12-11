@@ -1,16 +1,25 @@
 /**
  * The floating keyboard, opened from the header on any screen: the MD-7's 13 keys, playing the
  * patch last chosen on the Patches screen (the first factory patch until then) for as long as a
- * key is held, by pointer or with Space or Enter. The keys are one tab stop moved with the arrow
- * keys, Home and End; two buttons move them down or up an octave, and a held key lights in that
- * octave's colour, as on the device.
+ * key is held, by pointer, with Space or Enter, or with the computer keyboard
+ * (`@/lib/computer-keys`) while focus is in the window. The keys are one tab stop moved with the
+ * arrow keys, Home and End; two buttons, or Z and X, move them down or up an octave, and a held
+ * key lights in that octave's colour, as on the device.
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useKeyboardLayout } from '@/hooks/use-computer-keys'
 import { SHORT_NOTE_MS, usePatchKeys } from '@/hooks/use-patch-keys'
 import { KIT_FIRST_NOTE, KIT_KEYS } from '@/lib/card/types'
+import {
+  codeLabel,
+  computerKeyLabel,
+  kitKeyForCode,
+  OCTAVE_DOWN_CODE,
+  OCTAVE_UP_CODE,
+} from '@/lib/computer-keys'
 import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { factoryPatchWire } from '@/lib/patches/wire'
 import { cn } from '@/lib/utils'
@@ -44,11 +53,14 @@ const DEFAULT_PATCH: KeyboardPatch = {
 /** One end of the octave control. At its limit it keeps focus, and says why it does nothing. */
 function OctaveButton({
   label,
+  shortcut,
   limit,
   icon,
   onClick,
 }: {
   label: string
+  /** The letter on the computer key that does the same. */
+  shortcut: string
   /** Why it can't go further, while it can't. */
   limit: string | null
   icon: typeof ChevronLeft
@@ -64,6 +76,7 @@ function OctaveButton({
         label={label}
         icon={<Icon size={16} aria-hidden />}
         aria-disabled={limit !== null}
+        aria-keyshortcuts={shortcut}
         aria-describedby={limit ? limitId : undefined}
         onClick={limit ? undefined : onClick}
         className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
@@ -91,14 +104,17 @@ export function PatchKeyboard({
   const [octave, setOctave] = useState(0)
   const [focused, setFocused] = useState(0)
   const noteId = useId()
-  const body = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  /** The computer keys that are down, and the note each one started. */
+  const typed = useRef(new Map<string, number>())
+  const layout = useKeyboardLayout()
   const patch = chosen ?? DEFAULT_PATCH
   const first = KIT_FIRST_NOTE + 12 * octave
   const off = patch.silent !== null
 
   // The window sits at the end of the page, so opening it takes focus to the keys.
   useEffect(() => {
-    body.current?.querySelector<HTMLElement>('[data-key="0"]')?.focus({ preventScroll: true })
+    root.current?.querySelector<HTMLElement>('[data-key="0"]')?.focus({ preventScroll: true })
   }, [])
 
   const press = (note: number) => {
@@ -107,116 +123,180 @@ export function PatchKeyboard({
     void keys.press(note, patch.wire())
   }
 
+  const releaseTyped = () => {
+    typed.current.forEach(keys.release)
+    typed.current.clear()
+  }
+
+  const shiftOctave = (by: -1 | 1) => {
+    releaseTyped()
+    setOctave((current) => Math.min(OCTAVES, Math.max(-OCTAVES, current + by)))
+  }
+
+  // Single letters play only while focus is in the window (WCAG 2.1.4). Preventing the default
+  // also stops the Kit screen, which listens for the same keys, from playing its own.
+  useEffect(() => {
+    const element = root.current
+    const down = (event: KeyboardEvent) => {
+      // Modified presses are the browser's. macOS also drops the key-up of a letter let go
+      // while Command is held, so held notes end here rather than sound on.
+      if (event.ctrlKey || event.metaKey || event.altKey) return releaseTyped()
+      const key = kitKeyForCode(event.code)
+      const shift = event.code === OCTAVE_DOWN_CODE ? -1 : event.code === OCTAVE_UP_CODE ? 1 : null
+      if (key === null && shift === null) return
+      event.preventDefault()
+      if (event.repeat) return
+      if (shift !== null) return shiftOctave(shift)
+      if (key === null || off || typed.current.has(event.code)) return
+      typed.current.set(event.code, first + key)
+      press(first + key)
+    }
+    // On the window, as focus may have left before the key comes up.
+    const up = (event: KeyboardEvent) => {
+      const note = typed.current.get(event.code)
+      if (note === undefined) return
+      typed.current.delete(event.code)
+      keys.release(note)
+    }
+    // `usePatchKeys` ends the notes themselves when the browser window loses focus.
+    const forget = () => typed.current.clear()
+    element?.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', forget)
+    return () => {
+      element?.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', forget)
+    }
+  })
+
   return (
-    <FloatingWindow
-      title={t('patches.keyboard.title')}
-      closeLabel={t('patches.keyboard.close')}
-      onClose={onClose}
-      closeOnEscape
-      padPage
-      width="w-[min(36rem,calc(100vw-1rem))]"
-      placement="bottom-20 left-2 sm:left-6"
-    >
-      <div ref={body} data-patch-keyboard className="flex flex-col gap-3 p-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p id={noteId} className="mr-auto min-w-0 flex-1 text-sm text-foreground">
-            {patch.silent ?? t('patches.keyboard.plays', { name: patch.name })}
-          </p>
-          <div
-            role="group"
-            aria-label={t('patches.keyboard.octave')}
-            className="flex items-center gap-2"
-          >
-            <OctaveButton
-              label={t('patches.keyboard.octaveDown')}
-              limit={octave <= -OCTAVES ? t('patches.keyboard.lowest') : null}
-              icon={ChevronLeft}
-              onClick={() => setOctave(octave - 1)}
-            />
-            <span role="status" className="min-w-18 text-center font-mono text-xs text-heading">
-              {t('patches.keyboard.range', {
-                from: noteName(first),
-                to: noteName(first + KIT_KEYS - 1),
-              })}
-            </span>
-            <OctaveButton
-              label={t('patches.keyboard.octaveUp')}
-              limit={octave >= OCTAVES ? t('patches.keyboard.highest') : null}
-              icon={ChevronRight}
-              onClick={() => setOctave(octave + 1)}
-            />
+    // No box of its own: it only hears the keys pressed anywhere in the window.
+    <div ref={root} className="contents">
+      <FloatingWindow
+        title={t('patches.keyboard.title')}
+        closeLabel={t('patches.keyboard.close')}
+        onClose={onClose}
+        closeOnEscape
+        padPage
+        width="w-[min(36rem,calc(100vw-1rem))]"
+        placement="bottom-20 left-2 sm:left-6"
+      >
+        <div data-patch-keyboard className="flex flex-col gap-3 p-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {off && (
+              <p id={noteId} className="min-w-0 flex-1 text-sm text-foreground">
+                {patch.silent}
+              </p>
+            )}
+            <div
+              role="group"
+              aria-label={t('patches.keyboard.octave')}
+              className="ml-auto flex items-center gap-2"
+            >
+              <kbd aria-hidden className="font-mono text-xs text-foreground">
+                {codeLabel(OCTAVE_DOWN_CODE, layout)}
+              </kbd>
+              <OctaveButton
+                label={t('patches.keyboard.octaveDown')}
+                shortcut={codeLabel(OCTAVE_DOWN_CODE, layout)}
+                limit={octave <= -OCTAVES ? t('patches.keyboard.lowest') : null}
+                icon={ChevronLeft}
+                onClick={() => shiftOctave(-1)}
+              />
+              <span role="status" className="min-w-18 text-center font-mono text-xs text-heading">
+                {t('patches.keyboard.range', {
+                  from: noteName(first),
+                  to: noteName(first + KIT_KEYS - 1),
+                })}
+              </span>
+              <OctaveButton
+                label={t('patches.keyboard.octaveUp')}
+                shortcut={codeLabel(OCTAVE_UP_CODE, layout)}
+                limit={octave >= OCTAVES ? t('patches.keyboard.highest') : null}
+                icon={ChevronRight}
+                onClick={() => shiftOctave(1)}
+              />
+              <kbd aria-hidden className="font-mono text-xs text-foreground">
+                {codeLabel(OCTAVE_UP_CODE, layout)}
+              </kbd>
+            </div>
           </div>
+          <KeyBed
+            fit
+            navigable
+            label={t('patches.keyboard.keys')}
+            className="w-full"
+            renderKey={(key, black) => {
+              const note = first + key
+              const held = keys.held.includes(note)
+              return (
+                <button
+                  type="button"
+                  data-key={key}
+                  data-held={held || undefined}
+                  tabIndex={focused === key ? 0 : -1}
+                  aria-label={t('patches.keyboard.key', { note: noteName(note) })}
+                  aria-keyshortcuts={computerKeyLabel(key, layout)}
+                  aria-disabled={off || undefined}
+                  aria-describedby={off ? noteId : undefined}
+                  onFocus={() => setFocused(key)}
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return
+                    // So the release arrives here even if the pointer has slid off the key.
+                    event.currentTarget.setPointerCapture?.(event.pointerId)
+                    press(note)
+                  }}
+                  onPointerUp={() => keys.release(note)}
+                  onPointerCancel={() => keys.release(note)}
+                  onLostPointerCapture={() => keys.release(note)}
+                  onKeyDown={(event) => {
+                    if (event.key !== ' ' && event.key !== 'Enter') return
+                    // No click: the key going up ends the note.
+                    event.preventDefault()
+                    if (!event.repeat) press(note)
+                  }}
+                  onKeyUp={(event) => {
+                    if (event.key !== ' ' && event.key !== 'Enter') return
+                    event.preventDefault()
+                    keys.release(note)
+                  }}
+                  onBlur={() => keys.release(note)}
+                  onClick={(event) => {
+                    // A click with no pointer or key behind it, as a screen reader sends: a short note.
+                    if (event.detail !== 0 || off) return
+                    press(note)
+                    setTimeout(() => keys.release(note), SHORT_NOTE_MS)
+                  }}
+                  // A long press on a touch screen would otherwise open a menu mid-note.
+                  onContextMenu={(event) => event.preventDefault()}
+                  className={cn(
+                    'flex w-full min-w-0 touch-none flex-col items-center justify-end gap-0.5 pb-1.5 font-mono text-[11px] outline-offset-2 select-none aria-disabled:cursor-not-allowed',
+                    black ? 'h-12' : 'h-16',
+                    keyCapClass(black, held, false, octave),
+                  )}
+                >
+                  <kbd aria-hidden className="font-mono">
+                    {computerKeyLabel(key, layout)}
+                  </kbd>
+                  {/* A dot as well as the colour: a lit key in the middle octave is white. */}
+                  {held ? (
+                    <span aria-hidden className="size-2 rounded-full bg-current" />
+                  ) : (
+                    note % 12 === 0 && <span aria-hidden>{noteName(note)}</span>
+                  )}
+                </button>
+              )
+            }}
+          />
+          {keys.loading && <Toast>{t('patches.synthLoading')}</Toast>}
+          {error && (
+            <Toast tone="error" onDismiss={dismissError}>
+              {errorMessage(t, error)}
+            </Toast>
+          )}
         </div>
-        <KeyBed
-          fit
-          navigable
-          label={t('patches.keyboard.keys')}
-          className="w-full"
-          renderKey={(key, black) => {
-            const note = first + key
-            const held = keys.held.includes(note)
-            return (
-              <button
-                type="button"
-                data-key={key}
-                data-held={held || undefined}
-                tabIndex={focused === key ? 0 : -1}
-                aria-label={t('patches.keyboard.key', { note: noteName(note) })}
-                aria-disabled={off || undefined}
-                aria-describedby={off ? noteId : undefined}
-                onFocus={() => setFocused(key)}
-                onPointerDown={(event) => {
-                  if (event.button !== 0) return
-                  // So the release arrives here even if the pointer has slid off the key.
-                  event.currentTarget.setPointerCapture?.(event.pointerId)
-                  press(note)
-                }}
-                onPointerUp={() => keys.release(note)}
-                onPointerCancel={() => keys.release(note)}
-                onLostPointerCapture={() => keys.release(note)}
-                onKeyDown={(event) => {
-                  if (event.key !== ' ' && event.key !== 'Enter') return
-                  // No click: the key going up ends the note.
-                  event.preventDefault()
-                  if (!event.repeat) press(note)
-                }}
-                onKeyUp={(event) => {
-                  if (event.key !== ' ' && event.key !== 'Enter') return
-                  event.preventDefault()
-                  keys.release(note)
-                }}
-                onBlur={() => keys.release(note)}
-                onClick={(event) => {
-                  // A click with no pointer or key behind it, as a screen reader sends: a short note.
-                  if (event.detail !== 0 || off) return
-                  press(note)
-                  setTimeout(() => keys.release(note), SHORT_NOTE_MS)
-                }}
-                // A long press on a touch screen would otherwise open a menu mid-note.
-                onContextMenu={(event) => event.preventDefault()}
-                className={cn(
-                  'flex w-full min-w-0 touch-none items-end justify-center pb-1.5 font-mono text-[11px] outline-offset-2 select-none aria-disabled:cursor-not-allowed',
-                  black ? 'h-12' : 'h-16',
-                  keyCapClass(black, held, false, octave),
-                )}
-              >
-                {/* A dot as well as the colour: a lit key in the middle octave is white. */}
-                {held ? (
-                  <span aria-hidden className="size-2 rounded-full bg-current" />
-                ) : (
-                  note % 12 === 0 && <span aria-hidden>{noteName(note)}</span>
-                )}
-              </button>
-            )
-          }}
-        />
-        {keys.loading && <Toast>{t('patches.synthLoading')}</Toast>}
-        {error && (
-          <Toast tone="error" onDismiss={dismissError}>
-            {errorMessage(t, error)}
-          </Toast>
-        )}
-      </div>
-    </FloatingWindow>
+      </FloatingWindow>
+    </div>
   )
 }

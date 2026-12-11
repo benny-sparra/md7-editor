@@ -234,9 +234,12 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   the chosen language. British and American English are available so far.
 - **Keyboard.** The Keyboard button in the header, marked pressed while it's open, opens a
   window of 13 keys over any screen, with focus on the keys. It plays the patch last played,
-  opened or changed on Patches (the first factory patch until then), and says which. A key sounds
+  opened or changed on Patches (the first factory patch until then). A key sounds
   for as long as it's held: with `Space` or `Enter`, or with a pointer, even one that slides off
-  it. A screen reader's activate plays a short note. The keys are a toolbar with one tab stop
+  it. A screen reader's activate plays a short note. The computer keyboard plays the keys too,
+  `A` to `K` along the home row with the row above for the black keys, and `Z` and `X` move down
+  and up an octave; each key and octave button shows its letter. These single-letter shortcuts
+  work only while focus is inside the window, and not with `Ctrl`, `Command` or `Alt`. The keys are a toolbar with one tab stop
   moved with the arrow keys, `Home` and `End`, each named by its note; a held key shows a dot as
   well as its octave's colour. On a patch that would be silent the keys are disabled and described
   by the reason. Two buttons move the keys down or up an octave and announce the new range; at
