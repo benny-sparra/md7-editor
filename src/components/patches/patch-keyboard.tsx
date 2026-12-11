@@ -4,13 +4,16 @@
  * key is held, by pointer, with Space or Enter, or with the computer keyboard
  * (`@/lib/computer-keys`) while focus is in the window. The keys are one tab stop moved with the
  * arrow keys, Home and End; two buttons, or Z and X, move them down or up an octave, and a held
- * key lights in that octave's colour, as on the device.
+ * key lights in that octave's colour, as on the device. While an MD-7 is connected, a switch
+ * sends the notes to it instead of the browser's synth.
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useKeyboardLayout } from '@/hooks/use-computer-keys'
+import { useMd7Notes } from '@/hooks/use-md7-notes'
+import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { SHORT_NOTE_MS, usePatchKeys } from '@/hooks/use-patch-keys'
 import { KIT_FIRST_NOTE, KIT_KEYS } from '@/lib/card/types'
 import {
@@ -36,6 +39,8 @@ const OCTAVES = 2
 /** What the keys play. */
 export interface KeyboardPatch {
   name: string
+  /** The factory patch the MD-7 has for it, or null for one of the user's own. */
+  md7: number | null
   /** Its AMY string as it is now. */
   wire: () => string
   /** Why it would make no sound, if it wouldn't. */
@@ -46,8 +51,67 @@ export interface KeyboardPatch {
 
 const DEFAULT_PATCH: KeyboardPatch = {
   name: FACTORY_PATCHES[0].name,
+  md7: FACTORY_PATCHES[0].index,
   wire: () => factoryPatchWire(FACTORY_PATCHES[0]),
   silent: null,
+}
+
+const OUTPUTS = ['browser', 'md7'] as const
+type Output = (typeof OUTPUTS)[number]
+
+/** Where the notes play: radio buttons, so one tab stop moved with the arrow keys. */
+function OutputSwitch({
+  value,
+  noteId,
+  onChange,
+}: {
+  value: Output
+  /** What to know about playing on the MD-7. */
+  noteId: string
+  onChange: (output: Output) => void
+}) {
+  const { t } = useTranslation()
+  const name = useId()
+
+  const jump = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    const to = { Home: 0, End: OUTPUTS.length - 1 }[event.key]
+    if (to === undefined) return
+    event.preventDefault()
+    const radios = event.currentTarget.closest('[role="radiogroup"]')?.querySelectorAll('input')
+    radios?.[to].focus()
+    onChange(OUTPUTS[to])
+  }
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label={t('patches.keyboard.output')}
+      className="flex rounded-sm border border-field-edge bg-well p-0.5"
+    >
+      {OUTPUTS.map((output) => (
+        <label
+          key={output}
+          className={cn(
+            'relative flex h-7 cursor-pointer items-center rounded-xs px-2.5 font-display text-[10px] font-semibold tracking-[0.12em] uppercase has-focus-visible:outline-2 has-focus-visible:outline-glow',
+            output === value
+              ? 'bg-key text-key-ink shadow-[inset_0_-2px_0_var(--color-key-edge)]'
+              : 'text-muted-foreground hover:text-heading',
+          )}
+        >
+          <input
+            type="radio"
+            name={name}
+            checked={output === value}
+            onChange={() => onChange(output)}
+            onKeyDown={jump}
+            aria-describedby={output === 'md7' ? noteId : undefined}
+            className="absolute inset-0 cursor-pointer opacity-0"
+          />
+          {t(`patches.keyboard.outputs.${output}`)}
+        </label>
+      ))}
+    </div>
+  )
 }
 
 /** One end of the octave control. At its limit it keeps focus, and says why it does nothing. */
@@ -92,10 +156,14 @@ function OctaveButton({
 
 export function PatchKeyboard({
   patch: chosen,
+  monitor,
+  subscribeMidi,
   onClose,
 }: {
   /** The patch chosen on the Patches screen, or null until one is. */
   patch: KeyboardPatch | null
+  monitor: MonitorState
+  subscribeMidi: MonitorActions['subscribe']
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -110,7 +178,21 @@ export function PatchKeyboard({
   const layout = useKeyboardLayout()
   const patch = chosen ?? DEFAULT_PATCH
   const first = KIT_FIRST_NOTE + 12 * octave
-  const off = patch.silent !== null
+  const [output, setOutput] = useState<Output>('browser')
+  const outputNoteId = useId()
+  const connected = monitor.connection === 'connected'
+  const toMd7 = connected && output === 'md7'
+  const openMd7 = useMd7Notes({
+    patch: toMd7 && patch.silent === null ? patch.md7 : null,
+    // The MD-7 sends on the channel it listens on, so what it last played says which.
+    channel: monitor.monitor.channel ?? 1,
+    subscribe: subscribeMidi,
+  })
+  /** Why the keys would make no sound, if they wouldn't. */
+  const why =
+    patch.silent ??
+    (toMd7 && patch.md7 === null ? t('patches.keyboard.notOnMd7', { name: patch.name }) : null)
+  const off = why !== null
 
   // The window sits at the end of the page, so opening it takes focus to the keys.
   useEffect(() => {
@@ -120,13 +202,23 @@ export function PatchKeyboard({
   const press = (note: number) => {
     if (off) return
     patch.onPlay?.()
-    void keys.press(note, patch.wire())
+    void keys.press(note, toMd7 ? openMd7 : patch.wire())
   }
 
   const releaseTyped = () => {
     typed.current.forEach(keys.release)
     typed.current.clear()
   }
+
+  // Held notes end where they started when the notes are about to go somewhere else.
+  const { releaseAll } = keys
+  useEffect(
+    () => () => {
+      typed.current.clear()
+      releaseAll()
+    },
+    [toMd7, releaseAll],
+  )
 
   const shiftOctave = (by: -1 | 1) => {
     releaseTyped()
@@ -184,10 +276,8 @@ export function PatchKeyboard({
       >
         <div data-patch-keyboard className="flex flex-col gap-3 p-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {off && (
-              <p id={noteId} className="min-w-0 flex-1 text-sm text-foreground">
-                {patch.silent}
-              </p>
+            {connected && (
+              <OutputSwitch value={output} noteId={outputNoteId} onChange={setOutput} />
             )}
             <div
               role="group"
@@ -222,6 +312,17 @@ export function PatchKeyboard({
               </kbd>
             </div>
           </div>
+          {off && (
+            <p id={noteId} className="text-sm text-foreground">
+              {why}
+            </p>
+          )}
+          {connected && (
+            // Read as the MD-7 button's description even while it isn't shown.
+            <p id={outputNoteId} hidden={!toMd7} className="text-sm text-muted-foreground">
+              {t('patches.keyboard.md7Note')}
+            </p>
+          )}
           <KeyBed
             fit
             navigable

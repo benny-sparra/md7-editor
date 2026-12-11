@@ -473,6 +473,7 @@ export function PatchesScreen({
       chosenMine
         ? {
             name: chosenMine.name,
+            md7: null,
             wire: () => myPatchWire(getMine(chosenMine.id) ?? chosenMine),
             silent: null,
             onPlay: stop,
@@ -480,6 +481,7 @@ export function PatchesScreen({
         : chosenPatch
           ? {
               name: chosenPatch.name,
+              md7: chosenPatch.index,
               wire: () => factoryPatchWire(chosenPatch, edits(chosenPatch.index)),
               silent: silentNote,
               onPlay: stop,

@@ -223,3 +223,28 @@ test('starts the real engine on Play', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(play).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('switches the keyboard between the browser and a connected MD-7', async ({ page }) => {
+  await page.goto('/?emulator=1')
+  await page.getByRole('button', { name: 'Keyboard', exact: true }).click()
+  const keyboard = page.getByRole('complementary', { name: 'Keyboard' })
+  const browser = keyboard.getByRole('radio', { name: 'Browser' })
+  const md7 = keyboard.getByRole('radio', { name: 'MD-7' })
+  const note = keyboard.getByText(/^The MD-7 plays these keys only in Free Play/)
+  await expect(browser).toBeChecked()
+  await expect(note).toBeHidden()
+
+  await browser.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(md7).toBeChecked()
+  await expect(note).toBeVisible()
+  // The computer keys play with focus on the switch.
+  const key = keyboard.getByRole('button', { name: 'Key C4', exact: true })
+  await page.keyboard.down('a')
+  await expect(key).toHaveAttribute('data-held', 'true')
+  await page.keyboard.up('a')
+  await expect(key).not.toHaveAttribute('data-held')
+
+  await page.keyboard.press('Home')
+  await expect(browser).toBeChecked()
+})

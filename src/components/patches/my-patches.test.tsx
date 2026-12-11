@@ -83,6 +83,31 @@ describe('My patches', () => {
     await waitFor(() => expect(device.myPatches.items.get('a')?.edit).toBeUndefined())
   })
 
+  it('can’t be played on the MD-7, and the keys say why', async () => {
+    const device = deviceWithPatch()
+    const user = await openMyPatches(device)
+    await user.click(await screen.findByRole('button', { name: 'My Brass: settings and tags' }))
+    await user.click(screen.getByRole('button', { name: 'Keyboard' }))
+    const keyboard = await screen.findByRole(
+      'complementary',
+      { name: 'Keyboard' },
+      { timeout: 10_000 },
+    )
+    await user.click(await within(keyboard).findByRole('radio', { name: 'MD-7' }))
+    const key = within(keyboard).getByRole('button', { name: 'Key C4' })
+    expect(key.getAttribute('aria-disabled')).toBe('true')
+    expect(
+      document.getElementById(key.getAttribute('aria-describedby') ?? '')?.textContent,
+    ).toMatch(/^My Brass is one of your own patches, which the MD-7 can’t play\./)
+    device.midi.sent.length = 0
+    fireEvent.keyDown(key, { code: 'KeyA' })
+    expect(key.hasAttribute('data-held')).toBe(false)
+    expect(device.midi.sent).toEqual([])
+
+    await user.click(within(keyboard).getByRole('radio', { name: 'Browser' }))
+    expect(key.getAttribute('aria-disabled')).toBeNull()
+  })
+
   it('renames and removes a patch from its menu', async () => {
     const device = deviceWithPatch()
     const user = await openMyPatches(device)

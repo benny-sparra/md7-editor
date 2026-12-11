@@ -390,6 +390,8 @@ describe('accessibility', () => {
     await waitFor(() => expect(key.getAttribute('data-held')).toBe('true'))
     await expectNoAxeViolations()
     await user.keyboard('{/ }')
+    await user.click(screen.getByRole('radio', { name: 'MD-7' }))
+    await expectNoAxeViolations()
   })
 
   it('has no axe violations on a silent patch, with Play and the keyboard off', async () => {

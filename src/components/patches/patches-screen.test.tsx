@@ -1016,4 +1016,121 @@ describe('PatchesScreen', () => {
     expect(hidden?.hidden).toBe(true)
     expect(within(hidden!).getByRole('table', { hidden: true })).toBeTruthy()
   })
+
+  describe('the keyboard’s output', () => {
+    /** What went to the MD-7, leaving out the Patches screen asking for its settings. */
+    const sent = (device: ReturnType<typeof patchesDevice>) =>
+      device.midi.sent.map((bytes) => [...bytes]).filter((bytes) => bytes[1] !== 119)
+
+    async function openWithMd7() {
+      const device = patchesDevice()
+      await renderPatches({ device })
+      const keyboard = await openKeyboard()
+      const md7 = await within(keyboard).findByRole('radio', { name: 'MD-7' })
+      const browser = within(keyboard).getByRole('radio', { name: 'Browser' })
+      return { device, keyboard, md7, browser, user: userEvent.setup() }
+    }
+
+    it('is the browser until the MD-7 is chosen, which says what it needs', async () => {
+      const { device, keyboard, md7, browser, user } = await openWithMd7()
+      expect(within(keyboard).getByRole('radiogroup', { name: 'Play on' })).toBeTruthy()
+      expect((browser as HTMLInputElement).checked).toBe(true)
+      const note = document.getElementById(md7.getAttribute('aria-describedby') ?? '')!
+      expect(note.textContent).toMatch(/only in Free Play, and older firmware ignores them/)
+      expect(note.hidden).toBe(true)
+
+      await user.keyboard('{a>}')
+      await waitFor(() => expect([...device.synth.sounding]).toEqual([60]))
+      await user.keyboard('{/a}')
+      expect(sent(device)).toEqual([])
+
+      browser.focus()
+      await user.keyboard('{ArrowRight}')
+      expect(document.activeElement).toBe(md7)
+      expect((md7 as HTMLInputElement).checked).toBe(true)
+      expect(note.hidden).toBe(false)
+      await user.keyboard('{Home}')
+      expect(document.activeElement).toBe(browser)
+      await user.keyboard('{End}')
+      expect(document.activeElement).toBe(md7)
+    })
+
+    it('loads the patch on the MD-7 once, then sends it the notes', async () => {
+      const { device, keyboard, md7, user } = await openWithMd7()
+      await user.click(md7)
+      await waitFor(() =>
+        expect(sent(device)).toEqual([
+          [0xb0, 0, 0],
+          [0xc0, 0],
+        ]),
+      )
+      within(keyboard).getByRole('button', { name: 'Key C4' }).focus()
+      device.midi.sent.length = 0
+      await user.keyboard('{a>}')
+      await waitFor(() => expect(sent(device)).toEqual([[0x90, 60, 100]]))
+      await user.keyboard('{/a}')
+      expect(sent(device)).toEqual([
+        [0x90, 60, 100],
+        [0x80, 60, 0],
+      ])
+      expect(device.synth.notes).toEqual([])
+
+      // Choosing another patch loads it: DX7 BRASS 1 is 128, the second bank's first.
+      device.midi.sent.length = 0
+      await user.click(screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
+      await waitFor(() => expect(sent(device)).toContainEqual([0xc0, 0]))
+      expect(sent(device)).toContainEqual([0xb0, 0, 1])
+    })
+
+    it('loads the patch again after another is picked on the MD-7', async () => {
+      const { device, keyboard, md7, user } = await openWithMd7()
+      await user.click(md7)
+      await waitFor(() => expect(sent(device)).toHaveLength(2))
+      act(() => device.md7.emit(0xc0, 5))
+      within(keyboard).getByRole('button', { name: 'Key C4' }).focus()
+      device.midi.sent.length = 0
+      await user.keyboard('{a>}')
+      await waitFor(() =>
+        expect(sent(device)).toEqual([
+          [0xb0, 0, 0],
+          [0xc0, 0],
+          [0x90, 60, 100],
+        ]),
+      )
+      await user.keyboard('{/a}')
+    })
+
+    it('ends the MD-7’s held notes when the output changes or the window closes', async () => {
+      const { device, keyboard, md7, browser, user } = await openWithMd7()
+      const c = within(keyboard).getByRole('button', { name: 'Key C4' })
+      const on = [0x90, 60, 100]
+      const off = [0x80, 60, 0]
+      await user.click(md7)
+      fireEvent.keyDown(c, { code: 'KeyA' })
+      await waitFor(() => expect(sent(device)).toContainEqual(on))
+      // A click, with the computer key still down.
+      fireEvent.click(browser)
+      expect(sent(device).at(-1)).toEqual(off)
+      expect(c.hasAttribute('data-held')).toBe(false)
+      fireEvent.keyUp(c, { code: 'KeyA' })
+
+      await user.click(md7)
+      device.midi.sent.length = 0
+      fireEvent.keyDown(c, { code: 'KeyA' })
+      await waitFor(() => expect(sent(device)).toContainEqual(on))
+      await user.click(within(keyboard).getByRole('button', { name: 'Close the keyboard' }))
+      expect(sent(device).at(-1)).toEqual(off)
+    })
+
+    it('goes, and the browser plays again, when the MD-7 is unplugged', async () => {
+      const { device, keyboard, md7, user } = await openWithMd7()
+      await user.click(md7)
+      act(() => device.md7.disconnect())
+      expect(within(keyboard).queryByRole('radiogroup')).toBeNull()
+      within(keyboard).getByRole('button', { name: 'Key C4' }).focus()
+      await user.keyboard('{a>}')
+      await waitFor(() => expect([...device.synth.sounding]).toEqual([60]))
+      await user.keyboard('{/a}')
+    })
+  })
 })
