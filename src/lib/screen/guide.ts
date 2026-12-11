@@ -1,10 +1,9 @@
 /**
  * Notes for the "Learn the MD-7" guide: what each thing on a page is, where it is on the screen,
- * and which control changes it. A note finds its place by the screen's own labels, so the same
- * notes work on the sample tree and on a live one. The words are in the locale files, under
+ * and which control changes it. A note finds its place by the screen's own labels, so it doesn't
+ * depend on where the page draws them. The words are in the locale files, under
  * `screen.guide.notes.<page>.<id>`.
  */
-import type { ScreenPage } from './page'
 import { SCREEN_HEIGHT, SCREEN_WIDTH, type ScreenNode, type ScreenTree } from './tree'
 
 export type GuideControl = 'keys' | 'm0' | 'm1' | 'aux1' | 'aux2' | 'aux3' | 'fn'
@@ -63,11 +62,9 @@ const FREE_PLAY: GuideNote<FreePlayNoteId>[] = [
 /** Each page that has a guide. Add a page's notes here and its words to the locale files. */
 export const GUIDE_NOTES = {
   'free-play': FREE_PLAY,
-} satisfies Partial<Record<ScreenPage, GuideNote[]>>
+} satisfies Record<string, GuideNote[]>
 
 export type GuidePage = keyof typeof GUIDE_NOTES
-
-export const hasGuide = (page: ScreenPage): page is GuidePage => Object.hasOwn(GUIDE_NOTES, page)
 
 /** A rectangle in screen pixels. */
 export interface GuideBox {

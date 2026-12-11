@@ -29,13 +29,11 @@ export function GuidedScreen({
   tree,
   page,
   label,
-  dimmed,
 }: {
   tree: ScreenTree
   page: GuidePage
-  /** The picture's accessible name, when it isn't the live screen. */
-  label?: string
-  dimmed?: boolean
+  /** The picture's accessible name. */
+  label: string
 }) {
   const { t } = useTranslation()
   const idBase = useId()
@@ -58,9 +56,7 @@ export function GuidedScreen({
       <div className="flex min-w-0 flex-col gap-3">
         <ScreenView
           tree={tree}
-          page={page}
           label={label}
-          dimmed={dimmed}
           overlay={
             <div
               role="toolbar"

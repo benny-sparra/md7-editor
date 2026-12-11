@@ -32,7 +32,7 @@ const expectedHeaders = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Embedder-Policy': 'require-corp',
   'Permissions-Policy':
-    'midi=(self), camera=(), microphone=(), geolocation=(), usb=(), serial=(self), hid=(), bluetooth=(), payment=()',
+    'midi=(self), camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=()',
 }
 
 /** The headers of each rule in a `_headers` file, keyed by its path pattern. */

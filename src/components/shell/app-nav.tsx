@@ -119,11 +119,11 @@ export function AppNav({
         <Button
           className="mr-4 shrink-0"
           aria-pressed={learnOpen}
-          title={t('screen.guide.tab')}
+          title={t('screen.guide.title')}
           icon={<CircleQuestionMark size={16} aria-hidden />}
           onClick={onToggleLearn}
         >
-          <span className="sr-only sm:not-sr-only">{t('screen.guide.tab')}</span>
+          <span className="sr-only sm:not-sr-only">{t('screen.guide.title')}</span>
         </Button>
       </div>
     </div>
