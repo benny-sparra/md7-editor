@@ -66,7 +66,7 @@ test('orders the Library by sound and swaps a key for the closest-sounding hat',
 
   // Fill from the Drums tag: General MIDI puts Hat 1 on F#4. In name order Swap would bring Hat
   // 2, an open hat; by sound it brings Hat 3, another take of the same closed hat.
-  await page.getByRole('link', { name: 'Kit' }).click()
+  await page.getByRole('link', { name: 'Pads' }).click()
   await page.getByRole('button', { name: 'Fill from tags…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Fill the kit from tags' })
   await dialog.getByRole('button', { name: /^Drums, 6 samples, not filtering/ }).click()

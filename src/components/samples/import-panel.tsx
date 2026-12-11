@@ -10,6 +10,7 @@ import {
   Disc3,
   FileAudio,
   FolderOpen,
+  Grid3x3,
   ListPlus,
 } from 'lucide-react'
 import { useId, useState, type DragEvent } from 'react'
@@ -85,6 +86,8 @@ interface ImportPanelProps {
   /** The card's slots, or null when no card is open. */
   slots: SlotsState['rows'] | null
   slotActions: SlotsActions
+  /** Puts slots on the empty pads and shows them; null when no pad is empty. */
+  onPutOnPads: ((slots: number[]) => void) | null
   /** Called before the first files are added, so the workspace can ask to persist. */
   onFirstImport: () => void
   turntable: { state: TurntableTracksState; actions: TurntableTracksActions }
@@ -95,6 +98,7 @@ export function ImportPanel({
   actions,
   slots,
   slotActions,
+  onPutOnPads,
   onFirstImport,
   turntable,
 }: ImportPanelProps) {
@@ -120,6 +124,8 @@ export function ImportPanel({
   const [suggestRoles, setSuggestRoles] = useState(true)
   const [placed, setPlaced] = useState<ReadonlySet<string>>(new Set())
   const [placing, setPlacing] = useState(false)
+  // The slots this tray filled, for Put on pads.
+  const [filledSlots, setFilledSlots] = useState<number[]>([])
   const [added, setAdded] = useState<{ added: number; left: number } | null>(null)
   // Samples this tray has already copied for the Turntable, so they aren't copied twice.
   const [sent, setSent] = useState<ReadonlySet<string>>(new Set())
@@ -187,17 +193,18 @@ export function ImportPanel({
     setPlacing(true)
     const queue = [...free]
     const done = new Set(placed)
-    let count = 0
+    const used: number[] = []
     for (const id of ready) {
       const slot = queue.shift()
       if (slot === undefined) break
       if (await slotActions.assignSample(slot, id)) {
         done.add(id)
-        count++
+        used.push(slot)
       }
     }
     setPlaced(done)
-    setAdded({ added: count, left: ready.length - count })
+    setFilledSlots((current) => [...current, ...used])
+    setAdded({ added: used.length, left: ready.length - used.length })
     setPlacing(false)
   }
 
@@ -442,8 +449,17 @@ export function ImportPanel({
           </Toast>
         )}
 
-        {(ready.length > 0 || unsent.length > 0) && (
+        {(ready.length > 0 || unsent.length > 0 || filledSlots.length > 0) && (
           <div className="mt-auto flex flex-col items-end gap-3 pt-3">
+            {filledSlots.length > 0 && onPutOnPads && (
+              <Button
+                variant="primary"
+                icon={<Grid3x3 size={16} aria-hidden />}
+                onClick={() => onPutOnPads(filledSlots)}
+              >
+                {t('import.putOnPads')}
+              </Button>
+            )}
             {ready.length > 0 && (
               <div className="flex flex-col items-end gap-1">
                 {slots ? (

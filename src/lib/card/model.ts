@@ -160,6 +160,16 @@ export function clearKitKey(info: LoadInfo, key: number): LoadInfo {
   return { ...info, kit, slots: info.slots.map(withDuration) }
 }
 
+/** Puts each of `slots` not on a key yet onto the next empty key, until the keys run out. */
+export function fillEmptyKeys(info: LoadInfo, slots: readonly SlotNumber[]): LoadInfo {
+  const waiting = slots.filter((slot) => !info.kit.includes(slot))
+  let next = info
+  for (let key = 0; key < KIT_KEYS && waiting.length > 0; key++) {
+    if ((next.kit[key] ?? KIT_EMPTY) === KIT_EMPTY) next = setKitKey(next, key, waiting.shift()!)
+  }
+  return next
+}
+
 /** The lowest slot without a record, or `undefined` when all are used. */
 export function firstFreeSlot(info: LoadInfo): SlotNumber | undefined {
   const used = new Set(info.slots.map((item) => item.slot))

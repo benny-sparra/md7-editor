@@ -43,13 +43,13 @@ afterEach(() => {
 describe('KitScreen', () => {
   it('names the steps and the crate rail', async () => {
     await renderKit()
-    expect(screen.getByText('On the MD-7, this kit is played in Beat & Sampler.')).toBeTruthy()
+    expect(screen.getByText('On the MD-7, these pads are played in Beat & Sampler.')).toBeTruthy()
     const steps = screen.getByRole('list', { name: 'How to build the kit' })
     expect(
       within(steps)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['1Pick a key', '2Drop a sample on it'])
+    ).toEqual(['1Pick a pad', '2Click a sample to put it there'])
     const rail = screen.getByRole('tablist', { name: 'Slot crates' })
     expect(
       within(rail)

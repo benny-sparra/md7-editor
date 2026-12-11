@@ -47,7 +47,7 @@ test('opens a card as a set, imports a WAV, assigns it to a slot and a key, and 
   await expect(page.getByRole('menuitem', { name: 'Clear slot' })).toBeVisible()
   await page.keyboard.press('Escape')
 
-  await page.getByRole('link', { name: 'Kit' }).click()
+  await page.getByRole('link', { name: 'Pads' }).click()
   await page.getByRole('button', { name: 'G4: Empty' }).click()
   await page.getByRole('button', { name: 'Put slot 267, Snare Hit.wav, on G4' }).click()
   await expect(page.getByRole('button', { name: 'G4: Snare Hit.wav' })).toBeVisible()
@@ -177,6 +177,20 @@ test('imports WAVs and puts them in free slots from the tray', async ({ page }) 
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Slot 268 actions' }).click()
   await expect(page.getByRole('menuitem', { name: 'Clear slot' })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // A second batch goes from the tray straight onto empty pads.
+  await page.getByRole('tab', { name: 'Import' }).click()
+  await page.getByRole('button', { name: 'Clear finished' }).click()
+  await page
+    .getByLabel('Choose files')
+    .setInputFiles([{ name: 'Clap.wav', mimeType: 'audio/wav', buffer: Buffer.from(md7Wav(1200)) }])
+  await page.getByRole('button', { name: 'Add 1 to a free slot' }).click()
+  await page.getByRole('button', { name: 'Put on pads' }).click()
+  await expect(page.getByRole('main')).toBeFocused()
+  await expect(
+    page.getByRole('toolbar', { name: 'Pads' }).getByRole('button', { name: /: Clap\.wav$/ }),
+  ).toBeVisible()
 })
 
 test('choosing a row menu item hands focus back to its trigger without a page error', async ({

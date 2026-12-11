@@ -21,7 +21,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   and then activating a tile, or with the key's slot select. Add audio, under the keys, names the
   chosen key and opens the file picker; the file goes into the Library and onto that key, the
   button says Adding while it works, and a failure is an error toast. While the Set has no
-  samples, the search box is disabled and described by the message saying why. Fill from tags, on the Kit screen,
+  samples, the search box is disabled and described by the message saying why. Fill from tags, on the Pads screen,
   opens a dialog with a layout select, the same tag chips as the Library to choose where samples
   come from, and a list naming the sample each key would get or that it stays as it is; Shuffle
   and In order change the picks, a status line says when they're random, and the footer holds
@@ -31,9 +31,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   or role, a labelled select, the next tab stop after the rail, narrows the crate to one tag or
   role, with the count of slots for each; the status line above the tiles says how many match.
   Print kit sheet, on
-  the Kit screen, opens the browser's print dialog with a sheet of the Set: a table of the 13 kit
+  the Pads screen, opens the browser's print dialog with a sheet of the Set: a table of the 13 kit
   keys and one of every user patch, each with its tuning, trim and length, in dark ink on white
-  whatever the screen's theme. Printing from the Kit screen in any other way gives the same
+  whatever the screen's theme. Printing from the Pads screen in any other way gives the same
   sheet. Trim
   markers take the arrow keys for fine steps, `Page Up` and `Page Down` for coarse ones, and
   `Shift` for ten times either. Mode switches are one tab stop moved with the arrow keys. Knobs
@@ -53,7 +53,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
   or the button again closes it and returns focus to the button. When the active set isn't on a card yet, or has
   changed since it was last applied, the button says so in its accessible description as well as
-  in text (windows narrower than 640px keep only the description). The Home screen welcomes you, says what a set is, and lists every set as an item with its sample count, last update, and how many slots and kit keys it fills (the gauges are a definition list, so each count is read with its name); its radio buttons are one tab stop that picks the active set with the arrow keys. Each item has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete, and for the active set Apply to card and Versions first. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
+  in text (windows narrower than 640px keep only the description). The Home screen welcomes you, says what a set is, and lists every set as an item with its sample count, last update, and how many slots and pads it fills (the gauges are a definition list, so each count is read with its name); its radio buttons are one tab stop that picks the active set with the arrow keys. Each item has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete, and for the active set Apply to card and Versions first. The active set also has an Apply to card button. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
   Rename and Duplicate ask for a name in a dialog whose field takes focus, and `Enter` saves.
   Delete asks first, says the set's audio stays in the Library, and focuses the dialog's Close
   button so `Enter` never deletes by accident. Each save keeps a version; Versions opens a dialog
@@ -115,12 +115,16 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   has a Role menu, and the list's actions menu gives every sample without a role the one its name
   suggests. While the Library is empty it shows only a line saying so and an Import audio button,
   which opens the Import tab and moves focus to that tab.
-- **Applying to a card.** Apply to card, in the active set's menu, asks for the card if none is
+- **Applying to a card.** Apply to card, a button on the active set and an item in its menu, asks for the card if none is
   open, then compares it with the set in a dialog that lists every file to write with its size and
   reason, the manifest change, the total, a warning if the card changed since the last apply, any
   file the set can't supply, and the checks on the card as it will be. The dialog starts on its
   Close button, so `Enter` never writes by accident, and its footer holds only Apply. Remove files
-  no longer used is an unticked checkbox listing those files. While it writes, progress is
+  no longer used is an unticked checkbox listing those files. If the set has samples but no pad
+  has one, the dialog says so and offers Put my samples on the pads; focus moves to the line
+  saying how many it placed. Once written, a Next, on your MD-7 dialog lists the steps to take on
+  the device and stays until closed. On the Import tab, once samples are in slots, Put on pads
+  puts them on the empty pads and opens the Pads screen, with focus on its content. While it writes, progress is
   announced as a status and the dialog can't be closed; a failure is an alert that says what the
   card still holds. New set is a split button: its main part makes an empty set, and the arrow
   beside it, More ways to make a set, is a menu button whose menu holds New set from card and New
@@ -223,7 +227,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   disabled and say why in their accessible description. Dialogs use the native `<dialog>`
   element and help tips the native popover, so both close with `Esc` and return focus to the
   control that opened them. Progress is announced as a status, and errors as alerts. On Home,
-  Samples, Kit and Patches these show as toasts in the bottom corner, so the page never shifts
+  Samples, Pads and Patches these show as toasts in the bottom corner, so the page never shifts
   under you: errors and warnings stay until dismissed, and results that go by themselves wait while
   the pointer or focus is on them. Inside a dialog, such as the sample editor, they stay in the
   dialog, where they can be reached. Decorative

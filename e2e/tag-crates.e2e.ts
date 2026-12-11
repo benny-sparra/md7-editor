@@ -12,7 +12,7 @@ test('narrows the kit crate to a tag given from the keys’ menus', async ({ pag
   await seedCard(page, typicalCard())
   await page.goto('/?emulator=0')
   await openCardAsSet(page)
-  await page.getByRole('link', { name: 'Kit' }).click()
+  await page.getByRole('link', { name: 'Pads' }).click()
 
   // No sample has a tag or role yet, so there is nothing to narrow to.
   const narrow = page.getByRole('combobox', { name: 'Only slots with' })

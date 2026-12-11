@@ -129,9 +129,12 @@ function SetList({
   sets,
   set,
   menuFor,
+  apply,
 }: {
   sets: SetsController
   set: SetController
+  /** Applies the active set to a card; null while the card is busy. */
+  apply: (() => void) | null
   menuFor: (item: SetRecord, active: boolean) => RowMenuItem[]
 }) {
   const { t } = useTranslation()
@@ -200,6 +203,24 @@ function SetList({
               <Gauge label={t('card.summary.keys')} value={keys} max={KIT_KEYS} />
             </dl>
             <RowMenu label={t('sets.actions', { name: item.name })} items={menuFor(item, active)} />
+            {active && (
+              <div className="flex w-full justify-end">
+                <Button
+                  variant="primary"
+                  icon={<HardDriveUpload size={16} aria-hidden />}
+                  disabled={!apply}
+                  aria-describedby={apply ? undefined : `${group}-busy`}
+                  onClick={() => apply?.()}
+                >
+                  {t('card.apply.button')}
+                </Button>
+                {!apply && (
+                  <span id={`${group}-busy`} className="sr-only">
+                    {t('errors.card.busy')}
+                  </span>
+                )}
+              </div>
+            )}
           </li>
         )
       })}
@@ -367,6 +388,7 @@ export function SetsScreen({
           <SetList
             sets={sets}
             set={set}
+            apply={onCard.apply}
             menuFor={(item, isActive) => [
               ...(isActive && onCard.apply
                 ? [{ label: t('card.apply.button'), onSelect: onCard.apply }]

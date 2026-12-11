@@ -72,7 +72,7 @@ test('slices a loop into pieces on consecutive kit keys and applies them to the 
       .getByRole('radio', { name: /^BREAK_96-12/ }),
   ).toBeVisible()
 
-  await page.getByRole('link', { name: 'Kit' }).click()
+  await page.getByRole('link', { name: 'Pads' }).click()
   await expect(page.getByRole('button', { name: 'C4: BREAK_96-01.wav' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'B4: BREAK_96-12.wav' })).toBeVisible()
   // The thirteenth key keeps what it had.

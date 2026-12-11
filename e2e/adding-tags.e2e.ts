@@ -93,7 +93,7 @@ test('tags samples from the Library rows, the import tray, a slot’s menu and a
   await expect(chips.getByRole('button', { name: 'Take rims off KICK.wav' })).toBeFocused()
 
   // So does a kit key's menu, and the Library shows both.
-  await page.getByRole('link', { name: 'Kit' }).click()
+  await page.getByRole('link', { name: 'Pads' }).click()
   await page.getByRole('button', { name: 'Key C4 actions' }).click()
   await page.getByRole('menuitem', { name: 'Tags…' }).click()
   const keyDialog = page.getByRole('dialog', { name: 'Tags for KICK.wav' })

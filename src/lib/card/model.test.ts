@@ -4,6 +4,7 @@ import {
   assignSlot,
   clearKitKey,
   clearSlot,
+  fillEmptyKeys,
   firstFreeSlot,
   planFreeSlots,
   planKitPlacement,
@@ -203,6 +204,18 @@ describe('kit keys', () => {
 
   it('rejects a key outside the kit when clearing', () => {
     expect(() => clearKitKey(info, 13)).toThrow(RangeError)
+  })
+})
+
+describe('fillEmptyKeys', () => {
+  it('fills empty keys in order, skipping slots already on one', () => {
+    const info = setKitKey(emptyLoadInfo(), 1, 260)
+    expect(fillEmptyKeys(info, [258, 260, 261]).kit.slice(0, 4)).toEqual([258, 260, 261, KIT_EMPTY])
+  })
+
+  it('stops when the keys run out', () => {
+    const slots = Array.from({ length: 20 }, (_, index) => SLOT_MIN + index)
+    expect(fillEmptyKeys(emptyLoadInfo(), slots).kit).toEqual(slots.slice(0, 13))
   })
 })
 
