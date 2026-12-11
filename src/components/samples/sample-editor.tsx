@@ -1038,20 +1038,22 @@ export function AudioEditor({
           effectsButton()?.focus()
         }}
         {...{ closedby: 'any' }}
-        className="m-auto w-[min(20rem,calc(100vw-1rem))] rounded-sm border border-black/60 bg-surface p-4 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(20rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-sm border border-black/60 bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60 open:flex"
       >
         {current && (
           <form
             key={form}
-            className="flex flex-col gap-3"
+            className="flex min-h-0 flex-col"
             onSubmit={(event: FormEvent<HTMLFormElement>) => {
               event.preventDefault()
               if (run(current.toOp(new FormData(event.currentTarget)))) closeDialog()
             }}
           >
-            <h3 className="text-base text-heading">{current.title}</h3>
-            {current.body}
-            <div className="flex justify-end gap-2">
+            <h3 className="px-4 pt-4 pb-3 text-base text-heading">{current.title}</h3>
+            <div className="relative flex min-h-0 flex-col gap-3 overflow-y-auto px-4 py-1">
+              {current.body}
+            </div>
+            <div className="flex justify-end gap-2 px-4 pt-3 pb-4">
               <Button onClick={closeDialog}>{t('sampleEdit.cancel')}</Button>
               <Button
                 variant="primary"

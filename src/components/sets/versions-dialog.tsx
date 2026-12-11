@@ -54,7 +54,7 @@ export function VersionsDialog({
         ) : (
           <ol
             aria-label={t('sets.versions.list')}
-            className="flex max-h-[60vh] flex-col divide-y divide-border overflow-y-auto border border-border"
+            className="flex flex-col divide-y divide-border border border-border"
           >
             {versions.map((version, index) => (
               <li

@@ -44,17 +44,19 @@ export function ConfirmDialog({
         if (open) onCancel()
       }}
       className="w-[min(28rem,calc(100vw-1rem))]"
+      footer={
+        <div className="flex justify-end border-t border-border px-4 py-3">
+          <Button variant="primary" onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </div>
+      }
     >
       <div className="flex gap-3 p-4">
         <CircleAlert size={24} aria-hidden className="shrink-0 text-warning" />
         <div id={`${id}-body`} className="min-w-0 text-sm">
           {children}
         </div>
-      </div>
-      <div className="flex justify-end px-4 pb-4">
-        <Button variant="primary" onClick={onConfirm}>
-          {confirmLabel}
-        </Button>
       </div>
     </Dialog>
   )

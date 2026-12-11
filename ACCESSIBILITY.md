@@ -242,7 +242,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   either end the button stays focusable and says why it does nothing. `Escape` or the close button
   shuts the window and returns focus to the header button.
 - **Floating windows.** The keyboard, the virtual MD-7 and the MD-7 screen drag by their title
-  bars with a pointer, or move with the arrow keys from the Move button in the title bar.
+  bars with a pointer, or move with the arrow keys from the Move button, the grille at the start
+  of the title bar. In these windows and in dialogs, the title bar and any footer stay in place
+  while the content between them scrolls.
 - **MD-7 screen.** The MD-7 screen button in the header opens a window that mirrors the
   instrument's own screen, larger, over a USB cable to its Power In port (the emulator shows a
   sample page). The picture has a text alternative that lists the words on the screen. Under it,

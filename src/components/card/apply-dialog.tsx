@@ -59,8 +59,26 @@ export function ApplyDialog({
         if (!applying) onCancel()
       }}
       className="w-[min(36rem,calc(100vw-1rem))]"
+      footer={
+        <div className="flex justify-end gap-2 border-t border-border px-4 py-3">
+          <Button
+            variant="primary"
+            icon={applying ? <DiscIcon turning /> : <Upload size={16} aria-hidden />}
+            disabled={applying || held || blocked}
+            aria-describedby={blocked ? `${id}-blocked` : undefined}
+            onClick={() => onApply({ removeUnused })}
+          >
+            {t('card.apply.confirm')}
+          </Button>
+          {blocked && (
+            <span id={`${id}-blocked`} className="sr-only">
+              {t('card.apply.unresolved')}
+            </span>
+          )}
+        </div>
+      }
     >
-      <div className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto p-4 text-sm">
+      <div className="flex flex-col gap-4 p-4 text-sm">
         {plan.drift === 'card-changed' && (
           <Notice tone="warning" icon={<TriangleAlert size={16} aria-hidden />}>
             {t('card.apply.drift')}
@@ -163,22 +181,6 @@ export function ApplyDialog({
               className="h-5 w-full justify-between"
             />
           </div>
-        )}
-      </div>
-      <div className="flex justify-end gap-2 px-4 pb-4">
-        <Button
-          variant="primary"
-          icon={applying ? <DiscIcon turning /> : <Upload size={16} aria-hidden />}
-          disabled={applying || held || blocked}
-          aria-describedby={blocked ? `${id}-blocked` : undefined}
-          onClick={() => onApply({ removeUnused })}
-        >
-          {t('card.apply.confirm')}
-        </Button>
-        {blocked && (
-          <span id={`${id}-blocked`} className="sr-only">
-            {t('card.apply.unresolved')}
-          </span>
         )}
       </div>
     </Dialog>

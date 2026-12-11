@@ -24,6 +24,14 @@ describe('Dialog', () => {
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
   })
 
+  it('keeps the title bar and footer outside the scrolling body', () => {
+    renderDialog({ footer: <button type="button">Save</button> })
+    const body = screen.getByRole('textbox', { name: 'Name' }).closest('.overflow-y-auto')
+    expect(body).toBeTruthy()
+    expect(body?.contains(screen.getByRole('button', { name: 'Close' }))).toBe(false)
+    expect(body?.contains(screen.getByRole('button', { name: 'Save' }))).toBe(false)
+  })
+
   it('closes from the close button', async () => {
     const user = userEvent.setup()
     const { onClose, dialog } = renderDialog()

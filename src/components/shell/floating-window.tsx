@@ -1,9 +1,9 @@
 /**
  * A window that floats over the screens and drags by its aluminium title bar, like the virtual
- * MD-7 and the keyboard. Its Move button moves it with the arrow keys. The last one touched comes
- * to the front.
+ * MD-7 and the keyboard. The grille in the title bar is a button that moves it with the arrow keys.
+ * Only the body under the title bar scrolls. The last one touched comes to the front.
  */
-import { Move, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -145,7 +145,7 @@ export function FloatingWindow({
       }}
       style={{ zIndex: z, ...(position ? { left: position.left, top: position.top } : {}) }}
       className={cn(
-        'fixed max-h-[70vh] overflow-y-auto rounded-sm border border-accent bg-surface shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)]',
+        'fixed flex max-h-[70vh] flex-col overflow-hidden rounded-sm border border-accent bg-surface shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)]',
         width,
         !position && placement,
       )}
@@ -155,24 +155,23 @@ export function FloatingWindow({
         onPointerMove={moveDrag}
         onPointerUp={stopDrag}
         onPointerCancel={stopDrag}
-        className="sticky top-0 z-10 flex cursor-move touch-none items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-3 select-none"
+        className="flex cursor-move touch-none items-center gap-1 border-b border-border chrome py-1.5 pr-1.5 pl-1.5 select-none"
       >
-        <span className="flex items-center gap-2" title={t('app.dragWindow')}>
-          <Grille slots={4} className="h-3.5" />
-          <h2 className="text-sm text-chrome-ink">{title}</h2>
-        </span>
         <Button
           variant="quietOnChrome"
-          className="ml-auto cursor-move px-1.5"
+          className="cursor-move px-1.5"
           aria-label={t('app.moveWindow', { title })}
           aria-describedby={moveHintId}
           title={t('app.moveWindowHint')}
-          icon={<Move size={16} aria-hidden />}
+          icon={<Grille slots={4} className="h-3.5" />}
           onKeyDown={nudge}
         />
         <span id={moveHintId} hidden>
           {t('app.moveWindowHint')}
         </span>
+        <h2 className="mr-auto text-sm text-chrome-ink" title={t('app.dragWindow')}>
+          {title}
+        </h2>
         <Button
           variant="quietOnChrome"
           className="px-1.5"
@@ -182,7 +181,7 @@ export function FloatingWindow({
           onClick={onClose}
         />
       </div>
-      {children}
+      <div className="relative min-h-0 overflow-y-auto">{children}</div>
     </aside>
   )
 }

@@ -222,6 +222,29 @@ export function LoopSlicer({
       title={t('slice.title', { name: sample.name })}
       onClose={onClose}
       className="w-[min(56rem,calc(100vw-1rem))]"
+      footer={
+        <div className="flex items-center justify-end gap-3 border-t border-border px-4 py-3">
+          <p id={`${id}-make-hint`} className="text-xs text-muted-foreground">
+            {makeWhy === 'slots'
+              ? t('slice.notEnoughSlots', {
+                  count: pieces.length,
+                  free: SLOT_COUNT - set.state.info.slots.length,
+                })
+              : t('slice.makeHint', keyRange(pieces.length))}
+          </p>
+          <Button
+            variant="primary"
+            aria-disabled={makeWhy || state.status !== 'ready' ? true : undefined}
+            aria-describedby={
+              makeWhy && makeWhy !== 'slots' ? `${id}-${makeWhy}` : `${id}-make-hint`
+            }
+            className={cn((makeWhy || state.status !== 'ready') && 'opacity-60')}
+            onClick={() => void make()}
+          >
+            {state.making ? t('slice.making') : t('slice.make')}
+          </Button>
+        </div>
+      }
     >
       <div className="flex flex-col gap-3 p-4">
         {state.status === 'failed' && (
@@ -460,26 +483,6 @@ export function LoopSlicer({
         <p role="status" className="text-xs text-muted-foreground">
           {status}
         </p>
-      </div>
-
-      <div className="flex items-center justify-end gap-3 px-4 pb-4">
-        <p id={`${id}-make-hint`} className="text-xs text-muted-foreground">
-          {makeWhy === 'slots'
-            ? t('slice.notEnoughSlots', {
-                count: pieces.length,
-                free: SLOT_COUNT - set.state.info.slots.length,
-              })
-            : t('slice.makeHint', keyRange(pieces.length))}
-        </p>
-        <Button
-          variant="primary"
-          aria-disabled={makeWhy || state.status !== 'ready' ? true : undefined}
-          aria-describedby={makeWhy && makeWhy !== 'slots' ? `${id}-${makeWhy}` : `${id}-make-hint`}
-          className={cn((makeWhy || state.status !== 'ready') && 'opacity-60')}
-          onClick={() => void make()}
-        >
-          {state.making ? t('slice.making') : t('slice.make')}
-        </Button>
       </div>
 
       {(

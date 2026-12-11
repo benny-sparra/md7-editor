@@ -503,15 +503,15 @@ export function TrimEditor({
         aria-labelledby={`${headingId}-confirm`}
         aria-describedby={`${headingId}-confirm-body`}
         onClose={() => setConfirming(false)}
-        className="m-auto w-[min(28rem,calc(100vw-1rem))] rounded-sm border border-black/60 bg-surface p-4 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-sm border border-black/60 bg-surface p-0 text-foreground shadow-[0_18px_40px_rgb(0_0_0/0.55)] backdrop:bg-black/60 open:flex"
       >
-        <h2 id={`${headingId}-confirm`} className="text-base text-heading">
+        <h2 id={`${headingId}-confirm`} className="px-4 pt-4 pb-2 text-base text-heading">
           {t('sampleEdit.confirmTitle')}
         </h2>
-        <p id={`${headingId}-confirm-body`} className="mt-2 text-sm">
+        <p id={`${headingId}-confirm-body`} className="min-h-0 overflow-y-auto px-4 text-sm">
           {t('sampleEdit.confirmBody')}
         </p>
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="flex justify-end gap-2 p-4">
           <Button onClick={closeConfirm}>{t('sampleEdit.confirmKeep')}</Button>
           <Button
             variant="primary"
