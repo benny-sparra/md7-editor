@@ -61,6 +61,8 @@ const OCTAVES = ['octave-down-2', 'octave-down-1', 'octave-0', 'octave-up-1', 'o
 type Pairing = { foreground: string; background: string; minimum: number }
 
 const pairings: Pairing[] = [
+  // The edge around the chosen row of the guide's mode menu.
+  { foreground: 'device-menu', background: 'well', minimum: NON_TEXT },
   // Body text, headings, hints, links and the severities, on every surface.
   ...[
     'foreground',

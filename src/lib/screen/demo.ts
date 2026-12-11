@@ -1,6 +1,6 @@
 /**
- * A sample Free Play page for the guide, in the record format Board A's console prints (see
- * `tree.ts`). The page is a sketch made for this editor, not a capture.
+ * Sample pages for the guide, in the record format Board A's console prints (see
+ * `tree.ts`). They are drawn for this editor, not captures.
  */
 import { SCREEN_HEIGHT, SCREEN_WIDTH, TreeReader, type ScreenTree } from './tree'
 
@@ -59,7 +59,7 @@ function knob(
   )
 }
 
-/** The sample page as a list of objects, parent first. */
+/** The sample Free Play page as a list of objects, parent first. */
 function demoObjects(): DemoObject[] {
   const objects: DemoObject[] = [
     {
@@ -148,9 +148,360 @@ function demoObjects(): DemoObject[] {
   return objects
 }
 
-/** The sample page as `tre` prints it. */
-export function demoTreeDump(): string {
-  const objects = demoObjects()
+/** The Drum Looper's rows, top to bottom: name, its width, colour and the steps with a hit. */
+const VOICES: [string, number, string, number[]][] = [
+  ['Kick', 31, '00ffcc', [1, 5, 9, 13]],
+  ['Snare', 42, 'ff4466', [5, 13]],
+  ['CHH', 32, 'ffd93d', [1, 3, 5, 7, 9, 11, 13, 15]],
+  ['OHH', 34, 'ffaa00', []],
+  ['HiTom', 45, 'c77dff', []],
+  ['LoTom', 47, '7b4fff', []],
+  ['Clap', 32, 'ff6b35', []],
+]
+
+/** The Drum Looper as it opens, paused on step 16, laid out as the device reports it. */
+function drumLooperObjects(): DemoObject[] {
+  const objects: DemoObject[] = [
+    {
+      parent: -1,
+      cls: 'O',
+      box: [0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1],
+      background: '0a0a0e',
+    },
+  ]
+  const heading = (x1: number, x2: number, colour: string, words: string, align: 0 | 2 = 0) =>
+    objects.push({
+      parent: 0,
+      cls: 'L',
+      box: [x1, 2, x2, 19],
+      font: 16,
+      textColour: colour,
+      align,
+      text: words,
+    })
+  heading(0, 108, '00ffcc', 'Drum Looper')
+  heading(232, 273, 'cccccc', '120', 2)
+  heading(270, 307, 'cccccc', 'BPM')
+  heading(320, 345, 'cccccc', '16', 2)
+  heading(345, 414, 'ff3333', 'PAUSE', 2)
+  VOICES.forEach(([name, width, colour, hits], row) => {
+    const y = 23 + row * 17
+    const line = objects.length
+    objects.push(
+      {
+        parent: 0,
+        cls: 'O',
+        box: [0, y, 425, y + 16],
+        border: [1, '334455'],
+        background: '000000',
+      },
+      {
+        parent: line,
+        cls: 'L',
+        box: [2, y + 1, 1 + width, y + 16],
+        textColour: colour,
+        text: name,
+      },
+    )
+    for (let step = 1; step <= 16; step++) {
+      const x = 58 + (step - 1) * 23
+      objects.push({
+        parent: 0,
+        cls: 'O',
+        box: [x, y, x + 22, y + 16],
+        radius: 5,
+        border: [1, '334455'],
+        background: hits.includes(step) ? colour : step === 16 ? '1e3a2e' : '000000',
+      })
+    }
+  })
+  // The lines between bars.
+  for (const x of [149, 241, 333]) {
+    objects.push({ parent: 0, cls: 'O', box: [x, 23, x, SCREEN_HEIGHT - 1], background: 'cccccc' })
+  }
+  return objects
+}
+
+/** The Beat & Sampler's keys: the white ones' left edges, then the black ones'. */
+const WHITE_KEYS = [6, 58, 110, 162, 214, 266, 318, 370]
+const BLACK_KEYS = [38, 90, 194, 246, 298]
+
+/** The Beat & Sampler with an empty kit and A♯ chosen, laid out as the device reports it. */
+function beatSamplerObjects(): DemoObject[] {
+  const objects: DemoObject[] = [
+    {
+      parent: -1,
+      cls: 'O',
+      box: [0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1],
+      background: '0a0a0e',
+    },
+  ]
+  const text = (
+    box: DemoObject['box'],
+    font: number,
+    textColour: string,
+    words: string,
+    parent = 0,
+    align: 0 | 2 = 0,
+  ) => objects.push({ parent, cls: 'L', box, font, textColour, align, text: words })
+  text([1, 0, 125, 15], 14, '00ffcc', 'BEAT & SAMPLER')
+  text([6, 17, 421, 31], 12, '7a7f8c', 'AUX1: Load WAV to Patch  AUX2: Assign Patch to Keys')
+  text([6, 124, 107, 139], 14, '00ffcc', '-')
+  text([110, 124, 265, 139], 14, '42506a', '- EMPTY -')
+  text([272, 125, 421, 139], 12, '42506a', '-')
+  for (const x of WHITE_KEYS) {
+    const key = objects.length
+    objects.push({
+      parent: 0,
+      cls: 'O',
+      box: [x, 38, x + 49, 121],
+      radius: 3,
+      border: [1, '8c919d'],
+      background: 'fffdf6',
+    })
+    text([x + 3, 100, x + 46, 114], 12, '9aa0ac', '-', key, 2)
+  }
+  for (const x of BLACK_KEYS) {
+    const key = objects.length
+    const chosen = x === 298
+    objects.push({
+      parent: 0,
+      cls: 'O',
+      box: [x, 38, x + 37, 87],
+      radius: 3,
+      border: [1, chosen ? '00ffcc' : '000000'],
+      background: chosen ? '11382e' : '0b0d12',
+    })
+    text([x + 3, 69, x + 34, 83], 12, '66707f', '-', key, 2)
+  }
+  return objects
+}
+
+/** The Sequencer's tracks: text colour, badge fill, badge edge and bar-count colour. */
+const TRACKS = [
+  ['2be2ff', '0f4f5a', 'ffffff', '20a8be'],
+  ['8bff57', '182d0f', '519633', '67be40'],
+  ['7c93ff', '15192d', '485696', '5c6dbe'],
+  ['d06bff', '24122d', '7a3e96', '9a4fbe'],
+] as const
+
+/** The Sequencer, stopped and empty with track 1 chosen, laid out as the device reports it. */
+function sequencerObjects(): DemoObject[] {
+  const objects: DemoObject[] = [
+    {
+      parent: -1,
+      cls: 'O',
+      box: [0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1],
+      background: '060912',
+    },
+  ]
+  const text = (
+    box: DemoObject['box'],
+    textColour: string,
+    words: string,
+    { font = 14, parent = 0, align = 0 as DemoObject['align'] } = {},
+  ) => objects.push({ parent, cls: 'L', box, font, textColour, align, text: words })
+  /** A rounded badge, and its place in the list for the label inside it. */
+  const badge = (box: DemoObject['box'], edge: string, background: string, width = 2) =>
+    objects.push({ parent: 0, cls: 'O', box, radius: 4, border: [width, edge], background }) - 1
+
+  const stop = badge([5, 1, 78, 19], '93a0b8', '111a2c')
+  text([23, 2, 61, 17], 'f6faff', 'STOP', { parent: stop })
+  const effect = badge([85, 1, 214, 19], 'ffb43d', '37260d')
+  text([105, 2, 195, 17], 'ffb43d', 'M0 FX PITCH', { parent: effect })
+  text([224, 3, 353, 18], 'f6faff', '120 BPM  4/4  QNT')
+  TRACKS.forEach(([colour, fill, edge, dim], index) => {
+    const y = 20 + index * 24
+    const track = badge([4, y, 27, y + 16], edge, fill, index === 0 ? 2 : 1)
+    text([9, y + 1, 22, y + 15], 'f6faff', `T${index + 1}`, { font: 12, parent: track })
+    // Wider than the device's label: the browser's font would cut the end off.
+    text([32, y, 200, y + 15], colour, 'NOTES #000 OCT+0')
+    text([300, y + 2, 423, y + 16], dim, '1 BAR', { font: 12, align: 3 })
+    objects.push({ parent: 0, cls: 'O', box: [32, y + 16, 423, y + 23], background: '0a1120' })
+  })
+  text([8, 116, 15, 139], '2be2ff', '1', { font: 22 })
+  text([46, 124, 60, 138], '93a0b8', '/ 4', { font: 12 })
+  text([250, 124, 419, 138], '2be2ff', 'EMPTY', { font: 12, align: 3 })
+  return objects
+}
+
+/** The Turntable with no WAV on the card, laid out as the device reports it. */
+function turntableObjects(): DemoObject[] {
+  const objects: DemoObject[] = [
+    {
+      parent: -1,
+      cls: 'O',
+      box: [0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1],
+      background: '000000',
+    },
+  ]
+  const panel = (
+    box: DemoObject['box'],
+    background: string,
+    radius = 0,
+    border?: DemoObject['border'],
+  ) => objects.push({ parent: 0, cls: 'O', box, background, radius, border })
+  const text = (
+    box: DemoObject['box'],
+    textColour: string,
+    words: string,
+    font: number,
+    align: DemoObject['align'],
+  ) => objects.push({ parent: 0, cls: 'L', box, textColour, font, align, text: words })
+  /** A circle of this radius; without a fill it is only its edge. */
+  const circle = (x: number, y: number, r: number, edge: string, background?: string) =>
+    panel([x - r, y - r, x + r, y + r], background as string, 32767, [1, edge])
+
+  panel([0, 0, 427, 25], '1c1c1c')
+  text([2, 4, 131, 20], '1e7cf2', 'Turntable', 14, 1)
+  text([84, 5, 396, 19], '9c9c9c', 'AUX1 NEXT  AUX2 FILES  AUX3 PLAY/STOP', 12, 3)
+  panel([401, 1, 424, 24], 'c8c8c8', 4, [1, '3a3a3a'])
+  panel([405, 14, 412, 21], '333333', 32767)
+  panel([2, 28, 277, 141], '272727', 6)
+  text([11, 31, 270, 56], 'ffffff', 'NO WAV FILES', 20, 1)
+  panel([11, 59, 270, 59], '3c3c3c')
+  text([24, 61, 163, 80], 'ffffff', 'POS --', 16, 1)
+  text([11, 63, 270, 79], '9c9c9c', 'NO WAV', 12, 3)
+  panel([11, 83, 270, 83], '3c3c3c')
+  panel([11, 89, 270, 96], '1a1a1a', 4)
+  panel([5, 87, 16, 98], 'f6f6f6', 32767)
+  text([11, 109, 120, 124], '9c9c9c', 'PITCH  (M0)', 12, 1)
+  text([121, 99, 270, 122], 'ffffff', '0%', 22, 3)
+  panel([11, 129, 270, 136], '1a1a1a', 4)
+  panel([135, 127, 146, 138], 'f6f6f6', 32767)
+  panel([282, 28, 425, 141], '141414', 6)
+  objects.push({
+    parent: 0,
+    cls: 'A',
+    box: [305, 36, 404, 135],
+    extras: '0,0,0,360,270,4,1e7cf2,255,4,2c2c2c,255',
+  })
+  circle(355, 86, 43, '5a5a5a', '060606')
+  circle(355, 86, 36, '2e2e2e')
+  circle(355, 86, 30, '242424')
+  circle(355, 86, 12, '4a4a4a', 'c4c4c4')
+  circle(355, 86, 3, '3a3a3a', 'b4b4b4')
+  return objects
+}
+
+/** MIDI / USB with USB on and chosen, laid out as the device reports it. */
+function midiObjects(): DemoObject[] {
+  const objects: DemoObject[] = [
+    {
+      parent: -1,
+      cls: 'O',
+      box: [0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1],
+      background: '0a0a0e',
+    },
+  ]
+  const text = (
+    box: DemoObject['box'],
+    textColour: string,
+    words: string,
+    font = 16,
+    align: DemoObject['align'] = 0,
+  ) => objects.push({ parent: 0, cls: 'L', box, textColour, font, align, text: words })
+
+  text([4, 0, 90, 16], '00ffcc', 'MIDI / USB')
+  text([4, 13, 84, 30], '3e434e', 'Bluetooth')
+  text([112, 14, 203, 29], '3e434e', 'Off', 14, 3)
+  text([4, 31, 38, 48], '00ffcc', 'USB')
+  text([112, 32, 203, 47], '00ffcc', 'Ready', 14, 3)
+  text([4, 49, 114, 66], '7a7f8c', 'MIDI Channel')
+  text([112, 50, 203, 65], 'b8c2d0', '1', 14, 3)
+  // Wider than the device's labels: the browser's font would cut their ends off.
+  text([4, 67, 110, 84], '7a7f8c', 'M0 Control')
+  text([4, 85, 110, 102], '7a7f8c', 'M0 Feature')
+  text([4, 103, 110, 120], '7a7f8c', 'M1 Control')
+  text([4, 121, 110, 138], '7a7f8c', 'M1 Feature')
+  // The two discs, each with its two settings under it.
+  for (const x of [220, 326]) {
+    objects.push(
+      { parent: 0, cls: 'O', box: [x, 8, x + 95, 103], radius: 32767, border: [2, '46505e'] },
+      {
+        parent: 0,
+        cls: 'N',
+        box: [x, 8, x + 95, 103],
+        extras: '2,4,b8c2d0,1,255',
+        points: [
+          [48, 48],
+          [46, 7],
+        ],
+      },
+      { parent: 0, cls: 'O', box: [x + 42, 50, x + 54, 62], radius: 32767, background: 'b8c2d0' },
+    )
+    text([x - 6, 105, x + 101, 120], '7a7f8c', 'Detents 101', 14, 2)
+    text([x - 6, 119, x + 101, 134], '7a7f8c', 'Off', 14, 2)
+  }
+  return objects
+}
+
+/** The Settings rows, top to bottom: name and value. */
+const SETTINGS = [
+  ['USB-Audio', 'OFF'],
+  ['Dual Out', 'OFF'],
+  ['LED Bright', '100%'],
+  ['Disc Notch Zero', 'AUX1'],
+  ['Diagnostics', 'AUX1'],
+  ['Firmware', 'AUX1'],
+] as const
+
+/** Settings with the first row chosen, laid out as the device reports it. */
+function settingsObjects(): DemoObject[] {
+  const objects: DemoObject[] = [
+    {
+      parent: -1,
+      cls: 'O',
+      box: [0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1],
+      background: '0a0a0e',
+    },
+  ]
+  SETTINGS.forEach(([name, value], index) => {
+    const y = index * 20
+    const chosen = index === 0
+    const colour = chosen ? '00ffcc' : '7a7f8c'
+    const row =
+      objects.push({
+        parent: 0,
+        cls: 'O',
+        box: [4, y, 423, y + 19],
+        radius: 4,
+        border: [1, chosen ? '00ffcc' : '2a2e38'],
+        background: chosen ? '123a2c' : '14161c',
+      }) - 1
+    objects.push(
+      {
+        parent: row,
+        cls: 'L',
+        box: [13, y - 2, 250, y + 21],
+        font: 22,
+        textColour: colour,
+        text: name,
+      },
+      {
+        parent: row,
+        cls: 'L',
+        box: [300, y - 2, 414, y + 21],
+        font: 22,
+        textColour: colour,
+        align: 3,
+        text: value,
+      },
+    )
+  })
+  objects.push({
+    parent: 0,
+    cls: 'L',
+    box: [4, 122, 423, 137],
+    textColour: '7a7f8c',
+    align: 2,
+    text: 'AUX1 = act, M1 = adjust',
+  })
+  return objects
+}
+
+/** A sample page as `tre` prints it. */
+export function demoTreeDump(objects: DemoObject[] = demoObjects()): string {
   const lines = ['', '#TREE']
   objects.forEach((o, index) => {
     const [x1, y1, x2, y2] = o.box
@@ -186,10 +537,30 @@ export function demoTreeDump(): string {
   return lines.join('\r\n')
 }
 
-/** The sample page as a tree, for the guide. */
-export function demoTree(): ScreenTree {
-  for (const event of new TreeReader().push(demoTreeDump())) {
+function readDump(dump: string): ScreenTree {
+  for (const event of new TreeReader().push(dump)) {
     if (event.type === 'tree') return event.tree
   }
   return { nodes: [] }
 }
+
+/** The sample Free Play page as a tree, for the guide. */
+export const demoTree = (): ScreenTree => readDump(demoTreeDump())
+
+/** The sample Drum Looper page as a tree, for the guide. */
+export const drumLooperTree = (): ScreenTree => readDump(demoTreeDump(drumLooperObjects()))
+
+/** The sample Beat & Sampler page as a tree, for the guide. */
+export const beatSamplerTree = (): ScreenTree => readDump(demoTreeDump(beatSamplerObjects()))
+
+/** The sample Sequencer page as a tree, for the guide. */
+export const sequencerTree = (): ScreenTree => readDump(demoTreeDump(sequencerObjects()))
+
+/** The sample Turntable page as a tree, for the guide. */
+export const turntableTree = (): ScreenTree => readDump(demoTreeDump(turntableObjects()))
+
+/** The sample MIDI / USB page as a tree, for the guide. */
+export const midiTree = (): ScreenTree => readDump(demoTreeDump(midiObjects()))
+
+/** The sample Settings page as a tree, for the guide. */
+export const settingsTree = (): ScreenTree => readDump(demoTreeDump(settingsObjects()))
