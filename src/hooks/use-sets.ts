@@ -42,6 +42,8 @@ export interface SetsActions {
   select: (id: SetId | null) => void
   /** Makes a new, empty Set and selects it. Resolves its id, or null on failure. */
   create: (name: string) => Promise<SetId | null>
+  /** Makes a Set holding the example drum kit, or an empty one if its samples can't be saved. */
+  createStarter: (name: string) => Promise<SetId | null>
   /** Copies a Set under a new name and selects the copy. */
   duplicate: (id: SetId, name: string) => Promise<SetId | null>
   rename: (id: SetId, name: string) => Promise<boolean>
@@ -148,7 +150,7 @@ export function useSets(): { state: SetsState; actions: SetsActions } {
   )
 
   const create = useCallback(
-    async (name: string) => {
+    async (name: string, content?: Pick<SetRecord, 'info' | 'files'>) => {
       const now = Date.now()
       const set: SetRecord = {
         id: crypto.randomUUID(),
@@ -157,11 +159,26 @@ export function useSets(): { state: SetsState; actions: SetsActions } {
         updatedAt: now,
         info: emptyLoadInfo(),
         files: {},
+        ...content,
         origin: { kind: 'new' },
       }
       return (await save(set, 'create')) ? set.id : null
     },
     [save],
+  )
+
+  const createStarter = useCallback(
+    async (name: string) => {
+      let content: Pick<SetRecord, 'info' | 'files'> | undefined
+      try {
+        const { starterContent } = await import('@/lib/sets/starter-set')
+        content = await starterContent(library)
+      } catch {
+        // The examples are a nicety: without them the visit still starts with a Set.
+      }
+      return create(name, content)
+    },
+    [create, library],
   )
 
   const duplicate = useCallback(
@@ -278,6 +295,7 @@ export function useSets(): { state: SetsState; actions: SetsActions } {
     () => ({
       select,
       create,
+      createStarter,
       duplicate,
       rename,
       remove,
@@ -287,7 +305,19 @@ export function useSets(): { state: SetsState; actions: SetsActions } {
       usedBy,
       clearError,
     }),
-    [select, create, duplicate, rename, remove, exportZip, add, importZip, usedBy, clearError],
+    [
+      select,
+      create,
+      createStarter,
+      duplicate,
+      rename,
+      remove,
+      exportZip,
+      add,
+      importZip,
+      usedBy,
+      clearError,
+    ],
   )
   return { state: { status, sets, activeId, active, error }, actions }
 }
