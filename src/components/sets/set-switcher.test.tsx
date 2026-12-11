@@ -22,6 +22,10 @@ async function renderWithSets() {
   return screen.findByRole('button', { name: 'Set: Bass' })
 }
 
+/** The list opens with focus on the active Set. */
+const waitForFocusedOption = () =>
+  waitFor(() => expect(document.activeElement).toBe(screen.getByRole('option', { name: /^Bass/ })))
+
 beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   localStorage.clear()
@@ -73,11 +77,22 @@ describe('SetSwitcher', () => {
     expect(document.activeElement).toBe(options[0])
   })
 
+  it('closes when its button is pressed again', async () => {
+    const trigger = await renderWithSets()
+    const user = userEvent.setup()
+    await user.click(trigger)
+    await waitForFocusedOption()
+    await user.click(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('listbox', { name: 'Sets' })).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
+
   it('makes a set active with Enter and hands focus back', async () => {
     const trigger = await renderWithSets()
     const user = userEvent.setup()
     await user.click(trigger)
-    await waitFor(() => expect(document.activeElement?.textContent).toMatch(/^Bass/))
+    await waitForFocusedOption()
     await user.keyboard('{ArrowDown}{Enter}')
     expect(await screen.findByRole('button', { name: 'Set: Chords' })).toBe(trigger)
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
@@ -89,7 +104,7 @@ describe('SetSwitcher', () => {
     const trigger = await renderWithSets()
     const user = userEvent.setup()
     await user.click(trigger)
-    await waitFor(() => expect(document.activeElement?.textContent).toMatch(/^Bass/))
+    await waitForFocusedOption()
     await user.keyboard('{ArrowDown}{Escape}')
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
     expect(document.activeElement).toBe(trigger)

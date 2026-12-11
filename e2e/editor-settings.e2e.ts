@@ -61,4 +61,13 @@ test('leaves connecting MIDI to the header until it has been asked for', async (
   const settings = page.getByRole('dialog', { name: 'Settings' })
   await expect(settings.getByRole('region', { name: 'This browser' })).toBeVisible()
   await expect(settings.getByRole('region', { name: 'MD-7 link' })).toHaveCount(0)
+
+  // A phone-width window has no MIDI box in the header, so the settings offer the connection.
+  await page.setViewportSize({ width: 390, height: 720 })
+  await expect(page.getByRole('group', { name: 'MIDI' })).toBeHidden()
+  await expect(
+    settings.getByRole('region', { name: 'MD-7 link' }).getByRole('button', {
+      name: 'Connect MIDI',
+    }),
+  ).toBeVisible()
 })
