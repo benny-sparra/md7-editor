@@ -95,13 +95,14 @@ export function SetSwitcher({ sets, set }: { sets: SetsController; set: SetContr
                 requestAnimationFrame(focusSelected)
               }
         }
-        className="flex min-h-12 w-full min-w-0 items-center gap-2 rounded-sm border border-accent bg-well px-3 py-1.5 text-left text-sm text-chrome-ink hover:border-glow"
+        className="flex w-full min-w-0 items-center gap-2 rounded-sm border border-accent bg-well px-3 py-1.5 text-left text-sm text-chrome-ink hover:border-glow sm:min-h-12"
       >
         <Layers size={16} aria-hidden className="shrink-0 text-accent" />
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="truncate text-chrome-ink">{name}</span>
           {markText && (
-            <span id={`${id}-mark`} className="truncate text-xs text-accent">
+            // No room for it on a phone, where it is still the button's description.
+            <span id={`${id}-mark`} className="truncate text-xs text-accent max-sm:sr-only">
               {markText}
             </span>
           )}

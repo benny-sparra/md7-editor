@@ -72,7 +72,7 @@ export function AppHeader({
         </div>
       </div>
       <div className="relative mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
-        <div className="flex items-center gap-3">
+        <div className="flex w-full items-center justify-center gap-3 sm:w-auto">
           {/* The drawing is the first thing to go, so the rest stays on one line. */}
           <div className="hidden shrink-0 md:block">
             <Md7Wireframe className="h-20 w-36 lg:w-44" />
