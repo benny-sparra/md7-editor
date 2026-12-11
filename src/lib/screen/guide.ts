@@ -35,7 +35,7 @@ type FreePlayNoteId =
 
 export interface GuideNote<Id extends string = string> {
   id: Id
-  /** None when nothing on the screen is known to show it: the note is only in the list. */
+  /** None when nothing on the screen is known to show it: the note has no marker on it. */
   anchor?: GuideAnchor
   control?: GuideControl
 }

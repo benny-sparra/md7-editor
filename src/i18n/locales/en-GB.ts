@@ -64,17 +64,12 @@ const enGB = {
     guide: {
       title: 'Learn the MD-7',
       close: 'Close the guide',
-      caveat: 'Written for the firmware as of late 2026. Newer firmware may differ.',
-      intro:
-        'A sketch of the Free Play page, with a note on each thing. Point at a note or its number, or move to it with the keyboard, to see where it is and which control changes it. No MD-7 needed.',
       sample: 'Sample MD-7 screen: {{page}}',
-      markers: 'Notes on the screen',
+      markers: 'Notes',
       marker: '{{number}}. {{title}}',
-      list: '{{page}} notes',
       device: 'The MD-7’s controls',
       range: 'Range: {{range}}',
       control: 'Control: {{control}}',
-      missing: 'Not on the screen right now.',
       unmarked: 'Not marked on the screen.',
       notes: {
         'free-play': {

@@ -256,12 +256,12 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   while the content between them scrolls.
 - **Learn the MD-7.** A button at the end of the screen nav opens a guide that needs no device. On
   a narrow screen the button shows only its icon and keeps its name. The guide shows a sample Free
-  Play screen, whose text alternative lists the words on it, and a numbered list of notes: what each thing on it shows, its range, and
-  which control changes it. The list holds everything the guide says. Its note titles are one tab
-  stop moved with the up and down arrows, `Home` and `End`, and each is described by its note. The
-  numbered markers over the screen are a second tab stop moved with the left and right arrows,
-  `Home` and `End`, named by their note. Hovering or focusing either marks the note, its place on
-  the screen and its control on a drawing of the MD-7; the drawing is hidden from assistive
+  Play screen, whose text alternative lists the words on it, with numbered markers over it, and
+  buttons below it for the notes that have nothing to mark. The markers and buttons are one toolbar
+  and one tab stop, moved with the left and right arrows, `Home` and `End`. Each is named by its
+  note and described by the note's whole text: what the thing shows, its range, and which control
+  changes it. Hovering, focusing or pressing one shows that note, which stays until another is
+  picked, and picks its control out on a drawing of the MD-7; the drawing is hidden from assistive
   technology, as the note names the control in text.
 
 ## Known barriers
