@@ -219,16 +219,16 @@ Firmware packages are PRs to the firmware repos; the owner merges them
 | F6  | Screen mirror: `SCREEN_STATE` notices, then tiles from the flush hook, palette + RLE, rate cap                                                                                                                                                                                                                                                                                                 | display                         | F3       |
 | F7  | Later: per-set sound settings, FX, pattern save/load                                                                                                                                                                                                                                                                                                                                           | all                             | F4       |
 
-| #   | Package                                                                                                                                      | Folder                              | Needs         |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------- |
-| E0  | Done (#126): `sysex: true`, asked for only on Connect MIDI, never on load                                                                    | `src/lib/midi/`                     | —             |
-| E1  | Protocol codec: framing, 8-to-7, CRC, every command; golden vectors; hostile-input tests                                                     | `src/lib/sysex/` (new)              | P0            |
-| E2  | Session: request/reply with timeouts and retries, notices as events, capability gating; fake device for tests (extends `emulated-device.ts`) | `src/lib/device/`                   | E1            |
-| E3  | **Multi-set card layout** over File System Access: pool, `SETS/`, active pointer; switch from the editor                                     | `src/lib/sets/`, `src/lib/card/`    | — (start now) |
-| E4  | `DeviceCardStore` adapter passing `card-store-contract.ts`; sync to the device; progress and cancel                                          | `src/lib/card/adapters/`, hooks, UI | E2, F2, F3    |
-| E5  | On device set and drift; card status in the set switcher                                                                                     | `src/lib/sets/`, hooks, UI          | E4            |
-| E6  | Two-way params: Sound, Settings screens live                                                                                                 | `src/lib/params/`, hooks, UI        | E2, F4        |
-| E7  | Screen mirror: tile decoder in `src/lib/screen/`, canvas view, screen state as live text, guide follows the device                           | `src/lib/screen/`, hooks, UI        | E2, F6        |
+| #   | Package                                                                                                                             | Folder                              | Needs         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------- |
+| E0  | Done (#126): `sysex: true`, asked for only on Connect MIDI, never on load                                                           | `src/lib/midi/`                     | —             |
+| E1  | Done: protocol codec: framing, 8-to-7, CRC, every command; golden vectors; hostile-input tests                                      | `src/lib/sysex/` (new)              | P0            |
+| E2  | Done: session: request/reply with timeouts and retries, notices as events, capability gating; fake device for tests (`fake-md7.ts`) | `src/lib/sysex/`                    | E1            |
+| E3  | **Multi-set card layout** over File System Access: pool, `SETS/`, active pointer; switch from the editor                            | `src/lib/sets/`, `src/lib/card/`    | — (start now) |
+| E4  | `DeviceCardStore` adapter passing `card-store-contract.ts`; sync to the device; progress and cancel                                 | `src/lib/card/adapters/`, hooks, UI | E2, F2, F3    |
+| E5  | On device set and drift; card status in the set switcher                                                                            | `src/lib/sets/`, hooks, UI          | E4            |
+| E6  | Two-way params: Sound, Settings screens live                                                                                        | `src/lib/params/`, hooks, UI        | E2, F4        |
+| E7  | Screen mirror: tile decoder in `src/lib/screen/`, canvas view, screen state as live text, guide follows the device                  | `src/lib/screen/`, hooks, UI        | E2, F6        |
 
 **Critical path:** P0 → F1 (throughput) → F2 + F3 → E4 → E5. FL needs no SysEx and can start
 now; it gates releasing multi-set cards. The mirror (F6, E7) branches off
