@@ -1,13 +1,13 @@
 /**
- * Puts a file from the computer straight onto a kit key: into the Library as an import on the
- * Samples screen would, then into a free slot, or the slot that already plays it.
+ * Adds files from the computer to the Pads screen's sample list: into the Library as an import on
+ * the Samples screen would, then each into a free slot unless a slot already plays it. Which pad
+ * a sample goes on is the user's choice afterwards.
  */
 import { useEffect, useRef, useState } from 'react'
 
+import { planFreeSlots } from '@/lib/card/model'
 import type { DeviceErrorCode } from '@/lib/device/errors'
-import type { SlotNumber } from '@/lib/card/types'
 import { useImport, type ImportSource } from './use-import'
-import { usePlaceOnKit } from './use-place-on-kit'
 import type { SetController } from './use-set'
 import type { SlotsActions } from './use-slots'
 import { useWorkspace } from './use-workspace'
@@ -15,49 +15,51 @@ import { useWorkspace } from './use-workspace'
 export function useKitFileImport(
   set: SetController,
   slotActions: SlotsActions,
-  assign: (key: number, slot: SlotNumber) => void,
+  /** How many new samples took a slot: 0 when the Set already had them all. */
+  onAdded: (count: number) => void,
 ) {
   const { state, actions } = useImport()
   const workspace = useWorkspace()
-  const place = usePlaceOnKit(set, slotActions)
-  const target = useRef(0)
-  const handled = useRef(-1)
+  const { assignSample } = slotActions
+  const pending = useRef(false)
   const askedPersist = useRef(false)
   const [error, setError] = useState<DeviceErrorCode | 'kit.not-enough-slots' | null>(null)
-  const item = state.items.at(-1)
 
   useEffect(() => {
-    if (!item || item.id === handled.current) return
-    const { sample, status } = item
-    if (status !== 'error' && status !== 'done' && status !== 'duplicate') return
-    handled.current = item.id
+    if (!pending.current || state.busy || state.items.length === 0) return
+    pending.current = false
     void (async () => {
-      if (!sample) {
-        setError(item.error ?? null)
-        return
-      }
-      const existing = set.state.info.slots.find(
-        (record) => set.state.files[record.file.toLowerCase()] === sample.id,
+      const failed = state.items.find((item) => !item.sample)
+      if (failed) setError(failed.error ?? null)
+      const imported = new Set(state.items.flatMap((item) => item.sample?.id ?? []))
+      if (imported.size === 0) return
+      const inSet = new Set(
+        set.state.info.slots.map((record) => set.state.files[record.file.toLowerCase()]),
       )
-      if (existing) return assign(target.current, existing.slot)
-      const result = await place([sample.id], { firstKey: target.current })
-      // One file onto a key that exists, so slots are all that can run out.
-      if (typeof result === 'string') setError('kit.not-enough-slots')
+      const fresh = [...imported].filter((id) => !inSet.has(id))
+      const slots = planFreeSlots(set.state.info, fresh.length)
+      if (typeof slots === 'string') return setError('kit.not-enough-slots')
+      for (const [index, sampleId] of fresh.entries()) {
+        // The slots' own error says why one couldn't be written.
+        if (!(await assignSample(slots[index], sampleId))) return
+      }
+      onAdded(fresh.length)
     })()
-  }, [item, set.state, assign, place])
+  }, [state.busy, state.items, set.state, assignSample, onAdded])
 
   return {
     busy: state.busy,
     error,
-    add: (file: ImportSource, key: number) => {
+    add: (files: readonly ImportSource[]) => {
+      if (files.length === 0) return
       setError(null)
-      target.current = key
+      pending.current = true
       if (!askedPersist.current && !workspace.state.usage?.persisted) {
         askedPersist.current = true
         void workspace.actions.requestPersistence()
       }
       actions.clearFinished()
-      actions.add([file], { suggestRoles: true })
+      actions.add(files, { suggestRoles: true })
     },
   }
 }

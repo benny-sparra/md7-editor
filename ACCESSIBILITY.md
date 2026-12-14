@@ -15,12 +15,14 @@ third party, so treat that as a goal the checks below enforce, not a certified c
 - **Keyboard.** Every action is reachable from the keyboard. The kit's pads and the key bed are
   one tab stop moved with the arrow keys, `Home`, and `End`, and `Delete` clears a pad. On the kit,
   the computer keyboard plays the keys as a DAW's musical typing does: `A` to `K` for C4 to C5
-  along the home row, with the row above for the black keys; each key says its letter. With
-  Play along on, the MD-7's own keys play the Set too, and its info tip says how. Samples
+  along the home row, with the row above for the black keys; each key says its letter. With an
+  MD-7 connected, Sound from chooses where the pads sound: with Computer, the MD-7's own keys
+  play the Set too; with MD-7, the pads here sound on the device. Its info tip says how. Samples
   go on a key by dragging a tile from the kit's crate, or without dragging by choosing the key
-  and then activating a tile, or with the key's slot select. Add audio, under the keys, names the
-  chosen key and opens the file picker; the file goes into the Library and onto that key, the
-  button says Adding while it works, and a failure is an error toast. While the Set has no
+  and then activating a tile, or with the key's slot select. Upload audio, under the keys,
+  opens the file picker; the files go into the Library and the sample list, to be put on a key as
+  any sample is, the button says Adding while it works, a toast says how many arrived, and a
+  failure is an error toast. While the Set has no
   samples, the search box is disabled and described by the message saying why. Fill from tags, on the Pads screen,
   opens a dialog with a layout select, the same tag chips as the Library to choose where samples
   come from, and a list naming the sample each key would get or that it stays as it is; Shuffle
