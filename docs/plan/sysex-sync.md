@@ -220,10 +220,10 @@ Each UI package follows AGENTS.md: strings through `t()`, a rendered keyboard te
 ## 9. Decisions needed
 
 1. ~~Enable SysEx in the editor.~~ Decided 2026-12-14: yes, asked for on Connect MIDI (#126).
-2. **Multi-set card layout** (§5): shared pool in the root, manifests in `SETS/`.
-   Recommendation: yes; it works on today's firmware and makes switching near instant.
-3. **Who owns firmware packages**: we write F1–F5 as PRs, or the owner writes the Board A parts
-   (F3–F5) from the spec. Recommendation: we write them, smallest first, as with MIDI in.
+2. ~~Multi-set card layout (§5).~~ Decided 2026-12-14: yes, one shared sample pool in the root and
+   each set's manifest in `SETS/`. It works on today's firmware and makes switching near instant.
+3. ~~Who owns firmware packages.~~ Decided 2026-12-14: we write F1–F6 as PRs, smallest first, as
+   with MIDI in. The owner reviews and merges them.
 4. **Manufacturer ID**: stay on `7D` for now; ask Mach Devices whether they will register one.
 5. ~~Mirror on by default?~~ Decided 2026-12-14: the mirror streams only while its panel is open,
    so it never takes bandwidth from playing or syncing unseen.
