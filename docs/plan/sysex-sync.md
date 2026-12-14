@@ -1,4 +1,4 @@
-# SysEx, two-way editing and card sync
+# SysEx: two-way editing, card sync and screen mirror
 
 Status: proposal, 2026-12-14. Builds on [sets.md](sets.md) (Sets, Library, On device) and the
 sound engine's `doc/midi_implementation.md` (the CC map, Phases 1–2). Firmware facts are from
@@ -12,6 +12,8 @@ sound engine's `doc/midi_implementation.md` (the CC map, Phases 1–2). Firmware
    Access, only the changes sent.
 3. **Sets stay the frame.** A set is still "everything one SD card holds". The user keeps many
    sets and switches between them quickly, from the editor or on the device itself.
+4. **Screen mirror.** The MD-7's screen appears live in the editor over the same MIDI connection,
+   with no second cable, port or permission (§7).
 
 ## 2. Where we are
 
@@ -57,20 +59,20 @@ F0 7D 4D 37 <proto> <seq> <cmd> <payload…> F7
 
 ### 4.2 Commands
 
-| Group   | Command                                                              | Handled by   | Purpose                                                                                                                                                       |
-| ------- | -------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Session | `HELLO` → versions of A, B, C + capability bits                      | C (asks A)   | The editor enables only what this firmware supports. Replaces guessing from the version number                                                                |
-| Params  | `PARAM_GET`, `PARAM_SET`, `PARAM_DUMP <page>`                        | A via tunnel | Address = page + id, value = signed 14-bit. One table covers sound, settings, MIDI config, FX                                                                 |
-| Params  | `PARAM_CHANGED` (notice)                                             | A via tunnel | Sent when a value changes on the device. Not echoed to the host that set it                                                                                   |
-| UI      | `SCREEN_GET`, `SCREEN_CHANGED` (notice)                              | A via tunnel | Mode and page, later a framebuffer stream for the mirror (replaces the `tre` console)                                                                         |
-| Card    | `CARD_INFO` → free/total space, card serial, label                   | C            | Identifies the card, so the editor knows which sets live on it                                                                                                |
-| Card    | `LIST <dir>` → name, size, mtime                                     | C            |                                                                                                                                                               |
-| Card    | `HASH <path>` → SHA-256                                              | C            | ESP32-S3 has hardware SHA. Answers sets.md §9: matching by content, not by size                                                                               |
-| Card    | `READ <path> <offset> <len>`                                         | C            | Read-back of manifests and mic takes                                                                                                                          |
-| Card    | `WRITE_BEGIN <path> <size> <sha256>`, `WRITE_CHUNK <n>`, `WRITE_END` | C            | Writes to `<path>.part`, checks the hash, then renames. A cancelled transfer leaves nothing                                                                   |
-| Card    | `DELETE <path>`, `RENAME <from> <to>`                                | C            | `RENAME` is the atomic manifest save `applyPlan` already uses                                                                                                 |
-| Card    | `SYNC_BEGIN`, `SYNC_END`                                             | C, tells A   | Begin: stop sample playback, close banks, show "Syncing…". End: re-read the manifest, Board A refreshes slot names and kit. One reload per sync, not per file |
-| Card    | `CARD_CHANGED` (notice)                                              | C            | Sent when the device itself writes the card (kit edit, trim, mic take), so drift shows at once                                                                |
+| Group   | Command                                                                      | Handled by   | Purpose                                                                                                                                                       |
+| ------- | ---------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session | `HELLO` → versions of A, B, C + capability bits                              | C (asks A)   | The editor enables only what this firmware supports. Replaces guessing from the version number                                                                |
+| Params  | `PARAM_GET`, `PARAM_SET`, `PARAM_DUMP <page>`                                | A via tunnel | Address = page + id, value = signed 14-bit. One table covers sound, settings, MIDI config, FX                                                                 |
+| Params  | `PARAM_CHANGED` (notice)                                                     | A via tunnel | Sent when a value changes on the device. Not echoed to the host that set it                                                                                   |
+| Screen  | `SCREEN_SUBSCRIBE <on/off>`, `SCREEN_STATE` (notice), `SCREEN_TILE` (notice) | A via tunnel | The mirror (§7): mode, page and on-screen text, plus changed screen areas as compressed tiles                                                                 |
+| Card    | `CARD_INFO` → free/total space, card serial, label                           | C            | Identifies the card, so the editor knows which sets live on it                                                                                                |
+| Card    | `LIST <dir>` → name, size, mtime                                             | C            |                                                                                                                                                               |
+| Card    | `HASH <path>` → SHA-256                                                      | C            | ESP32-S3 has hardware SHA. Answers sets.md §9: matching by content, not by size                                                                               |
+| Card    | `READ <path> <offset> <len>`                                                 | C            | Read-back of manifests and mic takes                                                                                                                          |
+| Card    | `WRITE_BEGIN <path> <size> <sha256>`, `WRITE_CHUNK <n>`, `WRITE_END`         | C            | Writes to `<path>.part`, checks the hash, then renames. A cancelled transfer leaves nothing                                                                   |
+| Card    | `DELETE <path>`, `RENAME <from> <to>`                                        | C            | `RENAME` is the atomic manifest save `applyPlan` already uses                                                                                                 |
+| Card    | `SYNC_BEGIN`, `SYNC_END`                                                     | C, tells A   | Begin: stop sample playback, close banks, show "Syncing…". End: re-read the manifest, Board A refreshes slot names and kit. One reload per sync, not per file |
+| Card    | `CARD_CHANGED` (notice)                                                      | C            | Sent when the device itself writes the card (kit edit, trim, mic take), so drift shows at once                                                                |
 
 ### 4.3 Rules the firmware enforces (untrusted input)
 
@@ -85,7 +87,7 @@ F0 7D 4D 37 <proto> <seq> <cmd> <payload…> F7
 Unknown until measured. USB full-speed MIDI carries 3 bytes per 4-byte packet; after 8-to-7
 packing, chunk acks and SD writes, a guess is 30–150 KB/s. A 20 MB set would take 2–10 minutes the
 first time and seconds after that, since only changes go. **The first firmware task is a
-throughput spike** (§7, F1): if it's under ~30 KB/s, we revisit a vendor-class USB interface or a
+throughput spike** (§8, F1): if it's under ~30 KB/s, we revisit a vendor-class USB interface or a
 USB mass-storage mode for bulk transfer, keeping SysEx for control.
 
 ## 5. Sets and the card: many sets, quick switching
@@ -133,7 +135,53 @@ In the editor:
 - This finally lights up the parked Sound, Effects and Settings screens
   ([gated-tabs.md](gated-tabs.md)).
 
-## 7. Work packages
+## 7. Screen mirror
+
+The earlier mirror read Board A's debug console over a second USB port (`tre`). It has been removed
+(2026-12-11) because a second cable and Web Serial are clumsy, and debug commands change between
+builds. Over SysEx, the mirror uses the same connection as everything else.
+
+### 7.1 The numbers
+
+- The screen is 428 × 142 pixels in 16-bit colour (ref 01; LVGL with `LV_COLOR_DEPTH_16`). A full
+  frame is about **119 KB**.
+- Frames are drawn on **Board A** but leave through **Board C**. The A↔C link is a UART at
+  460 800 baud, about **46 KB/s**, which also carries every key, note and parameter. A raw frame
+  would take over 2.5 s to cross, so sending whole frames is out.
+
+### 7.2 What is sent
+
+Two streams, both sent only while a host has asked for them (`SCREEN_SUBSCRIBE`) and switched off
+again when the host disconnects or stops answering:
+
+1. **Screen state** (`SCREEN_STATE`): mode, page, the highlighted item and the text on screen, sent
+   when they change. It is tiny and arrives at once. The editor uses it to show where the MD-7 is,
+   to follow along in the Learn the MD-7 guide, and as the **text alternative** for the picture
+   (screen readers can't read pixels, so WCAG needs this anyway).
+2. **Pixels** (`SCREEN_TILE`): Board A's LVGL flush callback (`app_flush_cb`,
+   `synthesizer_app.c:3017`) already receives each redrawn area. A hook copies that area into a
+   tile, which is:
+   - converted to a palette of up to 16 colours, since the UI uses few (4 bits per pixel instead of
+     16), with an escape to full colour for areas that need it;
+   - run-length encoded, which suits flat UI;
+   - merged with newer redraws of the same area if it hasn't been sent yet, so a busy screen falls
+     behind gracefully instead of queuing.
+
+   A full redraw should then cost a few KB instead of 119 KB (to be measured in F6). The stream is capped at a share of the
+   UART (for example 15 KB/s) and pauses during a card sync.
+
+The editor draws tiles onto a `<canvas>` at the screen's size, scaled to fit, and asks for a full
+frame (`SCREEN_SUBSCRIBE` again) after a gap or a dropped tile, so it heals by itself.
+
+### 7.3 What could change it
+
+- If F1 shows the UART is the limit, Board A and C can raise the link speed (the ESP32-S3 UART
+  goes well past 2 Mbaud over short traces). That is a protocol change for both boards and needs
+  the owner's agreement.
+- Board A's RAM: a tile buffer and the palette step are small, but they run inside the LVGL flush,
+  which must stay fast. The copy happens there; encoding happens in a low-priority task.
+
+## 8. Work packages
 
 Firmware packages are PRs to the firmware repos; the owner merges them
 (see [firmware-progress.md](../upstream/firmware-progress.md)). Protocol constants go into
@@ -147,42 +195,48 @@ Firmware packages are PRs to the firmware repos; the owner merges them
 | F3  | UART tunnel `CMD_HOST_REQ`/`CMD_HOST_RSP`; reload slots and kit on `SYNC_END`; "Syncing…" screen            | protocol, display, sound eng. | F1       |
 | F4  | Params over the tunnel: table, `GET`/`SET`/`DUMP`, `PARAM_CHANGED` for Free Play sound and Settings         | display                       | F3       |
 | F5  | Sets menu on the device: list `SETS/`, switch active                                                        | display, sound engine         | F2, F3   |
-| F6  | Later: per-set sound settings, FX, pattern save/load, screen stream                                         | all                           | F4       |
+| F6  | Screen mirror: `SCREEN_STATE` notices, then tiles from the flush hook, palette + RLE, rate cap              | display                       | F3       |
+| F7  | Later: per-set sound settings, FX, pattern save/load                                                        | all                           | F4       |
 
 | #   | Package                                                                                                                                      | Folder                              | Needs         |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------- |
-| E0  | Turn on `sysex: true` (permission text, `permission.ts`, `webmidi-access.ts`, docs); asks only on "Connect for editing", never on load       | `src/lib/midi/`                     | decision §8   |
+| E0  | Done (#126): `sysex: true`, asked for only on Connect MIDI, never on load                                                                    | `src/lib/midi/`                     | —             |
 | E1  | Protocol codec: framing, 8-to-7, CRC, every command; golden vectors; hostile-input tests                                                     | `src/lib/sysex/` (new)              | P0            |
 | E2  | Session: request/reply with timeouts and retries, notices as events, capability gating; fake device for tests (extends `emulated-device.ts`) | `src/lib/device/`                   | E1            |
 | E3  | **Multi-set card layout** over File System Access: pool, `SETS/`, active pointer; switch from the editor                                     | `src/lib/sets/`, `src/lib/card/`    | — (start now) |
 | E4  | `DeviceCardStore` adapter passing `card-store-contract.ts`; sync to the device; progress and cancel                                          | `src/lib/card/adapters/`, hooks, UI | E2, F2, F3    |
 | E5  | On device set and drift; card status in the set switcher                                                                                     | `src/lib/sets/`, hooks, UI          | E4            |
 | E6  | Two-way params: Sound, Settings screens live                                                                                                 | `src/lib/params/`, hooks, UI        | E2, F4        |
+| E7  | Screen mirror: tile decoder in `src/lib/screen/`, canvas view, screen state as live text, guide follows the device                           | `src/lib/screen/`, hooks, UI        | E2, F6        |
 
-**Critical path:** P0 → F1 (throughput) → F2 + F3 → E4 → E5. E3 and E1 can start now, since
+**Critical path:** P0 → F1 (throughput) → F2 + F3 → E4 → E5. The mirror (F6, E7) branches off
+after F3 and can run alongside sync. E3 and E1 can start now, since
 neither needs firmware. E3 alone delivers "many sets on one card, quick switching" through a card
 reader.
 
 Each UI package follows AGENTS.md: strings through `t()`, a rendered keyboard test, an axe state,
 `role="status"` for transfer progress, and an e2e journey against the fake device.
 
-## 8. Decisions needed
+## 9. Decisions needed
 
-1. **Enable SysEx in the editor** (`sysex: true`). Chrome then asks "control and reprogram your
-   MIDI devices". Recommendation: yes, requested only when the user connects for editing or
-   syncing, with play-only MIDI still working without it.
+1. ~~Enable SysEx in the editor.~~ Decided 2026-12-14: yes, asked for on Connect MIDI (#126).
 2. **Multi-set card layout** (§5): shared pool in the root, manifests in `SETS/`.
    Recommendation: yes; it works on today's firmware and makes switching near instant.
 3. **Who owns firmware packages**: we write F1–F5 as PRs, or the owner writes the Board A parts
    (F3–F5) from the spec. Recommendation: we write them, smallest first, as with MIDI in.
 4. **Manufacturer ID**: stay on `7D` for now; ask Mach Devices whether they will register one.
+5. **Mirror on by default?** Recommendation: on when the mirror panel is open, off otherwise, so
+   it never takes bandwidth from playing or syncing unseen.
 
-## 9. Risks
+## 10. Risks
 
 - **Throughput** may make first syncs slow (F1 decides).
 - **SD contention**: writing while streaming samples can glitch audio; `SYNC_BEGIN` stops playback.
 - **USB role**: users with USB Audio on can't sync without switching it off (a reboot). The
   editor explains this; a card reader stays a fallback.
 - **Board A RAM and UART**: the tunnel adds traffic on the A↔C link; parameter dumps are paced.
+- **Mirror bandwidth**: the screen stream shares the A↔C UART with keys and notes. It is capped,
+  pauses during sync, and drops to screen state only if the link is busy. Playing must never lag
+  because the mirror is open.
 - **Released firmware**: nothing reaches users until the owner releases firmware. Every feature is
   gated on `HELLO` capabilities, and the card-folder route keeps working.
