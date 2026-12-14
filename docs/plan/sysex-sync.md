@@ -225,8 +225,8 @@ Each UI package follows AGENTS.md: strings through `t()`, a rendered keyboard te
 3. **Who owns firmware packages**: we write F1–F5 as PRs, or the owner writes the Board A parts
    (F3–F5) from the spec. Recommendation: we write them, smallest first, as with MIDI in.
 4. **Manufacturer ID**: stay on `7D` for now; ask Mach Devices whether they will register one.
-5. **Mirror on by default?** Recommendation: on when the mirror panel is open, off otherwise, so
-   it never takes bandwidth from playing or syncing unseen.
+5. ~~Mirror on by default?~~ Decided 2026-12-14: the mirror streams only while its panel is open,
+   so it never takes bandwidth from playing or syncing unseen.
 
 ## 10. Risks
 
