@@ -28,7 +28,7 @@ describe('useMonitor', () => {
     const query = stubMidiPermission('granted')
     const { result } = await renderMonitor(fakeDevice(), false)
     await waitFor(() => expect(result.current.state.access).toBe('ready'))
-    expect(query).toHaveBeenCalledWith({ name: 'midi', sysex: false })
+    expect(query).toHaveBeenCalledWith({ name: 'midi', sysex: true })
   })
 
   it.each(['prompt', 'denied'] as const)(

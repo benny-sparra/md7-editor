@@ -14,7 +14,7 @@ Report a bug, an accessibility barrier or an idea through the
 than a small fix, open an issue first to say what you'd like to change, so we can agree on the
 approach before you spend time on it.
 
-The editor does only what the MD-7's current firmware allows. Its MIDI is output-only, and it reads
+The editor does only what the MD-7's current firmware allows. Released firmware's MIDI is output-only, and it reads
 the SD card only at boot, so features such as live sound editing or sending patches to the device
 wait on a firmware update ([moriarty486/md7_sound_engine_amy#1](https://github.com/moriarty486/md7_sound_engine_amy/issues/1)).
 Please don't add workarounds that pretend otherwise. `docs/reference/09-editor-feasibility.md`

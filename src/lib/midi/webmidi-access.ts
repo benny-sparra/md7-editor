@@ -1,8 +1,9 @@
 /**
  * `MidiAccess` over the browser's Web MIDI API, through the `webmidi` package.
  *
- * The MD-7 sends no SysEx (ref 02 §4), so access is requested without it: Chrome then shows a
- * lighter prompt, or none.
+ * Access is requested with SysEx, which the MD-7's editing and card sync protocol uses
+ * (`docs/plan/sysex-sync.md`). Chrome shows its stronger prompt for that, so the app opens access
+ * only when the user connects, never on load.
  */
 import { WebMidi, type Input, type MessageEvent, type Output } from 'webmidi'
 
@@ -53,7 +54,7 @@ export class WebMidiAccess implements MidiAccess {
   }
 
   /**
-   * Asks the browser for MIDI access, without SysEx. Rejects with a `MidiAccessError`:
+   * Asks the browser for MIDI access, with SysEx. Rejects with a `MidiAccessError`:
    * `insecure-context` outside HTTPS or localhost, `unsupported` when the browser has no Web MIDI,
    * `permission-denied` when the prompt or a policy refuses it.
    */
@@ -63,7 +64,7 @@ export class WebMidiAccess implements MidiAccess {
       throw new MidiAccessError('unsupported')
     }
     try {
-      await WebMidi.enable({ sysex: false })
+      await WebMidi.enable({ sysex: true })
     } catch (error) {
       const code = REFUSED.has(errorName(error) ?? '') ? 'permission-denied' : 'unsupported'
       throw new MidiAccessError(code, { cause: error })

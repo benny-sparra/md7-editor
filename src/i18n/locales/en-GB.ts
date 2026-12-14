@@ -1733,7 +1733,7 @@ const enGB = {
   monitor: {
     title: 'MD-7 link',
     connection: 'Connection',
-    connectIntro: 'Your browser will ask for permission.',
+    connectIntro: 'Your browser will ask to let this site control your MIDI devices.',
     connect: 'Connect MIDI',
     connecting: 'Waiting for permission…',
     port: 'MIDI input',

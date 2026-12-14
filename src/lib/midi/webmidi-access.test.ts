@@ -110,10 +110,10 @@ describe('WebMidiAccess.open', () => {
     await expect(WebMidiAccess.open()).rejects.toMatchObject({ code: 'unsupported' })
   })
 
-  it('asks for access without SysEx', async () => {
+  it('asks for access with SysEx', async () => {
     const request = stubRequest(async () => new FakeMidiAccess())
     await open()
-    expect(request).toHaveBeenCalledWith(expect.objectContaining({ sysex: false }))
+    expect(request).toHaveBeenCalledWith(expect.objectContaining({ sysex: true }))
   })
 })
 

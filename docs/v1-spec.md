@@ -46,7 +46,7 @@ firmware with it is released.)
 | Browsers               | Chromium (Chrome, Edge) first. Firefox is best effort: it loads and explains what is unsupported (see `docs/plan/README.md` §2).                                                |
 | Card access (Chromium) | `showDirectoryPicker({ mode: 'readwrite' })` on the card root, with edits written in place.                                                                                     |
 | Card access (fallback) | **Deferred past v1.** `<input type="file" webkitdirectory>` to read the card, with a **zip of changed files** to copy back. `CardStore` keeps room for it.                      |
-| Web MIDI               | Requires HTTPS (`npm run dev`) and the user's permission. SysEx is **not** requested in v1 (no need, and it avoids the stronger permission prompt).                             |
+| Web MIDI               | Requires HTTPS (`npm run dev`) and the user's permission. SysEx was not requested in v1; since 2026-12-14 it is, on connect only (`docs/plan/sysex-sync.md`).                   |
 | Offline                | Fully client-side. No uploads, no network calls beyond static assets.                                                                                                           |
 | Storage                | A local workspace: WAV bytes in OPFS, sample metadata, card snapshots and patch favourites/notes in IndexedDB; UI preferences in `localStorage` (see `docs/plan/README.md` §3). |
 | i18n                   | Every string goes through `t()`. `en-GB` is complete.                                                                                                                           |
