@@ -5,7 +5,7 @@
  * `protocol.ts` turns them into result codes.
  */
 
-export const MAX_STR = 63
+const MAX_STR = 63
 
 export type DecodeFailureCode = 'truncated' | 'bad-value' | 'bad-crc'
 
@@ -127,14 +127,14 @@ export function pack(data: Uint8Array): number[] {
 
 /** `length` raw bytes from their packed form. */
 function unpack(reader: Reader, length: number): Uint8Array {
-  const packed = reader.take(packedLength(length))
+  const wire = reader.take(packedLength(length))
   const data = new Uint8Array(length)
   for (let start = 0, at = 0; start < length; start += 7, at += 8) {
     const size = Math.min(7, length - start)
-    const high = packed[at]
+    const high = wire[at]
     // Top bits for bytes the group doesn't have: not something `pack` writes.
     if (high >> size) throw new DecodeFailure('bad-value')
-    for (let i = 0; i < size; i++) data[start + i] = packed[at + 1 + i] | (((high >> i) & 1) << 7)
+    for (let i = 0; i < size; i++) data[start + i] = wire[at + 1 + i] | (((high >> i) & 1) << 7)
   }
   return data
 }

@@ -179,7 +179,7 @@ const screenTile: typeof tileCodec = {
   write: (out, value) => tileCodec.write(out, value),
 }
 
-export const NOTICES = {
+const NOTICES = {
   paramChanged: { code: 0x70, payload: param },
   screenState: { code: 0x71, payload: struct({ mode: u7, page: u7, row: u7, text }) },
   screenTile: { code: 0x72, payload: screenTile },
@@ -214,11 +214,11 @@ export type RequestData<C extends CommandName> = Infer<(typeof COMMANDS)[C]['req
 export type ReplyData<C extends CommandName> = Infer<(typeof COMMANDS)[C]['reply']>
 export type NoticeData<N extends NoticeName> = Infer<(typeof NOTICES)[N]['payload']>
 
-export type Notice = {
+type Notice = {
   [N in NoticeName]: { kind: 'notice'; notice: N; data: NoticeData<N> }
 }[NoticeName]
 
-export type OkReply = {
+type OkReply = {
   [C in CommandName]: {
     kind: 'reply'
     seq: number
@@ -228,7 +228,7 @@ export type OkReply = {
   }
 }[CommandName]
 
-export interface ErrorReply {
+interface ErrorReply {
   kind: 'reply'
   seq: number
   /** `null` when the reply is to a command number this editor doesn't know. */
@@ -240,7 +240,7 @@ export interface ErrorReply {
 
 export type Message = OkReply | ErrorReply | Notice
 
-export type DecodeErrorCode =
+type DecodeErrorCode =
   | DecodeFailureCode
   | 'not-sysex'
   | 'not-md7'
