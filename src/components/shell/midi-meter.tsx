@@ -12,7 +12,7 @@ import { subscribeSentMidi } from '@/lib/midi/sent'
 import { cn } from '@/lib/utils'
 import { Grille } from '@/components/ui/grille'
 
-const SLOTS = 12
+const SLOTS = 15
 
 /** Both meters, labelled. Decoration: the connection state beside them is what's announced. */
 export function MidiMeters({
@@ -27,14 +27,14 @@ export function MidiMeters({
     <div
       aria-hidden
       className={cn(
-        'grid grid-cols-[auto_auto] items-center justify-start gap-x-2 gap-y-0.5 text-[0.6875rem]/3 whitespace-nowrap text-chrome-ink-muted',
+        'grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-0.5 pr-px text-[0.6875rem]/3 whitespace-nowrap text-chrome-ink-muted',
         className,
       )}
     >
       <span>{t('app.meter.in')}</span>
-      <MidiMeter subscribe={subscribeIn} className="h-2.5" />
+      <MidiMeter subscribe={subscribeIn} className="h-2.5 justify-between" />
       <span>{t('app.meter.out')}</span>
-      <MidiMeter subscribe={subscribeSentMidi} className="h-2.5" />
+      <MidiMeter subscribe={subscribeSentMidi} className="h-2.5 justify-between" />
     </div>
   )
 }

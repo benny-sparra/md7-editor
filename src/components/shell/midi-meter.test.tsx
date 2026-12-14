@@ -52,10 +52,10 @@ const wait = (ms: number) =>
   })
 
 describe('MidiMeters', () => {
-  it('rests as two labelled rows of twelve slots, hidden and unfocusable', () => {
+  it('rests as two labelled rows of fifteen slots, hidden and unfocusable', () => {
     const { meters, labels, slots, litIn, litOut } = renderMeters()
     expect(labels).toEqual(['In', 'Out'])
-    expect(slots).toEqual([12, 12])
+    expect(slots).toEqual([15, 15])
     expect(meters.getAttribute('aria-hidden')).toBe('true')
     expect(meters.querySelector('[tabindex], a, button, input')).toBeNull()
     expect(litIn() + litOut()).toBe(0)
@@ -64,11 +64,11 @@ describe('MidiMeters', () => {
   it('lights only the in meter for what arrives, by velocity, then falls to rest', () => {
     const { receive, litIn, litOut } = renderMeters()
     receive(0x90, 60, 64)
-    expect(litIn()).toBe(7)
+    expect(litIn()).toBe(8)
     expect(litOut()).toBe(0)
     wait(150)
     expect(litIn()).toBeGreaterThan(0)
-    expect(litIn()).toBeLessThan(7)
+    expect(litIn()).toBeLessThan(8)
     wait(1000)
     expect(litIn()).toBe(0)
     // The frame loop stops once at rest.
@@ -78,7 +78,7 @@ describe('MidiMeters', () => {
   it('lights only the out meter for what is sent, then falls to rest', () => {
     const { send, litIn, litOut } = renderMeters()
     send(0x90, 60, 127)
-    expect(litOut()).toBe(12)
+    expect(litOut()).toBe(15)
     expect(litIn()).toBe(0)
     wait(1000)
     expect(litOut()).toBe(0)
