@@ -12,7 +12,7 @@ export type SetSyncErrorCode =
   | 'sample-changed'
 
 /** Which step of an apply failed, so the UI can say what the card still holds. */
-export type SetSyncStep = 'wav' | 'manifest' | 'remove' | 'export'
+export type SetSyncStep = 'wav' | 'manifest' | 'pointer' | 'remove' | 'export'
 
 export class SetSyncError extends Error {
   readonly code: SetSyncErrorCode

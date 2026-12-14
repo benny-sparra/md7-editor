@@ -116,7 +116,7 @@ export function AppHeader({
           <div className="flex gap-2 sm:flex-col">
             {/* A fixed width, so the header doesn't shift as sets with longer names are picked. */}
             <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
-              <SetSwitcher sets={sets} set={set} />
+              <SetSwitcher sets={sets} set={set} card={card} />
             </div>
             <div className="grid flex-1 auto-cols-fr grid-flow-col gap-2 sm:flex-none">
               <Button

@@ -47,7 +47,9 @@ export function issueMessage(t: TFunction, issue: Issue): string {
   if (typeof issue.data?.field === 'string') {
     data.field = tKey(t, `fields.${issue.data.field}`, { defaultValue: issue.data.field })
   }
-  return tKey(t, issueKey(issue.code), data)
+  // The card's root has no name to show, and is where the sets' shared samples go.
+  const root = issue.code === 'folder.over-limit' && !issue.path ? '-root' : ''
+  return tKey(t, `${issueKey(issue.code)}${root}`, data)
 }
 
 /** The message key for a device error code. */

@@ -7,7 +7,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { backupFileName, buildBackupZip } from '@/lib/card/backup-zip'
-import { baseName, type CardEntry, type CardStore } from '@/lib/card/card-store'
+import { baseName, CardStoreError, type CardEntry, type CardStore } from '@/lib/card/card-store'
 import { emptyLoadInfo, parseLoadInfo } from '@/lib/card/parse'
 import { MANIFEST_PATH, MANIFEST_TMP_PATH, type Issue, type LoadInfo } from '@/lib/card/types'
 import { validate } from '@/lib/card/validate'
@@ -16,8 +16,23 @@ import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { probeWav } from '@/lib/device/probe-wav'
 import { applyPlan, type ApplyOptions, type ApplyProgress } from '@/lib/sets/apply'
 import { SetSyncError, type SetSyncStep } from '@/lib/sets/errors'
+import {
+  ACTIVE_PATH,
+  activeOnCard,
+  noCardSets,
+  readCardSets,
+  setFilePath,
+  type CardSets,
+} from '@/lib/sets/card-sets'
 import { importCard } from '@/lib/sets/import-card'
-import { planApply, readCardState, type ApplyPlan } from '@/lib/sets/plan-apply'
+import {
+  planActivate,
+  planApply,
+  readCardState,
+  renameSetPaths,
+  type ApplyPlan,
+  type CardWrites,
+} from '@/lib/sets/plan-apply'
 import type { SetId, SetRecord, SetStore } from '@/lib/sets/types'
 import type { WavInfo } from '@/lib/wav/types'
 import { sha256Hex } from '@/lib/workspace/samples-shared'
@@ -26,7 +41,7 @@ import type { ImportSource } from './use-import'
 import type { SetsActions } from './use-sets'
 
 export type CardAction =
-  'open' | 'load' | 'probe' | 'backup' | 'plan' | 'apply' | 'import' | 'remove'
+  'open' | 'load' | 'probe' | 'backup' | 'plan' | 'apply' | 'activate' | 'import' | 'remove'
 
 interface CardError {
   action: CardAction
@@ -67,6 +82,10 @@ export interface CardState {
   info: LoadInfo
   /** The manifest text on the card, or `null` when it has none. */
   manifestText: string | null
+  /** The sets in the card's `SETS/` folder (docs/plan/sysex-sync.md §5). */
+  cardSets: CardSets
+  /** Which of `cardSets` the card plays, and whether `load_info.json` has changed since. */
+  activeSet: { id: string | null; changed: boolean }
   /** WAV headers read so far, by card path; `null` for a file that isn't a readable WAV. */
   wav: ReadonlyMap<string, WavInfo | null>
   /** Header reads in flight. */
@@ -78,8 +97,8 @@ export interface CardState {
   /** How far the apply in progress has got. */
   progress: ApplyProgress | null
   /**
-   * The Set whose last apply matches this card's manifest (sets-build.md §2), found when the card
-   * is opened or after an apply or import; `null` when none does.
+   * The Set this card plays (sets-build.md §2): the one `SETS/` says, else the one whose last
+   * apply wrote its manifest. Found when the card is opened or after a write or import.
    */
   matchedSetId: SetId | null
   /** The manifest saved to the workspace before this card's first apply in the session. */
@@ -107,9 +126,11 @@ export interface CardActions {
    * Works out what applying `set` to the card would write (`planApply`), reading the card afresh.
    * Resolves null on failure.
    */
-  plan: (set: SetRecord) => Promise<SetPlan | null>
+  plan: (set: SetRecord, options?: { activate?: boolean }) => Promise<SetPlan | null>
+  /** Makes a set already on the card the one the MD-7 plays. No audio is written. */
+  activate: (id: SetId) => Promise<boolean>
   /**
-   * Carries out a plan. The first write of the session (this or `removeStaleTemp`) first downloads
+   * Carries out a plan. The first write of the session (this, `activate` or `removeStaleTemp`) first downloads
    * the backup zip, and the first apply keeps the card's old manifest in the workspace. On success
    * the Set records the apply and the Library keeps any hashes the plan worked out; on failure
    * the Set is left as it was. Resolves whether it succeeded.
@@ -133,6 +154,7 @@ interface Core {
   entries: CardEntry[]
   info: LoadInfo
   manifestText: string | null
+  cardSets: CardSets
   parseIssues: Issue[]
   wav: Map<string, WavInfo | null>
   probing: number
@@ -150,6 +172,7 @@ const closed = (): Core => ({
   entries: [],
   info: emptyLoadInfo(),
   manifestText: null,
+  cardSets: noCardSets(),
   parseIssues: [],
   wav: new Map(),
   probing: 0,
@@ -190,21 +213,37 @@ function slotFilePaths(info: LoadInfo, entries: readonly CardEntry[]): string[] 
  * The Set whose last apply wrote `manifestText`: one applied to this card first, then the most
  * recent apply.
  */
-async function findMatch(
+async function findApplied(
   sets: SetStore,
-  manifestText: string | null,
+  manifestText: string | null | undefined,
   label: string,
-): Promise<SetId | null> {
-  if (manifestText === null) return null
+): Promise<SetRecord | undefined> {
+  if (manifestText === null || manifestText === undefined) return undefined
   const hash = await sha256Hex(manifestText)
-  const matches = (await sets.list())
+  return (await sets.list())
     .filter((set) => set.applied?.manifestHash === hash)
     .sort(
       (a, b) =>
         Number(b.applied?.cardLabel === label) - Number(a.applied?.cardLabel === label) ||
         (b.applied?.at ?? 0) - (a.applied?.at ?? 0),
-    )
-  return matches[0]?.id ?? null
+    )[0]
+}
+
+/**
+ * The Set this card plays: the one its `SETS/` folder names when this browser has it, else the one
+ * last applied with this manifest.
+ */
+async function findMatch(
+  sets: SetStore,
+  cardSets: CardSets,
+  manifestText: string | null,
+  label: string,
+): Promise<SetId | null> {
+  const active = activeOnCard(cardSets, manifestText ?? undefined)
+  const known = active.id === null ? undefined : await sets.get(active.id)
+  if (known && !active.changed) return known.id
+  const applied = await findApplied(sets, manifestText, label)
+  return applied?.id ?? known?.id ?? null
 }
 
 /**
@@ -244,14 +283,17 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
    * tries again next time, if the card can't be read: the caller then mustn't write.
    */
   const backUpFirst = useCallback(() => {
-    const { store, entries, manifestText } = ref.current
+    const { store, entries, manifestText, cardSets } = ref.current
     if (!store) return Promise.resolve()
     const gen = generation.current
     zipping.current ??= (async () => {
-      // A card with no manifest references no WAVs, so there's nothing to keep.
-      if (manifestText === null) return
-      const { info } = parseLoadInfo(manifestText)
-      const bytes = await buildBackupZip(store, entries, info)
+      // A card with no manifest or sets references no WAVs, so there's nothing to keep.
+      if (manifestText === null && cardSets.sets.length === 0) return
+      const { info } = parseLoadInfo(manifestText ?? '')
+      const bytes = await buildBackupZip(store, entries, info, {
+        infos: cardSets.sets.map((set) => set.info),
+        paths: [...cardSets.sets.map((set) => setFilePath(set.id)), ACTIVE_PATH],
+      })
       if (gen !== generation.current) return
       const zip = { fileName: backupFileName(store.label), takenAt: Date.now() }
       device.download(bytes, zip.fileName, 'application/zip')
@@ -311,6 +353,7 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       try {
         const entries = await listCard(store)
         const manifest = await readManifest(store, entries)
+        const cardSets = await readCardSets(store, entries)
         if (gen !== generation.current) return
         const present = new Set(entries.map((entry) => entry.path))
         const rewritten = new Set(stale.map((path) => path.toLowerCase()))
@@ -327,6 +370,7 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
             wav,
             info: manifest.info,
             manifestText: manifest.text,
+            cardSets,
             parseIssues: manifest.issues,
             error: null,
           }
@@ -346,11 +390,10 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
   const match = useCallback(
     async (store: CardStore) => {
       const gen = generation.current
-      const matchedSetId = await findMatch(
-        device.sets,
-        ref.current.manifestText,
-        store.label,
-      ).catch(() => null)
+      const { cardSets, manifestText } = ref.current
+      const matchedSetId = await findMatch(device.sets, cardSets, manifestText, store.label).catch(
+        () => null,
+      )
       if (gen !== generation.current) return
       update((current) => ({ ...current, matchedSetId }))
       if (matchedSetId !== null) setsRef.current?.select(matchedSetId)
@@ -402,7 +445,7 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
   )
 
   const plan = useCallback(
-    async (set: SetRecord): Promise<SetPlan | null> => {
+    async (set: SetRecord, options: { activate?: boolean } = {}): Promise<SetPlan | null> => {
       const { store, busy } = ref.current
       if (!store) return null
       if (busy) {
@@ -412,7 +455,9 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       const gen = generation.current
       update((current) => ({ ...current, busy: 'planning', error: null }))
       try {
-        const result = await planApply(set, await readCardState(store), device.library)
+        const card = await readCardState(store)
+        const applied = await findApplied(device.sets, card.manifestText, store.label)
+        const result = await planApply(set, card, device.library, { ...options, current: applied })
         if (gen !== generation.current) return null
         update((current) => ({ ...current, busy: null }))
         return { ...result, setId: set.id, cardLabel: store.label }
@@ -426,9 +471,93 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
     [device, fail, refuseBusy, update],
   )
 
+  /**
+   * Writes `planned` to the card after backing it up, showing progress. Resolves false, with the
+   * card listed afresh and the error set, when it stops.
+   */
+  const writeCard = useCallback(
+    async (
+      action: 'apply' | 'activate',
+      store: CardStore,
+      planned: () => Promise<CardWrites>,
+      options: ApplyOptions,
+    ): Promise<CardWrites | null> => {
+      const { manifestText, backup } = ref.current
+      const gen = generation.current
+      update((current) => ({ ...current, busy: 'applying', progress: null, error: null }))
+      const done = (change: Partial<Core> = {}) =>
+        update((current) => ({ ...current, busy: null, progress: null, ...change }))
+      try {
+        await backUpFirst()
+      } catch (error) {
+        if (gen !== generation.current) return null
+        done()
+        fail('backup', error)
+        return null
+      }
+      if (gen !== generation.current) return null
+      let taken = backup
+      let writes: CardWrites | undefined
+      try {
+        writes = await planned()
+        if (!taken && manifestText !== null) {
+          taken = { cardLabel: store.label, takenAt: Date.now(), manifestText }
+          await device.snapshots.add(taken)
+        }
+        await applyPlan(
+          store,
+          writes,
+          (sampleId) => device.library.readMd7(sampleId),
+          options,
+          (progress) => {
+            if (gen === generation.current) update((current) => ({ ...current, progress }))
+          },
+        )
+      } catch (error) {
+        if (gen !== generation.current) return null
+        done({ backup: taken ?? ref.current.backup })
+        const path = error instanceof SetSyncError ? error.path : undefined
+        const step = error instanceof SetSyncError ? error.step : undefined
+        const failure: CardError = {
+          action,
+          code: toDeviceErrorCode(error),
+          ...(path && { path }),
+          ...(step && { step }),
+        }
+        // Some files may have been written: show the card as it now is, then why it stopped.
+        await load(
+          store,
+          writes?.writes.map((write) => write.path),
+        )
+        if (gen === generation.current) update((current) => ({ ...current, error: failure }))
+        return null
+      }
+      if (gen === generation.current) update((current) => ({ ...current, backup: taken }))
+      return writes
+    },
+    [backUpFirst, device, fail, load, update],
+  )
+
+  /** Ends a successful write: the card is listed afresh and no longer busy. */
+  const finishWrite = useCallback(
+    async (store: CardStore, writes: CardWrites, matchedSetId: SetId | null) => {
+      update((current) => ({
+        ...current,
+        busy: null,
+        progress: null,
+        ...(matchedSetId !== null && { matchedSetId }),
+      }))
+      await load(
+        store,
+        writes.writes.map((write) => write.path),
+      )
+    },
+    [load, update],
+  )
+
   const apply = useCallback(
     async (planned: SetPlan, options: ApplyOptions) => {
-      const { store, manifestText, backup, busy } = ref.current
+      const { store, busy } = ref.current
       if (!store) return false
       if (busy) {
         refuseBusy('apply')
@@ -439,60 +568,22 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
         return false
       }
       const gen = generation.current
-      update((current) => ({ ...current, busy: 'applying', progress: null, error: null }))
-      const done = (change: Partial<Core> = {}) =>
-        update((current) => ({ ...current, busy: null, progress: null, ...change }))
-      try {
-        await backUpFirst()
-      } catch (error) {
-        if (gen !== generation.current) return false
-        done()
-        fail('backup', error)
-        return false
-      }
-      if (gen !== generation.current) return false
-      let taken = backup
-      try {
-        if (!taken && manifestText !== null) {
-          taken = { cardLabel: store.label, takenAt: Date.now(), manifestText }
-          await device.snapshots.add(taken)
-        }
-        await applyPlan(
-          store,
-          planned,
-          (sampleId) => device.library.readMd7(sampleId),
-          options,
-          (progress) => {
-            if (gen === generation.current) update((current) => ({ ...current, progress }))
-          },
-        )
-      } catch (error) {
-        if (gen !== generation.current) return false
-        done({ backup: taken ?? ref.current.backup })
-        const path = error instanceof SetSyncError ? error.path : undefined
-        const step = error instanceof SetSyncError ? error.step : undefined
-        const failure: CardError = {
-          action: 'apply',
-          code: toDeviceErrorCode(error),
-          ...(path && { path }),
-          ...(step && { step }),
-        }
-        // Some files may have been written: show the card as it now is, then why it stopped.
-        await load(
-          store,
-          planned.writes.map((write) => write.path),
-        )
-        if (gen === generation.current) update((current) => ({ ...current, error: failure }))
-        return false
-      }
+      if (!(await writeCard('apply', store, async () => planned, options))) return false
       // The card holds the Set now: record it, and keep the hashes the plan worked out.
       let recorded = false
       try {
         const set = await device.sets.get(planned.setId)
         if (set) {
           const at = Date.now()
+          // Samples the card keeps elsewhere in its pool move the Set's paths to match. A later
+          // `updatedAt` makes `useSet` drop the edits it layered over the old ones.
+          const moved = Object.keys(planned.renames).length > 0
           await device.sets.put({
             ...set,
+            ...(moved && {
+              ...renameSetPaths(set, planned.renames),
+              updatedAt: Math.max(at, set.updatedAt + 1),
+            }),
             applied: { cardLabel: store.label, at, manifestHash: planned.manifestHash },
           })
           recorded = true
@@ -500,18 +591,52 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       } catch {
         // The card is written; only the record of it is missing, so the next plan shows drift.
       }
+      // Slot favourites are kept by card path, so they follow a sample the card keeps elsewhere.
+      try {
+        const starred = new Set(await device.sampleFavourites.all())
+        for (const [from, to] of Object.entries(planned.renames)) {
+          if (starred.has(from)) await device.sampleFavourites.set(to, true)
+        }
+      } catch {
+        // Only the stars are lost.
+      }
       for (const [sampleId, hash] of Object.entries(planned.filledHashes)) {
         await device.library.fillMd7Hash(sampleId, hash).catch(() => undefined)
       }
       if (gen !== generation.current) return true
-      done({ backup: taken, ...(recorded && { matchedSetId: planned.setId }) })
-      await load(
-        store,
-        planned.writes.map((write) => write.path),
-      )
+      await finishWrite(store, planned, recorded && planned.activate ? planned.setId : null)
       return true
     },
-    [backUpFirst, device, fail, load, refuseBusy, update],
+    [device, finishWrite, refuseBusy, update, writeCard],
+  )
+
+  const activate = useCallback(
+    async (id: SetId) => {
+      const { store, busy } = ref.current
+      if (!store) return false
+      if (busy) {
+        refuseBusy('activate')
+        return false
+      }
+      const gen = generation.current
+      const writes = await writeCard(
+        'activate',
+        store,
+        async () => {
+          // Read afresh, so edits made on the card since it was listed are kept.
+          const card = await readCardState(store)
+          const applied = await findApplied(device.sets, card.manifestText, store.label)
+          const planned = planActivate(card, id, applied)
+          if (!planned) throw new CardStoreError('not-found', setFilePath(id))
+          return planned
+        },
+        { removeUnused: false },
+      )
+      if (!writes) return false
+      if (gen === generation.current) await finishWrite(store, writes, id)
+      return true
+    },
+    [device, finishWrite, refuseBusy, writeCard],
   )
 
   const importAsSet = useCallback(
@@ -528,13 +653,15 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
         const card = await readCardState(store)
         const { info } = parseLoadInfo(card.manifestText ?? '')
         const manifest = card.manifestText === undefined ? emptyLoadInfo() : info
-        const { set, issues } = await importCard(
-          store,
-          card.entries,
-          manifest,
-          device.library,
-          name === undefined ? {} : { name },
-        )
+        // A set the card lists and this browser lacks keeps its id and name, so the card goes on
+        // knowing it as the same set.
+        const active = activeOnCard(card.cardSets, card.manifestText)
+        const listed = card.cardSets.sets.find((set) => set.id === active.id)
+        const unknown = listed && !(await device.sets.get(listed.id)) ? listed : undefined
+        const { set, issues } = await importCard(store, card.entries, manifest, device.library, {
+          ...(unknown && { id: unknown.id, name: unknown.name }),
+          ...(name !== undefined && { name }),
+        })
         // The card holds exactly this Set, so reopening it selects the Set.
         const imported: SetRecord =
           card.manifestText === undefined
@@ -604,6 +731,11 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
     return [...core.parseIssues, ...validate(core.info, core.entries, core.wav)]
   }, [core.status, core.info, core.entries, core.wav, core.parseIssues])
 
+  const activeSet = useMemo(
+    () => activeOnCard(core.cardSets, core.manifestText ?? undefined),
+    [core.cardSets, core.manifestText],
+  )
+
   const state: CardState = {
     status: core.status,
     store: core.store,
@@ -612,6 +744,8 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
     entries: core.entries,
     info: core.info,
     manifestText: core.manifestText,
+    cardSets: core.cardSets,
+    activeSet,
     wav: core.wav,
     probing: core.probing,
     issues,
@@ -630,12 +764,25 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       probe,
       plan,
       apply,
+      activate,
       importAsSet,
       removeStaleTemp,
       fileSource,
       clearError,
     }),
-    [open, close, rescan, probe, plan, apply, importAsSet, removeStaleTemp, fileSource, clearError],
+    [
+      open,
+      close,
+      rescan,
+      probe,
+      plan,
+      apply,
+      activate,
+      importAsSet,
+      removeStaleTemp,
+      fileSource,
+      clearError,
+    ],
   )
   return { state, actions }
 }

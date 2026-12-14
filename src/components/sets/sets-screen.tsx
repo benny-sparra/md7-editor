@@ -29,6 +29,7 @@ import { Toast } from '@/components/ui/toast'
 import { DiscIcon, SweepGauge } from '@/components/ui/disc'
 import { RowMenu, type RowMenuItem } from '@/components/ui/row-menu'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
+import { cardMark } from './card-mark'
 import { ImportCardDialog } from './import-card-dialog'
 import { NameDialog } from './name-dialog'
 import { VersionsDialog } from './versions-dialog'
@@ -140,9 +141,11 @@ function SetList({
   set,
   menuFor,
   apply,
+  card,
 }: {
   sets: SetsController
   set: SetController
+  card: CardController
   /** Applies the active set to a card; null while the card is busy. */
   apply: (() => void) | null
   menuFor: (item: SetRecord, active: boolean) => RowMenuItem[]
@@ -162,6 +165,7 @@ function SetList({
       {items.map((item) => {
         const active = item.id === activeId
         const keys = item.info.kit.filter((value) => value !== KIT_EMPTY).length
+        const mark = cardMark(card.state, item.id)
         return (
           <li
             key={item.id}
@@ -202,6 +206,14 @@ function SetList({
                     {ago(item.updatedAt)}
                   </time>
                 </span>
+                {mark && (
+                  <>
+                    <span aria-hidden>·</span>
+                    <span className="text-heading">
+                      {t(mark === 'active' ? 'sets.switcher.activeOnCard' : 'sets.switcher.onCard')}
+                    </span>
+                  </>
+                )}
               </p>
             </div>
             <dl className="flex gap-4">
@@ -402,6 +414,7 @@ export function SetsScreen({
             sets={sets}
             set={set}
             apply={onCard.apply}
+            card={card}
             menuFor={(item, isActive) => [
               ...(isActive && onCard.apply
                 ? [{ label: t('card.apply.button'), onSelect: onCard.apply }]

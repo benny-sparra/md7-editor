@@ -8,16 +8,26 @@ import { Check, ChevronDown, Layers } from 'lucide-react'
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import type { SetsController } from '@/hooks/use-sets'
 import type { SetId } from '@/lib/sets/types'
 import { cn } from '@/lib/utils'
 import { useAppliedMark } from './applied-mark'
+import { cardMark } from './card-mark'
 
 /** The native popover gives light dismiss, Escape and focus return; jsdom lacks it. */
 const POPOVER = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype
 
-export function SetSwitcher({ sets, set }: { sets: SetsController; set: SetController }) {
+export function SetSwitcher({
+  sets,
+  set,
+  card,
+}: {
+  sets: SetsController
+  set: SetController
+  card: CardController
+}) {
   const { t } = useTranslation()
   const id = useId()
   const popover = useRef<HTMLDivElement>(null)
@@ -146,6 +156,7 @@ export function SetSwitcher({ sets, set }: { sets: SetsController; set: SetContr
         ) : (
           list.map((item) => {
             const selected = item.id === activeId
+            const onCard = cardMark(card.state, item.id)
             return (
               <div
                 key={item.id}
@@ -164,8 +175,15 @@ export function SetSwitcher({ sets, set }: { sets: SetsController; set: SetContr
                 )}
               >
                 <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {t('sets.samples', { count: Object.keys(item.files).length })}
+                <span className="flex shrink-0 flex-col items-end text-xs text-muted-foreground">
+                  <span>{t('sets.samples', { count: Object.keys(item.files).length })}</span>
+                  {onCard && (
+                    <span className="text-heading">
+                      {t(
+                        onCard === 'active' ? 'sets.switcher.activeOnCard' : 'sets.switcher.onCard',
+                      )}
+                    </span>
+                  )}
                 </span>
                 <Check
                   size={14}

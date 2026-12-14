@@ -236,12 +236,16 @@ describe('useCard', () => {
         assignSlot(info, 300, 'samples/NEW.wav', sample.md7.info),
       )
       await device.sets.put({ ...set, files: { ...set.files, 'samples/new.wav': sample.id } })
+      await device.sampleFavourites.set('samples/NEW.wav', true)
       const { plan } = await planAndApply(result, (await device.sets.get(set.id))!)
-      expect(plan?.writes).toEqual([
-        { path: 'samples/NEW.wav', sampleId: sample.id, bytes: bytes.length, reason: 'missing' },
-      ])
-      expect(await store.read('samples/NEW.wav')).toEqual(bytes)
-      expect(result.current.state.entries.map((entry) => entry.path)).toContain('samples/NEW.wav')
+      expect(plan?.writes).toEqual([{ path: 'NEW.wav', sampleId: sample.id, bytes: bytes.length }])
+      expect(await store.read('NEW.wav')).toEqual(bytes)
+      expect(await device.sampleFavourites.all()).toContain('new.wav')
+      expect(result.current.state.entries.map((entry) => entry.path)).toContain('NEW.wav')
+      // The Set now names the sample where the card has it.
+      const stored = (await device.sets.get(set.id))!
+      expect(stored.files['new.wav']).toBe(sample.id)
+      expect(stored.info.slots.find((record) => record.slot === 300)?.file).toBe('NEW.wav')
     })
 
     it('keeps the hashes the plan worked out for samples stored without one', async () => {
@@ -283,7 +287,12 @@ describe('useCard', () => {
       await planAndApply(result, set)
       expect(await store.exists(MANIFEST_PATH)).toBe(true)
       expect(device.snapshots.items).toEqual([])
-      expect(result.current.state.entries.map((entry) => entry.path)).toEqual([MANIFEST_PATH])
+      expect(result.current.state.entries.map((entry) => entry.path)).toEqual([
+        'SETS',
+        'SETS/set-empty.json',
+        'SETS/active',
+        MANIFEST_PATH,
+      ])
     })
 
     it('refuses a plan made for another card', async () => {
@@ -599,7 +608,7 @@ describe('useCard', () => {
       expect(result.current.state.error).toEqual({
         action: 'apply',
         code: 'card.not-found',
-        path: MANIFEST_PATH,
+        path: 'SETS/set-typical.json',
         step: 'manifest',
       })
       expect(result.current.state).toMatchObject({ busy: null, matchedSetId: null })

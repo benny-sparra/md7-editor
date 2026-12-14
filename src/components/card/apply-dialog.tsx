@@ -31,6 +31,7 @@ export function ApplyDialog({
   emptyPads = false,
   filledPads = 0,
   onFillPads,
+  onActivateChange,
   onKeepCard,
   onApply,
   onCancel,
@@ -47,6 +48,8 @@ export function ApplyDialog({
   /** How many samples `onFillPads` just put on the pads. */
   filledPads?: number
   onFillPads?: () => void
+  /** For a card playing something else: whether this set takes its place. */
+  onActivateChange?: (activate: boolean) => void
   /** Imports the card as a new set instead of applying, so its sounds aren't lost. */
   onKeepCard: () => void
   onApply: (options: { removeUnused: boolean }) => void
@@ -138,6 +141,19 @@ export function ApplyDialog({
           </Notice>
         )}
 
+        {plan.optional && (
+          <label className="flex items-center gap-2 text-heading">
+            <input
+              type="checkbox"
+              className="size-4 accent-accent"
+              checked={plan.activate}
+              disabled={applying}
+              onChange={(event) => onActivateChange?.(event.target.checked)}
+            />
+            {t('card.apply.makeActive')}
+          </label>
+        )}
+
         <section aria-labelledby={`${id}-writes`}>
           <h3 id={`${id}-writes`} className="mb-1 text-sm text-heading">
             {t('card.apply.writes')}
@@ -153,13 +169,17 @@ export function ApplyDialog({
                 >
                   <span className="min-w-0 font-mono text-xs break-all">{write.path}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">
-                    {t(`card.apply.reason.${write.reason}`)}, {size(write.bytes)}
+                    {size(write.bytes)}
                   </span>
                 </li>
               ))}
             </ul>
           )}
           <p className="mt-2">{t(`card.apply.manifest.${plan.manifest}`)}</p>
+          {plan.keep && <p className="mt-1">{t('card.apply.keeps', { name: plan.keep.name })}</p>}
+          {plan.removalBlocked && plan.dropped.length > 0 && (
+            <p className="mt-1">{t('card.apply.removalBlocked')}</p>
+          )}
           <p className="mt-1 text-heading">
             {t('card.apply.total', { size: size(plan.totalBytes) })}
           </p>

@@ -1,8 +1,8 @@
 /**
  * Carries out an `ApplyPlan` on a card folder (docs/plan/sets-build.md §4): the WAVs first, then
- * the manifest through the firmware's atomic save (ref 06 §6), then removals if the user asked.
- * The first failure stops the run. Until the manifest is saved the card's old manifest stays in
- * place, and it only names files that were already there, so the card still plays as before.
+ * the set files in `SETS/`, then `load_info.json` and `SETS/active`, each through the firmware's
+ * atomic save (ref 06 §6), then removals if the user asked. The first failure stops the run. No
+ * WAV is ever written over, so until `load_info.json` is saved the card plays as before.
  */
 import { CardStoreError, type CardStore } from '@/lib/card/card-store'
 import { saveManifest } from '@/lib/card/adapters/save-manifest'
@@ -10,7 +10,8 @@ import { utf8Length } from '@/lib/card/parse'
 import { MANIFEST_PATH } from '@/lib/card/types'
 
 import { SetSyncError, type SetSyncStep } from './errors'
-import type { ApplyPlan } from './plan-apply'
+import { ACTIVE_PATH } from './card-sets'
+import type { CardWrites } from './plan-apply'
 
 export interface ApplyProgress {
   /** Bytes written so far, out of `total` (the plan's `totalBytes`). */
@@ -32,7 +33,7 @@ function cardFailure(error: unknown, step: SetSyncStep, path: string): SetSyncEr
 
 export async function applyPlan(
   store: CardStore,
-  plan: ApplyPlan,
+  plan: CardWrites,
   readSample: (sampleId: string) => Promise<Uint8Array>,
   options: ApplyOptions,
   onProgress: (progress: ApplyProgress) => void = () => undefined,
@@ -59,15 +60,21 @@ export async function applyPlan(
     onProgress({ done, total, path: write.path })
   }
 
-  if (plan.manifest === 'changed') {
+  const save = async (step: SetSyncStep, path: string, text: string) => {
     try {
-      await saveManifest(store, plan.manifestText)
+      await saveManifest(store, text, path)
     } catch (error) {
-      throw cardFailure(error, 'manifest', MANIFEST_PATH)
+      throw cardFailure(error, step, path)
     }
-    done += utf8Length(plan.manifestText)
-    onProgress({ done, total, path: MANIFEST_PATH })
+    done += utf8Length(text)
+    onProgress({ done, total, path })
   }
+  // The set the card plays now is copied first, before anything replaces it.
+  for (const file of [plan.keep, plan.setFile]) {
+    if (file) await save('manifest', file.path, file.text)
+  }
+  if (plan.manifest === 'changed') await save('manifest', MANIFEST_PATH, plan.manifestText)
+  if (plan.pointer !== null) await save('pointer', ACTIVE_PATH, plan.pointer)
 
   if (!options.removeUnused) return
   for (const path of plan.removable) {
