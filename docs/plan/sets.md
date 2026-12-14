@@ -7,8 +7,9 @@ Status: proposal, 2026-12-02. The card-folder part is planned in [sets-build.md]
 
 "Card" currently means two different things:
 
-1. **The physical SD card.** It has one `load_info.json` at the root, 102 user slots (258..359), a
-   13-key kit and the WAV files. The device holds one of these at a time (ref 06 §6).
+1. **The physical SD card.** The device plays one `load_info.json` at the root: 102 user slots
+   (258..359), a 13-key kit and the WAV files (ref 06 §6). The card can carry several of these, one
+   of them active ([sysex-sync.md](sysex-sync.md) §5, §10 below).
 2. **The thing the user edits.** A named collection of samples, slot settings and a kit.
 
 Once the editor can keep many of (2) in the browser and send them to the device over USB, the two
@@ -133,3 +134,31 @@ it touches both boards, as two transfers.
 - Should a Set hold patch settings from the start, or only once Board A can store and send them?
 - How should mic takes recorded on the device enter the Library: automatically on read-back, or
   when the user saves On device as a Set?
+
+## 10. Several sets on one card
+
+Built 2026-12-14 ([sysex-sync.md](sysex-sync.md) §5), over card folders, with no firmware change.
+
+```
+/load_info.json      the active set, as today's firmware reads it
+/*.WAV               one sample pool for every set on the card
+/SETS/<id>.json      each set's manifest, plus its `id` and `name`
+/SETS/active         the active set's id
+```
+
+- **The pool.** Applying a set reuses any card file with the same bytes (its own path first, then
+  the set's last copy, the root and other manifests' files). Anything else is written to the root
+  under a free, firmware-safe name. No WAV is ever written over, and the browser's set takes the
+  paths the card ended up with.
+- **Active.** A set whose manifest `load_info.json` holds is the active one. Failing that, it is
+  the one `SETS/active` names, marked as changed: the MD-7 rewrites `load_info.json` itself.
+- **Nothing is lost by switching.** Before `load_info.json` is replaced, what it holds is saved to
+  the outgoing set's file, device edits included. A card from before this layout gets an entry for
+  its set when the editor knows which one it is.
+- **Removing** considers `load_info.json` and every set on the card. With any of them unreadable,
+  nothing is offered for removal.
+- **Switching** writes manifests only, after the same backup as an apply.
+- **Untrusted files.** Set files are read up to 64 KB, at most 128 of them; ids are letters,
+  digits, `-` and `_`, and must match the file name; slot paths that climb out of the card are
+  refused (`card-sets.ts`).
+- **Not yet:** removing a set from a card, and importing one that isn't active.

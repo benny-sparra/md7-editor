@@ -14,9 +14,12 @@ import { DiscIcon } from '@/components/ui/disc'
 
 const MIC_TAKE = /^MIC_TAKE_.*\.wav$/i
 
-/** The card's mic takes that its manifest doesn't use. */
+/** The card's mic takes that neither its manifest nor any set on it uses. */
 export function unusedMicTakes(card: CardController): string[] {
-  const used = new Set(card.state.info.slots.map((record) => record.file.toLowerCase()))
+  const manifests = [card.state.info, ...card.state.cardSets.sets.map((set) => set.info)]
+  const used = new Set(
+    manifests.flatMap((info) => info.slots.map((record) => record.file.toLowerCase())),
+  )
   return card.state.entries
     .filter(
       (entry) =>

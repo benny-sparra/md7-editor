@@ -42,7 +42,8 @@ describe('importCard', () => {
     const plan = await planApply(set, state, library)
     expect(plan.writes).toEqual([])
     expect(plan.manifest).toBe('same')
-    expect(plan.totalBytes).toBe(0)
+    // All that's left is to add it to the card's list of sets.
+    expect(plan.setFile).not.toBeNull()
   })
 
   it('turns missing and unreadable files into issues', async () => {

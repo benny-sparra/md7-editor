@@ -85,7 +85,7 @@ test('slices a loop into pieces on consecutive kit keys and applies them to the 
   }
   for (let key = 0; key < 12; key++) {
     const record = manifest.slots.find((slot) => slot.slot === manifest.kit[key])
-    const file = `samples/BREAK_96/BREAK_96-${String(key + 1).padStart(2, '0')}.wav`
+    const file = `BREAK_96-${String(key + 1).padStart(2, '0')}.wav`
     expect(record).toMatchObject({ file, start: 0, end: 0 })
     expect(await readCardFile(page, 'typical', file)).not.toBeNull()
   }

@@ -12,6 +12,8 @@ import { firmwareExampleCard, typicalCard, type CardFixture } from '@/test/fixtu
 import { emptySet, SET_FIXTURE_TIME, typicalSet } from '@/test/fixtures/sets'
 import { md7Wav } from '@/test/fixtures/wav'
 
+import { applyPlan } from './apply'
+import { serialiseSetFile } from './card-sets'
 import { planApply, readCardState, type CardState } from './plan-apply'
 import type { SetRecord } from './types'
 
@@ -69,16 +71,23 @@ const withSlots = (set: SetRecord, slots: SlotRecord[], files: Record<string, st
 })
 
 describe('planApply', () => {
-  it('plans nothing when the card already holds the Set', async () => {
+  it('only lists the Set on a card that already holds its audio and manifest', async () => {
     const { set, library } = await typicalSet()
-    const plan = await planApply(set, await stateOf(cardStore()), library)
+    const store = cardStore()
+    const plan = await planApply(set, await stateOf(store), library)
     expect(plan.writes).toEqual([])
     expect(plan.manifest).toBe('same')
-    expect(plan.totalBytes).toBe(0)
+    expect(plan.setFile?.path).toBe('SETS/set-typical.json')
+    expect(plan.pointer).toBe(set.id)
+    expect(plan.totalBytes).toBe(utf8Length(plan.setFile!.text + plan.pointer))
     expect(plan.unchanged).toHaveLength(set.info.slots.length)
     expect(plan.removable).toEqual([])
     expect(plan.unresolved).toEqual([])
     expect(plan.issues.filter((issue) => issue.severity === 'error')).toEqual([])
+
+    await applyPlan(store, plan, (id) => library.readMd7(id), { removeUnused: false })
+    const again = await planApply(set, await stateOf(store), library)
+    expect(again).toMatchObject({ setFile: null, keep: null, pointer: null, totalBytes: 0 })
   })
 
   it('sends only the manifest when a trim, pitch or kit key changed', async () => {
@@ -92,7 +101,7 @@ describe('planApply', () => {
     expect(plan.manifest).toBe('changed')
     expect(plan.manifestText).toBe(serialiseLoadInfo(changed.info))
     expect(plan.manifestHash).toBe(await sha256Hex(plan.manifestText))
-    expect(plan.totalBytes).toBe(utf8Length(plan.manifestText))
+    expect(plan.totalBytes).toBe(utf8Length(plan.manifestText + plan.setFile!.text + plan.pointer))
   })
 
   it('sends two added samples and the manifest', async () => {
@@ -105,14 +114,43 @@ describe('planApply', () => {
       'new/two.wav': b.id,
     })
     const plan = await planApply(added, await stateOf(cardStore()), library)
+    // New samples join the pool in the card root, and the set's paths follow them.
     expect(plan.writes).toEqual([
-      { path: 'new/ONE.wav', sampleId: a.id, bytes: a.bytes, reason: 'missing' },
-      { path: 'new/TWO.wav', sampleId: b.id, bytes: b.bytes, reason: 'missing' },
+      { path: 'ONE.wav', sampleId: a.id, bytes: a.bytes },
+      { path: 'TWO.wav', sampleId: b.id, bytes: b.bytes },
     ])
+    expect(plan.renames).toEqual({ 'new/one.wav': 'ONE.wav', 'new/two.wav': 'TWO.wav' })
     expect(plan.manifest).toBe('changed')
-    expect(plan.totalBytes).toBe(a.bytes + b.bytes + utf8Length(plan.manifestText))
+    expect(plan.totalBytes).toBe(
+      a.bytes + b.bytes + utf8Length(plan.manifestText + plan.setFile!.text + plan.pointer),
+    )
     // The new files count as present when validating the card as it will be.
     expect(plan.issues.filter((issue) => issue.code === 'slot.file-missing')).toEqual([])
+  })
+
+  // The MD-7 lists 32 entries of a folder (ref 06 §3): every set's samples, anything else in
+  // the root and the `SETS/` folder count.
+  it.each([
+    [29, []],
+    [30, [{ code: 'folder.over-limit', path: '', data: { limit: 32, actual: 33 } }]],
+  ])('warns once the root holds too much, with %i other WAVs', async (strays, expected) => {
+    const library = new MemorySampleLibrary()
+    const added = await addSample(library, 'NEW.wav', 300, 1000)
+    const theirs = await addSample(library, 'OTHER.wav', 301, 2000)
+    const other = withSlots(emptySet(), [theirs.record], { 'other.wav': theirs.id })
+    const store = new MemoryCardStore([
+      [
+        'SETS/set-other.json',
+        serialiseSetFile({ id: 'set-other', name: 'Other', info: other.info }),
+      ],
+      ['OTHER.wav', md7Wav(2000)],
+      ...Array.from({ length: strays }, (_, i): [string, Uint8Array] => [`S${i}.wav`, md7Wav(1)]),
+    ])
+    const set = withSlots(emptySet(), [added.record], { 'new.wav': added.id })
+    const plan = await planApply(set, await stateOf(store), library)
+    expect(plan.issues.filter((issue) => issue.code === 'folder.over-limit')).toEqual(
+      expected.map((issue) => ({ ...issue, severity: 'warning' })),
+    )
   })
 
   it('sends only the missing half when switching to a Set that shares half its samples', async () => {
@@ -129,7 +167,7 @@ describe('planApply', () => {
     const other = withSlots(set, [...kept, ...extra.map((sample) => sample.record)], files)
 
     const plan = await planApply(other, await stateOf(cardStore()), library)
-    expect(plan.writes.map((write) => write.path)).toEqual(['other/A.wav', 'other/B.wav'])
+    expect(plan.writes.map((write) => write.path)).toEqual(['A.wav', 'B.wav'])
     expect(plan.unchanged).toEqual(kept.map((record) => record.file))
     expect(plan.removable).toEqual(set.info.slots.slice(4).map((record) => record.file))
   })
@@ -156,7 +194,7 @@ describe('planApply', () => {
     expect(plan.removable).toEqual(['kits/808/KICK_808.wav'])
   })
 
-  it('rewrites a file whose size matches but whose bytes differ', async () => {
+  it('writes a sample beside a file of the same size and other bytes', async () => {
     const { set, library } = await typicalSet()
     const card = typicalCard()
     const target = 'kits/808/SNARE.wav'
@@ -170,16 +208,16 @@ describe('planApply', () => {
     const plan = await planApply(set, await stateOf(cardStore(card), hashed), library)
     expect(plan.writes).toEqual([
       {
-        path: target,
+        path: 'SNARE.wav',
         sampleId: set.files[target.toLowerCase()],
         bytes: expect.any(Number),
-        reason: 'different',
       },
     ])
+    expect(plan.removable).toEqual([target])
     expect(hashed).toContain(target)
   })
 
-  it('rewrites a file of a different size without reading it', async () => {
+  it('takes a file of a different size for another sample without reading it', async () => {
     const { set, library } = await typicalSet()
     const card = typicalCard()
     const target = 'kits/808/CLAP.wav'
@@ -188,12 +226,12 @@ describe('planApply', () => {
     )
     const hashed: string[] = []
     const plan = await planApply(set, await stateOf(cardStore(card), hashed), library)
-    expect(plan.writes.map((write) => [write.path, write.reason])).toEqual([[target, 'different']])
+    expect(plan.writes.map((write) => write.path)).toEqual(['CLAP.wav'])
     expect(hashed).not.toContain(target)
     expect(hashed).toHaveLength(set.info.slots.length - 1)
   })
 
-  it('matches paths without case, writing over the card spelling', async () => {
+  it('matches paths without case', async () => {
     const { set, library } = await typicalSet()
     const card = typicalCard()
     card.files = card.files.map(([path, data]) =>
@@ -208,7 +246,7 @@ describe('planApply', () => {
       path === 'kits/808/KICK.wav' ? ['KITS/808/kick.WAV', md7Wav(5)] : [path, data],
     )
     const rewrite = await planApply(set, await stateOf(cardStore(different)), library)
-    expect(rewrite.writes.map((write) => write.path)).toEqual(['KITS/808/kick.WAV'])
+    expect(rewrite.writes.map((write) => write.path)).toEqual(['KICK.wav'])
   })
 
   it('reports drift against the last apply', async () => {
@@ -274,7 +312,7 @@ describe('planApply', () => {
     const { set, library } = await typicalSet()
     const plan = await planApply(set, await stateOf(new MemoryCardStore()), library)
     expect(plan.writes).toHaveLength(set.info.slots.length)
-    expect(plan.writes.every((write) => write.reason === 'missing')).toBe(true)
+    expect(plan.writes.every((write) => !write.path.includes('/'))).toBe(true)
     expect(plan.manifest).toBe('changed')
     expect(plan.removable).toEqual([])
     expect(plan.issues.filter((issue) => issue.severity === 'error')).toEqual([])
@@ -289,7 +327,7 @@ describe('planApply’s dropped sounds', () => {
     expect(result.dropped).toEqual(expect.arrayContaining(result.removable))
   })
 
-  it('includes a file the set writes something else over', async () => {
+  it('includes a file the set replaces with other audio of the same name', async () => {
     const library = new MemorySampleLibrary()
     const store = cardStore()
     const [path] = (await planApply(emptySet(), await stateOf(store), library)).dropped
@@ -300,8 +338,8 @@ describe('planApply’s dropped sounds', () => {
       files: { [path.toLowerCase()]: added.id },
     }
     const result = await planApply(set, await stateOf(store), library)
-    expect(result.writes.map((write) => write.reason)).toEqual(['different'])
+    expect(result.writes.map((write) => write.path)).not.toContain(path)
     expect(result.dropped).toContain(path)
-    expect(result.removable).not.toContain(path)
+    expect(result.removable).toContain(path)
   })
 })

@@ -33,9 +33,9 @@ SET4 built, which moved Sets onto Home instead of a Sets screen and a Card scree
 | What is in a Set?                                  | A `LoadInfo` exactly as it will land on the card, plus a map from each card path it uses to a Library sample id. Reusing `LoadInfo` keeps `model.ts` edits and `validate()` working unchanged.                                                                                                                                                                                                                               |
 | Patch settings in a Set? (`sets.md` §9)            | Not yet. Board A can't receive them. Add a field by migration when it can.                                                                                                                                                                                                                                                                                                                                                   |
 | How are card files matched to Library audio?       | By the SHA-256 of the 16-bit card copy (`md7`), not the original. Size first: a size mismatch is "different" without reading the file.                                                                                                                                                                                                                                                                                       |
-| Does applying delete files?                        | Only when the user ticks "Remove files no longer used". The candidates are files the card's current manifest uses and the Set doesn't. Files the manifest never used, including `MIC_TAKE_NN.WAV`, are never removed.                                                                                                                                                                                                        |
+| Does applying delete files?                        | Only when the user ticks "Remove files no longer used". The candidates are files a manifest on the card uses now that none will use afterwards, counting every set in `SETS/` ([sets.md](sets.md) §10). Mic takes, and files no manifest used, are never removed.                                                                                                                                                            |
 | How do mic takes enter the Library? (`sets.md` §9) | On import, a take the manifest uses comes in like any other WAV. Home lists the open card's unused takes with "Add to Library". Nothing is added without the user acting.                                                                                                                                                                                                                                                    |
-| What happens when a card is opened?                | If its manifest matches the last apply of a Set, that Set becomes active. Otherwise nothing changes: "New set from card" beside New set imports it, and "Apply to card" in the active Set's menu writes over it.                                                                                                                                                                                                             |
+| What happens when a card is opened?                | If `SETS/` names a Set this browser has, or the manifest matches the last apply of one, that Set becomes active. Otherwise nothing changes: "New set from card" beside New set imports it, and "Apply to card" in the active Set's menu writes over it.                                                                                                                                                                      |
 | Has the card changed since the last apply?         | Each Set records the card label and manifest hash of its last apply. If the card's manifest now differs from both that and the Set, the apply plan warns before overwriting it.                                                                                                                                                                                                                                              |
 | Backups                                            | Unchanged: the first write to a card in a session downloads the backup zip, and the old manifest goes to `CardSnapshotStore`.                                                                                                                                                                                                                                                                                                |
 | Exporting a Set                                    | As a zip of the manifest and its WAVs, built from the Library. "Ready-to-copy card folder" is Apply to an empty folder.                                                                                                                                                                                                                                                                                                      |
@@ -108,27 +108,18 @@ Other WP0-owned changes in the same package:
 Pure functions in `src/lib/sets/`, so they are testable against `MemoryCardStore`:
 
 ```ts
-interface ApplyPlan {
-  writes: { path: string; sampleId: string; bytes: number; reason: 'missing' | 'different' }[]
-  unchanged: string[]
-  /** Used by the card's current manifest but not the Set. Removed only if the user asks. */
-  removable: string[]
-  manifest: 'same' | 'changed'
-  totalBytes: number
-  drift: 'none' | 'card-changed' | 'unknown'
-  /** `validate()` of the Set against the card as it will be after applying. */
-  issues: Issue[]
-}
-
-planApply(set, card: { entries; manifestText; hashFile(path): Promise<string> }, library): Promise<ApplyPlan>
-applyPlan(store: CardStore, plan, readSample, options: { removeUnused: boolean }, onProgress): Promise<void>
+planApply(set, card: CardState, library, { activate?, current? }): Promise<ApplyPlan>
+planActivate(card: CardState, setId, current?): CardWrites | null
+applyPlan(store: CardStore, writes: CardWrites, readSample, { removeUnused }, onProgress): Promise<void>
 importCard(store, entries, info, library): Promise<SetRecord>
 exportSetZip(set, library): Promise<Uint8Array>
 ```
 
-Order of writes: WAVs, then the manifest through `saveManifest` (the atomic rename), then any
-removals. A failure stops the run and leaves the old manifest in place, so the card still matches
-what it had. All errors are codes.
+Since a card holds several sets ([sets.md](sets.md) §10), `CardState` includes what `SETS/` holds,
+and a plan's writes are: new WAVs in the card root, the outgoing set's file if it needs saving, the
+applied set's file, `load_info.json`, `SETS/active`, then any removals. Each file is saved by the
+atomic rename. A failure stops the run; no WAV is written over, so until `load_info.json` is saved
+the card plays as it did. All errors are codes.
 
 ## 5. Work packages
 

@@ -66,7 +66,8 @@ function slotObject(record: SlotRecord): JsonObject {
   ])
 }
 
-export function serialiseLoadInfo(info: LoadInfo): string {
+/** `extra` adds string members after the firmware's own, which it ignores. */
+export function serialiseLoadInfo(info: LoadInfo, extra: [string, string][] = []): string {
   const slots = [...info.slots].sort((a, b) => a.slot - b.slot).map(slotObject)
   return print(
     new JsonObject([
@@ -74,6 +75,7 @@ export function serialiseLoadInfo(info: LoadInfo): string {
       ['trim_unit', 'frames'],
       ['kit', [...info.kit]],
       ['slots', slots],
+      ...extra,
     ]),
     0,
   )

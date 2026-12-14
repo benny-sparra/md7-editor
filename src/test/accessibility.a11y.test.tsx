@@ -11,6 +11,7 @@ import { dx7FactoryVoice, dx7ToHex } from '@/lib/patches/dx7'
 import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
 import { expectNoAxeViolations } from '@/test/accessibility'
 import { readWavInfo } from '@/lib/wav/read'
+import { serialiseSetFile } from '@/lib/sets/card-sets'
 import { brokenCard, typicalCard } from '@/test/fixtures/cards'
 import { KIT_EMPTY } from '@/lib/card/types'
 import { emptySet } from '@/test/fixtures/sets'
@@ -699,6 +700,23 @@ describe('accessibility', () => {
     const dialog = await screen.findByRole('dialog', { name: /^Apply Empty to / })
     // Applying an empty Set leaves every file the card's manifest used unused.
     within(dialog).getByRole('checkbox', { name: 'Remove files no longer used' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations with several sets on the card, and asking to switch', async () => {
+    const card = new MemoryCardStore(typicalCard().files)
+    for (const [id, name] of [
+      ['one', 'Beats'],
+      ['two', 'Bass'],
+    ]) {
+      await card.write(`SETS/${id}.json`, serialiseSetFile({ id, name, info: emptySet().info }))
+    }
+    await card.write('SETS/broken.json', 'not json')
+    await renderApp(fakeDevice({ seedSet: true, card }), 'home')
+    const panel = await screen.findByRole('list', { name: 'Sets on the card' })
+    await expectNoAxeViolations()
+    await userEvent.setup().click(within(panel).getByRole('button', { name: 'Make Beats active' }))
+    screen.getByRole('dialog', { name: 'Make Beats active on MD7?' })
     await expectNoAxeViolations()
   })
 
