@@ -217,14 +217,15 @@ reader.
 Each UI package follows AGENTS.md: strings through `t()`, a rendered keyboard test, an axe state,
 `role="status"` for transfer progress, and an e2e journey against the fake device.
 
-## 9. Decisions needed
+## 9. Decisions
 
 1. ~~Enable SysEx in the editor.~~ Decided 2026-12-14: yes, asked for on Connect MIDI (#126).
 2. ~~Multi-set card layout (§5).~~ Decided 2026-12-14: yes, one shared sample pool in the root and
    each set's manifest in `SETS/`. It works on today's firmware and makes switching near instant.
 3. ~~Who owns firmware packages.~~ Decided 2026-12-14: we write F1–F6 as PRs, smallest first, as
    with MIDI in. The owner reviews and merges them.
-4. **Manufacturer ID**: stay on `7D` for now; ask Mach Devices whether they will register one.
+4. ~~Manufacturer ID.~~ Decided 2026-12-14: stay on `7D`, the non-commercial ID, for now. If Mach
+   Devices registers an ID later, only the framing bytes change (§4.1).
 5. ~~Mirror on by default?~~ Decided 2026-12-14: the mirror streams only while its panel is open,
    so it never takes bandwidth from playing or syncing unseen.
 
