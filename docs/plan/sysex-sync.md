@@ -100,7 +100,10 @@ editor keeps 2–4 `WRITE_CHUNK`s in flight; more gains nothing.
 The spike found one firmware bug to carry into F2: reading TinyUSB's MIDI FIFO from another task
 loses a few event packets in about one long message in 2000, because the OUT endpoint can be
 re-armed before TinyUSB has copied the last packet out. Board C now drains it in TinyUSB's own
-task. Still unmeasured: audio while a transfer runs (`SYNC_BEGIN` stops playback anyway), Windows
+task. Later, if first syncs feel slow: the link is at about a quarter of USB MIDI's ceiling (~650 KB/s
+after packing), probably because TinyUSB's MIDI FIFOs on Board C are one 64-byte packet. Raising
+them to 512 bytes (a local copy of `esp_tinyusb`) is the cheap first try; a USB mass-storage mode is
+the fallback. Deferred on 2026-12-14: working but slow is fine for now. Still unmeasured: audio while a transfer runs (`SYNC_BEGIN` stops playback anyway), Windows
 and Chrome's own Web MIDI path.
 
 ## 5. Sets and the card: many sets, quick switching
