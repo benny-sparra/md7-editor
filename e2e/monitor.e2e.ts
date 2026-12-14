@@ -37,7 +37,7 @@ test('plays the kit along with the virtual MD-7, cutting each sample at release'
 
   await page.goto('/kit?emulator=1')
   await expect(page.getByText('MD-7 connected')).toBeVisible()
-  await expect(page.getByRole('switch', { name: 'Play along with the MD-7' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Computer' })).toBeChecked()
   await page.getByRole('button', { name: 'Virtual MD-7', exact: true }).click()
   const panel = page.getByRole('complementary', { name: 'Virtual MD-7' })
 
@@ -47,8 +47,8 @@ test('plays the kit along with the virtual MD-7, cutting each sample at release'
   await page.mouse.up()
   await expect.poll(voices).toEqual({ start: 1, stop: 1 })
 
-  // Switched off, the keys only light.
-  await page.getByRole('switch', { name: 'Play along with the MD-7' }).click()
+  // With the sound coming from the MD-7, the keys only light here.
+  await page.getByRole('radio', { name: 'MD-7', exact: true }).check()
   await panel.getByRole('button', { name: 'Virtual MD-7 key C4' }).hover()
   await page.mouse.down()
   await expect(page.getByRole('button', { name: /^C4:/ })).toHaveClass(/key-cap-lit/)
@@ -108,4 +108,12 @@ test('lights kit keys the virtual MD-7 plays and logs them', async ({ page }) =>
   await page.mouse.up()
   const after = await panel.boundingBox()
   expect(after?.x).not.toBe(before?.x)
+})
+
+test('moves the sound to a connected MD-7 from the keyboard', async ({ page }) => {
+  await page.goto('/kit?emulator=1')
+  await expect(page.getByText('MD-7 connected')).toBeVisible()
+  const computer = page.getByRole('radio', { name: 'Computer' })
+  await computer.press('ArrowRight')
+  await expect(page.getByRole('radio', { name: 'MD-7', exact: true })).toBeChecked()
 })
