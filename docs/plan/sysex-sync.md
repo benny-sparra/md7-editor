@@ -109,8 +109,12 @@ hold several sets at once:
   **Sets menu** (firmware, Board A) listing `SETS/`.
 - **Old firmware still works**: it sees one ordinary card. Through File System Access, the editor
   can write this layout today, before any SysEx exists, which gives "many sets on one card" now.
-- **Trade-off**: the device's own WAV loader (AUX1) lists the whole pool, not the set's samples.
-  Filtering it to the active set is a later Board A change.
+- **Limit: the device lists only 32 files.** Board C answers a folder listing with at most 32
+  entries (`SD_LIST_MAX_ENTRIES`, `sd_card_bridge.h:22`; `uart_slave_c.c:858-862`), so the WAV
+  loader (AUX1) shows only the first 32 files in the root. Two or three sets sharing the pool pass
+  that quickly. Samples already in slots still load, since the device opens them by name, but
+  loading by hand on the device can't reach the rest. Firmware package FL fixes this, and it
+  should land **before multi-set cards are released** (#127).
 
 In the editor:
 
@@ -187,16 +191,17 @@ Firmware packages are PRs to the firmware repos; the owner merges them
 (see [firmware-progress.md](../upstream/firmware-progress.md)). Protocol constants go into
 `md7_protocol` first, as before.
 
-| #   | Package                                                                                                     | Repo                          | Needs    |
-| --- | ----------------------------------------------------------------------------------------------------------- | ----------------------------- | -------- |
-| P0  | Protocol spec with golden vectors; owner review                                                             | sound engine `doc/`           | —        |
-| F1  | Spike: SysEx framing, 512-byte buffer, `HELLO`, raw chunk echo; **measure throughput** on the unit          | sound engine                  | P0 draft |
-| F2  | Card commands: `CARD_INFO`, `LIST`, `HASH`, `READ`, `WRITE_*`, `DELETE`, `RENAME`, `SYNC_*`, `CARD_CHANGED` | sound engine, protocol        | F1       |
-| F3  | UART tunnel `CMD_HOST_REQ`/`CMD_HOST_RSP`; reload slots and kit on `SYNC_END`; "Syncing…" screen            | protocol, display, sound eng. | F1       |
-| F4  | Params over the tunnel: table, `GET`/`SET`/`DUMP`, `PARAM_CHANGED` for Free Play sound and Settings         | display                       | F3       |
-| F5  | Sets menu on the device: list `SETS/`, switch active                                                        | display, sound engine         | F2, F3   |
-| F6  | Screen mirror: `SCREEN_STATE` notices, then tiles from the flush hook, palette + RLE, rate cap              | display                       | F3       |
-| F7  | Later: per-set sound settings, FX, pattern save/load                                                        | all                           | F4       |
+| #   | Package                                                                                                                                                                  | Repo                            | Needs    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- | -------- |
+| FL  | File list past 32 entries: page the `SD_LIST` reply (offset + count) so the loader scrolls through every WAV; then, optionally, list only the active set's samples first | sound engine, display, protocol | —        |
+| P0  | Protocol spec with golden vectors; owner review                                                                                                                          | sound engine `doc/`             | —        |
+| F1  | Spike: SysEx framing, 512-byte buffer, `HELLO`, raw chunk echo; **measure throughput** on the unit                                                                       | sound engine                    | P0 draft |
+| F2  | Card commands: `CARD_INFO`, `LIST`, `HASH`, `READ`, `WRITE_*`, `DELETE`, `RENAME`, `SYNC_*`, `CARD_CHANGED`                                                              | sound engine, protocol          | F1       |
+| F3  | UART tunnel `CMD_HOST_REQ`/`CMD_HOST_RSP`; reload slots and kit on `SYNC_END`; "Syncing…" screen                                                                         | protocol, display, sound eng.   | F1       |
+| F4  | Params over the tunnel: table, `GET`/`SET`/`DUMP`, `PARAM_CHANGED` for Free Play sound and Settings                                                                      | display                         | F3       |
+| F5  | Sets menu on the device: list `SETS/`, switch active                                                                                                                     | display, sound engine           | F2, F3   |
+| F6  | Screen mirror: `SCREEN_STATE` notices, then tiles from the flush hook, palette + RLE, rate cap                                                                           | display                         | F3       |
+| F7  | Later: per-set sound settings, FX, pattern save/load                                                                                                                     | all                             | F4       |
 
 | #   | Package                                                                                                                                      | Folder                              | Needs         |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------- |
@@ -209,7 +214,8 @@ Firmware packages are PRs to the firmware repos; the owner merges them
 | E6  | Two-way params: Sound, Settings screens live                                                                                                 | `src/lib/params/`, hooks, UI        | E2, F4        |
 | E7  | Screen mirror: tile decoder in `src/lib/screen/`, canvas view, screen state as live text, guide follows the device                           | `src/lib/screen/`, hooks, UI        | E2, F6        |
 
-**Critical path:** P0 → F1 (throughput) → F2 + F3 → E4 → E5. The mirror (F6, E7) branches off
+**Critical path:** P0 → F1 (throughput) → F2 + F3 → E4 → E5. FL needs no SysEx and can start
+now; it gates releasing multi-set cards. The mirror (F6, E7) branches off
 after F3 and can run alongside sync. E3 and E1 can start now, since
 neither needs firmware. E3 alone delivers "many sets on one card, quick switching" through a card
 reader.
@@ -232,6 +238,8 @@ Each UI package follows AGENTS.md: strings through `t()`, a rendered keyboard te
 ## 10. Risks
 
 - **Throughput** may make first syncs slow (F1 decides).
+- **On-device file list**: until FL ships, a card with many sets hides most of its samples from
+  the device's own loader. The editor should warn when the pool passes 32 WAVs.
 - **SD contention**: writing while streaming samples can glitch audio; `SYNC_BEGIN` stops playback.
 - **USB role**: users with USB Audio on can't sync without switching it off (a reboot). The
   editor explains this; a card reader stays a fallback.
