@@ -27,6 +27,7 @@ const enGB = {
       waiting: 'Waiting…',
       blocked: 'MIDI blocked',
       blockedHint: 'Opens the settings, which say how to allow it.',
+      helpHint: 'Opens the settings, which say how to connect it.',
       unavailable: 'MIDI unavailable',
     },
   },
@@ -505,7 +506,9 @@ const enGB = {
       title: 'New set from card',
       intro: 'This makes a new set from an SD card you already have.',
       steps: 'What happens',
-      pick: 'You’ll be asked for the card’s folder.',
+      reader:
+        'Switch the MD-7 off, take out its SD card and put it in your computer’s card reader.',
+      pick: 'You’ll be asked for a folder: choose the card itself, not a folder inside it.',
       copy: 'Each WAV its load_info.json uses is copied into the Library.',
       make: 'A new set named after the card is made with the same slots and kit, then made active.',
       safe: 'Nothing on the card is changed.',
@@ -605,8 +608,22 @@ const enGB = {
       remove: 'The set is on the card, but a file it no longer uses couldn’t be removed.',
       export: 'The card still has its old manifest, so it plays as it did before.',
     },
+    insert: {
+      title: 'Get your SD card ready',
+      steps: 'Before you choose the card',
+      off: 'Switch the MD-7 off and take out its SD card.',
+      reader: 'Put the card in your computer’s card reader.',
+      pick: 'Choose the card itself, not a folder inside it.',
+      safe: 'Nothing is written until you’ve seen what will change.',
+      choose: 'Choose card…',
+    },
     apply: {
       button: 'Apply to card',
+      dropped_one: '{{count}} sound on this card will no longer play on your MD-7.',
+      dropped_other: '{{count}} sounds on this card will no longer play on your MD-7.',
+      keepHint:
+        'To keep them, import the card as a set first. The card is also backed up to a zip before it’s first written to.',
+      keep: 'Import this card as a set instead',
       title: 'Apply {{set}} to {{card}}',
       readOnly: 'The card is open read only, so nothing can be written to it.',
       writes: 'Files to write',
@@ -1727,7 +1744,15 @@ const enGB = {
       disconnected: 'The selected input is disconnected.',
       'no-md7': 'No MD-7 found.',
     },
-    help: 'On the MD-7, set MIDI / USB to On, or pair over Bluetooth.',
+    help: {
+      steps: 'How to connect your MD-7',
+      cable:
+        'Connect a USB cable from your computer to the MD-7’s Data port, not Power In. Some cables only charge, so use one that carries data.',
+      mode: 'On the MD-7, hold Fn, turn the left disc to MIDI / USB, then let go.',
+      usb: 'Press AUX1 until USB is selected, then press AUX3 to turn it on.',
+      bluetooth:
+        'To use Bluetooth instead, leave USB off and turn Bluetooth on from the same page.',
+    },
     keys: 'Keys',
     keyBed: 'MD-7 key bed',
     key: '{{note}}',

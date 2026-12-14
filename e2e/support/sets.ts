@@ -34,6 +34,12 @@ export async function openCardAsSet(page: Page): Promise<void> {
 async function openApply(page: Page): Promise<Locator> {
   await activeSetMenu(page, 'Apply to card')
   const dialog = page.getByRole('dialog', { name: /^Apply .+ to / })
+  // With no card open yet, it first says how to get the card ready.
+  const insert = page.getByRole('dialog', { name: 'Get your SD card ready' })
+  await expect(dialog.or(insert)).toBeVisible()
+  if (await insert.isVisible()) {
+    await insert.getByRole('button', { name: 'Choose card…' }).click()
+  }
   await expect(dialog).toBeVisible()
   return dialog
 }

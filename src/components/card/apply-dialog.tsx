@@ -31,6 +31,7 @@ export function ApplyDialog({
   emptyPads = false,
   filledPads = 0,
   onFillPads,
+  onKeepCard,
   onApply,
   onCancel,
 }: {
@@ -46,6 +47,8 @@ export function ApplyDialog({
   /** How many samples `onFillPads` just put on the pads. */
   filledPads?: number
   onFillPads?: () => void
+  /** Imports the card as a new set instead of applying, so its sounds aren't lost. */
+  onKeepCard: () => void
   onApply: (options: { removeUnused: boolean }) => void
   onCancel: () => void
 }) {
@@ -90,6 +93,22 @@ export function ApplyDialog({
         {plan.drift === 'card-changed' && (
           <Notice tone="warning" icon={<TriangleAlert size={16} aria-hidden />}>
             {t('card.apply.drift')}
+          </Notice>
+        )}
+        {plan.dropped.length > 0 && (
+          <Notice tone="warning" icon={<TriangleAlert size={16} aria-hidden />}>
+            <p>{t('card.apply.dropped', { count: plan.dropped.length })}</p>
+            <p className="mt-2">{t('card.apply.keepHint')}</p>
+            <Button className="mt-2" disabled={applying || held} onClick={onKeepCard}>
+              {t('card.apply.keep')}
+            </Button>
+            <ul className="mt-2 font-mono text-xs">
+              {plan.dropped.map((path) => (
+                <li key={path} className="break-all">
+                  {path}
+                </li>
+              ))}
+            </ul>
           </Notice>
         )}
         {emptyPads && (

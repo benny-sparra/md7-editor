@@ -194,10 +194,11 @@ describe('SetsScreen', () => {
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual([
-      '01You’ll be asked for the card’s folder.',
-      '02Each WAV its load_info.json uses is copied into the Library.',
-      '03A new set named after the card is made with the same slots and kit, then made active.',
-      '04Nothing on the card is changed.',
+      '01Switch the MD-7 off, take out its SD card and put it in your computer’s card reader.',
+      '02You’ll be asked for a folder: choose the card itself, not a folder inside it.',
+      '03Each WAV its load_info.json uses is copied into the Library.',
+      '04A new set named after the card is made with the same slots and kit, then made active.',
+      '05Nothing on the card is changed.',
     ])
     // The action takes the first focus; the footer has no Cancel, and Close leaves.
     const choose = within(dialog).getByRole('button', { name: 'Choose card…' })

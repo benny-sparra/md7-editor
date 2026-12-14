@@ -47,7 +47,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   Connect button (named Connect MIDI), described as asking the browser for permission; once
   connected, focus moves to the state that replaces it. If permission is refused it becomes MIDI
   blocked, which opens the editor settings, where the reason is given with a button to try again.
-  Once access is granted, the settings also hold the choice of MIDI input. Windows narrower than
+  Once access is granted, the settings also hold the choice of MIDI input. While no MD-7 is
+  heard, the header's state is a button that opens them, where numbered steps say how to connect
+  it. Windows narrower than
   640px leave the header's group out, and the editor settings hold the Connect MIDI button instead.
 - **Sets.** The header names the active set on a button that opens a list of every set: the
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
@@ -116,9 +118,11 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   suggests. While the Library is empty it shows only a line saying so and an Import audio button,
   which opens the Import tab and moves focus to that tab.
 - **Applying to a card.** Apply to card, a button on the active set and an item in its menu, asks for the card if none is
-  open, then compares it with the set in a dialog that lists every file to write with its size and
+  open, first in a dialog that lists how to get the card into the computer, with focus on Choose
+  card. It then compares it with the set in a dialog that lists every file to write with its size and
   reason, the manifest change, the total, a warning if the card changed since the last apply, any
-  file the set can't supply, and the checks on the card as it will be. The dialog starts on its
+  file the set can't supply, and the checks on the card as it will be. If sounds on the card would
+  stop playing, it lists them and offers to import the card as a set instead. The dialog starts on its
   Close button, so `Enter` never writes by accident, and its footer holds only Apply. Remove files
   no longer used is an unticked checkbox listing those files. If the set has samples but no pad
   has one, the dialog says so and offers Put my samples on the pads; focus moves to the line
