@@ -33,10 +33,10 @@
   },
   "dependencies": {
     "clsx": "^2.1.1",
-    "fflate": "^0.8.3",
-    "i18next": "^27.2.10",
+    "fflate": "^0.8.4",
+    "i18next": "^27.2.11",
     "idb": "^8.0.4",
-    "lucide-react": "^1.66.0",
+    "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
