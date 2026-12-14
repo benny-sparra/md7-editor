@@ -1,8 +1,8 @@
 /**
  * The top line of the header's MIDI box: the MD-7 link's state, or a button while pressing one helps.
  * Before MIDI access is granted that is Connect MIDI; once it is refused, a way to the settings
- * that explain it. With access granted the MD-7 is picked up as soon as it is plugged in, so
- * there is only the state to report.
+ * that explain it. With access granted the MD-7 is picked up as soon as it is plugged in, so until
+ * then the state is a button to the settings, which say how to connect it.
  */
 import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -26,15 +26,19 @@ export function HeaderMidiStatus({
   const unavailable = error === 'midi.unsupported' || error === 'midi.insecure-context'
   const blocked = error === 'midi.permission-denied'
   const offerConnect = access !== 'ready' && !unavailable && !blocked
+  const offerHelp = access === 'ready' && !connected
 
   // Connecting replaces the pressed button with the state, so focus moves there with it.
   const statusRef = useRef<HTMLSpanElement>(null)
+  const helpRef = useRef<HTMLButtonElement>(null)
   const pressed = useRef(false)
   useEffect(() => {
     if (offerConnect || !pressed.current || access === 'requesting') return
     pressed.current = false
     // Not if the user has moved on while the browser was asking.
-    if (document.activeElement === document.body) statusRef.current?.focus()
+    if (document.activeElement === document.body) {
+      ;(helpRef.current ?? statusRef.current)?.focus()
+    }
   }, [offerConnect, access])
 
   return (
@@ -71,6 +75,23 @@ export function HeaderMidiStatus({
           </Button>
           <span id={hintId} hidden>
             {t('app.midi.blockedHint')}
+          </span>
+        </>
+      ) : offerHelp ? (
+        <>
+          <Button
+            ref={helpRef}
+            size="sm"
+            className="w-full justify-center"
+            aria-haspopup="dialog"
+            aria-describedby={hintId}
+            title={t('app.midi.helpHint')}
+            onClick={onShowSettings}
+          >
+            {t(`app.midi.${connection}`)}
+          </Button>
+          <span id={hintId} hidden>
+            {t('app.midi.helpHint')}
           </span>
         </>
       ) : (

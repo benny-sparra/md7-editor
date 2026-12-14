@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/controls'
 import { Dialog } from '@/components/ui/dialog'
 
-const STEPS = ['pick', 'copy', 'make', 'safe'] as const
+const STEPS = ['reader', 'pick', 'copy', 'make', 'safe'] as const
 
 export function ImportCardDialog({
   onChoose,

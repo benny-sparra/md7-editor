@@ -702,6 +702,17 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations saying how to get the card ready', async () => {
+    const device = fakeDevice()
+    await device.sets.put(emptySet())
+    await renderApp(device, 'home')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Actions for Empty' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Apply to card' }))
+    screen.getByRole('dialog', { name: 'Get your SD card ready' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations warning of empty pads, then saying what to do next', async () => {
     const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
     const [seeded] = await device.sets.list()

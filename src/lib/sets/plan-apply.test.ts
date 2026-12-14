@@ -280,3 +280,28 @@ describe('planApply', () => {
     expect(plan.issues.filter((issue) => issue.severity === 'error')).toEqual([])
   })
 })
+
+describe('planApply’s dropped sounds', () => {
+  it('lists what the card plays and an empty set would take away', async () => {
+    const card = await stateOf(cardStore())
+    const result = await planApply(emptySet(), card, new MemorySampleLibrary())
+    expect(result.dropped.length).toBeGreaterThan(0)
+    expect(result.dropped).toEqual(expect.arrayContaining(result.removable))
+  })
+
+  it('includes a file the set writes something else over', async () => {
+    const library = new MemorySampleLibrary()
+    const store = cardStore()
+    const [path] = (await planApply(emptySet(), await stateOf(store), library)).dropped
+    const added = await addSample(library, path, 258, 1234)
+    const set: SetRecord = {
+      ...emptySet(),
+      info: { ...emptySet().info, slots: [added.record] },
+      files: { [path.toLowerCase()]: added.id },
+    }
+    const result = await planApply(set, await stateOf(store), library)
+    expect(result.writes.map((write) => write.reason)).toEqual(['different'])
+    expect(result.dropped).toContain(path)
+    expect(result.removable).not.toContain(path)
+  })
+})
