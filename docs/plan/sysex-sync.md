@@ -1,0 +1,188 @@
+# SysEx, two-way editing and card sync
+
+Status: proposal, 2026-12-14. Builds on [sets.md](sets.md) (Sets, Library, On device) and the
+sound engine's `doc/midi_implementation.md` (the CC map, Phases 1–2). Firmware facts are from
+`docs/reference/` and the firmware `main` branches as of this date.
+
+## 1. Goal
+
+1. **Two-way editing.** Any setting the editor shows can be changed from the editor or the MD-7,
+   and the other side updates within a moment.
+2. **Sync.** "Send this set to my MD-7" over the USB cable: no card reader, no File System
+   Access, only the changes sent.
+3. **Sets stay the frame.** A set is still "everything one SD card holds". The user keeps many
+   sets and switches between them quickly, from the editor or on the device itself.
+
+## 2. Where we are
+
+| Piece                    | Today                                                                                                                                                                                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MIDI in                  | Board C parses USB and BLE MIDI and forwards channel messages to Board A (`CMD_MIDI_IN`). Free Play and Beat & Sampler act on them. Tested on hardware                                                                                                                 |
+| Read-back                | CC119 dump and live echo of the Free Play sound CCs and patch (Phase 2, PRs open 2026-12-11)                                                                                                                                                                           |
+| SysEx                    | Board C answers Device Inquiry only. Its parser drops SysEx over **64 bytes** (`midi_in_parse.h:32`). Everything else is ignored                                                                                                                                       |
+| SD card                  | Owned by **Board C**: mounted once at boot, no hot-plug. Board C reads and writes `load_info.json` (`load_info.c`); Board A reads slots and kit from C over UART and caches names at boot (`SLOT_LIST`)                                                                |
+| Settings                 | Board A NVS (`synth`, `md7midi`) and Board C NVS (`md7_midi`, `system`). Reachable only from the device UI                                                                                                                                                             |
+| Editor                   | Web MIDI with `sysex: false`. Sets apply to a card folder through `planApply`/`applyPlan` over the `CardStore` interface (`src/lib/card/card-store.ts`). Sending only changes, matched by content hash, already works for folders                                      |
+| Constraint: the USB port | The Data port is a MIDI device only while USB MIDI is on. USB Audio host mode turns it into a host; BLE and USB MIDI are mutually exclusive; toggling either reboots Board C (ref 05 §9–10). Sync needs USB MIDI on. BLE is too slow for audio and stays settings-only |
+
+## 3. Design in one paragraph
+
+Add one **MD-7 SysEx protocol**, answered by Board C. Board C handles file and card commands
+itself, since it owns the SD card. Everything else (parameters, settings, patterns) it tunnels to
+Board A over one new UART command pair, and tunnels Board A's replies and change notices back to
+the host. In the editor, the device becomes a **`CardStore` adapter** (`DeviceCardStore`), so the
+existing sync (`planApply`, `applyPlan`, `importCard`) works over USB with no new sync logic, and
+On device (sets.md §5) is a set built from the device's read-back. The CC map stays for DAWs; SysEx
+is the editor's full-fidelity channel.
+
+## 4. The protocol
+
+A spec document in the sound engine repo (`doc/sysex_implementation.md`, the same route as #5),
+reviewed by the owner before any code. It carries **golden byte vectors** that both the firmware
+host tests (`test/host`) and the editor's unit tests check, so the two sides can't drift.
+
+### 4.1 Framing
+
+```
+F0 7D 4D 37 <proto> <seq> <cmd> <payload…> F7
+```
+
+- `7D` is MIDI's non-commercial ID, already used by the Identity Reply. If Mach Devices registers
+  a manufacturer ID, only these bytes change.
+- `4D 37` ("M7") guards against other `7D` devices. `<proto>` is the protocol version. `<seq>`
+  (0–127) pairs each reply with its request.
+- Every request gets exactly one reply: `ACK`, `NAK <code>` or data. Unsolicited notices use
+  `seq 0`.
+- Binary payloads use 8-to-7 packing (7 data bytes per 8 MIDI bytes), with a CRC-32 per chunk.
+
+### 4.2 Commands
+
+| Group   | Command                                                              | Handled by   | Purpose                                                                                                                                                       |
+| ------- | -------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session | `HELLO` → versions of A, B, C + capability bits                      | C (asks A)   | The editor enables only what this firmware supports. Replaces guessing from the version number                                                                |
+| Params  | `PARAM_GET`, `PARAM_SET`, `PARAM_DUMP <page>`                        | A via tunnel | Address = page + id, value = signed 14-bit. One table covers sound, settings, MIDI config, FX                                                                 |
+| Params  | `PARAM_CHANGED` (notice)                                             | A via tunnel | Sent when a value changes on the device. Not echoed to the host that set it                                                                                   |
+| UI      | `SCREEN_GET`, `SCREEN_CHANGED` (notice)                              | A via tunnel | Mode and page, later a framebuffer stream for the mirror (replaces the `tre` console)                                                                         |
+| Card    | `CARD_INFO` → free/total space, card serial, label                   | C            | Identifies the card, so the editor knows which sets live on it                                                                                                |
+| Card    | `LIST <dir>` → name, size, mtime                                     | C            |                                                                                                                                                               |
+| Card    | `HASH <path>` → SHA-256                                              | C            | ESP32-S3 has hardware SHA. Answers sets.md §9: matching by content, not by size                                                                               |
+| Card    | `READ <path> <offset> <len>`                                         | C            | Read-back of manifests and mic takes                                                                                                                          |
+| Card    | `WRITE_BEGIN <path> <size> <sha256>`, `WRITE_CHUNK <n>`, `WRITE_END` | C            | Writes to `<path>.part`, checks the hash, then renames. A cancelled transfer leaves nothing                                                                   |
+| Card    | `DELETE <path>`, `RENAME <from> <to>`                                | C            | `RENAME` is the atomic manifest save `applyPlan` already uses                                                                                                 |
+| Card    | `SYNC_BEGIN`, `SYNC_END`                                             | C, tells A   | Begin: stop sample playback, close banks, show "Syncing…". End: re-read the manifest, Board A refreshes slot names and kit. One reload per sync, not per file |
+| Card    | `CARD_CHANGED` (notice)                                              | C            | Sent when the device itself writes the card (kit edit, trim, mic take), so drift shows at once                                                                |
+
+### 4.3 Rules the firmware enforces (untrusted input)
+
+- Paths go through `rel_path_ok`: no `..`, no absolute paths, root and `SETS/` only, 8.3-safe names.
+- Writes refuse when free space would drop under a reserve; `WRITE_BEGIN` checks size first.
+- Card commands other than `LIST`, `HASH`, `READ`, `CARD_INFO` only work between `SYNC_BEGIN`
+  and `SYNC_END`, which the device shows on screen and the user can cancel with a key.
+- The SysEx buffer grows from 64 bytes to one chunk (say 512 bytes packed), statically allocated.
+
+### 4.4 Speed
+
+Unknown until measured. USB full-speed MIDI carries 3 bytes per 4-byte packet; after 8-to-7
+packing, chunk acks and SD writes, a guess is 30–150 KB/s. A 20 MB set would take 2–10 minutes the
+first time and seconds after that, since only changes go. **The first firmware task is a
+throughput spike** (§7, F1): if it's under ~30 KB/s, we revisit a vendor-class USB interface or a
+USB mass-storage mode for bulk transfer, keeping SysEx for control.
+
+## 5. Sets and the card: many sets, quick switching
+
+Sync makes switching cheap, because samples are matched by hash. Going further, one SD card can
+hold several sets at once:
+
+```
+/load_info.json          the active set (what today's firmware reads, unchanged)
+/*.WAV                   one shared sample pool for every set on the card
+/SETS/<id>.json          each set's manifest, plus its name and id
+/SETS/active             the id of the active set
+```
+
+- **Samples are shared on the card**, as they are in the Library: same bytes, one file. A card
+  can carry ten kits for little more than their unique samples.
+- **Switching a set** = copy `SETS/<id>.json` over `load_info.json` and reload. Near instant.
+  From the editor it is a manifest-only sync. On the device it needs a small
+  **Sets menu** (firmware, Board A) listing `SETS/`.
+- **Old firmware still works**: it sees one ordinary card. Through File System Access, the editor
+  can write this layout today, before any SysEx exists, which gives "many sets on one card" now.
+- **Trade-off**: the device's own WAV loader (AUX1) lists the whole pool, not the set's samples.
+  Filtering it to the active set is a later Board A change.
+
+In the editor:
+
+- The header's set switcher gains "on this MD-7" and "on this card" markers.
+- A set's card status becomes: _Not on a card_, _On card, active_, _On card_, _On card, changed_.
+- On device (sets.md §5) is the active set as read back, with drift shown against the set it came
+  from: **Update set**, **Save as new set**, **Revert device**.
+- Patch and sound settings join the set later, once Board A can store them per set (§6, F6).
+
+## 6. Two-way parameter editing
+
+- One parameter table in `src/lib/params/` gains SysEx addresses beside the CC numbers. The
+  same table generates the firmware's C header, or is checked against it in the conformance
+  harness, so the address map has one source.
+- Pages, in order of value: Free Play sound (all modes, not just Free Play), Settings and MIDI
+  config, per-mode volumes, Beat & Sampler slot trim and tune, then FX and the sequencer as the
+  firmware gains them (ref 09, "Firmware prerequisites").
+- On connect: `HELLO`, then `PARAM_DUMP` for each page shown. After that, `PARAM_CHANGED`
+  notices keep the editor live; no polling.
+- Settings that reboot Board C (USB MIDI, USB Audio) are shown but need a confirm, and the editor
+  reconnects afterwards.
+- This finally lights up the parked Sound, Effects and Settings screens
+  ([gated-tabs.md](gated-tabs.md)).
+
+## 7. Work packages
+
+Firmware packages are PRs to the firmware repos; the owner merges them
+(see [firmware-progress.md](../upstream/firmware-progress.md)). Protocol constants go into
+`md7_protocol` first, as before.
+
+| #   | Package                                                                                                     | Repo                          | Needs    |
+| --- | ----------------------------------------------------------------------------------------------------------- | ----------------------------- | -------- |
+| P0  | Protocol spec with golden vectors; owner review                                                             | sound engine `doc/`           | —        |
+| F1  | Spike: SysEx framing, 512-byte buffer, `HELLO`, raw chunk echo; **measure throughput** on the unit          | sound engine                  | P0 draft |
+| F2  | Card commands: `CARD_INFO`, `LIST`, `HASH`, `READ`, `WRITE_*`, `DELETE`, `RENAME`, `SYNC_*`, `CARD_CHANGED` | sound engine, protocol        | F1       |
+| F3  | UART tunnel `CMD_HOST_REQ`/`CMD_HOST_RSP`; reload slots and kit on `SYNC_END`; "Syncing…" screen            | protocol, display, sound eng. | F1       |
+| F4  | Params over the tunnel: table, `GET`/`SET`/`DUMP`, `PARAM_CHANGED` for Free Play sound and Settings         | display                       | F3       |
+| F5  | Sets menu on the device: list `SETS/`, switch active                                                        | display, sound engine         | F2, F3   |
+| F6  | Later: per-set sound settings, FX, pattern save/load, screen stream                                         | all                           | F4       |
+
+| #   | Package                                                                                                                                      | Folder                              | Needs         |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------- |
+| E0  | Turn on `sysex: true` (permission text, `permission.ts`, `webmidi-access.ts`, docs); asks only on "Connect for editing", never on load       | `src/lib/midi/`                     | decision §8   |
+| E1  | Protocol codec: framing, 8-to-7, CRC, every command; golden vectors; hostile-input tests                                                     | `src/lib/sysex/` (new)              | P0            |
+| E2  | Session: request/reply with timeouts and retries, notices as events, capability gating; fake device for tests (extends `emulated-device.ts`) | `src/lib/device/`                   | E1            |
+| E3  | **Multi-set card layout** over File System Access: pool, `SETS/`, active pointer; switch from the editor                                     | `src/lib/sets/`, `src/lib/card/`    | — (start now) |
+| E4  | `DeviceCardStore` adapter passing `card-store-contract.ts`; sync to the device; progress and cancel                                          | `src/lib/card/adapters/`, hooks, UI | E2, F2, F3    |
+| E5  | On device set and drift; card status in the set switcher                                                                                     | `src/lib/sets/`, hooks, UI          | E4            |
+| E6  | Two-way params: Sound, Settings screens live                                                                                                 | `src/lib/params/`, hooks, UI        | E2, F4        |
+
+**Critical path:** P0 → F1 (throughput) → F2 + F3 → E4 → E5. E3 and E1 can start now, since
+neither needs firmware. E3 alone delivers "many sets on one card, quick switching" through a card
+reader.
+
+Each UI package follows AGENTS.md: strings through `t()`, a rendered keyboard test, an axe state,
+`role="status"` for transfer progress, and an e2e journey against the fake device.
+
+## 8. Decisions needed
+
+1. **Enable SysEx in the editor** (`sysex: true`). Chrome then asks "control and reprogram your
+   MIDI devices". Recommendation: yes, requested only when the user connects for editing or
+   syncing, with play-only MIDI still working without it.
+2. **Multi-set card layout** (§5): shared pool in the root, manifests in `SETS/`.
+   Recommendation: yes; it works on today's firmware and makes switching near instant.
+3. **Who owns firmware packages**: we write F1–F5 as PRs, or the owner writes the Board A parts
+   (F3–F5) from the spec. Recommendation: we write them, smallest first, as with MIDI in.
+4. **Manufacturer ID**: stay on `7D` for now; ask Mach Devices whether they will register one.
+
+## 9. Risks
+
+- **Throughput** may make first syncs slow (F1 decides).
+- **SD contention**: writing while streaming samples can glitch audio; `SYNC_BEGIN` stops playback.
+- **USB role**: users with USB Audio on can't sync without switching it off (a reboot). The
+  editor explains this; a card reader stays a fallback.
+- **Board A RAM and UART**: the tunnel adds traffic on the A↔C link; parameter dumps are paced.
+- **Released firmware**: nothing reaches users until the owner releases firmware. Every feature is
+  gated on `HELLO` capabilities, and the card-folder route keeps working.

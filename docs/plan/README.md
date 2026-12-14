@@ -12,6 +12,7 @@ facts come from `docs/reference/`.
 | [handoff/](handoff/)                           | One ready-to-paste prompt per work package for a separate session                  |
 | [sets.md](sets.md)                             | Proposal: many editable Sets, a shared sample Library, and syncing to the device   |
 | [sets-build.md](sets-build.md)                 | Build plan for Sets on card folders: decisions, shared types, SET0–SET4            |
+| [sysex-sync.md](sysex-sync.md)                 | Proposal: MD-7 SysEx protocol, two-way editing, USB sync and many sets per card    |
 | [unblocked-work.md](unblocked-work.md)         | Work that needs neither a device nor new firmware                                  |
 | [tagging.md](tagging.md)                       | Proposal: tidy tags, add roles, and build kits from tags                           |
 | [tagging-comparison.md](tagging-comparison.md) | Research: how other tools tag, and changes to ours                                 |
