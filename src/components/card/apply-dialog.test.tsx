@@ -69,6 +69,26 @@ describe('ApplyDialog', () => {
     expect(within(dialog).getByText(/^Total to write: /)).toBeTruthy()
   })
 
+  it('warns that the MD-7’s own file list stops at 32 entries in the top folder', () => {
+    const { dialog } = renderDialog({
+      plan: plan({
+        issues: [
+          {
+            code: 'folder.over-limit',
+            severity: 'warning',
+            path: '',
+            data: { limit: 32, actual: 33 },
+          },
+        ],
+      }),
+    })
+    expect(
+      within(dialog).getByText(
+        /top folder has 33 files and folders.*shows only the first 32\. Samples already on pads and slots still play\. A firmware update is planned\./,
+      ),
+    ).toBeTruthy()
+  })
+
   it('starts on the close button and cancels from it', async () => {
     const { dialog, onCancel, onApply } = renderDialog()
     const close = within(dialog).getByRole('button', { name: 'Close' })

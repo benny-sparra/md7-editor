@@ -13,6 +13,7 @@ import { emptySet, SET_FIXTURE_TIME, typicalSet } from '@/test/fixtures/sets'
 import { md7Wav } from '@/test/fixtures/wav'
 
 import { applyPlan } from './apply'
+import { serialiseSetFile } from './card-sets'
 import { planApply, readCardState, type CardState } from './plan-apply'
 import type { SetRecord } from './types'
 
@@ -125,6 +126,31 @@ describe('planApply', () => {
     )
     // The new files count as present when validating the card as it will be.
     expect(plan.issues.filter((issue) => issue.code === 'slot.file-missing')).toEqual([])
+  })
+
+  // The MD-7 lists 32 entries of a folder (ref 06 §3): every set's samples, anything else in
+  // the root and the `SETS/` folder count.
+  it.each([
+    [29, []],
+    [30, [{ code: 'folder.over-limit', path: '', data: { limit: 32, actual: 33 } }]],
+  ])('warns once the root holds too much, with %i other WAVs', async (strays, expected) => {
+    const library = new MemorySampleLibrary()
+    const added = await addSample(library, 'NEW.wav', 300, 1000)
+    const theirs = await addSample(library, 'OTHER.wav', 301, 2000)
+    const other = withSlots(emptySet(), [theirs.record], { 'other.wav': theirs.id })
+    const store = new MemoryCardStore([
+      [
+        'SETS/set-other.json',
+        serialiseSetFile({ id: 'set-other', name: 'Other', info: other.info }),
+      ],
+      ['OTHER.wav', md7Wav(2000)],
+      ...Array.from({ length: strays }, (_, i): [string, Uint8Array] => [`S${i}.wav`, md7Wav(1)]),
+    ])
+    const set = withSlots(emptySet(), [added.record], { 'new.wav': added.id })
+    const plan = await planApply(set, await stateOf(store), library)
+    expect(plan.issues.filter((issue) => issue.code === 'folder.over-limit')).toEqual(
+      expected.map((issue) => ({ ...issue, severity: 'warning' })),
+    )
   })
 
   it('sends only the missing half when switching to a Set that shares half its samples', async () => {

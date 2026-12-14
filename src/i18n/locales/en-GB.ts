@@ -1968,7 +1968,7 @@ const enGB = {
     folder: {
       'over-limit': 'This folder has {{actual}} entries; the MD-7 lists only the first {{limit}}.',
       'over-limit-root':
-        'The card’s top folder has {{actual}} entries; the MD-7’s own file list shows only the first {{limit}}. Sets still load every sample they use.',
+        'The card’s top folder has {{actual}} files and folders; the MD-7’s own file browser shows only the first {{limit}}. Samples already on pads and slots still play. A firmware update is planned.',
     },
     wav: {
       unreadable: 'This isn’t a WAV file the MD-7 can read.',
