@@ -84,11 +84,24 @@ F0 7D 4D 37 <proto> <seq> <cmd> <payload…> F7
 
 ### 4.4 Speed
 
-Unknown until measured. USB full-speed MIDI carries 3 bytes per 4-byte packet; after 8-to-7
-packing, chunk acks and SD writes, a guess is 30–150 KB/s. A 20 MB set would take 2–10 minutes the
-first time and seconds after that, since only changes go. **The first firmware task is a
-throughput spike** (§8, F1): if it's under ~30 KB/s, we revisit a vendor-class USB interface or a
-USB mass-storage mode for bulk transfer, keeping SysEx for control.
+Measured on the unit on 2026-12-14 (F1, from a Mac over CoreMIDI, 384-byte chunks, 3 MB a run,
+no errors in any run):
+
+| Requests in flight | Device → host | Host → device RAM | Host → device SD |
+| ------------------ | ------------- | ----------------- | ---------------- |
+| 1                  | 99 KB/s       | 108 KB/s          | 70 KB/s          |
+| 2                  | 126 KB/s      | 160 KB/s          | 121 KB/s         |
+| 4                  | 126 KB/s      | 162 KB/s          | 128 KB/s         |
+
+`PING` round trip: 0.6 ms median, 2 ms worst. So SysEx is fast enough and we stay on it: a 20 MB
+set takes about 2½ minutes the first time and seconds after that, since only changes go. The
+editor keeps 2–4 `WRITE_CHUNK`s in flight; more gains nothing.
+
+The spike found one firmware bug to carry into F2: reading TinyUSB's MIDI FIFO from another task
+loses a few event packets in about one long message in 2000, because the OUT endpoint can be
+re-armed before TinyUSB has copied the last packet out. Board C now drains it in TinyUSB's own
+task. Still unmeasured: audio while a transfer runs (`SYNC_BEGIN` stops playback anyway), Windows
+and Chrome's own Web MIDI path.
 
 ## 5. Sets and the card: many sets, quick switching
 
@@ -195,7 +208,7 @@ Firmware packages are PRs to the firmware repos; the owner merges them
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------- |
 | FL  | File list past 32 entries ([protocol #3](https://github.com/moriarty486/md7_protocol/pull/3), [sound engine #10](https://github.com/moriarty486/md7_sound_engine_amy/pull/10), [display #4](https://github.com/moriarty486/md7_display/pull/4)): page the `SD_LIST` reply (offset + count) so the loader scrolls through every WAV; then, optionally, list only the active set's samples first | sound engine, display, protocol | —        |
 | P0  | Protocol spec with golden vectors; owner review ([sound engine #9](https://github.com/moriarty486/md7_sound_engine_amy/pull/9))                                                                                                                                                                                                                                                                | sound engine `doc/`             | —        |
-| F1  | Spike: SysEx framing, 512-byte buffer, `HELLO`, raw chunk echo; **measure throughput** on the unit                                                                                                                                                                                                                                                                                             | sound engine                    | P0 draft |
+| F1  | Spike: SysEx framing, 512-byte buffer, `HELLO`, raw chunk echo; **measure throughput** on the unit. Done: 120–160 KB/s (§4.4), [sound engine #11](https://github.com/moriarty486/md7_sound_engine_amy/pull/11)                                                                                                                                                                                 | sound engine                    | P0 draft |
 | F2  | Card commands: `CARD_INFO`, `LIST`, `HASH`, `READ`, `WRITE_*`, `DELETE`, `RENAME`, `SYNC_*`, `CARD_CHANGED`                                                                                                                                                                                                                                                                                    | sound engine, protocol          | F1       |
 | F3  | UART tunnel `CMD_HOST_REQ`/`CMD_HOST_RSP`; reload slots and kit on `SYNC_END`; "Syncing…" screen                                                                                                                                                                                                                                                                                               | protocol, display, sound eng.   | F1       |
 | F4  | Params over the tunnel: table, `GET`/`SET`/`DUMP`, `PARAM_CHANGED` for Free Play sound and Settings                                                                                                                                                                                                                                                                                            | display                         | F3       |
@@ -237,7 +250,8 @@ Each UI package follows AGENTS.md: strings through `t()`, a rendered keyboard te
 
 ## 10. Risks
 
-- **Throughput** may make first syncs slow (F1 decides).
+- **Throughput**: measured at 120–160 KB/s (§4.4), enough. Chrome's Web MIDI may be slower than
+  CoreMIDI; E1 measures it.
 - **On-device file list**: until FL ships, a card with many sets hides most of its samples from
   the device's own loader. The editor should warn when the pool passes 32 WAVs.
 - **SD contention**: writing while streaming samples can glitch audio; `SYNC_BEGIN` stops playback.
