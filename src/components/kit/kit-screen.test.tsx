@@ -92,12 +92,42 @@ describe('KitScreen', () => {
     expect(e4.getAttribute('aria-pressed')).toBe('true')
   })
 
+  it('plays a pad on the MD-7 when asked to, and lets it go afterwards', async () => {
+    const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
+    await renderKit(device)
+    const user = userEvent.setup()
+    const midi = (await device.requestMidi()) as unknown as { sent: Uint8Array[] }
+    const notes = () =>
+      midi.sent
+        .filter((message) => (message[0] & 0xf0) === 0x90 || (message[0] & 0xf0) === 0x80)
+        .map((message) => [...message])
+    const onMd7 = await screen.findByRole('radio', { name: 'MD-7' })
+    const computer = screen.getByRole<HTMLInputElement>('radio', { name: 'Computer' })
+    expect(computer.checked).toBe(true)
+    // One tab stop, moved with Home and End as well as the arrows.
+    act(() => computer.focus())
+    await user.keyboard('{End}')
+    expect(document.activeElement).toBe(onMd7)
+
+    await user.click(screen.getByRole('button', { name: 'C4: KICK.wav' }))
+    await waitFor(() => expect(notes()[0]).toEqual([0x90, 60, 100]))
+    // The note off follows once the sample has had time to play.
+    await waitFor(() => expect(notes()[1]).toEqual([0x80, 60, 0]), { timeout: 4000 })
+    await user.click(computer)
+    await user.click(screen.getByRole('button', { name: 'C4: KICK.wav' }))
+    await act(async () => {})
+    expect(notes()).toHaveLength(2)
+
+    act(() => device.md7.disconnect())
+    expect(screen.queryByRole('radiogroup', { name: 'Sound from' })).toBeNull()
+  })
+
   it('plays along with the MD-7: velocity sets the level and letting go cuts the sample', async () => {
     const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
     await renderKit(device)
     const user = userEvent.setup()
-    const along = screen.getByRole('switch', { name: 'Play along with the MD-7' })
-    expect(along.getAttribute('aria-checked')).toBe('true')
+    const computer = await screen.findByRole<HTMLInputElement>('radio', { name: 'Computer' })
+    expect(computer.checked).toBe(true)
     // The kit's samples are decoded ahead, in the player's own audio context.
     await waitFor(() => expect(device.audio).toHaveLength(1))
     const [context] = device.audio
@@ -123,7 +153,7 @@ describe('KitScreen', () => {
     expect(c4.className).not.toContain('key-cap-lit')
     expect(screen.queryByText(/^Octave/)).toBeNull()
 
-    await user.click(along)
+    await user.click(screen.getByRole('radio', { name: 'MD-7' }))
     act(() => device.md7.press(60))
     await act(async () => {})
     expect(context.sources).toHaveLength(1)
@@ -161,51 +191,56 @@ describe('KitScreen', () => {
     expect(within(crate).getByText('No samples match.')).toBeTruthy()
   })
 
-  it('adds a WAV from the computer straight onto the chosen key', async () => {
+  it('uploads audio into the sample list, to be put on a pad like any other', async () => {
     const crate = await renderKit()
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'G4: Empty' }))
-    within(crate).getByRole('button', { name: 'Add audio to G4…' })
+    await user.type(within(crate).getByRole('searchbox', { name: 'Search samples' }), 'zzz')
+    within(crate).getByRole('button', { name: 'Upload audio…' })
     const picker = crate.querySelector<HTMLInputElement>('input[type="file"]')!
 
-    await user.upload(picker, new File([md7Wav(4800).slice()], 'ZAP.wav', { type: 'audio/wav' }))
-    await screen.findByRole('button', { name: 'G4: ZAP.wav' })
-    expect(within(crate).getByRole('status').textContent).toBe('10 samples.')
+    await user.upload(picker, [
+      new File([md7Wav(4800).slice()], 'ZAP.wav', { type: 'audio/wav' }),
+      new File([md7Wav(2400).slice()], 'BOP.wav', { type: 'audio/wav' }),
+    ])
+    // The search is cleared so the new samples show, and no pad has changed.
+    await waitFor(() => expect(within(crate).getByRole('status').textContent).toBe('11 samples.'))
+    expect(screen.getByText(/^Added 2 samples\./)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /: ZAP\.wav$/ })).toBeNull()
 
-    // The same file again reuses its slot rather than taking another.
-    await user.click(screen.getByRole('button', { name: 'A4: Empty' }))
+    await user.click(screen.getByRole('button', { name: 'G4: Empty' }))
+    await user.click(within(crate).getByRole('button', { name: /ZAP\.wav, on G4$/ }))
+    await screen.findByRole('button', { name: 'G4: ZAP.wav' })
+
+    // The same file again takes no second slot.
     await user.upload(picker, new File([md7Wav(4800).slice()], 'ZAP.wav', { type: 'audio/wav' }))
-    await screen.findByRole('button', { name: 'A4: ZAP.wav' })
-    expect(within(crate).getByRole('status').textContent).toBe('10 samples.')
+    await screen.findByText('That audio is already in the sample list.')
+    expect(within(crate).getByRole('status').textContent).toBe('11 samples.')
   })
 
-  it('converts a file that is not a WAV on its way onto the key', async () => {
+  it('converts a file that is not a WAV on its way into the list', async () => {
     const bytes = md7Wav(2400)
     const header = readWavInfo(bytes)
     if (header.status !== 'ok') throw new Error('bad fixture')
     convert.mockResolvedValue({ status: 'ok', bytes, info: header.info })
     const crate = await renderKit()
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'G4: Empty' }))
     const picker = crate.querySelector<HTMLInputElement>('input[type="file"]')!
 
     await user.upload(picker, new File(['ID3'], 'ZAP.mp3', { type: 'audio/mpeg' }))
-    await screen.findByRole('button', { name: 'G4: ZAP.wav' })
+    await within(crate).findByRole('button', { name: /ZAP\.wav, on C4$/ })
     expect(convert).toHaveBeenCalledOnce()
   })
 
-  it('says so when a file can’t be decoded, and leaves the key empty', async () => {
+  it('says so when a file can’t be decoded, and adds nothing', async () => {
     convert.mockResolvedValue({ status: 'error', code: 'decode-failed' })
     const crate = await renderKit()
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'G4: Empty' }))
     const picker = crate.querySelector<HTMLInputElement>('input[type="file"]')!
 
     await user.upload(picker, new File(['not audio'], 'BAD.flac', { type: 'audio/flac' }))
     expect((await screen.findByRole('alert')).textContent).toContain(
       'The browser couldn’t decode this file.',
     )
-    expect(screen.getByRole('button', { name: 'G4: Empty' })).toBeTruthy()
     expect(within(crate).getByRole('status').textContent).toBe('9 samples.')
   })
 
@@ -227,9 +262,9 @@ describe('KitScreen', () => {
     })
     expect(search.disabled).toBe(true)
     expect(document.getElementById(search.getAttribute('aria-describedby')!)?.textContent).toBe(
-      'No samples in this Set yet. Add audio from your computer to start.',
+      'No samples in this Set yet. Upload audio from your computer to start.',
     )
-    within(crate).getByRole('button', { name: 'Add audio to C4…' })
+    within(crate).getByRole('button', { name: 'Upload audio…' })
   })
 
   it('moves between crates with the arrow keys', async () => {

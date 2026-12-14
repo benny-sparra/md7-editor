@@ -8,7 +8,7 @@
  * sends the notes to it instead of the browser's synth.
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useKeyboardLayout } from '@/hooks/use-computer-keys'
@@ -31,6 +31,7 @@ import { KeyBed } from '@/components/kit/key-bed'
 import { errorMessage, noteName } from '@/components/messages'
 import { FloatingWindow } from '@/components/shell/floating-window'
 import { IconButton } from '@/components/ui/icon-button'
+import { Segmented } from '@/components/ui/segmented'
 import { Toast, useDismissable } from '@/components/ui/toast'
 
 /** The MD-7 shifts its keys up to two octaves either way (ref 05 §2.3). */
@@ -58,51 +59,6 @@ const DEFAULT_PATCH: KeyboardPatch = {
 
 const OUTPUTS = ['browser', 'md7'] as const
 type Output = (typeof OUTPUTS)[number]
-
-/** Where the notes play: radio buttons, so one tab stop moved with the arrow keys. */
-function OutputSwitch({ value, onChange }: { value: Output; onChange: (output: Output) => void }) {
-  const { t } = useTranslation()
-  const name = useId()
-
-  const jump = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    const to = { Home: 0, End: OUTPUTS.length - 1 }[event.key]
-    if (to === undefined) return
-    event.preventDefault()
-    const radios = event.currentTarget.closest('[role="radiogroup"]')?.querySelectorAll('input')
-    radios?.[to].focus()
-    onChange(OUTPUTS[to])
-  }
-
-  return (
-    <div
-      role="radiogroup"
-      aria-label={t('patches.keyboard.output')}
-      className="flex rounded-sm border border-field-edge bg-well p-0.5"
-    >
-      {OUTPUTS.map((output) => (
-        <label
-          key={output}
-          className={cn(
-            'relative flex h-7 cursor-pointer items-center rounded-xs px-2.5 font-display text-[10px] font-semibold tracking-[0.12em] uppercase has-focus-visible:outline-2 has-focus-visible:outline-glow',
-            output === value
-              ? 'bg-key text-key-ink shadow-[inset_0_-2px_0_var(--color-key-edge)]'
-              : 'text-muted-foreground hover:text-heading',
-          )}
-        >
-          <input
-            type="radio"
-            name={name}
-            checked={output === value}
-            onChange={() => onChange(output)}
-            onKeyDown={jump}
-            className="absolute inset-0 cursor-pointer opacity-0"
-          />
-          {t(`patches.keyboard.outputs.${output}`)}
-        </label>
-      ))}
-    </div>
-  )
-}
 
 /** One end of the octave control. At its limit it keeps focus, and says why it does nothing. */
 function OctaveButton({
@@ -265,7 +221,17 @@ export function PatchKeyboard({
       >
         <div data-patch-keyboard className="flex flex-col gap-3 p-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {connected && <OutputSwitch value={output} onChange={setOutput} />}
+            {connected && (
+              <Segmented
+                label={t('patches.keyboard.output')}
+                value={output}
+                options={OUTPUTS.map((value) => ({
+                  value,
+                  label: t(`patches.keyboard.outputs.${value}`),
+                }))}
+                onChange={setOutput}
+              />
+            )}
             <div
               role="group"
               aria-label={t('patches.keyboard.octave')}

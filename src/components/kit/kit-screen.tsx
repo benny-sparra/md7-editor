@@ -5,8 +5,8 @@
  * filters the crate, as the bank rail does on the Patches screen, and the search narrows it by
  * slot number, name or path. Tiles are one line each, so all 102 user slots stay browsable.
  */
-import { FileAudio, Grid3x3, Printer, Star } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
+import { Grid3x3, Printer, Star, Upload } from 'lucide-react'
+import { useCallback, useEffect, useId, useRef, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
@@ -16,6 +16,7 @@ import { useKit } from '@/hooks/use-kit'
 import { useKitFill, type FillSource } from '@/hooks/use-kit-fill'
 import { useKitFileImport } from '@/hooks/use-kit-file-import'
 import { useKitPlayer } from '@/hooks/use-kit-player'
+import { useMd7Pads } from '@/hooks/use-md7-pads'
 import { useSetSamples } from '@/hooks/use-set-samples'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { usePeaks } from '@/hooks/use-peaks'
@@ -41,9 +42,9 @@ import { Button, inputClass } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
+import { Segmented } from '@/components/ui/segmented'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
-import { Switch } from '@/components/ui/switch'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
 import { TagsDialog } from '@/components/samples/tags-dialog'
@@ -127,7 +128,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
   const [dragging, setDragging] = useState(false)
   // Each assignment bumps the count, which replays the landing flash on that key.
   const [landed, setLanded] = useState<{ key: number; count: number } | null>(null)
-  const [playFromDevice, setPlayFromDevice] = useState(true)
+  const [soundFrom, setSoundFrom] = useState<'computer' | 'md7'>('computer')
   const [crate, setCrate] = useState<Crate>('all')
   // A tag or role the crate is narrowed to (docs/plan/tagging.md §8), as the select's value.
   const [tagCrateValue, setTagCrateValue] = useState('')
@@ -147,9 +148,14 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
   const { pads } = kit.state
   const pad = pads[selected]
   const store = set.state.source
-  const playingAlong = playFromDevice && monitor.connection === 'connected'
+  const connected = monitor.connection === 'connected'
+  const onMd7 = soundFrom === 'md7' && connected
+  // The MD-7 sends back every note it plays, so playing along then would sound each pad twice.
+  const playingAlong = connected && !onMd7
   const player = useKitPlayer(store, pads, playingAlong)
   const [playerError, dismissPlayerError] = useDismissable(player.error)
+  // The MD-7 sends on the channel it listens on, so what it last played says which.
+  const md7 = useMd7Pads(store, monitor.monitor.channel ?? 1)
 
   /** Tags… in a key's menu, which needs the key's file to be a Library sample. */
   const tagsItem = (file: string, name: string | null) => {
@@ -199,13 +205,24 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
 
   const play = (key: number) => {
     const record = pads[key]?.record
-    if (record && store) void audition.actions.playSlot(store, record)
+    if (!record || !store) return
+    if (onMd7) void md7.play(key, record)
+    else void audition.actions.playSlot(store, record)
   }
   const assign = (key: number, slot: SlotNumber) => {
     kit.actions.assign(key, slot)
     setLanded((current) => ({ key, count: (current?.count ?? 0) + 1 }))
   }
-  const fileImport = useKitFileImport(set, slots.actions, assign)
+  // Null until an upload finishes; then how many new samples it brought.
+  const [uploaded, setUploaded] = useState<number | null>(null)
+  const onUploaded = useCallback((count: number) => {
+    setUploaded(count)
+    // Show the whole list, so what arrived isn't hidden by a filter.
+    setCrate('all')
+    setTagCrateValue('')
+    setQuery('')
+  }, [])
+  const fileImport = useKitFileImport(set, slots.actions, onUploaded)
   const [importError, dismissImportError] = useDismissable(fileImport.error)
   // The computer keyboard plays a key as clicking it does: it picks the key and plays it.
   const typing = useComputerKeys((key) => {
@@ -309,6 +326,11 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
             : errorMessage(t, importError)}
         </Toast>
       )}
+      {uploaded !== null && (
+        <Toast onDismiss={() => setUploaded(null)} autoDismiss>
+          {uploaded === 0 ? t('kit.alreadyInSet') : t('kit.uploaded', { count: uploaded })}
+        </Toast>
+      )}
       {filled && (
         <Toast onDismiss={() => setFilled(null)} autoDismiss={filled.result.complete}>
           {filled.result.complete ? (
@@ -405,24 +427,36 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
                 </li>
               ))}
             </ol>
-            <Button
-              icon={<Grid3x3 size={14} aria-hidden />}
-              onClick={() => {
-                setFilled(null)
-                setFilling(true)
-              }}
-            >
-              {t('kitFill.open')}
-            </Button>
-            <Switch
-              label={t('kit.playFromDevice')}
-              checked={playFromDevice}
-              onChange={setPlayFromDevice}
-            />
-            <InfoTip className="-my-1 shrink-0">
-              <p>{t('kit.playFromDeviceNote')}</p>
-              <p className="mt-2">{t('kit.bootNote')}</p>
-            </InfoTip>
+            {/* One box, so the info tip never wraps away from the choice it explains. */}
+            <div className="flex items-center gap-2">
+              {connected && (
+                <>
+                  <span
+                    aria-hidden
+                    className="font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase"
+                  >
+                    {t('kit.soundFrom')}
+                  </span>
+                  <Segmented
+                    label={t('kit.soundFrom')}
+                    value={soundFrom}
+                    options={[
+                      { value: 'computer', label: t('kit.sound.computer') },
+                      { value: 'md7', label: t('kit.sound.md7') },
+                    ]}
+                    onChange={(next) => {
+                      setSoundFrom(next)
+                      if (next === 'md7') audition.actions.stop()
+                      else md7.stop()
+                    }}
+                  />
+                </>
+              )}
+              <InfoTip className="-my-1 shrink-0">
+                <p>{t('kit.soundFromNote')}</p>
+                <p className="mt-2">{t('kit.bootNote')}</p>
+              </InfoTip>
+            </div>
           </div>
 
           {/* Below `sm` the keys would be too narrow for their names: the bed keeps its width and scrolls. */}
@@ -571,24 +605,32 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
               </p>
               <Button
                 className={cn(!used.length && 'mr-auto')}
+                icon={<Grid3x3 size={14} aria-hidden />}
+                onClick={() => {
+                  setFilled(null)
+                  setFilling(true)
+                }}
+              >
+                {t('kitFill.open')}
+              </Button>
+              <Button
                 icon={
-                  fileImport.busy ? <DiscIcon turning muted /> : <FileAudio size={14} aria-hidden />
+                  fileImport.busy ? <DiscIcon turning muted /> : <Upload size={14} aria-hidden />
                 }
                 disabled={fileImport.busy}
                 onClick={() => fileInput.current?.click()}
               >
-                {fileImport.busy
-                  ? t('kit.addingFile')
-                  : t('kit.addFile', { note: kitKeyName(selected) })}
+                {fileImport.busy ? t('kit.addingFile') : t('kit.upload')}
               </Button>
               <input
                 ref={fileInput}
                 type="file"
                 hidden
+                multiple
                 accept={AUDIO_ACCEPT}
                 onChange={(event) => {
-                  const file = event.target.files?.[0]
-                  if (file) fileImport.add(file, selected)
+                  setUploaded(null)
+                  fileImport.add([...(event.target.files ?? [])])
                   event.target.value = ''
                 }}
               />
