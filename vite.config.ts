@@ -43,12 +43,12 @@ const isolationHeaders = {
 export default defineConfig(({ mode }) => {
   // Web MIDI needs a secure context, so `npm run dev` serves HTTPS with the mkcert certificate
   // from `npm run setup:https`.
+  const keyPath = path.resolve(import.meta.dirname, '.cert/localhost-key.pem')
+  const certPath = path.resolve(import.meta.dirname, '.cert/localhost.pem')
+  // Tools that load this config (Knip) pass the `https` mode on machines with no certificate.
   const https =
-    mode === 'https'
-      ? {
-          key: fs.readFileSync(path.resolve(import.meta.dirname, '.cert/localhost-key.pem')),
-          cert: fs.readFileSync(path.resolve(import.meta.dirname, '.cert/localhost.pem')),
-        }
+    mode === 'https' && fs.existsSync(keyPath) && fs.existsSync(certPath)
+      ? { key: fs.readFileSync(keyPath), cert: fs.readFileSync(certPath) }
       : undefined
 
   return {
