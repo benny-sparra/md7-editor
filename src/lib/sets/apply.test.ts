@@ -11,7 +11,7 @@ import type { MemorySampleLibrary } from '@/lib/workspace/memory-sample-library'
 
 import { applyPlan, type ApplyProgress } from './apply'
 import { SetSyncError } from './errors'
-import { planApply, readCardState } from './plan-apply'
+import { planApply, readCardState, renameSetPaths } from './plan-apply'
 import type { SetRecord } from './types'
 
 /** A card that refuses the `failOn`th write (1-based). */
@@ -76,15 +76,22 @@ describe('applyPlan', () => {
       { removeUnused: false },
       (step) => progress.push(step),
     )
-    expect(progress.map((step) => step.path)).toEqual(['new/N0.wav', 'new/N1.wav', MANIFEST_PATH])
+    expect(progress.map((step) => step.path)).toEqual([
+      'N0.wav',
+      'N1.wav',
+      'SETS/set-typical.json',
+      MANIFEST_PATH,
+      'SETS/active',
+    ])
     expect(progress.at(-1)).toEqual({
       done: plan.totalBytes,
       total: plan.totalBytes,
-      path: MANIFEST_PATH,
+      path: 'SETS/active',
     })
     expect(await readManifest(store)).toBe(plan.manifestText)
 
-    const after = await planApply(set, await readCardState(store), library)
+    const moved = { ...set, ...renameSetPaths(set, plan.renames) }
+    const after = await planApply(moved, await readCardState(store), library)
     expect(after.writes).toEqual([])
     expect(after.manifest).toBe('same')
     // The old files stay unless the user asks.
@@ -110,20 +117,23 @@ describe('applyPlan', () => {
       removeUnused: true,
     }).catch((caught: unknown) => caught)
     expect(error).toBeInstanceOf(SetSyncError)
-    expect(error).toMatchObject({ code: 'quota', step: 'wav', path: 'new/N1.wav' })
+    expect(error).toMatchObject({ code: 'quota', step: 'wav', path: 'N1.wav' })
     expect(await readManifest(store)).toBe(before)
     expect(await store.exists(MANIFEST_TMP_PATH)).toBe(false)
     expect(await store.exists('kits/808/KICK.wav')).toBe(true)
   })
 
-  it('reports a failed manifest save and keeps the old manifest', async () => {
+  it.each([
+    [3, 'SETS/set-typical.json'],
+    [4, MANIFEST_PATH],
+  ])('reports failed save %i and keeps the old manifest', async (failOn, path) => {
     const { set, library } = await changedSet()
-    const store = new FailingCardStore(3)
+    const store = new FailingCardStore(failOn)
     const before = await readManifest(store)
     const plan = await planApply(set, await readCardState(store), library)
     await expect(
       applyPlan(store, plan, (id) => library.readMd7(id), { removeUnused: false }),
-    ).rejects.toMatchObject({ code: 'quota', step: 'manifest', path: MANIFEST_PATH })
+    ).rejects.toMatchObject({ code: 'quota', step: 'manifest', path })
     expect(await readManifest(store)).toBe(before)
   })
 
@@ -133,9 +143,9 @@ describe('applyPlan', () => {
     const plan = await planApply(set, await readCardState(store), library)
     await expect(
       applyPlan(store, plan, () => Promise.reject(new Error('gone')), { removeUnused: false }),
-    ).rejects.toMatchObject({ code: 'sample-missing', step: 'wav', path: 'new/N0.wav' })
+    ).rejects.toMatchObject({ code: 'sample-missing', step: 'wav', path: 'N0.wav' })
     await expect(
       applyPlan(store, plan, async () => new Uint8Array(3), { removeUnused: false }),
-    ).rejects.toMatchObject({ code: 'sample-changed', step: 'wav', path: 'new/N0.wav' })
+    ).rejects.toMatchObject({ code: 'sample-changed', step: 'wav', path: 'N0.wav' })
   })
 })

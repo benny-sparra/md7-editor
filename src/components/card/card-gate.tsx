@@ -13,6 +13,7 @@ const ACTION_KEYS: Record<CardAction, `card.errorAction.${CardAction}`> = {
   backup: 'card.errorAction.backup',
   plan: 'card.errorAction.plan',
   apply: 'card.errorAction.apply',
+  activate: 'card.errorAction.activate',
   import: 'card.errorAction.import',
   remove: 'card.errorAction.remove',
 }

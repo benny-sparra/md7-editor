@@ -476,7 +476,7 @@ const enGB = {
       steps: 'How sets work',
       build: 'Build',
       buildBody:
-        'A set is everything one SD card holds: the samples in its slots and its kit. Shape the active one on the Samples, Pads and Patches screens.',
+        'A set is one load for the MD-7: the samples in its slots and its kit. A card can carry several. Shape the active one on the Samples, Pads and Patches screens.',
       apply: 'Apply',
       applyBody:
         'Sets save in this browser as you go. When one’s ready, write it to an SD card; nothing reaches a card until you do.',
@@ -575,6 +575,8 @@ const enGB = {
       manage: 'Manage sets',
       notApplied: 'Not on a card yet',
       changed: 'Changed since last applied',
+      onCard: 'On card',
+      activeOnCard: 'Active on card',
     },
     needed: 'Choose or make a set to use this screen. A set holds the slots and kit you edit here.',
     goToSets: 'Go to Home',
@@ -599,12 +601,14 @@ const enGB = {
       backup: 'Couldn’t back up the card first, so nothing was written.',
       plan: 'Couldn’t compare the card with the set.',
       apply: 'Couldn’t apply the set to the card.',
+      activate: 'Couldn’t change the active set on the card.',
       import: 'Couldn’t import the card as a set.',
       remove: 'Couldn’t remove a file from the card.',
     },
     applyStopped: {
       wav: 'The card still has its old manifest, so it plays as it did before.',
       manifest: 'The card still has its old manifest, so it plays as it did before.',
+      pointer: 'The card plays the new set, but couldn’t record which of its sets that is.',
       remove: 'The set is on the card, but a file it no longer uses couldn’t be removed.',
       export: 'The card still has its old manifest, so it plays as it did before.',
     },
@@ -628,14 +632,15 @@ const enGB = {
       readOnly: 'The card is open read only, so nothing can be written to it.',
       writes: 'Files to write',
       noWrites: 'Every file the set uses is already on the card.',
-      reason: {
-        missing: 'new',
-        different: 'changed',
-      },
       manifest: {
         same: 'The manifest on the card already matches.',
         changed: 'The manifest on the card is rewritten.',
+        kept: 'The card goes on playing what it plays now.',
       },
+      makeActive: 'Make it the active set on the card',
+      keeps: '{{name}}, which the card plays now, stays on it as a set.',
+      removalBlocked: 'A manifest on this card can’t be read, so no files are offered for removal.',
+      added: 'Added {{set}} to the card. It isn’t the active set.',
       total: 'Total to write: {{size}}',
       drift:
         'This card has changed since the set was last applied to it. Applying overwrites those changes.',
@@ -644,7 +649,7 @@ const enGB = {
       issues: 'Checks on the card as it will be',
       removeUnused: 'Remove files no longer used',
       removeHint:
-        'Files the card’s manifest uses and this set doesn’t. Mic takes, and files no manifest used, are never removed.',
+        'Files a set on the card uses now that none will use afterwards. Mic takes, and files no set used, are never removed.',
       confirm: 'Apply',
       starting: 'Starting…',
       progress: 'Written {{done}} of {{total}}: {{path}}',
@@ -678,6 +683,28 @@ const enGB = {
       adding: 'Adding…',
       added: 'In the Library',
       failed: 'Couldn’t add it',
+    },
+    sets: {
+      title: 'Sets on {{card}}',
+      closedTitle: 'Sets on an SD card',
+      closedBody:
+        'A card can carry several sets. Open one to see them and choose which the MD-7 plays.',
+      open: 'Open card',
+      list: 'Sets on the card',
+      none: 'This card doesn’t list any sets yet. Applying a set starts the list.',
+      active: 'Active',
+      activeChanged: 'Active, changed on the card',
+      makeActive: 'Make active',
+      makeActiveLabel: 'Make {{name}} active',
+      broken_one: '{{count}} set file on this card can’t be read.',
+      broken_other: '{{count}} set files on this card can’t be read.',
+      confirmTitle: 'Make {{name}} active on {{card}}?',
+      confirmBody: 'The MD-7 plays it after you switch it off and on. No audio needs copying.',
+      confirmKept: 'Changes made to {{name}} on the card stay with it.',
+      confirmLost:
+        'What the card plays now isn’t one of these sets, so it will be replaced. To keep it, make a new set from the card first.',
+      confirm: 'Make active',
+      done: '{{name}} is now the active set on the card.',
     },
     summary: {
       label: 'Card',
@@ -1944,6 +1971,8 @@ const enGB = {
     },
     folder: {
       'over-limit': 'This folder has {{actual}} entries; the MD-7 lists only the first {{limit}}.',
+      'over-limit-root':
+        'The card’s top folder has {{actual}} files and folders; the MD-7’s own file browser shows only the first {{limit}}. Samples already on pads and slots still play. A firmware update is planned.',
     },
     wav: {
       unreadable: 'This isn’t a WAV file the MD-7 can read.',

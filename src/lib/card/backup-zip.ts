@@ -1,6 +1,6 @@
 /**
- * The card backup (docs/v1-spec.md §4.3): a zip of `load_info.json` plus every WAV the manifest
- * references, as the card spells their paths. `useCard` takes one before the first write of a
+ * The card backup (docs/v1-spec.md §4.3): a zip of `load_info.json`, the other set files given and
+ * every WAV those manifests reference, as the card spells their paths. `useCard` takes one before the first write of a
  * session; the Card screen offers one on demand.
  */
 import type { Zippable } from 'fflate'
@@ -12,6 +12,7 @@ export async function buildBackupZip(
   store: CardStore,
   entries: readonly CardEntry[],
   info: LoadInfo,
+  sets: { infos: readonly LoadInfo[]; paths: readonly string[] } = { infos: [], paths: [] },
 ): Promise<Uint8Array> {
   const onCard = new Map<string, string>()
   for (const entry of entries) {
@@ -19,14 +20,15 @@ export async function buildBackupZip(
   }
   const paths = new Set<string>()
   if (onCard.has(MANIFEST_PATH)) paths.add(MANIFEST_PATH)
-  for (const record of info.slots) {
-    const path = onCard.get(record.file.toLowerCase())
+  const slots = [info, ...sets.infos].flatMap((manifest) => manifest.slots)
+  for (const file of [...sets.paths, ...slots.map((record) => record.file)]) {
+    const path = onCard.get(file.toLowerCase())
     if (path) paths.add(path)
   }
   const files: Zippable = {}
   for (const path of paths) {
     // WAVs barely compress; storing them keeps the zip quick to build.
-    files[path] = [await store.read(path), { level: path === MANIFEST_PATH ? 6 : 0 }]
+    files[path] = [await store.read(path), { level: /\.wav$/i.test(path) ? 0 : 6 }]
   }
   // Loaded on first backup, so the zip code stays out of the main chunk.
   const { zipSync } = await import('fflate')

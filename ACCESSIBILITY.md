@@ -119,10 +119,16 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   has a Role menu, and the list's actions menu gives every sample without a role the one its name
   suggests. While the Library is empty it shows only a line saying so and an Import audio button,
   which opens the Import tab and moves focus to that tab.
-- **Applying to a card.** Apply to card, a button on the active set and an item in its menu, asks for the card if none is
+- **Sets on a card.** Under the sets, Home lists the sets on the open card with each one's sample
+  count and which is active, in words; with no card open it offers Open card. Each other set has a
+  Make active button named for it, which asks first in a dialog that starts on Close. Once
+  written, focus moves to the status line saying which set is active. The header's list of sets and
+  Home's also say "On card" or "Active on card" in text.
+- **Applying to a card.** When the card plays a different set, the apply dialog has a ticked Make
+  it the active set on the card checkbox, and says which set stays on the card. Apply to card, a button on the active set and an item in its menu, asks for the card if none is
   open, first in a dialog that lists how to get the card into the computer, with focus on Choose
-  card. It then compares it with the set in a dialog that lists every file to write with its size and
-  reason, the manifest change, the total, a warning if the card changed since the last apply, any
+  card. It then compares it with the set in a dialog that lists every file to write with its size,
+  the manifest change, the total, a warning if the card changed since the last apply, any
   file the set can't supply, and the checks on the card as it will be. If sounds on the card would
   stop playing, it lists them and offers to import the card as a set instead. The dialog starts on its
   Close button, so `Enter` never writes by accident, and its footer holds only Apply. Remove files

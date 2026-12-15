@@ -60,7 +60,8 @@ test('selects a range, fades it out, undoes, reverses and saves the edit', async
   const manifest = JSON.parse((await readCardFile(page, 'typical', 'load_info.json')) ?? '{}') as {
     slots: { slot: number; file: string }[]
   }
-  expect(manifest.slots.find((slot) => slot.slot === 258)?.file).toBe('kits/808/KICK-edit.wav')
-  expect(await readCardFile(page, 'typical', 'kits/808/KICK-edit.wav')).not.toBeNull()
+  // The edit joins the card's shared pool, in its top folder.
+  expect(manifest.slots.find((slot) => slot.slot === 258)?.file).toBe('KICK-edit.wav')
+  expect(await readCardFile(page, 'typical', 'KICK-edit.wav')).not.toBeNull()
   expect(await readCardFile(page, 'typical', 'kits/808/KICK.wav')).not.toBeNull()
 })

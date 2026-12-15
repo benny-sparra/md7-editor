@@ -37,7 +37,7 @@ export function useSetOnCard(
   const [applying, setApplying] = useState<SetPlan | null>(null)
   // Apply was asked for with no card open, so first say how to get the card to this computer.
   const [askingCard, setAskingCard] = useState(false)
-  const [done, setDone] = useState<'applied' | 'imported' | null>(null)
+  const [done, setDone] = useState<'applied' | 'added' | 'imported' | null>(null)
   const [skipped, setSkipped] = useState(0)
   // How many samples the apply dialog's button just put on the pads.
   const [filled, setFilled] = useState(0)
@@ -65,15 +65,22 @@ export function useSetOnCard(
     set.actions.edit(() => info)
     if (!(await set.actions.flush())) return setApplying(null)
     // A plan that can't be redone closes the dialog: the old one would write the empty pads.
-    setApplying(await card.actions.plan({ ...record, info }))
+    setApplying(await card.actions.plan({ ...record, info }, { activate: applying?.activate }))
     setFilled(info.kit.filter((value) => value !== KIT_EMPTY).length)
+  }
+
+  /** Compares the card with the set again, adding it beside the active set or in its place. */
+  const chooseActive = async (activate: boolean) => {
+    // A second change while the card is being read would be refused, closing the dialog.
+    if (!record || busy !== null) return
+    setApplying(await card.actions.plan(record, { activate }))
   }
 
   const apply = async (options: { removeUnused: boolean }) => {
     if (!applying) return
     const ok = await card.actions.apply(applying, options)
     setApplying(null)
-    if (ok) setDone('applied')
+    if (ok) setDone(applying.activate ? 'applied' : 'added')
   }
 
   const importOpenCard = async () => {
@@ -114,6 +121,11 @@ export function useSetOnCard(
           {skipped > 0 && ` ${t('card.importSet.skipped', { count: skipped })}`}
         </Toast>
       )}
+      {done === 'added' && record && (
+        <Toast onDismiss={() => setDone(null)} autoDismiss>
+          {t('card.apply.added', { set: record.name })}
+        </Toast>
+      )}
       {backupZip && backupZip.takenAt !== seenBackup && (
         <Toast onDismiss={() => setSeenBackup(backupZip.takenAt)} autoDismiss>
           {t('card.backup.zipTaken', { file: backupZip.fileName, time: time(backupZip.takenAt) })}
@@ -141,6 +153,7 @@ export function useSetOnCard(
           emptyPads={!hasPads && record.info.slots.length > 0}
           filledPads={filled}
           onFillPads={() => void fillPads()}
+          onActivateChange={(activate) => void chooseActive(activate)}
           onKeepCard={() => void keepCard()}
           onApply={(options) => void apply(options)}
           onCancel={() => setApplying(null)}

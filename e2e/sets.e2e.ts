@@ -99,7 +99,7 @@ test('switches sets from the header and sees the transfer size change', async ({
   await expect(page.getByRole('button', { name: 'Set: typical copy' })).toBeVisible()
   await addSample(page, 'Clap', 48_000)
 
-  await expectToWrite(page, 'samples/Clap.wav', '94 KB')
+  await expectToWrite(page, 'Clap.wav', '94 KB')
 
   // The header's switcher, from the keyboard.
   const switcher = page.getByRole('button', { name: 'Set: typical copy' })
@@ -125,5 +125,5 @@ test('switches sets from the header and sees the transfer size change', async ({
 
   await trigger.click()
   await page.getByRole('option', { name: /^typical copy/ }).click()
-  await expectToWrite(page, 'samples/Clap.wav', '94 KB')
+  await expectToWrite(page, 'Clap.wav', '94 KB')
 })

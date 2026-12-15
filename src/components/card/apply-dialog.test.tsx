@@ -9,8 +9,8 @@ const plan = (overrides: Partial<SetPlan> = {}): SetPlan => ({
   setId: 'set-a',
   cardLabel: 'SD',
   writes: [
-    { path: 'samples/KICK.wav', sampleId: 'kick', bytes: 96_044, reason: 'missing' },
-    { path: 'samples/SNARE.wav', sampleId: 'snare', bytes: 48_044, reason: 'different' },
+    { path: 'samples/KICK.wav', sampleId: 'kick', bytes: 96_044 },
+    { path: 'samples/SNARE.wav', sampleId: 'snare', bytes: 48_044 },
   ],
   unchanged: [],
   removable: ['samples/OLD.wav'],
@@ -19,6 +19,13 @@ const plan = (overrides: Partial<SetPlan> = {}): SetPlan => ({
   manifest: 'changed',
   manifestText: '{}',
   manifestHash: 'hash',
+  keep: null,
+  setFile: null,
+  pointer: null,
+  removalBlocked: false,
+  activate: true,
+  optional: false,
+  renames: {},
   totalBytes: 144_588,
   drift: 'none',
   issues: [],
@@ -57,9 +64,29 @@ describe('ApplyDialog', () => {
       within(writes)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['samples/KICK.wavnew, 94 KB', 'samples/SNARE.wavchanged, 47 KB'])
+    ).toEqual(['samples/KICK.wav94 KB', 'samples/SNARE.wav47 KB'])
     expect(within(dialog).getByText('The manifest on the card is rewritten.')).toBeTruthy()
     expect(within(dialog).getByText(/^Total to write: /)).toBeTruthy()
+  })
+
+  it('warns that the MD-7’s own file list stops at 32 entries in the top folder', () => {
+    const { dialog } = renderDialog({
+      plan: plan({
+        issues: [
+          {
+            code: 'folder.over-limit',
+            severity: 'warning',
+            path: '',
+            data: { limit: 32, actual: 33 },
+          },
+        ],
+      }),
+    })
+    expect(
+      within(dialog).getByText(
+        /top folder has 33 files and folders.*shows only the first 32\. Samples already on pads and slots still play\. A firmware update is planned\./,
+      ),
+    ).toBeTruthy()
   })
 
   it('starts on the close button and cancels from it', async () => {
@@ -129,5 +156,26 @@ describe('ApplyDialog', () => {
     for (const name of ['Close', 'Apply']) {
       expect(within(dialog).getByRole('button', { name }).hasAttribute('disabled')).toBe(true)
     }
+  })
+})
+
+describe('ApplyDialog on a card playing another set', () => {
+  it('offers to leave that set active, and says what stays', async () => {
+    const onActivateChange = vi.fn()
+    renderDialog({
+      plan: plan({
+        optional: true,
+        keep: { path: 'SETS/a.json', text: '{}', name: 'Old kit' },
+      }),
+      onActivateChange,
+    })
+    screen.getByText('Old kit, which the card plays now, stays on it as a set.')
+    const box = screen.getByRole<HTMLInputElement>('checkbox', {
+      name: 'Make it the active set on the card',
+    })
+    expect(box.checked).toBe(true)
+    box.focus()
+    await userEvent.setup().keyboard(' ')
+    expect(onActivateChange).toHaveBeenCalledWith(false)
   })
 })

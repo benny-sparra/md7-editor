@@ -63,7 +63,7 @@ test('opens a card as a set, imports a WAV, assigns it to a slot and a key, and 
   expect(saved.version).toBe(3)
   expect(saved.kit[7]).toBe(267)
   expect(saved.slots.find((slot) => slot.slot === 267)).toMatchObject({
-    file: 'samples/Snare Hit.wav',
+    file: 'Snare Hit.wav',
     sample_rate_hz: 48_000,
     channels: 1,
     frames: 4800,
@@ -73,7 +73,7 @@ test('opens a card as a set, imports a WAV, assigns it to a slot and a key, and 
   expect(numbers).toEqual(numbers.toSorted((a, b) => a - b))
   // Written the way the firmware's cJSON prints it (ref 06 §6).
   expect(manifest).toMatch(/^{\n\t"version":\t3,\n\t"trim_unit":\t"frames",/)
-  expect(await readCardFile(page, 'typical', 'samples/Snare Hit.wav')).not.toBeNull()
+  expect(await readCardFile(page, 'typical', 'Snare Hit.wav')).not.toBeNull()
 })
 
 test('opens a broken card, shows its issues, fixes some in its set and applies', async ({
