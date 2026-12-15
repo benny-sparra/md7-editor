@@ -161,11 +161,20 @@ describe('readSetZip', () => {
     const zip = zipSync({
       [MANIFEST_PATH]: encoder.encode(manifest(['kick.wav'])),
       'kick.wav': md7Wav(100),
-      'huge.bin': [new Uint8Array(1000), { level: 6 }],
+      'huge.bin': [new Uint8Array(1000), { level: 0 }],
     })
-    // Inflating this entry would ask for a 4 GB buffer.
+    // Inflating this entry would ask for a 4 GB buffer. A stored entry is the one place fflate
+    // trusts a declared size, since it checks deflated ones against a 1032:1 ratio.
     const { store } = await readSetZip(declareSize(zip, 'huge.bin', 0xffff_fff0), 'Kit')
     expect(await store.exists('huge.bin')).toBe(false)
+  })
+
+  it('refuses a deflated entry that declares far more than it can inflate to', async () => {
+    const zip = zipSync({
+      [MANIFEST_PATH]: encoder.encode(manifest([])),
+      'huge.bin': [new Uint8Array(1000), { level: 6 }],
+    })
+    expect(await refused(declareSize(zip, 'huge.bin', 0xffff_fff0))).toBe('not-a-zip')
   })
 
   it('keeps the manifest’s warnings and reports files it cannot add', async () => {
@@ -215,8 +224,8 @@ describe('readSetZip', () => {
   it('refuses used files whose declared sizes add up past the limit', async () => {
     const zip = zipSync({
       [MANIFEST_PATH]: encoder.encode(manifest(['a.wav', 'b.wav'])),
-      'a.wav': [md7Wav(100), { level: 6 }],
-      'b.wav': [md7Wav(100), { level: 6 }],
+      'a.wav': [md7Wav(100), { level: 0 }],
+      'b.wav': [md7Wav(100), { level: 0 }],
     })
     const half = Math.ceil(SET_ZIP_LIMITS.usedBytes / 2) + 1
     expect(await refused(declareSize(declareSize(zip, 'a.wav', half), 'b.wav', half))).toBe(
