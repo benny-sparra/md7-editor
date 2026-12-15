@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -177,5 +177,52 @@ describe('ApplyDialog on a card playing another set', () => {
     box.focus()
     await userEvent.setup().keyboard(' ')
     expect(onActivateChange).toHaveBeenCalledWith(false)
+  })
+
+  describe('over USB', () => {
+    const working = {
+      applying: true,
+      viaDevice: true,
+      progress: { done: 1000, total: 4000, path: 'KICK.wav' },
+    }
+
+    it('offers to stop, by button and by Escape, and says progress as a status', async () => {
+      const onStop = vi.fn()
+      const { dialog, onCancel } = renderDialog({ ...working, onStop })
+      expect(within(dialog).getByRole('status').textContent).toMatch(/Written .* of .*: KICK\.wav/)
+      const user = userEvent.setup()
+      const stop = within(dialog).getByRole('button', { name: 'Stop sending' })
+      stop.focus()
+      await user.keyboard('{Enter}')
+      expect(onStop).toHaveBeenCalledTimes(1)
+      // jsdom doesn't turn Escape into the browser's `cancel` event.
+      fireEvent(dialog, new Event('cancel', { cancelable: true }))
+      expect(onStop).toHaveBeenCalledTimes(2)
+      expect(onCancel).not.toHaveBeenCalled()
+    })
+
+    it('says only changed files go, and leaves removal for a card reader', () => {
+      const { dialog } = renderDialog({ viaDevice: true, onStop: vi.fn() })
+      expect(within(dialog).getByText(/Only the files that differ are sent/)).toBeTruthy()
+      expect(
+        within(dialog).queryByRole('checkbox', { name: 'Remove files no longer used' }),
+      ).toBeNull()
+      expect(within(dialog).getByText(/stay on the card/)).toBeTruthy()
+    })
+
+    it('applies without removal, whatever the plan offers', async () => {
+      const { dialog, onApply } = renderDialog({ viaDevice: true })
+      await userEvent.setup().click(within(dialog).getByRole('button', { name: 'Apply' }))
+      expect(onApply).toHaveBeenCalledWith({ removeUnused: false })
+    })
+  })
+
+  it('has no stop button while writing to a folder, which can’t be stopped half way', () => {
+    const { dialog, onCancel } = renderDialog({ applying: true })
+    expect(within(dialog).queryByRole('button', { name: 'Stop sending' })).toBeNull()
+    const escape = new Event('cancel', { cancelable: true })
+    dialog.dispatchEvent(escape)
+    expect(escape.defaultPrevented).toBe(true)
+    expect(onCancel).not.toHaveBeenCalled()
   })
 })

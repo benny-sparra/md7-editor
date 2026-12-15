@@ -124,6 +124,16 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   Make active button named for it, which asks first in a dialog that starts on Close. Once
   written, focus moves to the status line saying which set is active. The header's list of sets and
   Home's also say "On card" or "Active on card" in text.
+- **The MD-7's card over USB.** Beside the card folder, Home has a Connect MD-7 over USB button
+  (and, with a folder open, the same button in the sets panel; with the MD-7's card open, a
+  Disconnect button). Apply to card's first dialog has a Send over USB button beside Choose card;
+  focus still starts on Choose card. A missing port, a refused permission, a cable pulled out
+  and a sync the MD-7 stopped each show as an alert in words. Over USB the apply dialog says only
+  the files that differ are sent, and hides the removal checkbox, saying why. While it sends,
+  progress is announced as a status, and a Stop sending button, the dialog's Close button and
+  `Escape` each stop it at the next file, leaving the card's old manifest in place. A write to a
+  card folder still can't be stopped. The Next, on your MD-7 dialog leaves out ejecting and
+  restarting, since the MD-7 reads the card again itself.
 - **Applying to a card.** When the card plays a different set, the apply dialog has a ticked Make
   it the active set on the card checkbox, and says which set stays on the card. Apply to card, a button on the active set and an item in its menu, asks for the card if none is
   open, first in a dialog that lists how to get the card into the computer, with focus on Choose

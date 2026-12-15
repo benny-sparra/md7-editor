@@ -6,15 +6,23 @@ import { Dialog } from '@/components/ui/dialog'
 export function NextStepsDialog({
   setName,
   hasPads,
+  viaDevice = false,
   onClose,
 }: {
   setName: string
   /** False when no pad has a sample, so one has to be put on a pad on the device. */
   hasPads: boolean
+  /** Sent over USB: the MD-7 has already read the card again, so there's nothing to eject. */
+  viaDevice?: boolean
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const steps = ['eject', 'restart', 'mode', ...(hasPads ? [] : ['assign']), 'play'] as const
+  const steps = [
+    ...(viaDevice ? [] : ['eject', 'restart']),
+    'mode',
+    ...(hasPads ? [] : ['assign']),
+    'play',
+  ] as const
   return (
     <Dialog
       title={t('card.next.title')}

@@ -27,6 +27,7 @@ export function ApplyDialog({
   cardLabel,
   applying,
   held = false,
+  viaDevice = false,
   progress,
   emptyPads = false,
   filledPads = 0,
@@ -34,6 +35,7 @@ export function ApplyDialog({
   onActivateChange,
   onKeepCard,
   onApply,
+  onStop,
   onCancel,
 }: {
   plan: SetPlan
@@ -42,6 +44,8 @@ export function ApplyDialog({
   applying: boolean
   /** The card is busy with something else, such as a rescan, so applying must wait. */
   held?: boolean
+  /** The card is the MD-7's own, reached over USB: the write can be stopped, and removal waits. */
+  viaDevice?: boolean
   progress: ApplyProgress | null
   /** The set has samples but none is on a pad. */
   emptyPads?: boolean
@@ -53,6 +57,8 @@ export function ApplyDialog({
   /** Imports the card as a new set instead of applying, so its sounds aren't lost. */
   onKeepCard: () => void
   onApply: (options: { removeUnused: boolean }) => void
+  /** Stops a write over USB at its next file. */
+  onStop?: () => void
   onCancel: () => void
 }) {
   const { t, i18n } = useTranslation()
@@ -62,12 +68,14 @@ export function ApplyDialog({
   const blocked = plan.unresolved.length > 0
 
   return (
-    // The close button takes the first focus, so Enter never applies. A write can't be stopped half
-    // way, so while applying neither it nor Escape closes the dialog.
+    // The close button takes the first focus, so Enter never applies. Writing to a folder can't be
+    // stopped half way, so there neither the button nor Escape closes the dialog. Over USB they
+    // stop the sync at its next file instead.
     <Dialog
       title={t('card.apply.title', { set: setName, card: cardLabel })}
       initialFocus="close"
-      dismissible={!applying}
+      dismissible={!applying || (viaDevice && onStop !== undefined)}
+      onDismiss={applying ? onStop : undefined}
       aria-busy={applying}
       onClose={() => {
         if (!applying) onCancel()
@@ -183,9 +191,13 @@ export function ApplyDialog({
           <p className="mt-1 text-heading">
             {t('card.apply.total', { size: size(plan.totalBytes) })}
           </p>
+          {viaDevice && <p className="mt-1 text-muted-foreground">{t('card.apply.usbHint')}</p>}
         </section>
 
-        {plan.removable.length > 0 && (
+        {viaDevice && plan.removable.length > 0 && (
+          <p className="text-muted-foreground">{t('card.apply.usbNoRemove')}</p>
+        )}
+        {!viaDevice && plan.removable.length > 0 && (
           <section>
             <label className="flex items-center gap-2 text-heading">
               <input
@@ -241,6 +253,11 @@ export function ApplyDialog({
               )}
               className="h-5 w-full justify-between"
             />
+            {viaDevice && onStop && (
+              <Button className="self-start" onClick={onStop}>
+                {t('card.apply.stop')}
+              </Button>
+            )}
           </div>
         )}
       </div>

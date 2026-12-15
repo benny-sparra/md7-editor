@@ -12,6 +12,7 @@ import type { CardStore } from '@/lib/card/card-store'
 import { parseLoadInfo } from '@/lib/card/parse'
 import { MANIFEST_PATH } from '@/lib/card/types'
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
+import { giveCard } from './virtual-md7-card'
 import { createSilentSynth } from '@/lib/patches/synth'
 import { importCard } from '@/lib/sets/import-card'
 import { MemorySetStore } from '@/lib/sets/memory-set-store'
@@ -156,6 +157,8 @@ function afterSeed(store: SetStore, seed: () => Promise<void>): SetStore {
 export function createEmulatedDevice(options: EmulatedDeviceOptions = {}): Device {
   const { opfsRoot, overrides = {} } = options
   const md7 = createVirtualMd7()
+  // An empty SD card behind its USB port, for syncing a set to the MD-7 itself.
+  giveCard(md7, { delayMs: 2 })
   const midi = new VirtualMidiAccess([md7])
   const library = overrides.library ?? new OpfsIdbSampleLibrary(opfsRoot ? { root: opfsRoot } : {})
   const openDemoCard = demoCardOpener(opfsRoot)

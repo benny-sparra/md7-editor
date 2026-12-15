@@ -614,12 +614,20 @@ const enGB = {
     },
     insert: {
       title: 'Get your SD card ready',
+      usbHint:
+        'With the MD-7 plugged into this computer by USB and USB MIDI switched on, the set can go straight to its card.',
+      usb: 'Send over USB',
       steps: 'Before you choose the card',
       off: 'Switch the MD-7 off and take out its SD card.',
       reader: 'Put the card in your computer’s card reader.',
       pick: 'Choose the card itself, not a folder inside it.',
       safe: 'Nothing is written until you’ve seen what will change.',
       choose: 'Choose card…',
+    },
+    usb: {
+      connect: 'Connect MD-7 over USB',
+      connected: 'Connected to your MD-7 over USB.',
+      disconnect: 'Disconnect',
     },
     apply: {
       button: 'Apply to card',
@@ -653,6 +661,11 @@ const enGB = {
       confirm: 'Apply',
       starting: 'Starting…',
       progress: 'Written {{done}} of {{total}}: {{path}}',
+      stop: 'Stop sending',
+      usbHint:
+        'Only the files that differ are sent. The MD-7 shows “Syncing…” while it works, and any key on it stops the sync too. Close this window or press Escape to stop.',
+      usbNoRemove:
+        'Files the set no longer uses stay on the card. To remove them, apply the set with the card in a card reader.',
       done: 'Applied {{set}} to the card.',
       noPads: 'None of your pads has a sample, so there’s nothing to play in Beat & Sampler yet.',
       fillPads: 'Put my samples on the pads',
@@ -689,6 +702,8 @@ const enGB = {
       closedTitle: 'Sets on an SD card',
       closedBody:
         'A card can carry several sets. Open one to see them and choose which the MD-7 plays.',
+      usbBody:
+        'Or, with your MD-7 connected by USB and USB MIDI switched on, work with the card that’s in it.',
       open: 'Open card',
       list: 'Sets on the card',
       none: 'This card doesn’t list any sets yet. Applying a set starts the list.',
@@ -2003,6 +2018,32 @@ const enGB = {
       'load-failed': 'The synth couldn’t be loaded. Check your connection and press Play again.',
       'start-failed':
         'The synth loaded, but audio didn’t start. Check your sound output and press Play again.',
+    },
+    device: {
+      'not-connected':
+        'No MD-7 was found on USB. Plug it in, switch USB MIDI on in its settings, and try again.',
+      'unknown-command': 'The MD-7’s firmware doesn’t know that request. It may need updating.',
+      'bad-format': 'The MD-7 couldn’t understand the request.',
+      'bad-crc': 'The MD-7 received a file damaged in transit. Try again.',
+      busy: 'The MD-7 is busy. Wait a moment and try again.',
+      'not-syncing': 'The MD-7 ended the sync, so nothing more was sent.',
+      'invalid-path': 'The MD-7 won’t accept that file name or place.',
+      'not-found': 'The MD-7 couldn’t find that file.',
+      'no-space': 'The MD-7’s card is too full for this set.',
+      'io-error': 'The MD-7 couldn’t read or write its card.',
+      'hash-mismatch': 'A file didn’t arrive intact, so the MD-7 refused it. Try again.',
+      'not-supported': 'This MD-7’s firmware can’t do that yet. It may need updating.',
+      'out-of-order': 'The transfer lost its place. Try again.',
+      cancelled: 'The sync was stopped on the MD-7.',
+      'bad-version': 'The MD-7’s firmware speaks a different version than this editor.',
+      'no-card': 'There’s no SD card in the MD-7.',
+      'too-long': 'A file name is too long for the MD-7.',
+      'bad-argument': 'A file name has a character the MD-7 can’t take.',
+      timeout: 'The MD-7 stopped answering. Check the cable and try again.',
+      disconnected: 'The MD-7 was unplugged.',
+      closed: 'The connection to the MD-7 was closed.',
+      'bad-reply': 'The MD-7 sent something unexpected. Try again.',
+      aborted: 'You stopped the sync.',
     },
     card: {
       'not-found': 'The file or folder wasn’t found.',

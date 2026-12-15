@@ -7,6 +7,7 @@ import App from '@/App'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { giveCard } from '@/lib/device/virtual-md7-card'
 import { dx7FactoryVoice, dx7ToHex } from '@/lib/patches/dx7'
 import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
 import { expectNoAxeViolations } from '@/test/accessibility'
@@ -728,6 +729,26 @@ describe('accessibility', () => {
     await user.click(await screen.findByRole('button', { name: 'Actions for Empty' }))
     await user.click(screen.getByRole('menuitem', { name: 'Apply to card' }))
     screen.getByRole('dialog', { name: 'Get your SD card ready' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations connected to the MD-7 over USB, and sending a set to it', async () => {
+    const device = fakeDevice()
+    giveCard(device.md7, { delayMs: 0 })
+    await device.sets.put(emptySet())
+    await renderApp(device, 'home')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Connect MD-7 over USB' }))
+    await screen.findByText('Connected to your MD-7 over USB.', {}, { timeout: 5_000 })
+    await expectNoAxeViolations()
+    await user.click(screen.getByRole('button', { name: 'Actions for Empty' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Apply to card' }))
+    const dialog = await screen.findByRole(
+      'dialog',
+      { name: /^Apply Empty to / },
+      { timeout: 5_000 },
+    )
+    within(dialog).getByText(/Only the files that differ are sent/)
     await expectNoAxeViolations()
   })
 

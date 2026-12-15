@@ -38,6 +38,8 @@ export interface VirtualMidiDevice {
   readonly input: MidiInputInfo
   /** Subscribes to sent messages and state changes. Returns an unsubscribe function. */
   connect(port: VirtualPortListener): () => void
+  /** Hears what a host sends to this device, such as SysEx. Set by whatever gives it ears. */
+  receive?: (bytes: Uint8Array) => void
 }
 
 interface VirtualPortListener {
@@ -200,7 +202,11 @@ export class VirtualMidiAccess implements MidiAccess {
   readonly sent: Uint8Array[] = []
 
   send(outputId: string, bytes: Uint8Array): void {
-    if (this.devices.get(outputId)?.input.state === 'connected') this.sent.push(bytes)
+    const device = this.devices.get(outputId)
+    if (device?.input.state !== 'connected') return
+    // A device that listens handles it; the rest is only kept for tests to look at.
+    if (device.receive) device.receive(bytes)
+    else this.sent.push(bytes)
   }
 
   /** Plugs a device in, as a host sees a new port appear. */

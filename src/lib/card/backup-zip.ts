@@ -13,6 +13,8 @@ export async function buildBackupZip(
   entries: readonly CardEntry[],
   info: LoadInfo,
   sets: { infos: readonly LoadInfo[]; paths: readonly string[] } = { infos: [], paths: [] },
+  /** `samples: false` keeps only the manifests and set files, for a card that is slow to read. */
+  { samples = true }: { samples?: boolean } = {},
 ): Promise<Uint8Array> {
   const onCard = new Map<string, string>()
   for (const entry of entries) {
@@ -20,7 +22,7 @@ export async function buildBackupZip(
   }
   const paths = new Set<string>()
   if (onCard.has(MANIFEST_PATH)) paths.add(MANIFEST_PATH)
-  const slots = [info, ...sets.infos].flatMap((manifest) => manifest.slots)
+  const slots = samples ? [info, ...sets.infos].flatMap((manifest) => manifest.slots) : []
   for (const file of [...sets.paths, ...slots.map((record) => record.file)]) {
     const path = onCard.get(file.toLowerCase())
     if (path) paths.add(path)

@@ -1,0 +1,68 @@
+/**
+ * Sending a set to the MD-7's own card over USB (docs/plan/sysex-sync.md §8, E4). The emulator's
+ * virtual MD-7 answers SysEx for an empty SD card, so this runs the real hook, adapter and session.
+ */
+import { expect, test, type Page } from '@playwright/test'
+
+async function applyMenu(page: Page) {
+  await page
+    .getByRole('button', { name: /^Actions for / })
+    .first()
+    .click()
+  await page.getByRole('menuitem', { name: 'Apply to card' }).click()
+}
+
+/** The emulator opens its demo card folder on arrival; the cable is a way to switch to the MD-7's. */
+async function connectOverUsb(page: Page) {
+  await page.goto('/?emulator=1')
+  const connect = page.getByRole('button', { name: 'Connect MD-7 over USB' })
+  await expect(connect).toBeEnabled()
+  await connect.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Connected to your MD-7 over USB.')).toBeVisible()
+}
+
+test('sends the set over USB from the keyboard, then finds nothing left to send', async ({
+  page,
+}) => {
+  await connectOverUsb(page)
+  // An empty card lists no sets yet.
+  await expect(page.getByText('This card doesn’t list any sets yet.')).toBeVisible()
+  await applyMenu(page)
+
+  const apply = page.getByRole('dialog', { name: /^Apply .+ to MD7$/ })
+  await expect(apply.getByText(/Only the files that differ are sent/)).toBeVisible()
+  await expect(apply.getByRole('region', { name: 'Files to write' })).toContainText('.wav')
+  // Removing files needs the card in a reader, so the box isn't offered over USB.
+  await expect(apply.getByRole('checkbox', { name: 'Remove files no longer used' })).toHaveCount(0)
+  await apply.getByRole('button', { name: 'Apply', exact: true }).click()
+
+  const next = page.getByRole('dialog', { name: 'Next, on your MD-7' })
+  await expect(next.getByText(/^Applied .+ to the card\.$/)).toBeVisible({ timeout: 30_000 })
+  // The MD-7 reloaded the card itself, so there is nothing to eject or restart.
+  await expect(next).not.toContainText('Eject the card')
+  await next.getByRole('button', { name: 'Close' }).click()
+
+  await expect(page.getByText('Connected to your MD-7 over USB.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Sets on the card' })).toContainText('Active')
+
+  // The card has everything now, matched by content, so a second look sends nothing.
+  await applyMenu(page)
+  const again = page.getByRole('dialog', { name: /^Apply .+ to MD7$/ })
+  await expect(again).toContainText('Every file the set uses is already on the card.')
+  await expect(again).toContainText('The manifest on the card already matches.')
+  await again.getByRole('button', { name: 'Close' }).click()
+
+  await page.getByRole('button', { name: 'Disconnect' }).click()
+  await expect(page.getByRole('button', { name: 'Connect MD-7 over USB' })).toBeVisible()
+})
+
+test('offers the cable when the apply flow starts with no card open', async ({ page }) => {
+  await connectOverUsb(page)
+  await page.getByRole('button', { name: 'Disconnect' }).click()
+  await applyMenu(page)
+  // Closed again, so the apply flow asks which way; the cable is one of them.
+  const insert = page.getByRole('dialog', { name: 'Get your SD card ready' })
+  await insert.getByRole('button', { name: 'Send over USB' }).click()
+  await expect(page.getByRole('dialog', { name: /^Apply .+ to MD7$/ })).toBeVisible()
+})

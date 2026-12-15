@@ -31,7 +31,7 @@ export function fakeSha(data: Uint8Array): Uint8Array {
   return out
 }
 
-interface FakeMd7Options {
+export interface FakeMd7Options {
   files?: Record<string, Uint8Array>
   /** Card read and write by default. */
   capabilities?: number
@@ -39,6 +39,13 @@ interface FakeMd7Options {
   /** Most entries in one `LIST` page. */
   pageSize?: number
   delayMs?: number
+  /** The digest `HASH` answers and `WRITE_END` checks; `fakeSha` by default. */
+  hash?: (data: Uint8Array) => Uint8Array
+  /**
+   * Refuses what the firmware refuses (spec §6.4): writes outside the root and `SETS/`, `.part`
+   * names, paths over 63 characters, and `DELETE` or `RENAME` of anything but a file.
+   */
+  strict?: boolean
 }
 
 export interface FakeMd7 {
@@ -80,6 +87,8 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
     maxChunk = MAX_CHUNK,
     pageSize = 8,
     delayMs = 1,
+    hash = fakeSha,
+    strict = false,
     files: initial = {},
   } = options
   const files = new Map(Object.entries(initial))
@@ -108,6 +117,14 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
     write = null
   }
   const file = (path: string) => files.get(path) ?? refuse('not-found')
+  /** What `writable` in the firmware allows: files in the root and in `SETS/`. */
+  const mustBeWritable = (path: string) => {
+    if (!strict) return
+    const parts = path.split('/')
+    const inRoot = parts.length === 1 && path.toUpperCase() !== 'SETS'
+    const inSets = parts.length === 2 && parts[0].toUpperCase() === 'SETS'
+    if (path.length > 63 || path.endsWith('.part') || !(inRoot || inSets)) refuse('invalid-path')
+  }
   const mustSync = () => {
     if (cancelled) refuse('cancelled')
     if (!syncing) refuse('not-syncing')
@@ -123,6 +140,8 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
         below.length ? { kind: 'folder', size: 0 } : { kind: 'file', size: data.length },
       )
     }
+    // A folder that holds nothing doesn't exist as far as this fake knows.
+    if (dir && entries.size === 0) refuse('not-found')
     const all = [...entries].map(([name, entry]) => ({ ...entry, name, modified: 0 }))
     return { total: all.length, entries: all.slice(first, first + pageSize) }
   }
@@ -152,7 +171,7 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
       case 'list':
         return encodeReply(seq, command, list(data.dir, data.first))
       case 'hash':
-        return encodeReply(seq, command, { sha256: fakeSha(file(data.path)) })
+        return encodeReply(seq, command, { sha256: hash(file(data.path)) })
       case 'read': {
         const content = file(data.path)
         if (data.offset > content.length || data.length > maxChunk) refuse('bad-format')
@@ -161,6 +180,7 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
       }
       case 'writeBegin':
         mustSync()
+        mustBeWritable(data.path)
         if (write) refuse('busy')
         write = {
           path: data.path,
@@ -187,7 +207,7 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
         mustSync()
         const open = write ?? refuse('out-of-order')
         write = null
-        if (open.done !== open.data.length || fakeSha(open.data).join() !== open.sha256.join()) {
+        if (open.done !== open.data.length || hash(open.data).join() !== open.sha256.join()) {
           refuse('hash-mismatch')
         }
         files.set(open.path, open.data)
@@ -199,10 +219,13 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
         return encodeReply(seq, command, {})
       case 'delete':
         mustSync()
+        mustBeWritable(data.path)
         if (!files.delete(data.path)) refuse('not-found')
         return encodeReply(seq, command, {})
       case 'rename': {
         mustSync()
+        mustBeWritable(data.from)
+        mustBeWritable(data.to)
         const content = file(data.from)
         files.delete(data.from)
         files.set(data.to, content)
