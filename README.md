@@ -22,11 +22,16 @@ update rather than faking it.
 
 ### What needs a firmware update
 
-The MD-7's MIDI is output-only today: it sends notes and a velocity mirror, but accepts no MIDI,
-SysEx or parameter changes. So the editor cannot yet edit sounds, effects or settings live, or send
+Released MD-7 firmware is MIDI output-only: it sends notes and a velocity mirror, but accepts no
+MIDI, SysEx or parameter changes. MIDI input and a Device Inquiry reply are on the firmware's
+`main` branch but not yet released. So the editor cannot yet edit sounds, effects or settings live, or send
 patches to the device. Those screens are shown but disabled until the firmware supports them. The
 request is tracked upstream in
 [moriarty486/md7_sound_engine_amy#1](https://github.com/moriarty486/md7_sound_engine_amy/issues/1).
+
+When you connect, Chrome asks to let the site control and reprogram your MIDI devices. The editor
+asks for SysEx access because the planned editing and USB sync protocol uses it
+([docs/plan/sysex-sync.md](docs/plan/sysex-sync.md)).
 
 The MD-7 reads its kit and slots only when it boots, so the card workflow is: take the card out,
 edit it here, put it back, power the MD-7 on.

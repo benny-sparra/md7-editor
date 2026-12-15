@@ -48,8 +48,8 @@ what that unblocks.
 
 - **Detection and version.** A Device Inquiry (`F0 7E 7F 06 01 F7`) gets an Identity Reply:
   manufacturer `7D` (development ID, placeholder), family `4D 37`, model `01 00`, then Board C's
-  version as three bytes. This is SysEx, so the editor would need Web MIDI with `sysex: true`,
-  which AGENTS.md says to ask about first. Without it, the port name still identifies an MD-7.
+  version as three bytes. This is SysEx, so the editor needs Web MIDI with `sysex: true`,
+  which it has asked for on connect since 2026-12-14. Without it, the port name still identifies an MD-7.
 - **Live sound editing without SysEx**, once Board A implements Phase 1–2 of sound engine #5
   (Phase 1 is in review, md7_display#1):
   - Patch select: Bank Select CC0 (0 Juno, 1 DX7, 2 piano/amyboard/user slots) + Program Change.

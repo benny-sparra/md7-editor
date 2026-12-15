@@ -4,6 +4,9 @@ You're building the MIDI side of the MD-7 editor: parsing what the device sends,
 adapter, and a virtual MD-7 to test with until the hardware arrives. The current firmware only
 sends MIDI; it doesn't receive any, and it sends no SysEx.
 
+> **2026-12-14:** the `sysex: false` rule below is superseded. The editor now asks for SysEx on
+> connect (`docs/plan/sysex-sync.md`).
+
 ## Read first
 
 - `AGENTS.md`, `docs/plan/work-packages.md` ("Rules for every package"),

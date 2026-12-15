@@ -91,8 +91,8 @@ deletion doesn't take it back.
 - The app talks only to its own origin, and user data stays in this origin's IndexedDB, OPFS and
   `localStorage`. A new remote origin, browser permission or header changes `public/_headers` and
   `src/test/security-headers.test.ts` together, with the reason in the pull request.
-- Web MIDI is enabled with `sysex: false`. Turning SysEx on needs a stronger browser permission:
-  ask first.
+- Web MIDI is enabled with `sysex: true`, requested only when the user connects, never on load.
+  Parse every incoming SysEx message in `src/lib/` as untrusted input.
 - Workflows keep `permissions: contents: read` and `persist-credentials: false`, pin actions to a
   full commit SHA with the version in a comment, and run on `pull_request`, never
   `pull_request_target`. A job that runs on pull requests gets no secrets.

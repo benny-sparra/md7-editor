@@ -172,7 +172,7 @@ two well-understood changes. But don't vendor upstream's `docs/amy.js` and `amy.
 - They carry the built-in DX7 table derived from Yamaha's voices.
 - `amy.js` is a classic script that sets globals and includes upstream's demo connector, whose
   start function calls `WebMidi.enable({ sysex: true })` when the webmidi library is on the page.
-  We keep `sysex: false`.
+  We kept `sysex: false` until 2026-12-14; the editor now asks for SysEx itself, on connect.
 
 Building our own from a pinned AMY commit fixes all three. Dropping the idea would leave the Patches
 screen silent until MIDI-in firmware ships, and even then only with the unit attached.

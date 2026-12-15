@@ -33,7 +33,7 @@ describe('HeaderMidiStatus', () => {
     expect(connectButton().textContent).toBe('Connect')
     expect(
       document.getElementById(connectButton().getAttribute('aria-describedby') ?? '')?.textContent,
-    ).toBe('Your browser will ask for permission.')
+    ).toBe('Your browser will ask to let this site control your MIDI devices.')
 
     await user.tab()
     expect(document.activeElement).toBe(connectButton())
