@@ -8,14 +8,16 @@ type ParamGroup = 'sound' | 'effects' | 'settings'
 export type FirmwareRequirement =
   /** The MD-7 must accept the change over USB/BLE MIDI (Program Change, CC or SysEx). */
   | 'midiInput'
-  /** The editor must be able to read the current value back. */
-  | 'readBack'
-  /** The value must survive a patch change or reboot. */
-  | 'persistence'
   /** Board C drops `PARAM_FX_*` today (ref 04 §5). */
   | 'boardCEffects'
-  /** Board A must report its settings to the editor. */
-  | 'settingsDump'
+  /** The MD-7's parameter pages don't include it yet (MIDI config and volumes, spec §5). */
+  | 'settingsPage'
+
+/** Where a value lives in the SysEx parameter pages (`doc/sysex_implementation.md` §5). */
+interface ParamAddress {
+  readonly page: number
+  readonly id: number
+}
 
 /** How the value reaches the hardware once a transport exists. */
 type ParamWire =
@@ -29,7 +31,8 @@ type ParamWire =
   | { readonly kind: 'boardA' }
 
 /** Display units as codes; the UI turns them into text. */
-export type ParamUnit = 'hz' | 'ms' | 'seconds' | 'q' | 'octaves' | 'percent' | 'midiChannel'
+export type ParamUnit =
+  'hz' | 'ms' | 'seconds' | 'q' | 'octaves' | 'percent' | 'midiChannel' | 'bpm'
 
 /**
  * A formatted value, as data. `number` values are already scaled to `unit` and rounded to
@@ -46,7 +49,7 @@ export type ParamDisplay =
     }
   | { readonly kind: 'option'; readonly labelKey: string }
 
-/** A data-only definition of one firmware-gated control. */
+/** A data-only definition of one control on the MD-7. */
 export interface ParamDef {
   /** Stable id, unique across all groups. */
   readonly id: string
@@ -61,8 +64,8 @@ export interface ParamDef {
   /** i18n keys for each raw value from `min`, for enumerated parameters. */
   readonly options?: readonly string[]
   readonly wire: ParamWire
-  /** False until the firmware lets the editor drive it. */
-  readonly available: boolean
+  /** Set for what the editor can read and change over SysEx; the rest is in `requires`. */
+  readonly address?: ParamAddress
   readonly requires: readonly FirmwareRequirement[]
   /** Turns a raw value (clamped to the range) into display data. */
   readonly format: (raw: number) => ParamDisplay

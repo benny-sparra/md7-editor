@@ -31,6 +31,9 @@ const KitScreen = lazy(() =>
 const PatchesScreen = lazy(() =>
   import('@/components/patches/patches-screen').then((m) => ({ default: m.PatchesScreen })),
 )
+const ParamsScreen = lazy(() =>
+  import('@/components/params/params-screen').then((m) => ({ default: m.ParamsScreen })),
+)
 const ScreenMirrorWindow = lazy(() =>
   import('@/components/screen/screen-mirror-window').then((m) => ({
     default: m.ScreenMirrorWindow,
@@ -187,9 +190,10 @@ export default function App() {
                   onKeyboardPatch={setKeyboardPatch}
                 />
               )}
-              {(route === 'sound' || route === 'effects' || route === 'settings') && (
-                <GatedScreen group={route} />
+              {(route === 'sound' || route === 'settings') && (
+                <ParamsScreen group={route} monitor={monitor} />
               )}
+              {route === 'effects' && <GatedScreen />}
             </Suspense>
           </main>
         </div>

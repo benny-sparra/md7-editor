@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { EFFECTS_PARAMS, SETTINGS_PARAMS, SOUND_PARAMS } from './definitions'
+import {
+  EFFECTS_PARAMS,
+  PAGE_SETTINGS,
+  PAGE_SOUND,
+  SETTINGS_PARAMS,
+  SOUND_PARAMS,
+} from './definitions'
 import {
   attackMs,
   cutoffHz,
@@ -84,7 +90,7 @@ describe('formatters', () => {
 
 describe('definitions', () => {
   it('has the 12 M1 roles in AUX3 order with their CMD_SET_PARAM ids (ref 05 §2.4)', () => {
-    expect(SOUND_PARAMS.map((p) => [p.id, p.wire])).toEqual([
+    expect(SOUND_PARAMS.slice(0, 12).map((p) => [p.id, p.wire])).toEqual([
       ['bend', { kind: 'command', command: 0x4d }],
       ['mod', { kind: 'setParam', paramId: 0x16 }],
       ['filterCutoff', { kind: 'setParam', paramId: 0x06 }],
@@ -101,7 +107,7 @@ describe('definitions', () => {
   })
 
   it('uses Board A defaults', () => {
-    expect(Object.fromEntries(SOUND_PARAMS.map((p) => [p.id, p.default]))).toEqual({
+    expect(Object.fromEntries(SOUND_PARAMS.slice(0, 12).map((p) => [p.id, p.default]))).toEqual({
       bend: 0,
       mod: 0,
       filterCutoff: 127,
@@ -123,11 +129,38 @@ describe('definitions', () => {
     )
   })
 
-  it('keeps every parameter disabled until the firmware supports it', () => {
-    for (const p of ALL) {
-      expect(p.available).toBe(false)
-      expect(p.requires.length).toBeGreaterThan(0)
-    }
+  it('addresses the two pages the firmware has, ids as md7_protocol.h lists them', () => {
+    const page = (number: number) =>
+      ALL.filter((p) => p.address?.page === number)
+        .sort((a, b) => a.address!.id - b.address!.id)
+        .map((p) => [p.address!.id, p.id, p.min, p.max])
+    expect(page(PAGE_SOUND)).toEqual([
+      [0, 'bend', -127, 127],
+      [1, 'mod', 0, 127],
+      [2, 'filterCutoff', 0, 127],
+      [3, 'filterResonance', 0, 127],
+      [4, 'filterEnv', 0, 127],
+      [5, 'keyTracking', 0, 127],
+      [6, 'filterType', 0, 3],
+      [7, 'vibrato', 0, 127],
+      [8, 'attack', 0, 127],
+      [9, 'decay', 0, 127],
+      [10, 'sustain', 0, 127],
+      [11, 'release', 0, 127],
+      [12, 'patch', 0, 359],
+      [13, 'octave', -2, 2],
+      [14, 'arpBpm', 40, 240],
+    ])
+    expect(page(PAGE_SETTINGS)).toEqual([
+      [0, 'usbAudio', 0, 1],
+      [1, 'dualOut', 0, 1],
+      [2, 'ledBrightness', 0, 100],
+      [3, 'micGain', 0, 100],
+    ])
+  })
+
+  it('says what every parameter without an address is waiting for', () => {
+    for (const p of ALL) expect(p.requires.length > 0).toBe(p.address === undefined)
   })
 
   it('has unique ids, valid ranges and i18n keys rather than text', () => {

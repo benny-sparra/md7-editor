@@ -16,8 +16,7 @@ import { validate } from '@/lib/card/validate'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { findMd7Inputs } from '@/lib/midi/detect'
-import { connectMd7, type Md7Session } from '@/lib/sysex/session'
-import { midiTransport } from '@/lib/sysex/transport'
+import { shareMd7, type Md7Handle } from '@/lib/sysex/shared'
 import { probeWav } from '@/lib/device/probe-wav'
 import { applyPlan, type ApplyOptions, type ApplyProgress } from '@/lib/sets/apply'
 import { SetSyncError, type SetSyncStep } from '@/lib/sets/errors'
@@ -284,12 +283,12 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
   const zipping = useRef<Promise<void> | null>(null)
   const setsRef = useRef(sets)
   setsRef.current = sets
-  // The SysEx session behind an open device card, and a way to stop its sync.
-  const sessionRef = useRef<Md7Session | null>(null)
+  // The hold on the SysEx session behind an open device card, and a way to stop its sync.
+  const sessionRef = useRef<Md7Handle | null>(null)
   const stopRef = useRef<AbortController | null>(null)
 
   const endSession = useCallback(() => {
-    sessionRef.current?.close()
+    sessionRef.current?.release()
     sessionRef.current = null
   }, [])
   useEffect(() => endSession, [endSession])
@@ -473,7 +472,8 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
   const openDevice = useCallback(async () => {
     const previous = ref.current
     update((current) => ({ ...current, status: 'opening', error: null }))
-    let session: Md7Session | null = null
+    let handle: Md7Handle | null = null
+    let session
     let store: DeviceCardStore
     try {
       const midi = await device.requestMidi()
@@ -492,16 +492,17 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
         }))
         return false
       }
-      session = await connectMd7(midiTransport(midi, input.input.id, output.input.id))
+      handle = shareMd7(midi, input.input.id, output.input.id)
+      session = await handle.session
       store = await DeviceCardStore.open(session)
     } catch (error) {
-      session?.close()
+      handle?.release()
       update((current) => ({ ...current, status: previous.status }))
       fail('open', error)
       return false
     }
     endSession()
-    sessionRef.current = session
+    sessionRef.current = handle
     generation.current++
     zipping.current = null
     const gen = generation.current
@@ -516,7 +517,7 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
         return
       }
       if (event.type !== 'disconnected') return
-      sessionRef.current = null
+      endSession()
       generation.current++
       update(() => ({ ...closed(), error: { action: 'open', code: 'device.disconnected' } }))
     })

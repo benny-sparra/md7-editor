@@ -228,6 +228,14 @@ class Md7Session {
     this.shutdown('closed')
   }
 
+  /**
+   * Says `HELLO` again: just after power-on the MD-7 can leave out capabilities it gets from its
+   * other board.
+   */
+  async refresh(): Promise<void> {
+    await this.hello()
+  }
+
   private async hello(): Promise<void> {
     const reply = await this.request('hello', {
       protocol: PROTOCOL_VERSION,

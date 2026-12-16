@@ -44,6 +44,7 @@ const enUS = {
       },
     },
   },
+  live: { centre: 'Center bend' },
   errors: {
     edit: {
       'value-invalid': 'Enter a level: a number, and 0 dBFS or below for normalize.',
