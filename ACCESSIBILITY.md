@@ -287,6 +287,16 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   bars with a pointer, or move with the arrow keys from the Move button, the grille at the start
   of the title bar. In these windows and in dialogs, the title bar and any footer stay in place
   while the content between them scrolls.
+- **Sound and Settings.** With an MD-7 on a USB cable these screens show its own values, and
+  change and follow them. Every control is a native slider or select with a visible label; knobs
+  also give their value in real units. Until the values are read, and on firmware that can't share
+  them, the controls are disabled and described by the message saying why, and Try again reads
+  again. Settings the firmware doesn't offer yet stay disabled under their own heading, described
+  by what they wait for. A change the MD-7 refuses puts the old value back and says why in a
+  status message; a lost connection is an alert. Changes made on the MD-7 update the controls
+  without an announcement, so turning a disc doesn't talk over you. Pitch bend has no spring:
+  Centre bend returns it, and so does leaving the screen. Turning USB audio on asks first, with the
+  dialog's close button focused.
 - **Learn the MD-7.** A button at the end of the screen nav opens a guide that needs no device. On
   a narrow screen the button shows only its icon and keeps its name. On the home screen the MD-7
   drawing is a button that opens the guide too, named by the line of text on it. The guide lists the MD-7's
@@ -324,7 +334,8 @@ Every change runs `npm run check`, which includes:
   question, the loop slicer, the Library's role and kind filters with the Role menu open, the
   Fill from tags dialog, the tag picker from a Library row and from a kit key's menu, the
   clear-slot question, the editor settings, the MIDI log, the virtual
-  MD-7, the Learn the MD-7 guide, a DX7
+  MD-7, the Sound and Settings screens reading an MD-7 and after it keeps a value, the USB audio
+  question, the Learn the MD-7 guide, a DX7
   patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
   floating keyboard idle, with a key held and on a silent patch, and a patch preview loading,
   playing and failing

@@ -85,6 +85,34 @@ describe('accessibility', () => {
     },
   )
 
+  it.each(['sound', 'settings'])(
+    'has no axe violations on the %s screen reading the MD-7, and after it keeps a value',
+    async (route) => {
+      const device = fakeDevice()
+      const unit = giveCard(device.md7, { capabilities: 7 })
+      unit.refusesParam = () => true
+      await renderApp(device, route)
+      const name = route === 'sound' ? 'Octave' : 'Dual output'
+      const select = await screen.findByLabelText(name)
+      await waitFor(() => expect(select).toHaveProperty('disabled', false))
+      await expectNoAxeViolations()
+      await userEvent.setup().selectOptions(select, '1')
+      await screen.findByText(/The MD-7 kept/)
+      await expectNoAxeViolations()
+    },
+  )
+
+  it('has no axe violations asking before USB audio is turned on', async () => {
+    const device = fakeDevice()
+    giveCard(device.md7, { capabilities: 7 })
+    await renderApp(device, 'settings')
+    const select = await screen.findByLabelText('USB audio')
+    await waitFor(() => expect(select).toHaveProperty('disabled', false))
+    await userEvent.setup().selectOptions(select, '1')
+    await screen.findByRole('dialog', { name: 'Turn USB audio on?' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations on the card screen listing a broken card’s issues', async () => {
     await renderApp(withCard(brokenCard().files), 'home')
     await screen.findAllByRole('group', { name: /Errors: won’t work/ })

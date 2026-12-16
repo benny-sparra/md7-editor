@@ -21,9 +21,12 @@ const CMD_SET_USB_VOL = 0x54
 const CMD_MIDI_CFG = 0x7c
 const CMD_SET_DUAL_OUT = 0x89
 
-const SOUND_NEEDS: readonly FirmwareRequirement[] = ['midiInput', 'readBack', 'persistence']
+/** The SysEx parameter pages the firmware has (spec §5). */
+export const PAGE_SOUND = 0
+export const PAGE_SETTINGS = 1
+
 const EFFECTS_NEEDS: readonly FirmwareRequirement[] = ['boardCEffects', 'midiInput']
-const SETTINGS_NEEDS: readonly FirmwareRequirement[] = ['midiInput', 'settingsDump']
+const SETTINGS_NEEDS: readonly FirmwareRequirement[] = ['settingsPage']
 
 function round(value: number, fractionDigits: number): number {
   const scale = 10 ** fractionDigits
@@ -53,7 +56,7 @@ function percentOf(max: number): Formatter {
   return scaled((v) => (v * 100) / max, 'percent', 0)
 }
 
-type ParamSpec = Omit<ParamDef, 'format' | 'available' | 'requires' | 'group'> & {
+type ParamSpec = Omit<ParamDef, 'format' | 'requires' | 'group'> & {
   readonly format?: Formatter
 }
 
@@ -69,17 +72,18 @@ function define(
   return {
     ...spec,
     group,
-    available: false,
-    requires,
+    requires: spec.address ? [] : requires,
     format: (raw) => inner(Math.min(spec.max, Math.max(spec.min, Math.round(raw)))),
   }
 }
 
-const sound = (spec: ParamSpec) => define('sound', SOUND_NEEDS, spec)
+const sound = (spec: ParamSpec) => define('sound', [], spec)
 const effect = (spec: ParamSpec) => define('effects', EFFECTS_NEEDS, spec)
 const setting = (spec: ParamSpec) => define('settings', SETTINGS_NEEDS, spec)
 const setParam = (paramId: number) => ({ kind: 'setParam', paramId }) as const
 const command = (code: number) => ({ kind: 'command', command: code }) as const
+const onSound = (id: number) => ({ page: PAGE_SOUND, id })
+const onSettings = (id: number) => ({ page: PAGE_SETTINGS, id })
 
 /**
  * The 12 Free Play M1 roles in AUX3 menu order (`m1_role_t`, ref 05 §2.4). Defaults are Board
@@ -88,6 +92,7 @@ const command = (code: number) => ({ kind: 'command', command: code }) as const
 export const SOUND_PARAMS: readonly ParamDef[] = [
   sound({
     id: 'bend',
+    address: onSound(0),
     labelKey: 'params.bend',
     min: -127,
     max: 127,
@@ -99,6 +104,7 @@ export const SOUND_PARAMS: readonly ParamDef[] = [
   }),
   sound({
     id: 'mod',
+    address: onSound(1),
     labelKey: 'params.mod',
     min: 0,
     max: 127,
@@ -108,6 +114,7 @@ export const SOUND_PARAMS: readonly ParamDef[] = [
   }),
   sound({
     id: 'filterCutoff',
+    address: onSound(2),
     labelKey: 'params.filterCutoff',
     min: 0,
     max: 127,
@@ -117,6 +124,7 @@ export const SOUND_PARAMS: readonly ParamDef[] = [
   }),
   sound({
     id: 'filterResonance',
+    address: onSound(3),
     labelKey: 'params.filterResonance',
     min: 0,
     max: 127,
@@ -126,6 +134,7 @@ export const SOUND_PARAMS: readonly ParamDef[] = [
   }),
   sound({
     id: 'filterEnv',
+    address: onSound(4),
     labelKey: 'params.filterEnv',
     min: 0,
     max: 127,
@@ -135,6 +144,7 @@ export const SOUND_PARAMS: readonly ParamDef[] = [
   }),
   sound({
     id: 'keyTracking',
+    address: onSound(5),
     labelKey: 'params.keyTracking',
     min: 0,
     max: 127,
@@ -144,6 +154,7 @@ export const SOUND_PARAMS: readonly ParamDef[] = [
   }),
   sound({
     id: 'filterType',
+    address: onSound(6),
     labelKey: 'params.filterType',
     // The wire carries the zone 0..3 (Board A's internal `zone·32+16` never leaves it);
     // the default 48 is zone 1, LP24 (ref 05 §2.4).
@@ -160,6 +171,7 @@ export const SOUND_PARAMS: readonly ParamDef[] = [
   }),
   sound({
     id: 'vibrato',
+    address: onSound(7),
     labelKey: 'params.vibrato',
     min: 0,
     max: 127,
@@ -169,6 +181,7 @@ export const SOUND_PARAMS: readonly ParamDef[] = [
   }),
   sound({
     id: 'attack',
+    address: onSound(8),
     labelKey: 'params.attack',
     min: 0,
     max: 127,
@@ -178,6 +191,7 @@ export const SOUND_PARAMS: readonly ParamDef[] = [
   }),
   sound({
     id: 'decay',
+    address: onSound(9),
     labelKey: 'params.decay',
     min: 0,
     max: 127,
@@ -187,6 +201,7 @@ export const SOUND_PARAMS: readonly ParamDef[] = [
   }),
   sound({
     id: 'sustain',
+    address: onSound(10),
     labelKey: 'params.sustain',
     min: 0,
     max: 127,
@@ -196,12 +211,42 @@ export const SOUND_PARAMS: readonly ParamDef[] = [
   }),
   sound({
     id: 'release',
+    address: onSound(11),
     labelKey: 'params.release',
     min: 0,
     max: 127,
     default: 0,
     wire: setParam(0x12), // PARAM_ADSR_RELEASE
     format: scaled(decayReleaseMs, 'ms', 0),
+  }),
+  sound({
+    id: 'patch',
+    address: onSound(12),
+    labelKey: 'params.patch',
+    min: 0,
+    max: 359, // 258 and up are the user sample slots
+    default: 0,
+    wire: { kind: 'boardA' },
+  }),
+  sound({
+    id: 'octave',
+    address: onSound(13),
+    labelKey: 'params.octave',
+    min: -2,
+    max: 2,
+    default: 0,
+    wire: { kind: 'boardB' }, // the M0 disc is the octave knob
+    format: (v) => ({ kind: 'number', value: v, fractionDigits: 0, signed: true }),
+  }),
+  sound({
+    id: 'arpBpm',
+    address: onSound(14),
+    labelKey: 'params.arpBpm',
+    min: 40,
+    max: 240,
+    default: 120,
+    wire: { kind: 'boardA' },
+    format: scaled((v) => v, 'bpm', 0),
   }),
 ]
 
@@ -373,6 +418,7 @@ export const SETTINGS_PARAMS: readonly ParamDef[] = [
   }),
   setting({
     id: 'usbAudio',
+    address: onSettings(0),
     labelKey: 'params.usbAudio',
     min: 0,
     max: 1,
@@ -382,6 +428,7 @@ export const SETTINGS_PARAMS: readonly ParamDef[] = [
   }),
   setting({
     id: 'dualOut',
+    address: onSettings(1),
     labelKey: 'params.dualOut',
     min: 0,
     max: 1,
@@ -391,7 +438,18 @@ export const SETTINGS_PARAMS: readonly ParamDef[] = [
   }),
   setting({
     id: 'ledBrightness',
+    address: onSettings(2),
     labelKey: 'params.ledBrightness',
+    min: 0,
+    max: 100,
+    default: 80,
+    wire: { kind: 'boardA' },
+    format: percentOf(100),
+  }),
+  setting({
+    id: 'micGain',
+    address: onSettings(3),
+    labelKey: 'params.micGain',
     min: 0,
     max: 100,
     default: 80,

@@ -98,6 +98,7 @@ const UNITS: Record<ParamUnit, true> = {
   octaves: true,
   percent: true,
   midiChannel: true,
+  bpm: true,
 }
 
 const t = i18n.t.bind(i18n)

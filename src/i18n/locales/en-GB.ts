@@ -1885,24 +1885,58 @@ const enGB = {
     requiresPrefix: 'Needs:',
     requires: {
       midiInput: 'MIDI input on the MD-7',
-      readBack: 'reading values back',
-      persistence: 'values kept per patch',
       boardCEffects: 'effects support in the sound engine',
-      settingsDump: 'a settings report from the MD-7',
+      settingsPage: 'this setting in the MD-7’s parameter pages',
     },
   },
   gated: {
-    sound: {
-      title: 'Sound',
-      body: 'The Free Play sound controls need firmware that accepts parameter changes over MIDI and reports them back. They’re shown with their default values.',
-    },
     effects: {
       title: 'Effects',
       body: 'The effects need the sound engine to support them and firmware that accepts changes over MIDI. They’re shown with their default values.',
     },
+  },
+  live: {
+    sound: {
+      title: 'Sound',
+      intro:
+        'The MD-7’s Free Play sound, live. Changes are heard in Free Play. Apart from the patch, the MD-7 forgets them when it is switched off.',
+    },
     settings: {
       title: 'Settings',
-      body: 'Device settings need firmware that accepts changes over MIDI and reports its current settings. They’re shown with their default values.',
+      intro: 'Settings on the MD-7 itself, live.',
+    },
+    status: {
+      midi: 'Connect MIDI to read and change these.',
+      'no-md7': 'Plug the MD-7 in with a USB cable and turn USB MIDI on in its MIDI / USB page.',
+      connecting: 'Reading from your MD-7…',
+      unsupported:
+        'This MD-7’s firmware can’t share these with the editor. It needs a firmware update on both boards. If you’ve only just switched it on, try again.',
+    },
+    retry: 'Try again',
+    unknown: 'Not read',
+    centre: 'Centre bend',
+    patch: '{{number}}: {{name}}',
+    userPatch: '{{number}}: user slot',
+    kept: {
+      octave:
+        'The MD-7 kept the octave at {{value}}. It only changes while Free Play is showing on the MD-7.',
+      patch:
+        'The MD-7 kept its patch. It can’t be changed while the sound browser is open on the MD-7.',
+      other: 'The MD-7 kept {{name}} at {{value}}.',
+    },
+    busy: 'The MD-7 is busy, perhaps taking a card, so {{name}} wasn’t changed. Try again shortly.',
+    failed: '{{name}} wasn’t changed. {{reason}}',
+    handedOver:
+      'USB audio is on, so the MD-7 has left this computer. To edit it again, turn USB audio off on the MD-7.',
+    usbAudio: {
+      title: 'Turn USB audio on?',
+      body: 'The MD-7 restarts and its USB port is used for audio devices instead. The editor loses it until you turn USB audio off on the MD-7 itself.',
+      confirm: 'Turn on USB audio',
+      close: 'Keep USB audio off',
+    },
+    unbuilt: {
+      title: 'Not in the firmware yet',
+      body: 'The MD-7’s firmware doesn’t offer these to the editor yet, so they are disabled. They’re shown with their default values.',
     },
   },
   params: {
@@ -1936,6 +1970,10 @@ const enGB = {
     usbAudio: 'USB audio',
     dualOut: 'Dual output',
     ledBrightness: 'LED brightness',
+    patch: 'Patch',
+    octave: 'Octave',
+    arpBpm: 'Arpeggiator tempo',
+    micGain: 'Microphone gain',
     option: {
       off: 'Off',
       on: 'On',
@@ -1976,6 +2014,7 @@ const enGB = {
     octaves: '{{value}} oct',
     percent: '{{value}} %',
     midiChannel: 'Channel {{value}}',
+    bpm: '{{value}} BPM',
     seconds: '{{value}} s',
     kb: '{{value}} KB',
     mb: '{{value}} MB',

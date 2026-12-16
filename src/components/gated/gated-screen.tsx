@@ -1,26 +1,18 @@
 /**
- * F6: the Sound, Effects and Settings screens (docs/v1-spec.md §9). Every control is built from
- * `src/lib/params` and stays disabled until the firmware lets the editor drive it.
+ * The Effects screen (docs/v1-spec.md §9), and the control the live screens share for what the
+ * firmware can't do yet: built from `src/lib/params`, shown with its default and disabled.
  */
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { EFFECTS_PARAMS, SETTINGS_PARAMS, SOUND_PARAMS } from '@/lib/params/definitions'
+import { EFFECTS_PARAMS } from '@/lib/params/definitions'
 import type { ParamDef } from '@/lib/params/types'
 import { paramValue, tKey } from '@/components/messages'
 import { Panel, inputClass } from '@/components/ui/controls'
 import { Knob } from '@/components/ui/knob'
 import { FirmwareNote } from './firmware-note'
 
-type Group = 'sound' | 'effects' | 'settings'
-
-const PARAMS: Record<Group, readonly ParamDef[]> = {
-  sound: SOUND_PARAMS,
-  effects: EFFECTS_PARAMS,
-  settings: SETTINGS_PARAMS,
-}
-
-function GatedControl({ def, noteId }: { def: ParamDef; noteId: string }) {
+export function GatedControl({ def, noteId }: { def: ParamDef; noteId: string }) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const label = tKey(t, def.labelKey)
@@ -80,16 +72,16 @@ function GatedControl({ def, noteId }: { def: ParamDef; noteId: string }) {
   )
 }
 
-export function GatedScreen({ group }: { group: Group }) {
+export function GatedScreen() {
   const { t } = useTranslation()
   const noteId = useId()
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="sr-only">{t(`gated.${group}.title`)}</h2>
-      <FirmwareNote id={noteId}>{t(`gated.${group}.body`)}</FirmwareNote>
+      <h2 className="sr-only">{t('gated.effects.title')}</h2>
+      <FirmwareNote id={noteId}>{t('gated.effects.body')}</FirmwareNote>
       <Panel>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {PARAMS[group].map((def) => (
+          {EFFECTS_PARAMS.map((def) => (
             <GatedControl key={def.id} def={def} noteId={noteId} />
           ))}
         </div>

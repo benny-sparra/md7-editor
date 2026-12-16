@@ -1,11 +1,14 @@
 /**
- * A fake MD-7 for tests: it answers `HELLO`, `PING` and the card commands over a card held in
- * memory, following the spec's repeat, sync and write rules, and can lose or delay messages,
+ * A fake MD-7 for tests: it answers `HELLO`, `PING`, the parameter commands and the card commands
+ * over a card held in memory, following the spec's repeat, sync and write rules, and can lose or delay messages,
  * cancel and unplug. It runs on timers, so fake timers drive it.
  *
  * It doesn't hash: `fakeSha` stands in for SHA-256, which a test can't await under fake timers.
  */
+import { SETTINGS_PARAMS, SOUND_PARAMS } from '@/lib/params/definitions'
+import type { ParamDef } from '@/lib/params/types'
 import {
+  DUMP_DONE,
   MAX_CHUNK,
   MAX_MESSAGE,
   decodeRequest,
@@ -33,7 +36,7 @@ export function fakeSha(data: Uint8Array): Uint8Array {
 
 export interface FakeMd7Options {
   files?: Record<string, Uint8Array>
-  /** Card read and write by default. */
+  /** Card read and write by default; add 4 for parameters. */
   capabilities?: number
   maxChunk?: number
   /** Most entries in one `LIST` page. */
@@ -54,6 +57,12 @@ export interface FakeMd7 {
   /** Every request received, in order, resends included. */
   readonly requests: Request[]
   readonly syncing: boolean
+  /** The MD-7's parameter values, by name (`filterCutoff`, `usbAudio` and so on). */
+  readonly params: Map<string, number>
+  /** Return `true` for a parameter the MD-7 won't change just now, such as octave. */
+  refusesParam: (name: string) => boolean
+  /** A control turned on the MD-7: sends `PARAM_CHANGED` once a host has asked for parameters. */
+  turn(name: string, value: number): void
   /** Return `true` to lose a request before the device sees it. */
   loseRequest: (request: Request) => boolean
   /** Return `true` to lose the reply to a request the device has acted on. */
@@ -99,6 +108,20 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
   let heard = 0
   let syncing = false
   let cancelled = false
+  const paramDefs = [...SOUND_PARAMS, ...SETTINGS_PARAMS].filter((def) => def.address)
+  const params = new Map(paramDefs.map((def) => [def.id, def.default]))
+  let watching = false
+  const defAt = (page: number, id: number): ParamDef =>
+    paramDefs.find((def) => def.address!.page === page && def.address!.id === id) ??
+    refuse('not-found')
+  const paramPage = (page: number) =>
+    paramDefs
+      .filter((def) => def.address!.page === page)
+      .sort((a, b) => a.address!.id - b.address!.id)
+  const needParams = () => {
+    if (!(capabilities & 4)) refuse('unknown-command')
+    watching = true
+  }
   let write: {
     path: string
     sha256: Uint8Array
@@ -160,6 +183,36 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
         })
       case 'ping':
         return encodeReply(seq, command, {})
+      case 'paramGet': {
+        needParams()
+        const def = defAt(data.page, data.id)
+        return encodeReply(seq, command, { ...data, value: params.get(def.id)! })
+      }
+      case 'paramSet': {
+        needParams()
+        if (syncing) refuse('busy')
+        const def = defAt(data.page, data.id)
+        if (!fake.refusesParam(def.id)) {
+          params.set(def.id, Math.min(def.max, Math.max(def.min, data.value)))
+        }
+        return encodeReply(seq, command, {
+          page: data.page,
+          id: data.id,
+          value: params.get(def.id)!,
+        })
+      }
+      case 'paramDump': {
+        needParams()
+        const defs = paramPage(data.page)
+        if (defs.length === 0) refuse('not-found')
+        return encodeReply(seq, command, {
+          page: data.page,
+          entries: defs
+            .filter((def) => def.address!.id >= data.first)
+            .map((def) => ({ id: def.address!.id, value: params.get(def.id)! })),
+          next: DUMP_DONE,
+        })
+      }
       case 'cardInfo':
         return encodeReply(seq, command, {
           mounted: true,
@@ -254,6 +307,15 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
     requests: [],
     get syncing() {
       return syncing
+    },
+    params,
+    refusesParam: () => false,
+    turn(name, value) {
+      params.set(name, value)
+      const def = paramDefs.find((each) => each.id === name)
+      if (def && watching) {
+        deliver(encodeNotice('paramChanged', { ...def.address!, value }))
+      }
     },
     loseRequest: () => false,
     loseReply: () => false,

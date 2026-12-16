@@ -532,7 +532,7 @@ describe('Patches screen', () => {
 })
 
 describe('Firmware-gated screens', () => {
-  it.each(['sound', 'effects', 'settings'])(
+  it.each(['effects'])(
     'disables every %s control and links to the firmware issue',
     async (route) => {
       await renderApp(fakeDevice(), route)

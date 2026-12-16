@@ -11,11 +11,11 @@ import { followLink, routeHref, type Route } from './route'
  * The screen index: the MD-7's screens as big words across the top, each led by the left disc as a
  * selector knob turned to that screen's detent (Sets at 12 o'clock, then clockwise). A bar slides
  * under the current one, taking that screen's tone so Samples, Kit and Patches tell apart at a
- * glance. The screens that wait on firmware have no link here (docs/plan/gated-tabs.md). At the end
+ * glance. Effects waits on firmware and has no link here (docs/plan/gated-tabs.md). At the end
  * of the row, outside the index, a button opens the "Learn the MD-7" guide.
  */
 
-const LIVE: Route[] = ['home', 'samples', 'kit', 'patches']
+const LIVE: Route[] = ['home', 'samples', 'kit', 'patches', 'sound', 'settings']
 
 // Literal class names so Tailwind finds them.
 const TONE: Partial<Record<Route, { bar: string; text: string }>> = {

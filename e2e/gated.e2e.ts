@@ -1,18 +1,11 @@
 /**
- * The Sound, Effects and Settings screens wait on MD-7 firmware and say so (docs/v1-spec.md §9).
- * The header doesn't link to them yet (docs/plan/gated-tabs.md), so they open by address.
+ * The Effects screen waits on MD-7 firmware and says so (docs/v1-spec.md §9). The header doesn't
+ * link to it yet (docs/plan/gated-tabs.md), so it opens by address.
  */
 import { expect, test } from '@playwright/test'
 
 const SCREENS = [
-  {
-    name: 'Sound',
-    path: '/sound',
-    body: /^The Free Play sound controls need firmware/,
-    control: 'Pitch bend',
-  },
   { name: 'Effects', path: '/effects', body: /^The effects need the sound engine to support them/ },
-  { name: 'Settings', path: '/settings', body: /^Device settings need firmware/ },
 ]
 
 for (const screen of SCREENS) {

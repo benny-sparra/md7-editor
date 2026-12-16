@@ -158,7 +158,8 @@ export function createEmulatedDevice(options: EmulatedDeviceOptions = {}): Devic
   const { opfsRoot, overrides = {} } = options
   const md7 = createVirtualMd7()
   // An empty SD card behind its USB port, for syncing a set to the MD-7 itself.
-  giveCard(md7, { delayMs: 2 })
+  // 7: card read and write, and parameters.
+  giveCard(md7, { delayMs: 2, capabilities: 7 })
   const midi = new VirtualMidiAccess([md7])
   const library = overrides.library ?? new OpfsIdbSampleLibrary(opfsRoot ? { root: opfsRoot } : {})
   const openDemoCard = demoCardOpener(opfsRoot)
