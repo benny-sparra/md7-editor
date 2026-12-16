@@ -3,7 +3,7 @@
  * button on each of the others to make it that one. With no card open, the way to open one.
  * Making a set active writes to the card, so it asks first.
  */
-import { Check, FolderOpen } from 'lucide-react'
+import { Check, FolderOpen, Unplug, Usb } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -23,19 +23,30 @@ export function CardSetsPanel({ card }: { card: CardController }) {
   const takeFocus = useRef(false)
   const { status, label, writable, busy, cardSets, activeSet, manifestText, matchedSetId } =
     card.state
+  const { viaDevice } = card.state
 
   if (status !== 'ready' || label === null) {
-    if (!device.cardSupport.picker) return null
     return (
       <Panel title={t('card.sets.closedTitle')} labelledBy="card-sets-heading">
         <p className="mb-3 text-sm">{t('card.sets.closedBody')}</p>
-        <Button
-          icon={<FolderOpen size={16} aria-hidden />}
-          disabled={status !== 'closed'}
-          onClick={() => void card.actions.open()}
-        >
-          {t('card.sets.open')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {device.cardSupport.picker && (
+            <Button
+              icon={<FolderOpen size={16} aria-hidden />}
+              disabled={status !== 'closed'}
+              onClick={() => void card.actions.open()}
+            >
+              {t('card.sets.open')}
+            </Button>
+          )}
+          <Button
+            icon={<Usb size={16} aria-hidden />}
+            disabled={status !== 'closed'}
+            onClick={() => void card.actions.openDevice()}
+          >
+            {t('card.usb.connect')}
+          </Button>
+        </div>
       </Panel>
     )
   }
@@ -57,6 +68,29 @@ export function CardSetsPanel({ card }: { card: CardController }) {
 
   return (
     <Panel title={t('card.sets.title', { card: label })} labelledBy="card-sets-heading">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+        {viaDevice ? (
+          <>
+            <p>{t('card.usb.connected')}</p>
+            <Button
+              icon={<Unplug size={16} aria-hidden />}
+              disabled={busy !== null}
+              onClick={card.actions.close}
+            >
+              {t('card.usb.disconnect')}
+            </Button>
+          </>
+        ) : (
+          // A card folder is open; the cable is the other way to reach the MD-7's card.
+          <Button
+            icon={<Usb size={16} aria-hidden />}
+            disabled={busy !== null}
+            onClick={() => void card.actions.openDevice()}
+          >
+            {t('card.usb.connect')}
+          </Button>
+        )}
+      </div>
       {cardSets.sets.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('card.sets.none')}</p>
       ) : (

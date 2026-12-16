@@ -5,6 +5,7 @@
 import { CardStoreError, type CardStoreErrorCode } from '@/lib/card/card-store'
 import { MidiAccessError, type MidiAccessErrorCode } from '@/lib/midi/midi-access'
 import { SetSyncError } from '@/lib/sets/errors'
+import { SessionError, type SessionErrorCode } from '@/lib/sysex/session'
 import { SetZipError, type SetZipErrorCode } from '@/lib/sets/read-set-zip'
 import type { ConvertResult } from '@/lib/wav/convert'
 import { WorkspaceError, type WorkspaceErrorCode } from '@/lib/workspace/errors'
@@ -15,6 +16,10 @@ export type DeviceErrorCode =
   | `card.${CardStoreErrorCode}`
   | `workspace.${WorkspaceErrorCode}`
   | `midi.${MidiAccessErrorCode}`
+  /** The MD-7 over USB: what its SysEx session reported (`SessionError`). */
+  | `device.${SessionErrorCode}`
+  /** No MD-7 USB MIDI port was found. */
+  | 'device.not-connected'
   | `convert.${ConvertErrorCode}`
   /** The card is already planning, applying or importing. */
   | 'card.busy'
@@ -33,8 +38,24 @@ export type DeviceErrorCode =
   | 'audio.decode-failed'
   | 'unknown'
 
+/** The MD-7's own reason, when a store error carries one as its cause. */
+function sessionCause(error: unknown): SessionError | null {
+  // The chain is short; the bound only guards against a cycle.
+  for (let depth = 0; depth < 5 && error instanceof Error; depth++) {
+    if (error instanceof SessionError) return error
+    error = error.cause
+  }
+  return null
+}
+
 /** Maps a thrown error to its code. */
 export function toDeviceErrorCode(error: unknown): DeviceErrorCode {
+  const named = error instanceof CardStoreError || error instanceof SetSyncError
+  if (named && error.code === 'unknown') {
+    const reason = sessionCause(error)
+    if (reason) return `device.${reason.code}`
+  }
+  if (error instanceof SessionError) return `device.${error.code}`
   if (error instanceof SetSyncError) {
     if (error.code === 'sample-missing' || error.code === 'sample-changed') {
       return `sets.${error.code}`

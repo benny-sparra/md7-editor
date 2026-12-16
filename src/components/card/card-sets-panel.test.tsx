@@ -8,6 +8,7 @@ import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
 import { MANIFEST_PATH } from '@/lib/card/types'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { giveCard } from '@/lib/device/virtual-md7-card'
 import { ACTIVE_PATH, serialiseSetFile } from '@/lib/sets/card-sets'
 import { typicalCard } from '@/test/fixtures/cards'
 import { cardInfo, emptySet } from '@/test/fixtures/sets'
@@ -105,5 +106,49 @@ describe('CardSetsPanel', () => {
     await waitFor(() => expect(sets.textContent).toContain('Active on card'), { timeout: 5000 })
     await userEvent.setup().click(screen.getByRole('button', { name: 'Set: MD7' }))
     expect(screen.getByRole('option', { name: /^MD7/ }).textContent).toContain('Active on card')
+  })
+
+  describe('over USB', () => {
+    function renderUsb() {
+      const device = fakeDevice({ seedSet: true })
+      const files = typicalCard().files.map(
+        ([path, data]) =>
+          [path, typeof data === 'string' ? new TextEncoder().encode(data) : data] as const,
+      )
+      giveCard(device.md7, { delayMs: 0, files: Object.fromEntries(files) })
+      render(
+        <DeviceProvider device={device}>
+          <App />
+        </DeviceProvider>,
+      )
+      return device
+    }
+
+    it('connects to the MD-7’s card from the keyboard and lets go again', async () => {
+      renderUsb()
+      const user = userEvent.setup()
+      const connect = await screen.findByRole(
+        'button',
+        { name: 'Connect MD-7 over USB' },
+        { timeout: 5000 },
+      )
+      connect.focus()
+      await user.keyboard('{Enter}')
+      expect(
+        await screen.findByText('Connected to your MD-7 over USB.', {}, { timeout: 5000 }),
+      ).toBeTruthy()
+      await user.click(screen.getByRole('button', { name: 'Disconnect' }))
+      await screen.findByRole('button', { name: 'Connect MD-7 over USB' })
+    })
+
+    it('says in words when no MD-7 is plugged in', async () => {
+      const device = renderUsb()
+      device.md7.disconnect()
+      const user = userEvent.setup()
+      await user.click(
+        await screen.findByRole('button', { name: 'Connect MD-7 over USB' }, { timeout: 5000 }),
+      )
+      expect(await screen.findByText(/No MD-7 was found on USB/)).toBeTruthy()
+    })
   })
 })

@@ -4,8 +4,9 @@
  * apply a Set to or import one from (docs/plan/sets-build.md §2). Applying keeps the session
  * backup: the first write to a card downloads the backup zip and keeps its old manifest.
  */
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { DeviceCardStore, isSyncingStore } from '@/lib/card/adapters/device-card-store'
 import { backupFileName, buildBackupZip } from '@/lib/card/backup-zip'
 import { baseName, CardStoreError, type CardEntry, type CardStore } from '@/lib/card/card-store'
 import { emptyLoadInfo, parseLoadInfo } from '@/lib/card/parse'
@@ -13,6 +14,9 @@ import { MANIFEST_PATH, MANIFEST_TMP_PATH, type Issue, type LoadInfo } from '@/l
 import { validate } from '@/lib/card/validate'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
+import { findMd7Inputs } from '@/lib/midi/detect'
+import { connectMd7, type Md7Session } from '@/lib/sysex/session'
+import { midiTransport } from '@/lib/sysex/transport'
 import { probeWav } from '@/lib/device/probe-wav'
 import { applyPlan, type ApplyOptions, type ApplyProgress } from '@/lib/sets/apply'
 import { SetSyncError, type SetSyncStep } from '@/lib/sets/errors'
@@ -82,6 +86,8 @@ export interface CardState {
   info: LoadInfo
   /** The manifest text on the card, or `null` when it has none. */
   manifestText: string | null
+  /** The card is the MD-7's own, reached over USB, not a folder. */
+  viaDevice: boolean
   /** The sets in the card's `SETS/` folder (docs/plan/sysex-sync.md §5). */
   cardSets: CardSets
   /** Which of `cardSets` the card plays, and whether `load_info.json` has changed since. */
@@ -114,6 +120,13 @@ export interface CardState {
 export interface CardActions {
   /** Asks the device for a card and loads it. Resolves false if the user cancelled or it failed. */
   open: () => Promise<boolean>
+  /**
+   * Connects to the MD-7's own card over its USB MIDI port (docs/plan/sysex-sync.md §3). Resolves
+   * false if no MD-7 answered or it has no card.
+   */
+  openDevice: () => Promise<boolean>
+  /** Stops the apply in progress at the next file. The card keeps the manifest it had. */
+  cancel: () => void
   close: () => void
   /** Lists the card again and reloads the manifest. */
   rescan: () => Promise<void>
@@ -264,6 +277,15 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
   const zipping = useRef<Promise<void> | null>(null)
   const setsRef = useRef(sets)
   setsRef.current = sets
+  // The SysEx session behind an open device card, and a way to stop its sync.
+  const sessionRef = useRef<Md7Session | null>(null)
+  const stopRef = useRef<AbortController | null>(null)
+
+  const endSession = useCallback(() => {
+    sessionRef.current?.close()
+    sessionRef.current = null
+  }, [])
+  useEffect(() => endSession, [endSession])
 
   const update = useCallback((change: (current: Core) => Core) => {
     ref.current = change(ref.current)
@@ -290,10 +312,18 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       // A card with no manifest or sets references no WAVs, so there's nothing to keep.
       if (manifestText === null && cardSets.sets.length === 0) return
       const { info } = parseLoadInfo(manifestText ?? '')
-      const bytes = await buildBackupZip(store, entries, info, {
-        infos: cardSets.sets.map((set) => set.info),
-        paths: [...cardSets.sets.map((set) => setFilePath(set.id)), ACTIVE_PATH],
-      })
+      const bytes = await buildBackupZip(
+        store,
+        entries,
+        info,
+        {
+          infos: cardSets.sets.map((set) => set.info),
+          paths: [...cardSets.sets.map((set) => setFilePath(set.id)), ACTIVE_PATH],
+        },
+        // Over USB the samples would take minutes to read. An apply never writes over one, and
+        // never removes one there, so the manifests are what could be lost.
+        { samples: !isSyncingStore(store) },
+      )
       if (gen !== generation.current) return
       const zip = { fileName: backupFileName(store.label), takenAt: Date.now() }
       device.download(bytes, zip.fileName, 'application/zip')
@@ -416,6 +446,7 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       update((current) => ({ ...current, status: previous.status }))
       return false
     }
+    endSession()
     generation.current++
     zipping.current = null
     update(() => ({ ...closed(), status: 'loading', store }))
@@ -423,13 +454,65 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
     const opened = ref.current.store === store && ref.current.error?.action !== 'load'
     if (opened) await match(store)
     return opened
-  }, [device, fail, load, match, update])
+  }, [device, endSession, fail, load, match, update])
 
   const close = useCallback(() => {
+    endSession()
     generation.current++
     zipping.current = null
     update(() => closed())
-  }, [update])
+  }, [endSession, update])
+
+  const openDevice = useCallback(async () => {
+    const previous = ref.current
+    update((current) => ({ ...current, status: 'opening', error: null }))
+    let session: Md7Session | null = null
+    let store: DeviceCardStore
+    try {
+      const midi = await device.requestMidi()
+      // Only the USB port: Bluetooth is too slow for files, and the card commands need it off.
+      const usb = (ports: ReturnType<typeof midi.inputs>) =>
+        findMd7Inputs(ports).find(
+          (port) => port.transport === 'usb' && port.input.state === 'connected',
+        )
+      const input = usb(midi.inputs())
+      const output = usb(midi.outputs())
+      if (!input || !output) {
+        update((current) => ({
+          ...current,
+          status: previous.status,
+          error: { action: 'open', code: 'device.not-connected' },
+        }))
+        return false
+      }
+      session = await connectMd7(midiTransport(midi, input.input.id, output.input.id))
+      store = await DeviceCardStore.open(session)
+    } catch (error) {
+      session?.close()
+      update((current) => ({ ...current, status: previous.status }))
+      fail('open', error)
+      return false
+    }
+    endSession()
+    sessionRef.current = session
+    generation.current++
+    zipping.current = null
+    const gen = generation.current
+    update(() => ({ ...closed(), status: 'loading', store }))
+    // The cable came out, or the unit was switched off: nothing on it can be reached now.
+    session.on((event) => {
+      if (event.type !== 'disconnected' || gen !== generation.current) return
+      sessionRef.current = null
+      generation.current++
+      update(() => ({ ...closed(), error: { action: 'open', code: 'device.disconnected' } }))
+    })
+    await load(store)
+    const opened = ref.current.store === store && ref.current.error?.action !== 'load'
+    if (opened) await match(store)
+    return opened
+  }, [device, endSession, fail, load, match, update])
+
+  const cancel = useCallback(() => stopRef.current?.abort(), [])
 
   const rescan = useCallback(async () => {
     const { store } = ref.current
@@ -500,19 +583,54 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       let writes: CardWrites | undefined
       try {
         writes = await planned()
+        const chosen = writes
         if (!taken && manifestText !== null) {
           taken = { cardLabel: store.label, takenAt: Date.now(), manifestText }
           await device.snapshots.add(taken)
         }
-        await applyPlan(
-          store,
-          writes,
-          (sampleId) => device.library.readMd7(sampleId),
-          options,
-          (progress) => {
-            if (gen === generation.current) update((current) => ({ ...current, progress }))
-          },
-        )
+        const show = (progress: ApplyProgress) => {
+          if (gen === generation.current) update((current) => ({ ...current, progress }))
+        }
+        const run = (onProgress: (progress: ApplyProgress) => void) =>
+          applyPlan(
+            store,
+            chosen,
+            (sampleId) => device.library.readMd7(sampleId),
+            options,
+            onProgress,
+          )
+        if (isSyncingStore(store)) {
+          // Over USB a file takes seconds, so progress also counts the bytes of the file in flight,
+          // and the MD-7 gets one sync, and one reload, for the whole apply.
+          const stop = new AbortController()
+          stopRef.current = stop
+          const { writes: files, totalBytes } = chosen
+          let finished = 0
+          let sent = 0
+          try {
+            await store.sync(
+              () =>
+                run((progress) => {
+                  finished++
+                  sent = progress.done
+                  show(progress)
+                }),
+              {
+                signal: stop.signal,
+                onProgress: (bytes) =>
+                  show({
+                    done: Math.min(sent + bytes, totalBytes),
+                    total: totalBytes,
+                    path: files[Math.min(finished, files.length - 1)]?.path ?? '',
+                  }),
+              },
+            )
+          } finally {
+            stopRef.current = null
+          }
+        } else {
+          await run(show)
+        }
       } catch (error) {
         if (gen !== generation.current) return null
         done({ backup: taken ?? ref.current.backup })
@@ -541,16 +659,20 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
   /** Ends a successful write: the card is listed afresh and no longer busy. */
   const finishWrite = useCallback(
     async (store: CardStore, writes: CardWrites, matchedSetId: SetId | null) => {
+      // Still busy while the card is listed again, which takes a while over USB: the dialog must
+      // not look idle, or Apply could be pressed twice.
       update((current) => ({
         ...current,
-        busy: null,
-        progress: null,
         ...(matchedSetId !== null && { matchedSetId }),
       }))
-      await load(
-        store,
-        writes.writes.map((write) => write.path),
-      )
+      try {
+        await load(
+          store,
+          writes.writes.map((write) => write.path),
+        )
+      } finally {
+        update((current) => ({ ...current, busy: null, progress: null }))
+      }
     },
     [load, update],
   )
@@ -739,6 +861,7 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
   const state: CardState = {
     status: core.status,
     store: core.store,
+    viaDevice: core.store !== null && isSyncingStore(core.store),
     label: core.store?.label ?? null,
     writable: core.store?.writable ?? false,
     entries: core.entries,
@@ -759,6 +882,8 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
   const actions = useMemo<CardActions>(
     () => ({
       open,
+      openDevice,
+      cancel,
       close,
       rescan,
       probe,
@@ -772,6 +897,8 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
     }),
     [
       open,
+      openDevice,
+      cancel,
       close,
       rescan,
       probe,

@@ -31,7 +31,7 @@ export function useSetOnCard(
   dialog: ReactNode
 } {
   const { t } = useTranslation()
-  const { status: cardStatus, label, writable, busy, progress, backupZip } = card.state
+  const { status: cardStatus, label, writable, busy, progress, backupZip, viaDevice } = card.state
   const time = useTimeFormat()
   const record = set.state.status === 'ready' ? set.state.record : null
   const [applying, setApplying] = useState<SetPlan | null>(null)
@@ -45,12 +45,15 @@ export function useSetOnCard(
   const [seenBackup, setSeenBackup] = useState<number | null>(null)
   const [seenReadOnly, setSeenReadOnly] = useState<string | null>(null)
 
-  const openApply = async () => {
+  const openApply = async (how: 'folder' | 'usb' = 'folder') => {
     setAskingCard(false)
     setDone(null)
     setFilled(0)
     if (!record || !(await set.actions.flush())) return
-    if (cardStatus !== 'ready' && !(await card.actions.open())) return
+    if (cardStatus !== 'ready') {
+      const opened = how === 'usb' ? await card.actions.openDevice() : await card.actions.open()
+      if (!opened) return
+    }
     const fresh = await card.actions.plan(record)
     if (fresh) setApplying(fresh)
   }
@@ -140,7 +143,11 @@ export function useSetOnCard(
   const dialog = (
     <>
       {askingCard && (
-        <InsertCardDialog onChoose={() => void openApply()} onClose={() => setAskingCard(false)} />
+        <InsertCardDialog
+          onChoose={() => void openApply()}
+          onUsb={() => void openApply('usb')}
+          onClose={() => setAskingCard(false)}
+        />
       )}
       {applying && record && label && (
         <ApplyDialog
@@ -149,6 +156,7 @@ export function useSetOnCard(
           cardLabel={label}
           applying={busy === 'applying'}
           held={busy !== null && busy !== 'applying'}
+          viaDevice={viaDevice}
           progress={progress}
           emptyPads={!hasPads && record.info.slots.length > 0}
           filledPads={filled}
@@ -156,11 +164,17 @@ export function useSetOnCard(
           onActivateChange={(activate) => void chooseActive(activate)}
           onKeepCard={() => void keepCard()}
           onApply={(options) => void apply(options)}
+          onStop={card.actions.cancel}
           onCancel={() => setApplying(null)}
         />
       )}
       {done === 'applied' && record && (
-        <NextStepsDialog setName={record.name} hasPads={hasPads} onClose={() => setDone(null)} />
+        <NextStepsDialog
+          setName={record.name}
+          hasPads={hasPads}
+          viaDevice={viaDevice}
+          onClose={() => setDone(null)}
+        />
       )}
     </>
   )

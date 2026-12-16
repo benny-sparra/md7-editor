@@ -5,6 +5,7 @@
  * sample, or to a free name in the card root. Pure apart from the reads it is given, so it runs
  * against `MemoryCardStore` in tests and against a real folder in the app.
  */
+import { isHashingStore } from '@/lib/card/adapters/device-card-store'
 import { baseName, parentPath, type CardEntry, type CardStore } from '@/lib/card/card-store'
 import { utf8Length } from '@/lib/card/parse'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
@@ -153,7 +154,9 @@ export async function readCardState(store: CardStore): Promise<CardState> {
     cardSets: await readCardSets(store, entries),
     entries,
     manifestText: manifest && new TextDecoder().decode(await store.read(MANIFEST_PATH)),
-    hashFile: async (path) => sha256Hex(await store.read(path)),
+    // A card on the other end of a cable says what a file holds without sending it.
+    hashFile: async (path) =>
+      isHashingStore(store) ? store.hash(path) : sha256Hex(await store.read(path)),
     label: store.label,
   }
 }
