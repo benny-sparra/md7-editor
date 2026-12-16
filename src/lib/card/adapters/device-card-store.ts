@@ -11,6 +11,9 @@
  * - The firmware writes only files in the root and in `SETS/`, makes `SETS/` itself, and deletes
  *   only files (spec §6.4). A folder that has been emptied by `remove` stays on the card.
  *
+ * A file's size comes from its folder's listing, which the device is slow to make, so listings are
+ * kept. `list()` and `walk()` always ask again; this store's own changes update what is kept.
+ *
  * Everything the device sends is untrusted: names, sizes and file contents arrive as the session
  * decoded them, and sizes are checked here before they decide how much is read.
  */
@@ -96,6 +99,8 @@ export class DeviceCardStore implements SyncingCardStore {
   /** Set while `sync()` holds the device open. */
   private explicit: SyncOptions | null = null
   private queue: Promise<unknown> = Promise.resolve()
+  /** The last listing of each folder, for looking files up. */
+  private readonly listings = new Map<string, CardEntry[]>()
 
   private constructor(
     session: Md7Session,
@@ -132,12 +137,14 @@ export class DeviceCardStore implements SyncingCardStore {
     const path = normaliseCardPath(dir)
     try {
       const entries = await this.session.list(path)
-      return entries.map((entry) => {
+      const listed = entries.map((entry) => {
         const full = path ? `${path}/${entry.name}` : entry.name
         return entry.kind === 'folder'
           ? { path: full, kind: 'dir' as const }
           : { path: full, kind: 'file' as const, size: entry.size }
       })
+      this.listings.set(path, listed)
+      return [...listed]
     } catch (error) {
       // The device says "not found" for a file where a folder was asked for.
       if (error instanceof SessionError && error.code === 'not-found' && path) {
@@ -215,6 +222,7 @@ export class DeviceCardStore implements SyncingCardStore {
     })
     if (existing?.kind === 'dir') throw new CardStoreError('not-a-file', normal)
     const digest = await this.sha256(bytes)
+    const before = this.listings.get(parentPath(normal))
     await this.inSync(async () => {
       const options = this.explicit
       if (options?.signal?.aborted) throw new SessionError('aborted')
@@ -225,6 +233,16 @@ export class DeviceCardStore implements SyncingCardStore {
         })
       } catch (error) {
         fail(error, normal)
+      } finally {
+        // Until it is known to be written, the folder has to be listed again.
+        this.forget(parentPath(normal))
+      }
+      if (before) {
+        const written = { path: normal, kind: 'file' as const, size: bytes.length }
+        this.listings.set(parentPath(normal), [
+          ...before.filter((entry) => entry.path !== normal),
+          written,
+        ])
       }
     })
   }
@@ -248,6 +266,8 @@ export class DeviceCardStore implements SyncingCardStore {
           await this.session.remove(file)
         } catch (error) {
           fail(error, file)
+        } finally {
+          this.listings.clear()
         }
       }
     })
@@ -267,6 +287,8 @@ export class DeviceCardStore implements SyncingCardStore {
         await this.session.rename(source, target)
       } catch (error) {
         fail(error, source)
+      } finally {
+        this.listings.clear()
       }
     })
   }
@@ -322,10 +344,20 @@ export class DeviceCardStore implements SyncingCardStore {
     return result
   }
 
+  /** Drops what is kept about a folder, and about its parent if the write may have made it. */
+  private forget(dir: string): void {
+    this.listings.delete(dir)
+    if (dir !== '' && !this.listings.get('')?.some((entry) => entry.path === dir)) {
+      this.listings.delete('')
+    }
+  }
+
   /** The entry at `path`, or undefined. Throws `not-found` or `not-a-folder` for a bad parent. */
   private async find(path: string): Promise<CardEntry | undefined> {
     const name = baseName(path)
-    return (await this.list(parentPath(path))).find((entry) => baseName(entry.path) === name)
+    const parent = parentPath(path)
+    const entries = this.listings.get(parent) ?? (await this.list(parent))
+    return entries.find((entry) => baseName(entry.path) === name)
   }
 
   /** A file's size, checked: a folder or a missing path throws. */
