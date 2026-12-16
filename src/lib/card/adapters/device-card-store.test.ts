@@ -57,6 +57,42 @@ describe('DeviceCardStore', () => {
     await expect(open(fake)).rejects.toMatchObject({ code: 'no-card' })
   })
 
+  it('looks a folder up once, however many of its files are asked about', async () => {
+    const fake = fakeCard([
+      ['a.wav', bytes(1)],
+      ['b.wav', bytes(2)],
+      ['SETS/x.json', bytes(3)],
+    ])
+    const store = await open(fake)
+    const listings = () => fake.requests.filter((request) => request.command === 'list').length
+    const seen: string[] = []
+    for await (const entry of store.walk()) seen.push(entry.path)
+    expect(seen).toHaveLength(4)
+    const walked = listings()
+    await store.hash('a.wav')
+    await store.read('b.wav')
+    await store.readRange('SETS/x.json', 0, 1)
+    expect(await store.exists('a.wav')).toBe(true)
+    await store.write('c.wav', bytes(4, 5))
+    expect(await store.read('c.wav')).toEqual(bytes(4, 5))
+    expect(listings()).toBe(walked)
+    // Listing on request always asks the device.
+    await store.list()
+    expect(listings()).toBe(walked + 1)
+  })
+
+  it('looks again after a folder is added, removed or renamed in', async () => {
+    const store = await open(fakeCard([['a.wav', bytes(1)]]))
+    expect(await store.exists('SETS/x.json')).toBe(false)
+    await store.write('SETS/x.json', bytes(1))
+    expect(await store.exists('SETS/x.json')).toBe(true)
+    await store.rename('a.wav', 'b.wav')
+    expect(await store.exists('a.wav')).toBe(false)
+    expect(await store.exists('b.wav')).toBe(true)
+    await store.remove('b.wav')
+    expect(await store.exists('b.wav')).toBe(false)
+  })
+
   it('hashes on the device instead of reading the file', async () => {
     const data = new Uint8Array(5000).fill(3)
     const fake = fakeCard([['a.wav', data]])

@@ -112,6 +112,32 @@ describe('useCard over USB', () => {
     expect(card.syncing).toBe(false)
   })
 
+  it('says the apply failed, and what the card keeps, when the cable comes out mid-send', async () => {
+    const { result, device, card, set } = await setup({ delayMs: 15 })
+    await act(async () => {
+      await result.current.actions.openDevice()
+    })
+    let plan: SetPlan | null = null
+    await act(async () => {
+      plan = await result.current.actions.plan(set)
+    })
+    let applied: Promise<boolean> | undefined
+    act(() => {
+      applied = result.current.actions.apply(plan!, { removeUnused: false })
+    })
+    await waitFor(() => expect(card.syncing).toBe(true))
+    await act(async () => {
+      device.md7.disconnect()
+      expect(await applied).toBe(false)
+    })
+    expect(result.current.state.status).toBe('closed')
+    expect(result.current.state.error).toMatchObject({
+      action: 'apply',
+      code: 'device.disconnected',
+      step: 'wav',
+    })
+  })
+
   it('closes the card when the cable comes out', async () => {
     const { result, device } = await setup()
     await act(async () => {

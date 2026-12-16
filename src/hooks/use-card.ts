@@ -632,8 +632,6 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
           await run(show)
         }
       } catch (error) {
-        if (gen !== generation.current) return null
-        done({ backup: taken ?? ref.current.backup })
         const path = error instanceof SetSyncError ? error.path : undefined
         const step = error instanceof SetSyncError ? error.step : undefined
         const failure: CardError = {
@@ -642,6 +640,14 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
           ...(path && { path }),
           ...(step && { step }),
         }
+        if (gen !== generation.current) {
+          // The cable came out mid-write, which closed the card. Say what that did to the write.
+          if (ref.current.error?.code === 'device.disconnected') {
+            update((current) => ({ ...current, error: failure }))
+          }
+          return null
+        }
+        done({ backup: taken ?? ref.current.backup })
         // Some files may have been written: show the card as it now is, then why it stopped.
         await load(
           store,
