@@ -10,6 +10,7 @@ import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
 import { VirtualMd7Panel } from '@/components/shell/virtual-md7-panel'
 import { ToastRegion } from '@/components/ui/toast'
 import { useCard } from '@/hooks/use-card'
+import { useCardStatus } from '@/hooks/use-card-status'
 import { useSet } from '@/hooks/use-set'
 import { useSets } from '@/hooks/use-sets'
 import { useMonitor } from '@/hooks/use-monitor'
@@ -57,6 +58,7 @@ export default function App() {
   const sets = useSets()
   const set = useSet(sets)
   const card = useCard(sets.actions)
+  const standings = useCardStatus(card.state, sets.state.sets, set.state.record)
   // The real device waits for Connect MIDI unless access was granted before, so the browser
   // doesn't prompt on load.
   const monitor = useMonitor({ autoConnect: device.kind === 'emulated' })
@@ -140,6 +142,7 @@ export default function App() {
           card={card}
           sets={sets}
           set={set}
+          standings={standings}
         />
         <AppNav
           route={route}
@@ -163,6 +166,7 @@ export default function App() {
                   sets={sets}
                   set={set}
                   card={card}
+                  standings={standings}
                   onOpenGuide={() => setScreenOpen(true)}
                 />
               )}

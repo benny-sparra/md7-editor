@@ -10,6 +10,7 @@ import { DeviceCardStore, isSyncingStore } from '@/lib/card/adapters/device-card
 import { backupFileName, buildBackupZip } from '@/lib/card/backup-zip'
 import { baseName, CardStoreError, type CardEntry, type CardStore } from '@/lib/card/card-store'
 import { emptyLoadInfo, parseLoadInfo } from '@/lib/card/parse'
+import { serialiseLoadInfo } from '@/lib/card/serialise'
 import { MANIFEST_PATH, MANIFEST_TMP_PATH, type Issue, type LoadInfo } from '@/lib/card/types'
 import { validate } from '@/lib/card/validate'
 import { useDevice } from '@/lib/device/device-provider'
@@ -28,7 +29,8 @@ import {
   setFilePath,
   type CardSets,
 } from '@/lib/sets/card-sets'
-import { importCard } from '@/lib/sets/import-card'
+import { readCardManifest } from '@/lib/sets/drift'
+import { importCard, knownSamples } from '@/lib/sets/import-card'
 import {
   planActivate,
   planApply,
@@ -151,6 +153,11 @@ export interface CardActions {
   apply: (plan: SetPlan, options: ApplyOptions) => Promise<boolean>
   /** Keeps the card's contents as a new Set (`importCard`) and makes it active. */
   importAsSet: (name?: string) => Promise<ImportedSet | null>
+  /**
+   * Replaces a Set's contents with what the card plays, such as edits made on the MD-7. Call it
+   * only for that Set. The old contents stay in its versions.
+   */
+  updateFromCard: (id: SetId) => Promise<ImportedSet | null>
   /** Deletes a stale `load_info.json.tmp` (ref 06 §8). */
   removeStaleTemp: () => Promise<boolean>
   /**
@@ -501,7 +508,14 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
     update(() => ({ ...closed(), status: 'loading', store }))
     // The cable came out, or the unit was switched off: nothing on it can be reached now.
     session.on((event) => {
-      if (event.type !== 'disconnected' || gen !== generation.current) return
+      if (gen !== generation.current) return
+      // The MD-7 wrote its card itself (a kit edit, a mic take), so read it again. A write of
+      // our own ends by reading it anyway.
+      if (event.type === 'cardChanged') {
+        if (ref.current.busy === null) void load(store, [event.path])
+        return
+      }
+      if (event.type !== 'disconnected') return
       sessionRef.current = null
       generation.current++
       update(() => ({ ...closed(), error: { action: 'open', code: 'device.disconnected' } }))
@@ -821,6 +835,53 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
     },
     [device, fail, refuseBusy, update],
   )
+
+  const updateFromCard = useCallback(
+    async (id: SetId): Promise<ImportedSet | null> => {
+      const { store, busy } = ref.current
+      if (!store) return null
+      if (busy) {
+        refuseBusy('import')
+        return null
+      }
+      const gen = generation.current
+      update((current) => ({ ...current, busy: 'importing', error: null }))
+      try {
+        const card = await readCardState(store)
+        const set = await device.sets.get(id)
+        // An unreadable manifest would empty the Set.
+        const info = card.manifestText === undefined ? null : readCardManifest(card.manifestText)
+        if (!set || !info || card.manifestText === undefined) {
+          throw new CardStoreError('not-found', MANIFEST_PATH)
+        }
+        const known = knownSamples(store, set.files, device.library)
+        const imported = await importCard(store, card.entries, info, device.library, { known })
+        const at = Math.max(Date.now(), set.updatedAt + 1)
+        await device.sets.put({
+          ...set,
+          info: imported.set.info,
+          files: imported.set.files,
+          updatedAt: at,
+          applied: {
+            cardLabel: store.label,
+            at,
+            manifestHash: await sha256Hex(serialiseLoadInfo(info)),
+          },
+        })
+        if (gen === generation.current) {
+          update((current) => ({ ...current, busy: null, matchedSetId: id }))
+        }
+        return { setId: id, issues: imported.issues }
+      } catch (error) {
+        if (gen !== generation.current) return null
+        update((current) => ({ ...current, busy: null }))
+        fail('import', error)
+        return null
+      }
+    },
+    [device, fail, refuseBusy, update],
+  )
+
   const removeStaleTemp = useCallback(async () => {
     const { store } = ref.current
     if (!store) return false
@@ -897,6 +958,7 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       apply,
       activate,
       importAsSet,
+      updateFromCard,
       removeStaleTemp,
       fileSource,
       clearError,
@@ -912,6 +974,7 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       apply,
       activate,
       importAsSet,
+      updateFromCard,
       removeStaleTemp,
       fileSource,
       clearError,

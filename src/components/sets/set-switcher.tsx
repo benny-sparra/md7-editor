@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import type { SetsController } from '@/hooks/use-sets'
+import type { SetOnCard } from '@/lib/sets/drift'
 import type { SetId } from '@/lib/sets/types'
 import { cn } from '@/lib/utils'
 import { useAppliedMark } from './applied-mark'
@@ -23,10 +24,13 @@ export function SetSwitcher({
   sets,
   set,
   card,
+  standings,
 }: {
   sets: SetsController
   set: SetController
   card: CardController
+  /** Each Set's standing on the open card. */
+  standings: ReadonlyMap<SetId, SetOnCard>
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -37,8 +41,12 @@ export function SetSwitcher({
   const active = set.state.record ?? sets.state.active
   const mark = useAppliedMark(set.state.record)
   const name = active?.name ?? t('sets.switcher.none')
-  const markText =
-    mark === 'never'
+  const { viaDevice } = card.state
+  const activeOnCard = active ? standings.get(active.id) : undefined
+  // What the open card says beats what was last applied from here.
+  const markText = activeOnCard
+    ? cardMark(t, activeOnCard, viaDevice)
+    : mark === 'never'
       ? t('sets.switcher.notApplied')
       : mark === 'changed'
         ? t('sets.switcher.changed')
@@ -156,7 +164,7 @@ export function SetSwitcher({
         ) : (
           list.map((item) => {
             const selected = item.id === activeId
-            const onCard = cardMark(card.state, item.id)
+            const standing = standings.get(item.id)
             return (
               <div
                 key={item.id}
@@ -177,12 +185,8 @@ export function SetSwitcher({
                 <span className="min-w-0 flex-1 truncate">{item.name}</span>
                 <span className="flex shrink-0 flex-col items-end text-xs text-muted-foreground">
                   <span>{t('sets.samples', { count: Object.keys(item.files).length })}</span>
-                  {onCard && (
-                    <span className="text-heading">
-                      {t(
-                        onCard === 'active' ? 'sets.switcher.activeOnCard' : 'sets.switcher.onCard',
-                      )}
-                    </span>
+                  {standing && (
+                    <span className="text-heading">{cardMark(t, standing, viaDevice)}</span>
                   )}
                 </span>
                 <Check

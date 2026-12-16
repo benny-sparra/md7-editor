@@ -15,6 +15,8 @@ import { MidiMeters } from '@/components/shell/midi-meter'
 import { SettingsMenu } from '@/components/shell/settings-menu'
 import { followLink, routeHref } from '@/components/shell/route'
 import { SetSwitcher } from '@/components/sets/set-switcher'
+import type { SetOnCard } from '@/lib/sets/drift'
+import type { SetId } from '@/lib/sets/types'
 
 /**
  * One of the two vertical slots on the MD-7's sides, cut into the chrome either side of the name:
@@ -43,6 +45,7 @@ export function AppHeader({
   card,
   sets,
   set,
+  standings,
 }: {
   monitor: { state: MonitorState; actions: MonitorActions }
   keyboardOpen: boolean
@@ -56,6 +59,7 @@ export function AppHeader({
   card: CardController
   sets: SetsController
   set: SetController
+  standings: ReadonlyMap<SetId, SetOnCard>
 }) {
   const { t } = useTranslation()
   const device = useDevice()
@@ -115,8 +119,8 @@ export function AppHeader({
           </div>
           <div className="flex gap-2 sm:flex-col">
             {/* A fixed width, so the header doesn't shift as sets with longer names are picked. */}
-            <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
-              <SetSwitcher sets={sets} set={set} card={card} />
+            <div className="min-w-0 flex-1 sm:w-60 sm:flex-none">
+              <SetSwitcher sets={sets} set={set} card={card} standings={standings} />
             </div>
             <div className="grid flex-1 auto-cols-fr grid-flow-col gap-2 sm:flex-none">
               <Button

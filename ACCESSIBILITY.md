@@ -123,7 +123,14 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   count and which is active, in words; with no card open it offers Open card. Each other set has a
   Make active button named for it, which asks first in a dialog that starts on Close. Once
   written, focus moves to the status line saying which set is active. The header's list of sets and
-  Home's also say "On card" or "Active on card" in text.
+  Home's also say "On card" or "Active on card" in text, "On MD-7" or "Active on MD-7" over USB,
+  adding "changed" when the two copies differ; the set switcher's button has the same words for the
+  active set as its description.
+- **Drift.** When the set the card or MD-7 plays differs from the browser's copy, its row says so
+  in words, and a line under the list gives the number of differences and which side changed. Its
+  buttons are Update set, Save as new set and Revert, or Apply to card when only the browser's copy
+  changed. Update set asks first in a dialog that starts on Close, then moves focus to the status
+  line. The line appears without being announced.
 - **The MD-7's card over USB.** Beside the card folder, Home has a Connect MD-7 over USB button
   (and, with a folder open, the same button in the sets panel; with the MD-7's card open, a
   Disconnect button). Apply to card's first dialog has a Send over USB button beside Choose card;

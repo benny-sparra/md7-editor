@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
+import { deviceWithSetOnUnit, editOnUnit } from './device-drift'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { giveCard } from '@/lib/device/virtual-md7-card'
 import { dx7FactoryVoice, dx7ToHex } from '@/lib/patches/dx7'
@@ -620,6 +621,18 @@ describe('accessibility', () => {
     await user.click(await screen.findByRole('button', { name: 'Slot 258 actions' }))
     await user.click(screen.getByRole('menuitem', { name: 'Clear slot' }))
     await screen.findByRole('dialog', { name: 'Clear slot 258?' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations showing how the set differs from the MD-7’s', async () => {
+    const { device, unit, set } = await deviceWithSetOnUnit()
+    await renderApp(device, 'home')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Connect MD-7 over USB' }))
+    await screen.findByRole('list', { name: 'Sets on the card' }, { timeout: 5000 })
+    editOnUnit(unit, set)
+    await user.click(await screen.findByRole('button', { name: 'Update set' }, { timeout: 5000 }))
+    await screen.findByRole('dialog', { name: /from the MD-7\?$/ })
     await expectNoAxeViolations()
   })
 
