@@ -70,12 +70,11 @@ firmware features nobody has started (ref 09, "Firmware prerequisites").
 Added 2026-12-14. The aim is that working with the samples on the MD-7 is seamless: no card to
 take out, and as few steps as possible.
 
-- **USB drive mode** (first step, starting now). The sound board presents its SD card to the
-  computer as a USB drive, and the editor reads and writes it as it does a card today.
-- **Sync over SysEx** (later). The editor lists, reads, writes and deletes files on the card
-  through MIDI, so the MD-7 stays usable and there is no mode to switch. Needs new commands with
-  error checking in the sound engine, sync screens here, and Web MIDI with `sysex: true` (ask
-  first, see `AGENTS.md`). The sound engine ignores SysEx other than Device Inquiry today.
+- **USB drive mode:** built as a test and parked, replaced by sync over SysEx.
+- **Sync over SysEx:** the card commands and editor sync are merged (see
+  [`../plan/sysex-sync.md`](../plan/sysex-sync.md)).
+- **MIDI gaps** (clock, more modes, effects and more): see
+  [`../reference/10-midi-implementation.md`](../reference/10-midi-implementation.md) §5.
 
 ## Building and testing the firmware locally
 
