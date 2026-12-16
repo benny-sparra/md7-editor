@@ -3,9 +3,11 @@
  * WAV the manifest uses goes into the Library with the card bytes as both the original and the
  * MD-7 copy, so the Library's hash of the card copy matches the file on the card.
  */
+import { isHashingStore } from '@/lib/card/adapters/device-card-store'
 import { baseName, type CardEntry, type CardStore } from '@/lib/card/card-store'
 import type { Issue, LoadInfo } from '@/lib/card/types'
 import { readWavInfo } from '@/lib/wav/read'
+import { sha256Hex } from '@/lib/workspace/samples-shared'
 import type { SampleLibrary } from '@/lib/workspace/types'
 
 import type { SetRecord } from './types'
@@ -24,6 +26,28 @@ export interface ImportOptions {
   name?: string
   id?: string
   now?: () => number
+  /** A Library sample already holding this card file, so it needn't be read. */
+  known?: (path: string, entry: CardEntry) => Promise<string | undefined>
+}
+
+/**
+ * `known` for a card holding samples `files` (a Set's) already names: matched by size, then by
+ * hash, which the MD-7 works out itself, so unchanged audio isn't sent over USB.
+ */
+export function knownSamples(
+  store: CardStore,
+  files: Readonly<Record<string, string>>,
+  library: SampleLibrary,
+): NonNullable<ImportOptions['known']> {
+  return async (path, entry) => {
+    const sampleId = files[path.toLowerCase()] as string | undefined
+    const sample = sampleId === undefined ? undefined : await library.get(sampleId)
+    if (!sample?.md7.sha256 || entry.size !== sample.md7.bytes) return undefined
+    const hash = isHashingStore(store)
+      ? await store.hash(entry.path)
+      : await sha256Hex(await store.read(entry.path))
+    return hash === sample.md7.sha256 ? sample.id : undefined
+  }
 }
 
 const sampleName = (path: string) => baseName(path).replace(/\.wav$/i, '')
@@ -49,6 +73,11 @@ export async function importCard(
     const entry = onCard.get(path.toLowerCase())
     if (!entry) {
       issues.push({ code: 'slot.file-missing', severity: 'error', path, slot })
+      continue
+    }
+    const known = await options.known?.(path, entry)
+    if (known !== undefined) {
+      files[path.toLowerCase()] = known
       continue
     }
     let bytes: Uint8Array

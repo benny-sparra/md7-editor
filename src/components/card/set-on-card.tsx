@@ -11,6 +11,7 @@ import type { CardController, SetPlan } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import { fillEmptyKeys } from '@/lib/card/model'
 import { KIT_EMPTY } from '@/lib/card/types'
+import type { SetId } from '@/lib/sets/types'
 import { DiscIcon } from '@/components/ui/disc'
 import { Toast } from '@/components/ui/toast'
 import { ApplyDialog } from './apply-dialog'
@@ -27,6 +28,10 @@ export function useSetOnCard(
   apply: (() => void) | null
   /** Asks for a card and imports it as a new set; null while the card is busy. */
   importCard: (() => void) | null
+  /** Replaces a Set with what the open card plays. Resolves whether it did. */
+  updateSet: (id: SetId) => Promise<boolean>
+  /** Keeps what the open card plays as another Set. */
+  saveAsNew: () => void
   status: ReactNode
   dialog: ReactNode
 } {
@@ -99,6 +104,15 @@ export function useSetOnCard(
     await set.actions.flush()
     // A card is always asked for: importing is how a card you choose comes in.
     if (await card.actions.open()) await importOpenCard()
+  }
+
+  const updateSet = async (id: SetId) => {
+    setDone(null)
+    // Edits not saved yet go first, so they're in the Set's versions.
+    if (!(await set.actions.flush())) return false
+    const updated = await card.actions.updateFromCard(id)
+    if (updated) setSkipped(updated.issues.length)
+    return updated !== null
   }
 
   const keepCard = async () => {
@@ -185,6 +199,8 @@ export function useSetOnCard(
         ? () => (cardStatus === 'ready' ? void openApply() : setAskingCard(true))
         : null,
     importCard: free ? () => void importCard() : null,
+    updateSet,
+    saveAsNew: () => void keepCard(),
     status,
     dialog,
   }

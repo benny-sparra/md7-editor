@@ -13,7 +13,8 @@ import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import type { ImportedZip, SetsController } from '@/hooks/use-sets'
 import { KIT_EMPTY, KIT_KEYS, SLOT_COUNT } from '@/lib/card/types'
-import type { SetRecord } from '@/lib/sets/types'
+import type { SetOnCard } from '@/lib/sets/drift'
+import type { SetId, SetRecord } from '@/lib/sets/types'
 import { useDevice } from '@/lib/device/device-provider'
 import { cn } from '@/lib/utils'
 import { useTimeFormat } from '@/components/card/card-backup'
@@ -142,10 +143,12 @@ function SetList({
   menuFor,
   apply,
   card,
+  standings,
 }: {
   sets: SetsController
   set: SetController
   card: CardController
+  standings: ReadonlyMap<SetId, SetOnCard>
   /** Applies the active set to a card; null while the card is busy. */
   apply: (() => void) | null
   menuFor: (item: SetRecord, active: boolean) => RowMenuItem[]
@@ -165,7 +168,7 @@ function SetList({
       {items.map((item) => {
         const active = item.id === activeId
         const keys = item.info.kit.filter((value) => value !== KIT_EMPTY).length
-        const mark = cardMark(card.state, item.id)
+        const standing = standings.get(item.id)
         return (
           <li
             key={item.id}
@@ -206,11 +209,11 @@ function SetList({
                     {ago(item.updatedAt)}
                   </time>
                 </span>
-                {mark && (
+                {standing && (
                   <>
                     <span aria-hidden>·</span>
                     <span className="text-heading">
-                      {t(mark === 'active' ? 'sets.switcher.activeOnCard' : 'sets.switcher.onCard')}
+                      {cardMark(t, standing, card.state.viaDevice)}
                     </span>
                   </>
                 )}
@@ -254,11 +257,14 @@ export function SetsScreen({
   sets,
   set,
   card,
+  standings,
   onOpenGuide,
 }: {
   sets: SetsController
   set: SetController
   card: CardController
+  /** Each Set's standing on the open card. */
+  standings: ReadonlyMap<SetId, SetOnCard>
   /** Opens the "Learn the MD-7" guide. */
   onOpenGuide: () => void
 }) {
@@ -275,6 +281,7 @@ export function SetsScreen({
   const active = set.state.record
   const onCard = useSetOnCard(card, set)
   const device = useDevice()
+  const playing = sets.state.sets.find((item) => standings.get(item.id)?.active) ?? null
 
   const saveName = async (name: string) => {
     const current = naming
@@ -415,6 +422,7 @@ export function SetsScreen({
             set={set}
             apply={onCard.apply}
             card={card}
+            standings={standings}
             menuFor={(item, isActive) => [
               ...(isActive && onCard.apply
                 ? [{ label: t('card.apply.button'), onSelect: onCard.apply }]
@@ -438,7 +446,17 @@ export function SetsScreen({
 
       {/* What only some Sets and cards need, side by side when both have something. */}
       <div className="grid items-start gap-4 empty:hidden lg:grid-cols-2">
-        <CardExtras card={card} />
+        <CardExtras
+          card={card}
+          onDevice={{
+            standings,
+            playing,
+            // Applying writes the selected Set, so only offered when that is the one playing.
+            send: playing?.id === sets.state.activeId ? onCard.apply : null,
+            update: () => (playing ? onCard.updateSet(playing.id) : Promise.resolve(false)),
+            saveAsNew: onCard.saveAsNew,
+          }}
+        />
 
         {set.state.issues.length > 0 && active && set.state.status === 'ready' && (
           <Panel title={t('sets.checks.title')} labelledBy="set-checks-heading">

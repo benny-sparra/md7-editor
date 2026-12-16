@@ -567,6 +567,20 @@ const enGB = {
       samples: 'Couldn’t read the set’s samples.',
       restore: 'Couldn’t restore the version.',
     },
+    mark: {
+      card: {
+        on: 'On card',
+        onChanged: 'On card, changed',
+        active: 'Active on card',
+        activeChanged: 'Active on card, changed',
+      },
+      device: {
+        on: 'On MD-7',
+        onChanged: 'On MD-7, changed',
+        active: 'Active on MD-7',
+        activeChanged: 'Active on MD-7, changed',
+      },
+    },
     switcher: {
       label: 'Set: {{name}}',
       none: 'No set',
@@ -575,8 +589,6 @@ const enGB = {
       manage: 'Manage sets',
       notApplied: 'Not on a card yet',
       changed: 'Changed since last applied',
-      onCard: 'On card',
-      activeOnCard: 'Active on card',
     },
     needed: 'Choose or make a set to use this screen. A set holds the slots and kit you edit here.',
     goToSets: 'Go to Home',
@@ -696,6 +708,51 @@ const enGB = {
       adding: 'Adding…',
       added: 'In the Library',
       failed: 'Couldn’t add it',
+    },
+    drift: {
+      active: {
+        card: {
+          card: 'Active, changed on the card',
+          here: 'Active, changes not applied',
+          both: 'Active, differs from this browser',
+        },
+        device: {
+          card: 'Active, changed on the MD-7',
+          here: 'Active, changes not sent',
+          both: 'Active, differs from this browser',
+        },
+      },
+      other: 'Differs from this browser',
+      summary_one: '{{name}}: {{count}} difference.',
+      summary_other: '{{name}}: {{count}} differences.',
+      side: {
+        card: {
+          card: 'The card was changed since the set was applied.',
+          here: 'The set was changed here and isn’t on the card yet.',
+          both: 'This browser and the card don’t match.',
+        },
+        device: {
+          card: 'The MD-7 was changed since the set was sent.',
+          here: 'The set was changed here and isn’t on the MD-7 yet.',
+          both: 'This browser and the MD-7 don’t match.',
+        },
+      },
+      update: 'Update set',
+      saveAsNew: 'Save as new set',
+      revert: { card: 'Revert card', device: 'Revert MD-7' },
+      confirmTitle: {
+        card: 'Update {{name}} from the card?',
+        device: 'Update {{name}} from the MD-7?',
+      },
+      confirmBody: {
+        card: 'The set here is replaced with what the card holds. The set as it is now stays in its versions.',
+        device:
+          'The set here is replaced with what the MD-7 holds. The set as it is now stays in its versions.',
+      },
+      done: {
+        card: '{{name}} now matches the card.',
+        device: '{{name}} now matches the MD-7.',
+      },
     },
     sets: {
       title: 'Sets on {{card}}',

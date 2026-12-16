@@ -11,6 +11,7 @@ import { md7Wav } from '@/test/fixtures/wav'
 import { readWavInfo } from '@/lib/wav/read'
 
 import { applyPlan, type ApplyProgress } from './apply'
+import { importCard, knownSamples } from './import-card'
 import { planApply, readCardState, renameSetPaths } from './plan-apply'
 
 async function setup() {
@@ -81,5 +82,22 @@ describe('applying a set to the device card', () => {
     const again = await planApply(moved, await readCardState(store), library)
     expect(again.writes).toEqual([])
     expect(again.manifest).toBe('same')
+  })
+})
+
+describe('importing from the device card', () => {
+  it('reads no audio this browser already has, matched by the unit’s own hash', async () => {
+    const { set, library, fake, store } = await setup()
+    const card = await readCardState(store)
+    const imported = await importCard(store, card.entries, set.info, library, {
+      known: knownSamples(store, set.files, library),
+    })
+    expect(imported.set.files).toEqual(set.files)
+    expect(imported.issues).toEqual([])
+    expect(
+      fake.requests.filter(
+        (request) => request.command === 'read' && /\.wav$/i.test(request.data.path),
+      ),
+    ).toEqual([])
   })
 })

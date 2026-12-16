@@ -1,11 +1,12 @@
-/** How a Set in this browser stands on the open card (docs/plan/sysex-sync.md §5). */
-import type { CardState } from '@/hooks/use-card'
-import type { SetId } from '@/lib/sets/types'
+/** A Set's standing on the open card in words (docs/plan/sysex-sync.md §5). */
+import type { TFunction } from 'i18next'
 
-export function cardMark(card: CardState, id: SetId): 'active' | 'on' | null {
-  if (card.status !== 'ready') return null
-  // A card that doesn't list its sets may still be playing one this browser applied to it.
-  const playing = card.activeSet.id ?? (card.manifestText === null ? null : card.matchedSetId)
-  if (playing === id) return 'active'
-  return card.cardSets.sets.some((set) => set.id === id) ? 'on' : null
+import type { SetOnCard } from '@/lib/sets/drift'
+
+/** Such as "Active on MD-7, changed". */
+export function cardMark(t: TFunction, onCard: SetOnCard, viaDevice: boolean): string {
+  const changed = onCard.drift !== 'none' && onCard.drift !== 'unknown'
+  const where = viaDevice ? 'device' : 'card'
+  const how = onCard.active ? (changed ? 'activeChanged' : 'active') : changed ? 'onChanged' : 'on'
+  return t(`sets.mark.${where}.${how}`)
 }

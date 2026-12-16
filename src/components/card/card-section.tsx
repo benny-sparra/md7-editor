@@ -7,17 +7,18 @@ import { useTranslation } from 'react-i18next'
 import type { CardController } from '@/hooks/use-card'
 import { Panel } from '@/components/ui/controls'
 import { IssueList, cardFixes } from './issue-list'
-import { CardSetsPanel } from './card-sets-panel'
+import { CardSetsPanel, type OnDevice } from './card-sets-panel'
 import { MicTakes, unusedMicTakes } from './mic-takes'
 
-export function CardExtras({ card }: { card: CardController }) {
+export function CardExtras({ card, onDevice }: { card: CardController; onDevice: OnDevice }) {
   const { t } = useTranslation()
-  if (card.state.status !== 'ready') return <CardSetsPanel card={card} />
+  const panel = <CardSetsPanel card={card} onDevice={onDevice} />
+  if (card.state.status !== 'ready') return panel
   const { issues } = card.state
   const takes = unusedMicTakes(card)
   return (
     <>
-      <CardSetsPanel card={card} />
+      {panel}
       {issues.length > 0 && (
         <Panel title={t('card.issues.title')} labelledBy="issues-heading">
           <IssueList issues={issues} fixFor={cardFixes(card)} none={t('card.issues.none')} />

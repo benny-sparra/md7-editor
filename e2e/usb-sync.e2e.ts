@@ -66,3 +66,44 @@ test('offers the cable when the apply flow starts with no card open', async ({ p
   await insert.getByRole('button', { name: 'Send over USB' }).click()
   await expect(page.getByRole('dialog', { name: /^Apply .+ to MD7$/ })).toBeVisible()
 })
+
+test('shows the set drifting from the MD-7 and sends it again from the keyboard', async ({
+  page,
+}) => {
+  await connectOverUsb(page)
+  await applyMenu(page)
+  await page
+    .getByRole('dialog', { name: /^Apply .+ to MD7$/ })
+    .getByRole('button', { name: 'Apply', exact: true })
+    .click()
+  const next = page.getByRole('dialog', { name: 'Next, on your MD-7' })
+  await next.getByRole('button', { name: 'Close' }).click({ timeout: 30_000 })
+
+  const switcher = page.getByRole('button', { name: /^Set: / })
+  await expect(switcher).toHaveAccessibleDescription('Active on MD-7')
+
+  // Clear a slot here. Following the nav keeps the page, so the cable stays connected.
+  await page.getByRole('link', { name: 'Samples' }).click()
+  await page.getByRole('button', { name: 'Slot 258 actions' }).click()
+  await page.getByRole('menuitem', { name: 'Clear slot' }).click()
+  await page
+    .getByRole('dialog', { name: 'Clear slot 258?' })
+    .getByRole('button', { name: 'Clear slot' })
+    .click()
+  await expect(switcher).toHaveAccessibleDescription('Active on MD-7, changed')
+
+  await page.getByRole('link', { name: 'MD-7' }).first().click()
+  await expect(page.getByText(/The set was changed here and isn’t on the MD-7 yet/)).toBeVisible()
+  // Only changes made here, so there is nothing on the MD-7 to take back.
+  await expect(page.getByRole('button', { name: 'Update set' })).toHaveCount(0)
+  const sets = page.getByRole('list', { name: 'Sets on the card' })
+  await expect(sets).toContainText('Active, changes not sent')
+
+  const send = sets.locator('..').getByRole('button', { name: 'Apply to card' })
+  await send.focus()
+  await page.keyboard.press('Enter')
+  const apply = page.getByRole('dialog', { name: /^Apply .+ to MD7$/ })
+  await apply.getByRole('button', { name: 'Apply', exact: true }).click()
+  await next.getByRole('button', { name: 'Close' }).click({ timeout: 30_000 })
+  await expect(switcher).toHaveAccessibleDescription('Active on MD-7')
+})
