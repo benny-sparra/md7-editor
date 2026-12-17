@@ -162,9 +162,14 @@ const tileCodec = struct({
   y: u14,
   width: u14,
   height: u14,
-  format: oneOf(['rgb565', 'palette']),
-  /** Still in `format`: the screen mirror decodes it. */
-  pixels: checkedBlob(MAX_MESSAGE),
+  /** `runs` (2) is what the firmware sends; `palette` (1) was a draft and is never sent. */
+  format: oneOf(['rgb565', 'palette', 'runs']),
+  /**
+   * Still in `format`, and not yet checked against `crc`: the screen mirror checks and decodes
+   * it, since a tile that fails is its cue to ask for a whole frame (`src/lib/screen/`).
+   */
+  pixels: blob(MAX_MESSAGE),
+  crc: u35,
 })
 
 const screenTile: typeof tileCodec = {

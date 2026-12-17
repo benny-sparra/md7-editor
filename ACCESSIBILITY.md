@@ -309,6 +309,13 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   changes it. Hovering, focusing or pressing one shows that note, which stays until another is
   picked, and picks its control out on a drawing of the MD-7; the drawing is hidden from assistive
   technology, as the note names the control in text.
+- **The MD-7's own screen.** With an MD-7 on USB, a switch at the top of the guide shows the
+  device's screen, live. The picture is named by the MD-7's mode and page, and described by the
+  text on the screen, which the MD-7 sends as text and which is listed below the picture. A change
+  of mode, page or highlighted row is announced politely; other changes, such as a value moving,
+  are not, so turning a disc doesn't talk over the user. The guide's mode menu follows the MD-7 to
+  the matching mode, and a mode picked by hand stays until the MD-7 moves again. The switch is
+  remembered in this browser.
 
 ## Known barriers
 

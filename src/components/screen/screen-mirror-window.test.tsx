@@ -3,10 +3,33 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ScreenMirrorWindow } from '@/components/screen/screen-mirror-window'
+import { fakeDevice } from '@/hooks/test/fake-device'
+import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
+import { DeviceProvider } from '@/lib/device/device-provider'
+import { initialMd7MonitorState } from '@/lib/midi/md7-state'
 
 afterEach(cleanup)
 
-const renderWindow = () => render(<ScreenMirrorWindow onClose={() => {}} />)
+/** No MIDI yet: the guide works without a device. */
+const monitor = {
+  state: {
+    access: 'idle',
+    error: null,
+    inputs: [],
+    selectedId: null,
+    autoDetect: true,
+    connection: 'no-md7',
+    monitor: initialMd7MonitorState,
+  } satisfies MonitorState,
+  actions: {} as MonitorActions,
+}
+
+const renderWindow = () =>
+  render(
+    <DeviceProvider device={fakeDevice()}>
+      <ScreenMirrorWindow monitor={monitor} onClose={() => {}} />
+    </DeviceProvider>,
+  )
 
 /** The titles of the notes not hidden: there should only ever be one. */
 const shownNote = () =>

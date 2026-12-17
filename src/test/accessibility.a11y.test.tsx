@@ -857,4 +857,17 @@ describe('accessibility', () => {
     await user.click(within(guide).getByRole('tab', { name: 'Settings' }))
     await expectNoAxeViolations()
   })
+
+  it('has no axe violations mirroring the MD-7’s screen in the guide', async () => {
+    localStorage.setItem('md7.screenMirror', 'on')
+    const device = fakeDevice()
+    const unit = giveCard(device.md7, { capabilities: 31 })
+    unit.showScreen({ mode: 7, page: 4, row: 1, text: 'SETTINGS\nBrightness' })
+    await renderApp(device, 'kit')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Learn the MD-7' }))
+    const guide = await screen.findByRole('complementary', { name: 'Learn the MD-7' })
+    await within(guide).findByRole('img', { name: 'Your MD-7’s screen: Settings, settings' })
+    await expectNoAxeViolations()
+    localStorage.removeItem('md7.screenMirror')
+  })
 })

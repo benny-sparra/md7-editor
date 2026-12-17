@@ -218,7 +218,7 @@ export default function App() {
         )}
         {screenOpen && (
           <Suspense fallback={null}>
-            <ScreenMirrorWindow onClose={() => setScreenOpen(false)} />
+            <ScreenMirrorWindow monitor={monitor} onClose={() => setScreenOpen(false)} />
           </Suspense>
         )}
         {device.emulator && deviceOpen && (

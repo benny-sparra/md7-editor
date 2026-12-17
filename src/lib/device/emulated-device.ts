@@ -12,6 +12,7 @@ import type { CardStore } from '@/lib/card/card-store'
 import { parseLoadInfo } from '@/lib/card/parse'
 import { MANIFEST_PATH } from '@/lib/card/types'
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
+import { tourScreen } from './emulated-screen'
 import { giveCard } from './virtual-md7-card'
 import { createSilentSynth } from '@/lib/patches/synth'
 import { importCard } from '@/lib/sets/import-card'
@@ -158,8 +159,8 @@ export function createEmulatedDevice(options: EmulatedDeviceOptions = {}): Devic
   const { opfsRoot, overrides = {} } = options
   const md7 = createVirtualMd7()
   // An empty SD card behind its USB port, for syncing a set to the MD-7 itself.
-  // 7: card read and write, and parameters.
-  giveCard(md7, { delayMs: 2, capabilities: 7 })
+  // 31: card read and write, parameters, and the screen mirror's state and tiles.
+  tourScreen(giveCard(md7, { delayMs: 2, capabilities: 31 }))
   const midi = new VirtualMidiAccess([md7])
   const library = overrides.library ?? new OpfsIdbSampleLibrary(opfsRoot ? { root: opfsRoot } : {})
   const openDemoCard = demoCardOpener(opfsRoot)
