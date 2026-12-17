@@ -107,10 +107,8 @@ export function LiveScreen({
     monitor.state.error !== 'midi.insecure-context'
 
   return (
-    <section aria-labelledby={`${id}-switch`} className="flex flex-col gap-2 px-3 pt-3">
-      <div id={`${id}-switch`} className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Switch label={t('screen.live.switch')} checked={on} onChange={turn} />
-      </div>
+    <div className="flex flex-col gap-2 px-3 pt-3">
+      <Switch label={t('screen.live.switch')} checked={on} onChange={turn} />
       <div id={`${id}-status`} role="status" className="empty:hidden">
         {message !== null && <Notice tone="info">{message}</Notice>}
       </div>
@@ -130,7 +128,7 @@ export function LiveScreen({
         </div>
       )}
       {showing && (
-        <div className="flex flex-col gap-2">
+        <div className="flex max-w-xl flex-col gap-2">
           {/* Mounted while showing, so the first tiles have somewhere to land. */}
           <canvas
             hidden={!tiles}
@@ -167,6 +165,6 @@ export function LiveScreen({
       <p aria-live="polite" className="sr-only">
         {showing ? announcement : ''}
       </p>
-    </section>
+    </div>
   )
 }
