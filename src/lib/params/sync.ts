@@ -1,5 +1,5 @@
 /**
- * Keeps one page of parameters in step with the MD-7 (docs/plan/sysex-sync.md §6): a dump to start,
+ * Keeps pages of parameters in step with the MD-7 (docs/plan/sysex-sync.md §6): a dump to start,
  * `PARAM_CHANGED` notices to follow, and changes made here sent one at a time per parameter, the
  * latest value winning. Everything the device says is untrusted: unknown ids are dropped and values
  * clamped to the parameter's range.
@@ -35,14 +35,15 @@ const codeOf = (error: unknown): SessionErrorCode => {
 
 export function createParamSync(
   session: Session,
-  page: number,
+  pages: readonly number[],
   onChange: (snapshot: ParamSnapshot) => void,
   { busyRetries = 10, busyDelayMs = 300 }: ParamSyncOptions = {},
 ) {
+  const key = (page: number, id: number) => page * 128 + id
   const defs = new Map(
     [...SOUND_PARAMS, ...SETTINGS_PARAMS]
-      .filter((def) => def.address?.page === page)
-      .map((def) => [def.address!.id, def]),
+      .filter((def) => def.address && pages.includes(def.address.page))
+      .map((def) => [key(def.address!.page, def.address!.id), def]),
   )
   /** What the MD-7 last said. */
   const confirmed = new Map<string, number>()
@@ -100,16 +101,18 @@ export function createParamSync(
     async start(): Promise<void> {
       // Listening first, so nothing turned while the dump travels is missed.
       detach = session.on((event) => {
-        if (event.type !== 'paramChanged' || event.page !== page) return
-        const def = defs.get(event.id)
+        if (event.type !== 'paramChanged') return
+        const def = defs.get(key(event.page, event.id))
         // A change on its way from here is newer than the notice.
         if (!def || pending.has(def.id)) return
         confirmed.set(def.id, clamp(def, event.value))
         publish()
       })
-      for (const { id, value } of await unlessBusy(() => session.paramDump(page))) {
-        const def = defs.get(id)
-        if (def) confirmed.set(def.id, clamp(def, value))
+      for (const page of pages) {
+        for (const { id, value } of await unlessBusy(() => session.paramDump(page))) {
+          const def = defs.get(key(page, id))
+          if (def) confirmed.set(def.id, clamp(def, value))
+        }
       }
       publish()
     },
