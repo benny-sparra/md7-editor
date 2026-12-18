@@ -193,7 +193,21 @@ again when the host disconnects or stops answering:
 The editor draws tiles onto a `<canvas>` at the screen's size, scaled to fit, and asks for a full
 frame (`SCREEN_SUBSCRIBE` again) after a gap or a dropped tile, so it heals by itself.
 
-### 7.3 What could change it
+### 7.3 Drawn by the editor instead (2026-12-18)
+
+On the unit, pixels worked but felt slow: 0.66 s for a whole screen, and the mode menu's gliding
+bar kept the stream at its cap for seconds. So the MD-7 now sends the objects LVGL draws (boxes,
+labels, lines, arcs and bars), then only those that change, and the editor draws them
+(`src/lib/screen/objects.ts`, `ScreenView`). The same cap and quiet rules apply.
+
+Measured on the unit: 0.22 s for the Drum Looper, the largest page (3.1 KB), 342 bytes for each of
+its steps, and no change in the device's own redraw rate. The text uses the editor's font, and
+images and the mic page's level meter aren't sent.
+
+It travels as `SCREEN_TILE` format 3, asked for with bit 2 of `SCREEN_SUBSCRIBE`. Pixels stay as
+the fallback for firmware that refuses it, and for a list the editor can't read.
+
+### 7.4 What could change it
 
 - If F1 shows the UART is the limit, Board A and C can raise the link speed (the ESP32-S3 UART
   goes well past 2 Mbaud over short traces). That is a protocol change for both boards and needs
@@ -228,7 +242,7 @@ Firmware packages are PRs to the firmware repos; the owner merges them
 | E4  | Done: `DeviceCardStore` adapter passing `card-store-contract.ts`; sync to the device; progress and cancel. Tried on the unit 2026-12-15: 9-file and 2.9 MB syncs passed, unit showed "Syncing…" throughout; key on the unit cancelled mid-sync with the old manifest kept; Stop sending and unplugging mid-sync tried 2026-12-16, both keeping the old manifest                                                                                                                                   | `src/lib/card/adapters/`, hooks, UI | E2, F2, F3    |
 | E5  | Done: on-device set and drift (Update set, Save as new set, Revert MD-7); card status in the set switcher; reads the card again on `CARD_CHANGED`. Tried on the unit 2026-12-16: a pad change on the MD-7 showed at once, Update set took 1–2 s and Save as new set 3–4 s (9 samples the browser already had), Revert MD-7 restored the pad. Mic takes not tried: recording one turns USB MIDI off                                                                                                | `src/lib/sets/`, hooks, UI          | E4            |
 | E6  | Done: Sound and Settings read, set and follow parameter pages 0 and 1 over USB (`src/lib/params/`), gated on `HELLO`'s params bit. MIDI config and volumes stay disabled. Built against the open F4 PRs. Tried on the unit 2026-12-16: reading, the discs, patch, octave, pitch bend, LED brightness and unplugging passed; the MD-7 keeps its patch while its sound browser is open, as designed. Not tried there: USB audio from the editor, dual output, mic gain, a change during a card sync | `src/lib/params/`, hooks, UI        | E2, F4        |
-| E7  | Screen mirror: tile decoder in `src/lib/screen/`, canvas view, screen state as live text, guide follows the device                                                                                                                                                                                                                                                                                                                                                                                | `src/lib/screen/`, hooks, UI        | E2, F6        |
+| E7  | Screen mirror: object and tile decoders in `src/lib/screen/`, drawn view with a canvas fallback, screen state as live text, guide follows the device                                                                                                                                                                                                                                                                                                                                              | `src/lib/screen/`, hooks, UI        | E2, F6        |
 
 **Critical path:** P0 → F1 (throughput) → F2 + F3 → E4 → E5. FL needs no SysEx and can start
 now; it gates releasing multi-set cards. The mirror (F6, E7) branches off
