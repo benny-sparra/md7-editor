@@ -22,6 +22,7 @@ commits: display `a58eecc`, foc `f144708`, sound engine `a169f97`, protocol `03a
 | [07-board-b-motor-knobs.md](07-board-b-motor-knobs.md)                   | Haptic disc modes, motor commands and telemetry, knob table, calibration                                           |
 | [08-factory-patches.md](08-factory-patches.md)                           | Juno and DX7 factory patch sources and parameters, what the firmware's AMY strings keep and drop                   |
 | [09-editor-feasibility.md](09-editor-feasibility.md)                     | **Start here.** What an editor can do today, transport options, firmware prerequisites, bug list                   |
+| [10-midi-implementation.md](10-midi-implementation.md)                   | MIDI implementation chart, what each mode receives, SysEx groups and the gaps                                      |
 
 ## Key facts at a glance
 
