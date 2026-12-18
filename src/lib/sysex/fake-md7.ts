@@ -92,6 +92,8 @@ export interface FakeMd7 {
   showScreen(screen: Partial<FakeScreen>): void
   /** Return `true` to lose a tile, as a dropped piece on the MD-7's UART would. */
   loseTile: (frame: number) => boolean
+  /** Board A restarts alone: it forgets what the host subscribed to, and says nothing. */
+  restartDisplay(): void
   /** Sends raw bytes to the host. */
   inject(bytes: Uint8Array): void
   unplug(): void
@@ -475,6 +477,9 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
       else if (screenFlags.tiles && next.pixels && next.pixels !== before) sendFrame()
     },
     loseTile: () => false,
+    restartDisplay() {
+      screenFlags = { state: false, tiles: false }
+    },
     unplug() {
       plugged = false
       closed?.()

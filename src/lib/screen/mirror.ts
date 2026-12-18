@@ -8,6 +8,10 @@
  * far smaller, and draws nothing itself: `onTree` gets each finished change. Firmware that can't do
  * that refuses, and a list this editor can't read ends it; both fall back to pixels.
  *
+ * If Board A restarts by itself it forgets the subscription and says nothing more, while USB stays
+ * connected. A screen that doesn't change is just as silent, so after `SILENCE_MS` without a notice
+ * the mirror subscribes again, which costs little and can't be told from a fresh start.
+ *
  * It asks only for what `HELLO` offered (bit 3 state, bit 4 tiles). The session sends `PING` every
  * second while a subscription is open, since Board C stops the stream after 3 s of silence.
  */
@@ -76,6 +80,8 @@ export interface ScreenMirror {
 }
 
 const FRAME_MOD = 1 << 14
+/** How long the screen can say nothing before the mirror asks for it again. */
+const SILENCE_MS = 5000
 const AREA = SCREEN_WIDTH * SCREEN_HEIGHT
 
 export function createScreenMirror(
@@ -105,6 +111,7 @@ export function createScreenMirror(
   let healing = false
   let running = false
   let detach = () => {}
+  let silence: ReturnType<typeof setTimeout> | undefined
   const stats: MirrorStats = {
     tiles: 0,
     bytes: 0,
@@ -139,16 +146,31 @@ export function createScreenMirror(
   }
 
   /** Asks for a whole frame, once at a time. */
-  const heal = () => {
+  const askAgain = () => {
     if (healing || !running) return
     healing = true
-    stats.resubscribes++
     void subscribe()
       .catch(() => undefined)
       .finally(() => {
         healing = false
         expected = null
       })
+  }
+
+  /** The same, because something was lost. */
+  const heal = () => {
+    if (healing || !running) return
+    stats.resubscribes++
+    askAgain()
+  }
+
+  /** Starts the wait for the next notice over. */
+  const heard = () => {
+    clearTimeout(silence)
+    silence = setTimeout(() => {
+      askAgain()
+      heard()
+    }, SILENCE_MS)
   }
 
   const fail = (error: TileErrorCode) => {
@@ -224,10 +246,15 @@ export function createScreenMirror(
 
   const listen = (event: SessionEvent) => {
     if (!running) return
-    if (event.type === 'screenTile') tile(event)
-    else if (event.type === 'screenState') onState?.(parseScreenState(event))
-    else if (event.type === 'disconnected') {
+    if (event.type === 'screenTile') {
+      heard()
+      tile(event)
+    } else if (event.type === 'screenState') {
+      heard()
+      onState?.(parseScreenState(event))
+    } else if (event.type === 'disconnected') {
       running = false
+      clearTimeout(silence)
       onLost?.()
     }
   }
@@ -247,6 +274,7 @@ export function createScreenMirror(
       detach = session.on(listen)
       try {
         await subscribe()
+        if (running) heard()
       } catch (error) {
         running = false
         detach()
@@ -256,6 +284,7 @@ export function createScreenMirror(
     async stop() {
       if (!running) return
       running = false
+      clearTimeout(silence)
       detach()
       await session.screenSubscribe({ state: false, tiles: false }).catch(() => undefined)
     },

@@ -230,6 +230,32 @@ describe('createScreenMirror, asking for objects', () => {
     expect(subscribes()).toBe(1)
   })
 
+  it('comes back by itself when the display board restarts and forgets it', async () => {
+    const { mirror, trees } = await open(true)
+    fake.restartDisplay()
+    fake.showScreen({ tree: drumLooperTree() })
+    await settle(4000)
+    expect(screenTexts(trees.at(-1)!)).toEqual(screenTexts(demoTree()))
+    await settle(1200)
+    expect(screenTexts(trees.at(-1)!)).toEqual(screenTexts(drumLooperTree()))
+    expect(fake.screenFlags).toEqual({ state: true, tiles: true, objects: true })
+    // Nothing was lost on the way, so it doesn't count as a fault.
+    expect(mirror.stats).toMatchObject({ resubscribes: 0, gaps: 0 })
+  })
+
+  it('doesn’t ask again while the screen keeps changing, nor once stopped', async () => {
+    const { mirror } = await open(true)
+    for (let i = 0; i < 4; i++) {
+      await settle(3000)
+      fake.showScreen({ tree: i % 2 ? demoTree() : drumLooperTree() })
+    }
+    expect(subscribes()).toBe(1)
+    await Promise.all([mirror.stop(), settle()])
+    const asked = subscribes()
+    await settle(20_000)
+    expect(subscribes()).toBe(asked)
+  })
+
   it('takes pixels from firmware that refuses objects', async () => {
     const { mirror, trees, onPixels } = await open(false)
     expect(onPixels).toHaveBeenCalledOnce()

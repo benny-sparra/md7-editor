@@ -207,6 +207,10 @@ images and the mic page's level meter aren't sent.
 It travels as `SCREEN_TILE` format 3, asked for with bit 2 of `SCREEN_SUBSCRIBE`. Pixels stay as
 the fallback for firmware that refuses it, and for a list the editor can't read.
 
+If Board A restarts alone it forgets the subscription while USB stays connected, so after 5 s
+without a notice the editor subscribes again. On a screen that isn't changing that costs one object
+list, 1.5 to 3 KB, every 5 s.
+
 ### 7.4 One window, and switching mode (2026-12-18)
 
 The mirror and the guide are one window, the **MD-7 Screen**. It goes live by itself when an MD-7 is
