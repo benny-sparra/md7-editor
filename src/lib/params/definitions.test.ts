@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   EFFECTS_PARAMS,
+  PAGE_MIDI,
   PAGE_SETTINGS,
   PAGE_SOUND,
+  PAGE_VOLUMES,
   SETTINGS_PARAMS,
   SOUND_PARAMS,
 } from './definitions'
@@ -129,7 +131,7 @@ describe('definitions', () => {
     )
   })
 
-  it('addresses the two pages the firmware has, ids as md7_protocol.h lists them', () => {
+  it('addresses the four pages the firmware has, ids as md7_protocol.h lists them', () => {
     const page = (number: number) =>
       ALL.filter((p) => p.address?.page === number)
         .sort((a, b) => a.address!.id - b.address!.id)
@@ -156,6 +158,20 @@ describe('definitions', () => {
       [1, 'dualOut', 0, 1],
       [2, 'ledBrightness', 0, 100],
       [3, 'micGain', 0, 100],
+    ])
+    expect(page(PAGE_MIDI)).toEqual([
+      [0, 'bluetoothMidi', 0, 1],
+      [1, 'usbMidi', 0, 1],
+      [2, 'midiChannel', 1, 16],
+      [3, 'm0Control', 0, 4],
+      [4, 'm0Feature', 0, 4],
+      [5, 'm1Control', 0, 4],
+      [6, 'm1Feature', 0, 4],
+    ])
+    expect(page(PAGE_VOLUMES)).toEqual([
+      [0, 'speakerVolume', 0, 100],
+      [1, 'headphoneVolume', 0, 100],
+      [2, 'usbVolume', 0, 100],
     ])
   })
 

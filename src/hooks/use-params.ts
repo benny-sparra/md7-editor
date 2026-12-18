@@ -1,5 +1,5 @@
 /**
- * One page of the MD-7's parameters, live, for as long as a screen shows it (sysex-sync.md §6).
+ * Pages of the MD-7's parameters, live, for as long as a screen shows it (sysex-sync.md §6).
  * It talks only over USB, and only once MIDI access has been granted, so it never prompts.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -34,15 +34,20 @@ const usbPort = (ports: readonly MidiInputInfo[]) =>
   findMd7Inputs(ports).find((port) => port.transport === 'usb' && port.input.state === 'connected')
     ?.input.id
 
-export function useParams(page: number, monitor: MonitorState) {
+/** Pages from this one on came after the first firmware with parameters. */
+const FIRST_LATER_PAGE = 2
+
+export function useParams(pages: readonly number[], monitor: MonitorState) {
   const device = useDevice()
   const inputId = monitor.access === 'ready' ? usbPort(monitor.inputs) : undefined
   const [link, setLink] = useState(connecting)
   const [attempt, setAttempt] = useState(0)
   const syncRef = useRef<ParamSync | null>(null)
+  const [olderPages, setOlderPages] = useState(false)
 
   useEffect(() => {
     setLink(connecting())
+    setOlderPages(false)
     if (inputId === undefined) return
     let live = true
     let release = () => {}
@@ -81,7 +86,11 @@ export function useParams(page: number, monitor: MonitorState) {
           change({ status: 'failed', error: 'device.disconnected' })
         }
       })
-      sync = createParamSync(session, page, (snapshot) => change({ snapshot }))
+      // Pages 2 and 3 are asked for only if this firmware has them; the rest are shown unread.
+      const has = session.device.capabilities.paramPages
+      const read = pages.filter((page) => page < FIRST_LATER_PAGE || has)
+      if (live) setOlderPages(read.length < pages.length)
+      sync = createParamSync(session, read, (snapshot) => change({ snapshot }))
       syncRef.current = sync
       await sync.start()
       change({ status: 'ready' })
@@ -95,7 +104,7 @@ export function useParams(page: number, monitor: MonitorState) {
       // The session is let go only once a bend made here has been centred.
       void (sync?.stop() ?? Promise.resolve()).finally(() => release())
     }
-  }, [device, inputId, page, attempt])
+  }, [device, inputId, pages, attempt])
 
   const status: ParamsStatus =
     monitor.access !== 'ready' ? 'midi' : inputId === undefined ? 'no-md7' : link.status
@@ -103,6 +112,8 @@ export function useParams(page: number, monitor: MonitorState) {
   return {
     status,
     error: link.error,
+    /** Some pages of this screen aren't in the MD-7's firmware yet. */
+    olderPages,
     values: link.snapshot.values,
     problem: link.snapshot.problem,
     set: useCallback((def: ParamDef, value: number) => syncRef.current?.set(def, value), []),

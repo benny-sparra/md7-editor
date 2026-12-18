@@ -43,7 +43,7 @@ export interface FakeMd7Options {
   files?: Record<string, Uint8Array>
   /** Whether it can send its screen as objects; firmware before that refuses. */
   screenObjects?: boolean
-  /** Card read and write by default; add 4 for parameters, 8 and 16 for screen state and tiles. */
+  /** Card read and write by default; add 4 for parameters, 8 and 16 for screen state and tiles, 32 for parameter pages 2 and 3. */
   capabilities?: number
   maxChunk?: number
   /** Most entries in one `LIST` page. */
@@ -224,12 +224,15 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
       frame = (frame + 1) % 0x4000
     }
   }
+  /** Firmware from before pages 2 and 3 answers `not-found` for them. */
+  const hasPage = (page: number) => page < 2 || (capabilities & 32) !== 0
   const defAt = (page: number, id: number): ParamDef =>
-    paramDefs.find((def) => def.address!.page === page && def.address!.id === id) ??
-    refuse('not-found')
+    paramDefs.find(
+      (def) => hasPage(page) && def.address!.page === page && def.address!.id === id,
+    ) ?? refuse('not-found')
   const paramPage = (page: number) =>
     paramDefs
-      .filter((def) => def.address!.page === page)
+      .filter((def) => hasPage(page) && def.address!.page === page)
       .sort((a, b) => a.address!.id - b.address!.id)
   const needParams = () => {
     if (!(capabilities & 4)) refuse('unknown-command')

@@ -8,7 +8,14 @@ import { useTranslation } from 'react-i18next'
 
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { useParams } from '@/hooks/use-params'
-import { PAGE_SETTINGS, PAGE_SOUND, SETTINGS_PARAMS, SOUND_PARAMS } from '@/lib/params/definitions'
+import {
+  PAGE_MIDI,
+  PAGE_SETTINGS,
+  PAGE_SOUND,
+  PAGE_VOLUMES,
+  SETTINGS_PARAMS,
+  SOUND_PARAMS,
+} from '@/lib/params/definitions'
 import type { ParamDef } from '@/lib/params/types'
 import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { errorMessage, paramValue, tKey } from '@/components/messages'
@@ -22,8 +29,8 @@ import { Knob } from '@/components/ui/knob'
 type Group = 'sound' | 'settings'
 
 const GROUPS = {
-  sound: { page: PAGE_SOUND, params: SOUND_PARAMS },
-  settings: { page: PAGE_SETTINGS, params: SETTINGS_PARAMS },
+  sound: { pages: [PAGE_SOUND], params: SOUND_PARAMS },
+  settings: { pages: [PAGE_SETTINGS, PAGE_MIDI, PAGE_VOLUMES], params: SETTINGS_PARAMS },
 }
 
 /** Names for the values of a parameter chosen from a list, or `null` for one turned as a knob. */
@@ -47,12 +54,15 @@ function ParamControl({
   def,
   value,
   describedBy,
+  locked,
   onChange,
 }: {
   def: ParamDef
   /** `undefined` while the MD-7 hasn't said, which disables the control. */
   value: number | undefined
   describedBy: string | undefined
+  /** Why the MD-7 won't take a change just now, which disables the control. */
+  locked?: string
   onChange: (value: number) => void
 }) {
   const { t, i18n } = useTranslation()
@@ -60,7 +70,10 @@ function ParamControl({
   const choices = useChoices(def)
   const text =
     value === undefined ? t('live.unknown') : paramValue(t, def.format(value), i18n.language)
-  const disabled = value === undefined
+  const lockedId = `${id}-locked`
+  const disabled = value === undefined || locked !== undefined
+  const described =
+    [describedBy, locked ? lockedId : undefined].filter(Boolean).join(' ') || undefined
 
   const label = (
     <label htmlFor={id} className="text-heading">
@@ -77,7 +90,7 @@ function ParamControl({
             id={id}
             className={inputClass}
             disabled={disabled}
-            aria-describedby={describedBy}
+            aria-describedby={described}
             value={value ?? ''}
             onChange={(event) => onChange(Number(event.target.value))}
           >
@@ -94,7 +107,7 @@ function ParamControl({
           <Knob
             id={id}
             disabled={disabled}
-            aria-describedby={describedBy}
+            aria-describedby={described}
             aria-valuetext={text}
             min={def.min}
             max={def.max}
@@ -108,6 +121,11 @@ function ParamControl({
             </output>
           </div>
         </div>
+      )}
+      {locked && (
+        <p id={lockedId} className="text-xs text-muted-foreground">
+          {locked}
+        </p>
       )}
       {def.id === 'bend' && (
         // Pitch bend has no spring here: it stays until it is set back.
@@ -129,9 +147,9 @@ export function ParamsScreen({
   const { t, i18n } = useTranslation()
   const id = useId()
   const statusId = `${id}-status`
-  const { page, params } = GROUPS[group]
-  const { status, error, values, problem, set, retry } = useParams(page, monitor.state)
-  const [asking, setAsking] = useState(false)
+  const { pages, params } = GROUPS[group]
+  const { status, error, olderPages, values, problem, set, retry } = useParams(pages, monitor.state)
+  const [asking, setAsking] = useState<'usbAudio' | 'usbMidi' | null>(null)
 
   // Turning USB audio on makes the MD-7 leave this computer, so say why it has gone.
   const [handedOver, setHandedOver] = useState(false)
@@ -140,9 +158,17 @@ export function ParamsScreen({
     if (usbAudio === 1) setHandedOver(true)
     else if (usbAudio === 0) setHandedOver(false)
   }, [usbAudio])
+  // Turning USB MIDI off takes the MD-7's USB port away from this editor just the same.
+  const usbMidi = values.get('usbMidi')
+  const [midiOff, setMidiOff] = useState(false)
+  useEffect(() => {
+    if (usbMidi === 0) setMidiOff(true)
+    else if (usbMidi === 1) setMidiOff(false)
+  }, [usbMidi])
 
   const statusText = () => {
     if (handedOver) return t('live.handedOver')
+    if (midiOff) return t('live.usbMidi.off')
     if (status === 'midi') {
       return monitor.state.error ? errorMessage(t, monitor.state.error) : t('live.status.midi')
     }
@@ -168,17 +194,24 @@ export function ParamsScreen({
   }
 
   const message = statusText() ?? problemText()
-  const failed = status === 'failed' && !handedOver
+  const failed = status === 'failed' && !handedOver && !midiOff
   const unavailable = status !== 'ready'
   const offerConnect =
     status === 'midi' &&
     monitor.state.error !== 'midi.unsupported' &&
     monitor.state.error !== 'midi.insecure-context'
+  const olderId = `${id}-older`
+  const isOlder = (def: ParamDef) =>
+    olderPages && def.address !== undefined && def.address.page >= 2
+  /** Bluetooth MIDI can't go on while USB MIDI is, and this editor only reaches the MD-7 by USB. */
+  const lockedReason = (def: ParamDef) =>
+    def.id === 'bluetoothMidi' && usbMidi === 1 ? t('live.bluetoothLocked') : undefined
   const built = params.filter((def) => def.address)
   const unbuilt = params.filter((def) => !def.address)
 
   const change = (def: ParamDef, value: number) => {
-    if (def.id === 'usbAudio' && value === 1) setAsking(true)
+    if (def.id === 'usbAudio' && value === 1) setAsking('usbAudio')
+    else if (def.id === 'usbMidi' && value === 0) setAsking('usbMidi')
     else set(def, value)
   }
 
@@ -196,6 +229,11 @@ export function ParamsScreen({
           {errorMessage(t, error ?? 'unknown')}
         </Notice>
       )}
+      {olderPages && status === 'ready' && (
+        <Notice id={olderId} tone="info">
+          {t('live.olderPages')}
+        </Notice>
+      )}
       {offerConnect && (
         <ConnectMidiButton monitor={monitor} className="self-start" aria-describedby={statusId} />
       )}
@@ -211,7 +249,16 @@ export function ParamsScreen({
               key={def.id}
               def={def}
               value={unavailable ? undefined : values.get(def.id)}
-              describedBy={unavailable ? (failed ? `${id}-error` : statusId) : undefined}
+              describedBy={
+                unavailable
+                  ? failed
+                    ? `${id}-error`
+                    : statusId
+                  : isOlder(def)
+                    ? olderId
+                    : undefined
+              }
+              locked={lockedReason(def)}
               onChange={(value) => change(def, value)}
             />
           ))}
@@ -231,18 +278,19 @@ export function ParamsScreen({
         </>
       )}
       <ConfirmDialog
-        open={asking}
-        title={t('live.usbAudio.title')}
-        confirmLabel={t('live.usbAudio.confirm')}
-        closeLabel={t('live.usbAudio.close')}
-        onCancel={() => setAsking(false)}
+        open={asking !== null}
+        title={t(`live.${asking ?? 'usbAudio'}.title`)}
+        confirmLabel={t(`live.${asking ?? 'usbAudio'}.confirm`)}
+        closeLabel={t(`live.${asking ?? 'usbAudio'}.close`)}
+        onCancel={() => setAsking(null)}
         onConfirm={() => {
-          setAsking(false)
-          const def = params.find((each) => each.id === 'usbAudio')
-          if (def) set(def, 1)
+          const wanted = asking
+          setAsking(null)
+          const def = params.find((each) => each.id === wanted)
+          if (def) set(def, wanted === 'usbAudio' ? 1 : 0)
         }}
       >
-        <p>{t('live.usbAudio.body')}</p>
+        <p>{t(`live.${asking ?? 'usbAudio'}.body`)}</p>
       </ConfirmDialog>
     </div>
   )
