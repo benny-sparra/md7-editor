@@ -1,8 +1,16 @@
 /**
  * The emulator's MD-7 screen for the mirror: while a host subscribes, it tours the modes, one every
- * few seconds, as someone pressing Fn would. Each screen is its mode's colour with the text drawn
- * in white, in four shades at most, so it encodes as the firmware's tiles do.
+ * few seconds, as someone pressing Fn would. It sends the demo trees as objects; a host that asks
+ * for pixels gets each mode's colour with the text in white, in four shades at most, so it encodes
+ * as the firmware's tiles do.
  */
+import {
+  beatSamplerTree,
+  demoTree,
+  drumLooperTree,
+  sequencerTree,
+  settingsTree,
+} from '@/lib/screen/demo'
 import { rgbToRgb565 } from '@/lib/screen/tile'
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '@/lib/screen/tree'
 import type { FakeMd7, FakeScreen } from '@/lib/sysex/fake-md7'
@@ -11,13 +19,15 @@ import type { FakeMd7, FakeScreen } from '@/lib/sysex/fake-md7'
 const TOUR_MS = 3000
 
 /** Board A's mode and page numbers (spec §7), with a few labels each. */
-const TOUR: Omit<FakeScreen, 'pixels'>[] = [
+const TOUR: Omit<FakeScreen, 'pixels' | 'tree'>[] = [
   { mode: 0, page: 1, row: 0x7f, text: 'FREE PLAY\nDemo Patch\nFILT\nRES' },
   { mode: 2, page: 6, row: 0x7f, text: 'DRUM LOOPER\nBAR 1\nREC' },
   { mode: 3, page: 11, row: 0x7f, text: 'BEAT & SAMPLER\nPATCH\nEMPTY' },
   { mode: 4, page: 7, row: 0x7f, text: 'SEQUENCER\nTRACK 1\nSTOP' },
   { mode: 7, page: 4, row: 2, text: 'SETTINGS\nBrightness\nMIDI channel\nUSB MIDI' },
 ]
+
+const TREES = [demoTree, drumLooperTree, beatSamplerTree, sequencerTree, settingsTree]
 
 const COLOURS: [number, number, number][] = [
   [20, 40, 90],
@@ -58,7 +68,7 @@ export function tourScreen(md7: FakeMd7): void {
   let at = 0
   const show = () => {
     const screen = TOUR[at % TOUR.length]
-    md7.showScreen({ ...screen, pixels: draw(at, screen.text) })
+    md7.showScreen({ ...screen, pixels: draw(at, screen.text), tree: TREES[at % TREES.length]() })
   }
   show()
   md7.onScreenSubscribe = ({ state, tiles }) => {

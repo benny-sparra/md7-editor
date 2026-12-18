@@ -1,7 +1,8 @@
 /**
  * The MD-7's screen, live over SysEx, while `enabled` (sysex-sync.md §7). It talks only over USB,
- * and only once MIDI access has been granted, so it never prompts. Tiles are painted straight onto
- * the canvas given, at most once a frame; the screen state comes back for React to render.
+ * and only once MIDI access has been granted, so it never prompts. Firmware that can say what it
+ * draws gives a `tree` to render; otherwise tiles are painted straight onto the canvas given. Both
+ * at most once a frame.
  */
 import { useCallback, useEffect, useState, type RefObject } from 'react'
 
@@ -13,7 +14,7 @@ import type { MidiInputInfo } from '@/lib/midi/midi-access'
 import { createScreenMirror, type Area, type MirrorStats } from '@/lib/screen/mirror'
 import { paintRgb565, unionArea } from '@/lib/screen/paint'
 import type { ScreenState } from '@/lib/screen/state'
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from '@/lib/screen/tree'
+import { SCREEN_HEIGHT, SCREEN_WIDTH, type ScreenTree } from '@/lib/screen/tree'
 import { shareMd7 } from '@/lib/sysex/shared'
 
 type MirrorStatus =
@@ -34,6 +35,8 @@ interface Link {
   state: ScreenState | null
   /** Whether the MD-7 sends pictures as well as text. */
   tiles: boolean
+  /** What the screen draws, when the MD-7 sends that instead of pixels. */
+  tree: ScreenTree | null
   /** The mirror's counters, at most a second old. */
   stats: MirrorStats | null
 }
@@ -43,6 +46,7 @@ const connecting = (): Link => ({
   error: null,
   state: null,
   tiles: false,
+  tree: null,
   stats: null,
 })
 
@@ -69,6 +73,7 @@ export function useScreenMirror(
     let stop = () => Promise.resolve()
     let frame = 0
     let dirty: Area | null = null
+    let tree: ScreenTree | null = null
     let image: ImageData | null = null
     let counted = -Infinity
     const change = (next: Partial<Link>) => {
@@ -105,6 +110,11 @@ export function useScreenMirror(
       }
       const paint = () => {
         frame = 0
+        if (live && tree) {
+          change({ status: 'ready', tree, stats: { ...mirror.stats } })
+          tree = null
+          return
+        }
         if (!live || !dirty) return
         // The canvas arrives with the first render after subscribing.
         if (!canvas.current) {
@@ -127,6 +137,15 @@ export function useScreenMirror(
         onDraw(area) {
           dirty = unionArea(dirty, area)
           frame ||= requestAnimationFrame(paint)
+        },
+        objects: true,
+        onTree(next) {
+          tree = next
+          frame ||= requestAnimationFrame(paint)
+        },
+        onPixels() {
+          tree = null
+          change({ tree: null })
         },
         onState: (state) => change({ state }),
         onLost: () => change({ status: 'failed', error: 'device.disconnected' }),
@@ -158,6 +177,7 @@ export function useScreenMirror(
     error: link.error,
     state: status === 'off' ? null : link.state,
     tiles: link.tiles,
+    tree: link.tree,
     /** The running mirror's counters, for measuring it on a unit. */
     stats: link.stats,
     retry: useCallback(() => setAttempt((count) => count + 1), []),

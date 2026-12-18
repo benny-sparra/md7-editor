@@ -4,8 +4,9 @@ import { crc32 } from '@/lib/sysex/encoding'
 import { createFakeMd7, type FakeMd7 } from '@/lib/sysex/fake-md7'
 import { connectMd7, type Md7Session } from '@/lib/sysex/session'
 import { createScreenMirror, type Area } from './mirror'
+import { demoTree, drumLooperTree } from './demo'
 import type { ScreenState } from './state'
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from './tree'
+import { SCREEN_HEIGHT, SCREEN_WIDTH, screenTexts, type ScreenTree } from './tree'
 
 /** A picture with stripes, so tiles differ. */
 const picture = (shift = 0) =>
@@ -187,5 +188,92 @@ describe('createScreenMirror', () => {
     fake.unplug()
     await settle()
     expect(lost).toHaveBeenCalledOnce()
+  })
+})
+
+describe('createScreenMirror, asking for objects', () => {
+  async function open(screenObjects: boolean) {
+    session.close()
+    fake = createFakeMd7({ capabilities: 0b11000, screenObjects })
+    fake.showScreen({ pixels: picture(), tree: demoTree() })
+    const opening = connectMd7(fake.transport)
+    await settle()
+    session = await opening
+    const trees: ScreenTree[] = []
+    const onPixels = vi.fn()
+    const mirror = createScreenMirror(session, {
+      objects: true,
+      onTree: (tree) => trees.push(tree),
+      onPixels,
+      now: () => 0,
+    })
+    const started = mirror.start()
+    await settle()
+    await started
+    return { mirror, trees, onPixels }
+  }
+  const subscribes = () => commands().filter((command) => command === 'screenSubscribe').length
+
+  it('gives the whole screen, then each change', async () => {
+    const { mirror, trees, onPixels } = await open(true)
+    expect(mirror.whole).toBe(true)
+    expect(trees.map(screenTexts)).toEqual([screenTexts(demoTree())])
+    const whole = mirror.stats.bytes
+    const tree = demoTree()
+    tree.nodes.find((node) => node.kind === 'label')!.text = 'New name'
+    fake.showScreen({ tree })
+    await settle()
+    expect(trees).toHaveLength(2)
+    expect(screenTexts(trees[1])).toContain('New name')
+    expect(mirror.stats.bytes - whole).toBeLessThan(60)
+    expect(onPixels).not.toHaveBeenCalled()
+    expect(subscribes()).toBe(1)
+  })
+
+  it('takes pixels from firmware that refuses objects', async () => {
+    const { mirror, trees, onPixels } = await open(false)
+    expect(onPixels).toHaveBeenCalledOnce()
+    expect(trees).toEqual([])
+    expect(fake.screenFlags).toEqual({ state: true, tiles: true })
+    expect([...mirror.pixels]).toEqual([...picture()])
+    expect(mirror.whole).toBe(true)
+  })
+
+  it('starts again when a message is lost, even the first of the new list', async () => {
+    const { mirror, trees } = await open(true)
+    let losses = 3
+    fake.loseTile = () => losses-- > 0
+    const count = trees.length
+    fake.showScreen({ tree: drumLooperTree() })
+    await settle()
+    for (let i = 0; i < 4; i++) {
+      const tree = drumLooperTree()
+      tree.nodes.find((node) => node.kind === 'label')!.text = `Try ${i}`
+      fake.showScreen({ tree })
+      await settle()
+    }
+    expect(mirror.stats.resubscribes).toBeGreaterThan(0)
+    expect(trees.length).toBeGreaterThan(count)
+    expect(screenTexts(trees.at(-1)!)).toContain('Try 3')
+  })
+
+  it('falls back to pixels when it can’t read the objects', async () => {
+    const { mirror, onPixels } = await open(true)
+    const pixels = Uint8Array.from([3, 1, 0, 1, 0, 7])
+    fake.notify('screenTile', {
+      frame: mirror.stats.tiles,
+      x: 0,
+      y: 0,
+      width: SCREEN_WIDTH,
+      height: SCREEN_HEIGHT,
+      format: 'objects',
+      pixels,
+      crc: crc32(pixels),
+    })
+    await settle()
+    expect(onPixels).toHaveBeenCalledOnce()
+    expect(mirror.stats.undecodable).toBe(1)
+    expect(fake.screenFlags).toEqual({ state: true, tiles: true })
+    expect([...mirror.pixels]).toEqual([...picture()])
   })
 })

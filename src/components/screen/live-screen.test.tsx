@@ -6,6 +6,7 @@ import App from '@/App'
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { giveCard } from '@/lib/device/virtual-md7-card'
+import { demoTree, drumLooperTree } from '@/lib/screen/demo'
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '@/lib/screen/tree'
 
 const putImageData = vi.fn()
@@ -35,16 +36,17 @@ afterEach(() => {
 })
 
 /** The app with the guide open and a virtual MD-7 whose firmware has `capabilities`. */
-async function openGuide(capabilities = 31) {
+async function openGuide(capabilities = 31, screenObjects = false) {
   window.history.replaceState(null, '', '/kit')
   const device = fakeDevice()
-  const unit = giveCard(device.md7, { capabilities })
+  const unit = giveCard(device.md7, { capabilities, screenObjects })
   unit.showScreen({
     mode: 0,
     page: 1,
     row: 0x7f,
     text: 'FREE PLAY\nDemo Patch',
     pixels: new Uint16Array(SCREEN_WIDTH * SCREEN_HEIGHT).fill(0x001f),
+    tree: demoTree(),
   })
   render(
     <DeviceProvider device={device}>
@@ -103,6 +105,22 @@ describe('LiveScreen', () => {
     await user.keyboard(' ')
     await waitFor(() => expect(unit.screenFlags).toEqual({ state: false, tiles: false }))
     expect(within(guide).queryByRole('img', { name: /^Your MD-7/ })).toBeNull()
+  })
+
+  it('draws the screen itself when the MD-7 sends what it draws', async () => {
+    localStorage.setItem('md7.screenMirror', 'on')
+    const { unit, guide } = await openGuide(31, true)
+    const picture = await within(guide).findByRole(
+      'img',
+      { name: 'Your MD-7’s screen: Free Play, main page' },
+      { timeout: 5000 },
+    )
+    // Real text, not a canvas, and only one picture.
+    await within(picture).findByText('FREE PLAY')
+    expect(within(guide).getAllByRole('img', { name: /^Your MD-7/ })).toHaveLength(1)
+    expect(putImageData).not.toHaveBeenCalled()
+    act(() => unit.showScreen({ mode: 2, page: 6, text: 'LOOPER', tree: drumLooperTree() }))
+    await waitFor(() => expect(within(picture).queryByText('FREE PLAY')).toBeNull())
   })
 
   it('says when the firmware can’t share its screen', async () => {

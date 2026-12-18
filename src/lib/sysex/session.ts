@@ -26,6 +26,7 @@ import {
   type NoticeName,
   type ReplyData,
   type RequestData,
+  type ScreenFlags,
 } from '@/lib/sysex/protocol'
 import type { SysexTransport } from '@/lib/sysex/transport'
 
@@ -392,7 +393,7 @@ class Md7Session {
     return entries
   }
 
-  async screenSubscribe(flags: { state: boolean; tiles: boolean }): Promise<void> {
+  async screenSubscribe(flags: ScreenFlags): Promise<void> {
     await this.request('screenSubscribe', flags)
   }
 

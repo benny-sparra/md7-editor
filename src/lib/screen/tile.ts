@@ -21,7 +21,7 @@
 import { crc32 } from '@/lib/sysex/encoding'
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from './tree'
 
-type TileFormat = 'rgb565' | 'palette' | 'runs'
+type TileFormat = 'rgb565' | 'palette' | 'runs' | 'objects'
 
 export interface Tile {
   frame: number
@@ -48,13 +48,15 @@ const MAX_COLOURS = 16
 
 const fail = (error: TileErrorCode): DecodedTile => ({ ok: false, error })
 
+export const crcMatches = (tile: Tile) => crc32(tile.pixels) === tile.crc
+
 /** Checks a tile's area and CRC, then decodes its pixels, one RGB565 value each, row by row. */
 export function decodeTile(tile: Tile): DecodedTile {
   const { x, y, width, height } = tile
   const inside = [x, y, width, height].every(Number.isInteger)
   if (!inside || width < 1 || height < 1 || x < 0 || y < 0) return fail('bad-area')
   if (x + width > SCREEN_WIDTH || y + height > SCREEN_HEIGHT) return fail('bad-area')
-  if (crc32(tile.pixels) !== tile.crc) return fail('bad-crc')
+  if (!crcMatches(tile)) return fail('bad-crc')
   if (tile.format === 'rgb565') return decodeRaw(tile.pixels, width * height)
   if (tile.format === 'runs') return decodeRuns(tile.pixels, width, height)
   return fail('unsupported-format')

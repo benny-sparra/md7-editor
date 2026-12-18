@@ -19,15 +19,8 @@ test('mirrors the MD-7’s screen and follows its mode', async ({ page }) => {
   await expect(guide.getByRole('list', { name: 'Text on your MD-7’s screen' })).toContainText(
     'Demo Patch',
   )
-  // Painted: the emulator's Free Play screen is blue with white text.
-  await expect
-    .poll(() =>
-      picture.evaluate((canvas: HTMLCanvasElement) => {
-        const [r, g, b] = canvas.getContext('2d')!.getImageData(400, 130, 1, 1).data
-        return [r, g, b]
-      }),
-    )
-    .toEqual([16, 40, 90])
+  // Drawn by the editor from what the MD-7 says it draws, so its text is real text.
+  await expect(picture.getByText('FREE PLAY')).toBeVisible()
 
   // The emulator moves on to the Looper; the guide follows.
   await expect(guide.getByRole('img', { name: /^Your MD-7’s screen: Looper/ })).toBeVisible({

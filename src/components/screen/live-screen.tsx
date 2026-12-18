@@ -1,6 +1,6 @@
 /**
  * The MD-7's own screen, mirrored over USB while the switch is on (sysex-sync.md §7). The picture
- * is a canvas; its text alternative is the screen state the MD-7 sends, and a change of mode, page
+ * is drawn from the MD-7's own list of objects, or a canvas of its pixels on firmware without one; its text alternative is the screen state the MD-7 sends, and a change of mode, page
  * or highlighted row is announced. The guide beside it follows the MD-7's page.
  */
 import { RotateCw } from 'lucide-react'
@@ -14,6 +14,7 @@ import type { GuidePage } from '@/lib/screen/guide'
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '@/lib/screen/tree'
 import { errorMessage } from '@/components/messages'
 import { ConnectMidiButton } from '@/components/shell/md7-link'
+import { ScreenView } from '@/components/screen/screen-view'
 import { Button, Notice } from '@/components/ui/controls'
 import { Switch } from '@/components/ui/switch'
 
@@ -62,7 +63,11 @@ export function LiveScreen({
   const id = useId()
   const [on, setOn] = useState(readMirror)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const { status, error, state, tiles, stats, retry } = useScreenMirror(on, monitor.state, canvas)
+  const { status, error, state, tiles, tree, stats, retry } = useScreenMirror(
+    on,
+    monitor.state,
+    canvas,
+  )
   const where = useWhere()
 
   const turn = (next: boolean) => {
@@ -85,6 +90,10 @@ export function LiveScreen({
       ? t('screen.live.where', place!)
       : t('screen.live.whereRow', { ...place!, row: state.row + 1 })
     : ''
+
+  const pictureLabel = place
+    ? t('screen.live.picture', { mode: place.mode, page: place.page })
+    : t('screen.live.pictureWaiting')
 
   const statusText = () => {
     if (status === 'midi') {
@@ -130,17 +139,18 @@ export function LiveScreen({
       {showing && (
         <div className="flex max-w-xl flex-col gap-2">
           {/* Mounted while showing, so the first tiles have somewhere to land. */}
+          {tree && (
+            <div data-stats={stats ? JSON.stringify(stats) : undefined}>
+              <ScreenView tree={tree} label={pictureLabel} />
+            </div>
+          )}
           <canvas
-            hidden={!tiles}
+            hidden={!tiles || tree !== null}
             ref={canvas}
             width={SCREEN_WIDTH}
             height={SCREEN_HEIGHT}
             role="img"
-            aria-label={
-              place
-                ? t('screen.live.picture', { mode: place.mode, page: place.page })
-                : t('screen.live.pictureWaiting')
-            }
+            aria-label={pictureLabel}
             aria-describedby={`${id}-text`}
             // Counters for measuring the mirror on a unit; nothing reads them.
             data-stats={stats ? JSON.stringify(stats) : undefined}

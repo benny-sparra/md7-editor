@@ -28,12 +28,18 @@ function Box({ node }: { node: ScreenNode }) {
   const background = node.backgroundOpacity > 0
   const border = node.borderWidth > 0 && node.borderOpacity > 0
   if (!background && !border) return null
+  const fill = colour(node.background, node.backgroundOpacity)
+  const { gradient } = node
   return (
     <div
       className="absolute inset-0 box-border"
       style={{
         borderRadius: radiusOf(node),
-        background: background ? colour(node.background, node.backgroundOpacity) : undefined,
+        background: !background
+          ? undefined
+          : gradient
+            ? `linear-gradient(${gradient.direction === 'across' ? 'to right' : 'to bottom'}, ${fill}, ${colour(gradient.colour, node.backgroundOpacity)})`
+            : fill,
         border: border
           ? `${node.borderWidth}px solid ${colour(node.borderColour, node.borderOpacity)}`
           : undefined,

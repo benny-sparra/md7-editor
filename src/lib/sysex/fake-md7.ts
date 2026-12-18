@@ -8,8 +8,9 @@
 import { SETTINGS_PARAMS, SOUND_PARAMS } from '@/lib/params/definitions'
 import type { ParamDef } from '@/lib/params/types'
 import { crc32 } from '@/lib/sysex/encoding'
+import { encodeObjects } from '@/lib/screen/objects'
 import { encodeRuns } from '@/lib/screen/tile'
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from '@/lib/screen/tree'
+import { SCREEN_HEIGHT, SCREEN_WIDTH, type ScreenTree } from '@/lib/screen/tree'
 import {
   DUMP_DONE,
   MAX_CHUNK,
@@ -24,6 +25,7 @@ import {
   type ErrorStatus,
   type NoticeData,
   type NoticeName,
+  type ScreenFlags,
 } from '@/lib/sysex/protocol'
 import type { SysexTransport } from '@/lib/sysex/transport'
 
@@ -39,6 +41,8 @@ export function fakeSha(data: Uint8Array): Uint8Array {
 
 export interface FakeMd7Options {
   files?: Record<string, Uint8Array>
+  /** Whether it can send its screen as objects; firmware before that refuses. */
+  screenObjects?: boolean
   /** Card read and write by default; add 4 for parameters, 8 and 16 for screen state and tiles. */
   capabilities?: number
   maxChunk?: number
@@ -76,9 +80,9 @@ export interface FakeMd7 {
   cancel(options?: { notify: boolean }): void
   notify<N extends NoticeName>(notice: N, data: NoticeData<N>): void
   /** What the host has subscribed to of the screen. */
-  readonly screenFlags: { state: boolean; tiles: boolean }
+  readonly screenFlags: ScreenFlags
   /** Called after each `SCREEN_SUBSCRIBE` it accepts. */
-  onScreenSubscribe: (flags: { state: boolean; tiles: boolean }) => void
+  onScreenSubscribe: (flags: ScreenFlags) => void
   /**
    * Changes the screen (RGB565, 428 × 142) and its state, sending whatever the host subscribed
    * to: the state, and the picture as tiles of at most 128 × 16, as the firmware sends them.
@@ -97,6 +101,8 @@ export interface FakeScreen {
   row: number
   text: string
   pixels: Uint16Array
+  /** What the screen draws, sent instead of `pixels` to a host that asks for objects. */
+  tree: ScreenTree
 }
 
 /** The largest tile the firmware sends. */
@@ -140,6 +146,7 @@ const refuse = (status: ErrorStatus): never => {
 export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
   const {
     capabilities = 3,
+    screenObjects = false,
     maxChunk = MAX_CHUNK,
     pageSize = 8,
     delayMs = 1,
@@ -158,7 +165,7 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
   const paramDefs = [...SOUND_PARAMS, ...SETTINGS_PARAMS].filter((def) => def.address)
   const params = new Map(paramDefs.map((def) => [def.id, def.default]))
   let watching = false
-  let screenFlags = { state: false, tiles: false }
+  let screenFlags: ScreenFlags = { state: false, tiles: false }
   let frame = 0
   const screen: FakeScreen = {
     mode: 0,
@@ -166,6 +173,7 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
     row: 0x7f,
     text: 'FREE PLAY',
     pixels: new Uint16Array(SCREEN_WIDTH * SCREEN_HEIGHT),
+    tree: { nodes: [] },
   }
   const sendState = () => {
     const { mode, page, row, text } = screen
@@ -194,6 +202,22 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
           frame = (frame + 1) % 0x4000
         }
       }
+    }
+  }
+  const sendObjects = (before?: ScreenTree) => {
+    for (const data of encodeObjects(screen.tree, before)) {
+      const notice = encodeNotice('screenTile', {
+        frame,
+        x: 0,
+        y: 0,
+        width: SCREEN_WIDTH,
+        height: SCREEN_HEIGHT,
+        format: 'objects',
+        pixels: data,
+        crc: crc32(data),
+      })
+      if (!fake.loseTile(frame)) deliver(notice)
+      frame = (frame + 1) % 0x4000
     }
   }
   const defAt = (page: number, id: number): ParamDef =>
@@ -273,11 +297,13 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
         if ((data.state && !(capabilities & 8)) || (data.tiles && !(capabilities & 16))) {
           refuse('not-supported')
         }
+        if (data.objects && !screenObjects) refuse('bad-format')
         screenFlags = data
         // After the reply, as the firmware sends it.
         setTimeout(() => {
           if (data.state) sendState()
-          if (data.tiles) sendFrame()
+          if (data.objects) sendObjects()
+          else if (data.tiles) sendFrame()
           fake.onScreenSubscribe(data)
         }, 0)
         return encodeReply(seq, command, {})
@@ -434,10 +460,11 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
     },
     onScreenSubscribe: () => undefined,
     showScreen(next) {
-      const before = screen.pixels
+      const { pixels: before, tree } = screen
       Object.assign(screen, next)
       if (screenFlags.state) sendState()
-      if (screenFlags.tiles && next.pixels && next.pixels !== before) sendFrame()
+      if (screenFlags.objects) sendObjects(tree)
+      else if (screenFlags.tiles && next.pixels && next.pixels !== before) sendFrame()
     },
     loseTile: () => false,
     unplug() {

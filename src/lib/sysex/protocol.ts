@@ -48,14 +48,28 @@ const flag: Codec<boolean> = {
   write: (out, value) => u7.write(out, value ? 1 : 0),
 }
 
-/** `SCREEN_SUBSCRIBE`'s bit field. */
-const screenFlags: Codec<{ state: boolean; tiles: boolean }> = {
+/**
+ * `SCREEN_SUBSCRIBE`'s bit field. With `objects` the MD-7 sends what it draws instead of pixels;
+ * firmware without that refuses the request as `bad-format`.
+ */
+export interface ScreenFlags {
+  state: boolean
+  tiles: boolean
+  objects?: boolean
+}
+
+const screenFlags: Codec<ScreenFlags> = {
   read(reader) {
     const bits = reader.byte()
-    if (bits > 3) throw new DecodeFailure('bad-value')
-    return { state: (bits & 1) !== 0, tiles: (bits & 2) !== 0 }
+    if (bits > 7) throw new DecodeFailure('bad-value')
+    return {
+      state: (bits & 1) !== 0,
+      tiles: (bits & 2) !== 0,
+      ...(bits & 4 && { objects: true }),
+    }
   },
-  write: (out, { state, tiles }) => u7.write(out, (state ? 1 : 0) | (tiles ? 2 : 0)),
+  write: (out, { state, tiles, objects }) =>
+    u7.write(out, (state ? 1 : 0) | (tiles ? 2 : 0) | (objects ? 4 : 0)),
 }
 
 /** Three `u7`s; `7F 7F 7F` means the board's version isn't known. */
@@ -162,8 +176,11 @@ const tileCodec = struct({
   y: u14,
   width: u14,
   height: u14,
-  /** `runs` (2) is what the firmware sends; `palette` (1) was a draft and is never sent. */
-  format: oneOf(['rgb565', 'palette', 'runs']),
+  /**
+   * `runs` (2) is what the firmware sends for pixels, and `objects` (3) for what it draws;
+   * `palette` (1) was a draft and is never sent.
+   */
+  format: oneOf(['rgb565', 'palette', 'runs', 'objects']),
   /**
    * Still in `format`, and not yet checked against `crc`: the screen mirror checks and decodes
    * it, since a tile that fails is its cue to ask for a whole frame (`src/lib/screen/`).
