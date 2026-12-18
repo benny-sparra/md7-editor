@@ -398,29 +398,37 @@ export function ParamsScreen({
   return (
     <div className="flex flex-col gap-4">
       <h2 className="sr-only">{t(`live.${group}.title`)}</h2>
-      {/* Always present, so what arrives in it is announced. Sticky, so why a control far down
-          the page was refused is in view beside it. */}
-      <div id={statusId} role="status" className="sticky top-2 z-10 empty:hidden">
-        {message !== null && !failed && <Notice tone="info">{message}</Notice>}
+      {/* Notices float over the panels, from a strip with no height of its own, so one arriving or
+          going never moves a control. Sticky, so why a control far down the page was refused is
+          in view beside it. The status is always present, so what arrives in it is announced. */}
+      <div className="pointer-events-none sticky top-2 z-10 -mb-4 h-0">
+        <div className="absolute inset-x-0 top-0 flex flex-col items-start gap-2 *:pointer-events-auto">
+          <div id={statusId} role="status" className="w-full empty:hidden">
+            {message !== null && !failed ? (
+              <Notice tone="info">{message}</Notice>
+            ) : (
+              olderPages &&
+              status === 'ready' &&
+              !failed && (
+                <Notice id={olderId} tone="info">
+                  {t('live.olderPages')}
+                </Notice>
+              )
+            )}
+          </div>
+          {failed && (
+            <Notice id={`${id}-error`} tone="error" role="alert" className="w-full">
+              {errorMessage(t, error ?? 'unknown')}
+            </Notice>
+          )}
+          {offerConnect && <ConnectMidiButton monitor={monitor} aria-describedby={statusId} />}
+          {(status === 'unsupported' || failed) && (
+            <Button icon={<RotateCw size={16} aria-hidden />} onClick={retry}>
+              {t('live.retry')}
+            </Button>
+          )}
+        </div>
       </div>
-      {failed && (
-        <Notice id={`${id}-error`} tone="error" role="alert">
-          {errorMessage(t, error ?? 'unknown')}
-        </Notice>
-      )}
-      {olderPages && status === 'ready' && (
-        <Notice id={olderId} tone="info">
-          {t('live.olderPages')}
-        </Notice>
-      )}
-      {offerConnect && (
-        <ConnectMidiButton monitor={monitor} className="self-start" aria-describedby={statusId} />
-      )}
-      {(status === 'unsupported' || failed) && (
-        <Button className="self-start" icon={<RotateCw size={16} aria-hidden />} onClick={retry}>
-          {t('live.retry')}
-        </Button>
-      )}
       {unbuilt.length > 0 && (
         <FirmwareNote id={`${id}-unbuilt`}>{t('live.unbuilt.body')}</FirmwareNote>
       )}
