@@ -41,17 +41,29 @@ const enabled = async (name: string) => {
 }
 
 describe('Sound screen', () => {
+  it('moves the filter type with the arrow keys as one group', async () => {
+    const { unit, user } = open('sound')
+    const lp24 = await screen.findByRole('radio', { name: 'Low pass 24 dB' }, { timeout: 5000 })
+    await waitFor(() => expect(lp24).toHaveProperty('checked', true), { timeout: 5000 })
+    expect(screen.getByRole('group', { name: 'Filter type' })).toBeTruthy()
+    lp24.focus()
+    await user.keyboard('{ArrowRight}')
+    await waitFor(() => expect(unit.params.get('filterType')).toBe(2))
+  })
+
   it('reads the MD-7, sets from the keyboard and follows its controls', async () => {
     const { unit, user } = open('sound')
     const cutoff = await enabled('Filter cutoff')
     expect(cutoff.value).toBe('127')
 
     const patch = await enabled('Patch')
-    await user.selectOptions(patch, '1')
+    await user.click(patch)
+    await user.click(await screen.findByRole('option', { name: /^1:/ }))
     await waitFor(() => expect(unit.params.get('patch')).toBe(1))
 
-    const type = await enabled('Filter type')
-    await user.selectOptions(type, 'High pass')
+    const type = await screen.findByRole('radio', { name: 'High pass' }, { timeout: 5000 })
+    await waitFor(() => expect(type).toHaveProperty('disabled', false), { timeout: 5000 })
+    await user.click(type)
     await waitFor(() => expect(unit.params.get('filterType')).toBe(3))
 
     act(() => unit.turn('filterCutoff', 12))
@@ -61,10 +73,33 @@ describe('Sound screen', () => {
   it('says why the MD-7 kept a value', async () => {
     const { unit, user } = open('sound')
     unit.refusesParam = (name) => name === 'octave'
-    const octave = await enabled('Octave')
-    await user.selectOptions(octave, '2')
+    const octave = await screen.findByRole('radio', { name: '+2' })
+    await waitFor(() => expect(octave.matches(':disabled')).toBe(false), { timeout: 5000 })
+    await user.click(octave)
     await shows(/It only changes while Free Play is showing/)
-    expect(octave.value).toBe('0')
+    expect(screen.getByRole('radio', { name: '0' })).toHaveProperty('checked', true)
+  })
+
+  it('narrows the patch list by what is typed, and chooses with the keyboard', async () => {
+    const { unit, user } = open('sound')
+    const patch = await enabled('Patch')
+    await user.click(patch)
+    const all = (await screen.findAllByRole('option')).length
+    await user.keyboard('brass')
+    const left = screen.getAllByRole('option')
+    expect(left.length).toBeGreaterThan(0)
+    expect(left.length).toBeLessThan(all)
+    for (const option of left) expect(option.textContent?.toLowerCase()).toContain('brass')
+    await user.keyboard('{ArrowDown}{Enter}')
+    const picked = left[1].textContent ?? ''
+    await waitFor(() => expect(patch.textContent).toContain(picked))
+    expect(unit.params.get('patch')).toBe(Number(picked.split(':')[0]))
+    await user.click(patch)
+    await user.keyboard('zzzz')
+    expect(await screen.findByText('No patch matches')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(document.activeElement).toBe(patch)
   })
 
   it('centres the bend with its button, and on leaving', async () => {
@@ -113,12 +148,12 @@ describe('Settings screen', () => {
     const { device, unit, user } = open('settings')
     const audio = await enabled('USB audio')
 
-    await user.selectOptions(audio, 'On')
+    await user.click(audio)
     await screen.findByRole('dialog', { name: 'Turn USB audio on?' })
     await user.click(screen.getByRole('button', { name: 'Keep USB audio off' }))
     expect(unit.params.get('usbAudio')).toBe(0)
 
-    await user.selectOptions(audio, 'On')
+    await user.click(audio)
     await user.click(screen.getByRole('button', { name: 'Turn on USB audio' }))
     await screen.findByText(/USB audio is on, so the MD-7 has left this computer/)
     expect(unit.params.get('usbAudio')).toBe(1)

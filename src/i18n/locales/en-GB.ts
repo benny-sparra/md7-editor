@@ -1964,12 +1964,9 @@ const enGB = {
   live: {
     sound: {
       title: 'Sound',
-      intro:
-        'The MD-7’s Free Play sound, live. Changes are heard in Free Play. Apart from the patch, the MD-7 forgets them when it is switched off.',
     },
     settings: {
       title: 'Settings',
-      intro: 'Settings on the MD-7 itself, live.',
     },
     status: {
       midi: 'Connect MIDI to read and change these.',
@@ -2000,9 +1997,20 @@ const enGB = {
       confirm: 'Turn on USB audio',
       close: 'Keep USB audio off',
     },
+    patchNone: 'No patch matches',
+    patchFilter: 'Filter patches',
     unbuilt: {
-      title: 'Not in the firmware yet',
-      body: 'The MD-7’s firmware doesn’t offer these to the editor yet, so they are disabled. They’re shown with their default values.',
+      body: 'Some settings, dimmed below, aren’t in the MD-7’s firmware for the editor yet. They’re disabled and show their default values.',
+    },
+    section: {
+      performance: 'Performance',
+      filter: 'Filter',
+      envelope: 'Envelope',
+      play: 'Playing',
+      audio: 'Audio',
+      midi: 'MIDI',
+      discs: 'Discs',
+      hardware: 'Hardware',
     },
   },
   params: {
@@ -2010,7 +2018,7 @@ const enGB = {
     mod: 'Modulation',
     filterCutoff: 'Filter cutoff',
     filterResonance: 'Resonance',
-    filterEnv: 'Filter envelope amount',
+    filterEnv: 'Filter envelope',
     keyTracking: 'Key tracking',
     filterType: 'Filter type',
     vibrato: 'Vibrato',

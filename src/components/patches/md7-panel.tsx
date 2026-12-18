@@ -65,7 +65,7 @@ export function Md7Panel({
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3
           id={headingId}
-          className="font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase"
+          className="font-display text-sm font-semibold tracking-[0.14em] text-muted-foreground uppercase"
         >
           {t('md7Control.title')}
         </h3>
