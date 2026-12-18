@@ -167,7 +167,8 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
   let syncing = false
   let cancelled = false
   const paramDefs = [...SOUND_PARAMS, ...SETTINGS_PARAMS].filter((def) => def.address)
-  const params = new Map(paramDefs.map((def) => [def.id, def.default]))
+  // USB MIDI is on: the editor reaches the unit over it, so a unit that answers has it on.
+  const params = new Map(paramDefs.map((def) => [def.id, def.id === 'usbMidi' ? 1 : def.default]))
   let watching = false
   let screenFlags: ScreenFlags = { state: false, tiles: false }
   let frame = 0
