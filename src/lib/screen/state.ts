@@ -104,3 +104,24 @@ export function guidePageFor(state: ScreenState): GuidePage | null {
   }
   return GUIDE_FOR_MODE[state.mode] ?? null
 }
+
+/** The mode number to ask the MD-7 for to show a guide page (`MODE_SET`). */
+export function deviceModeFor(page: GuidePage): number {
+  return DEVICE_MODES.findIndex((mode) => GUIDE_FOR_MODE[mode] === page)
+}
+
+/** The pages the guide's notes are about. The rest, such as the sound browser, have none. */
+const HELP_PAGES: readonly (DevicePageName | number)[] = [
+  'main',
+  'looper',
+  'beat-sampler',
+  'sequencer',
+  'turntable',
+  'midi',
+  'settings',
+]
+
+/** The notes that fit exactly what the MD-7 shows, or `null` where there are none. */
+export function helpPageFor(state: ScreenState): GuidePage | null {
+  return HELP_PAGES.includes(state.page) ? guidePageFor(state) : null
+}

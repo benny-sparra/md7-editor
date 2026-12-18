@@ -1,10 +1,10 @@
 /**
- * The MD-7's screen, live over SysEx, while `enabled` (sysex-sync.md §7). It talks only over USB,
- * and only once MIDI access has been granted, so it never prompts. Firmware that can say what it
- * draws gives a `tree` to render; otherwise tiles are painted straight onto the canvas given. Both
- * at most once a frame.
+ * The MD-7's screen, live over SysEx, while mounted (sysex-sync.md §7). It talks only over USB, and
+ * only once MIDI access has been granted, so it never prompts. Firmware that can say what it draws
+ * gives a `tree` to render; otherwise tiles are painted straight onto a canvas, which can come and
+ * go. Both at most once a frame.
  */
-import { useCallback, useEffect, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
@@ -15,11 +15,11 @@ import { createScreenMirror, type Area, type MirrorStats } from '@/lib/screen/mi
 import { paintRgb565, unionArea } from '@/lib/screen/paint'
 import type { ScreenState } from '@/lib/screen/state'
 import { SCREEN_HEIGHT, SCREEN_WIDTH, type ScreenTree } from '@/lib/screen/tree'
+import type { Md7Session } from '@/lib/sysex/session'
 import { shareMd7 } from '@/lib/sysex/shared'
 
 type MirrorStatus =
-  /** Turned off, or MIDI access hasn't been granted. */
-  | 'off'
+  /** MIDI access hasn't been granted. */
   | 'midi'
   | 'no-md7'
   | 'connecting'
@@ -55,15 +55,16 @@ const usbPort = (ports: readonly MidiInputInfo[]) =>
   findMd7Inputs(ports).find((port) => port.transport === 'usb' && port.input.state === 'connected')
     ?.input.id
 
-export function useScreenMirror(
-  enabled: boolean,
-  monitor: MonitorState,
-  canvas: RefObject<HTMLCanvasElement | null>,
-) {
+const WHOLE: Area = { x: 0, y: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT }
+
+export function useScreenMirror(monitor: MonitorState) {
   const device = useDevice()
-  const inputId = monitor.access === 'ready' && enabled ? usbPort(monitor.inputs) : undefined
+  const inputId = monitor.access === 'ready' ? usbPort(monitor.inputs) : undefined
   const [link, setLink] = useState(connecting)
   const [attempt, setAttempt] = useState(0)
+  const canvas = useRef<HTMLCanvasElement | null>(null)
+  const repaint = useRef(() => {})
+  const connected = useRef<Md7Session | null>(null)
 
   useEffect(() => {
     setLink(connecting())
@@ -108,6 +109,7 @@ export function useScreenMirror(
         change({ status: 'unsupported' })
         return
       }
+      connected.current = session
       const paint = () => {
         frame = 0
         if (live && tree) {
@@ -116,22 +118,22 @@ export function useScreenMirror(
           return
         }
         if (!live || !dirty) return
-        // The canvas arrives with the first render after subscribing.
-        if (!canvas.current) {
-          frame = requestAnimationFrame(paint)
-          return
-        }
-        const context = canvas.current.getContext('2d')
-        if (!context) return
-        image ??= context.createImageData(SCREEN_WIDTH, SCREEN_HEIGHT)
-        paintRgb565(mirror.pixels, image.data, dirty)
-        context.putImageData(image, 0, 0, dirty.x, dirty.y, dirty.width, dirty.height)
-        dirty = null
         const now = performance.now()
         if (mirror.whole && now - counted > 1000) {
           counted = now
           change({ status: 'ready', stats: { ...mirror.stats } })
         }
+        // A canvas that arrives later is painted whole.
+        const context = canvas.current?.getContext('2d')
+        if (!context) return
+        image ??= context.createImageData(SCREEN_WIDTH, SCREEN_HEIGHT)
+        paintRgb565(mirror.pixels, image.data, dirty)
+        context.putImageData(image, 0, 0, dirty.x, dirty.y, dirty.width, dirty.height)
+        dirty = null
+      }
+      repaint.current = () => {
+        dirty = WHOLE
+        frame ||= requestAnimationFrame(paint)
       }
       const mirror = createScreenMirror(session, {
         onDraw(area) {
@@ -159,27 +161,39 @@ export function useScreenMirror(
     })
     return () => {
       live = false
+      connected.current = null
+      repaint.current = () => {}
       cancelAnimationFrame(frame)
       void stop().finally(() => release())
     }
-  }, [device, inputId, attempt, canvas])
+  }, [device, inputId, attempt])
 
-  const status: MirrorStatus = !enabled
-    ? 'off'
-    : monitor.access !== 'ready'
-      ? 'midi'
-      : inputId === undefined
-        ? 'no-md7'
-        : link.status
+  const status: MirrorStatus =
+    monitor.access !== 'ready' ? 'midi' : inputId === undefined ? 'no-md7' : link.status
 
   return {
     status,
     error: link.error,
-    state: status === 'off' ? null : link.state,
+    state: link.state,
+    /** Whether there is a picture: `tree`, or pixels for the canvas given to `canvasRef`. */
     tiles: link.tiles,
     tree: link.tree,
     /** The running mirror's counters, for measuring it on a unit. */
     stats: link.stats,
+    canvasRef: useCallback((element: HTMLCanvasElement | null) => {
+      canvas.current = element
+      if (element) repaint.current()
+    }, []),
+    /** Switches the MD-7 to a mode, by its number. Says what went wrong, or `null`. */
+    switchMode: useCallback(async (mode: number): Promise<DeviceErrorCode | null> => {
+      try {
+        if (!connected.current) return 'device.not-connected'
+        await connected.current.modeSet(mode)
+        return null
+      } catch (error) {
+        return toDeviceErrorCode(error)
+      }
+    }, []),
     retry: useCallback(() => setAttempt((count) => count + 1), []),
   }
 }

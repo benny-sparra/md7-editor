@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { guidePageFor, parseScreenState } from './state'
+import { MODES } from './guide'
+import { deviceModeFor, guidePageFor, helpPageFor, parseScreenState } from './state'
 
 describe('parseScreenState', () => {
   it('names the mode and page, and splits the text into lines', () => {
@@ -52,6 +53,28 @@ describe('guidePageFor', () => {
     expect(at(7, 4)).toBe('settings')
     // The settings page from any mode.
     expect(at(0, 4)).toBe('settings')
+  })
+
+  it('names the mode to ask the MD-7 for', () => {
+    expect(MODES.map(deviceModeFor)).toEqual([0, 2, 3, 4, 5, 6, 7])
+  })
+
+  it('has help only for the pages the notes are about', () => {
+    const help = (mode: number, page: number) =>
+      helpPageFor(parseScreenState({ mode, page, row: 0x7f, text: '' }))
+    expect(help(0, 1)).toBe('free-play')
+    expect(help(5, 8)).toBe('turntable')
+    expect(help(7, 4)).toBe('settings')
+    // The sound browser, the Turntable's files, Chord, diagnostics and a page it doesn't know.
+    for (const [mode, page] of [
+      [0, 5],
+      [5, 9],
+      [1, 1],
+      [7, 15],
+      [0, 99],
+    ] as const) {
+      expect(help(mode, page)).toBeNull()
+    }
   })
 
   it('stays put where no guide page fits', () => {

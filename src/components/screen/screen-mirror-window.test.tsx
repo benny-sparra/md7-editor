@@ -8,7 +8,10 @@ import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { initialMd7MonitorState } from '@/lib/midi/md7-state'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
 
 /** No MIDI yet: the guide works without a device. */
 const monitor = {
@@ -39,12 +42,12 @@ const shownNote = () =>
     .map((heading) => heading.textContent?.replace(/^\d+/, ''))
     .join()
 
-describe('ScreenMirrorWindow', () => {
+describe('ScreenMirrorWindow without an MD-7', () => {
   it('teaches the Free Play page without a device, from the keyboard', async () => {
     renderWindow()
     const user = userEvent.setup()
-    screen.getByRole('complementary', { name: 'Learn the MD-7' })
-    const picture = screen.getByRole('img', { name: 'Sample MD-7 screen: Free Play' })
+    screen.getByRole('complementary', { name: 'MD-7 Screen' })
+    const picture = screen.getByRole('img', { name: 'Example MD-7 screen: Free Play' })
     expect(document.getElementById(picture.getAttribute('aria-describedby')!)?.textContent).toMatch(
       /^Text on screen: FREE PLAY, Demo Patch/,
     )
@@ -105,11 +108,14 @@ describe('ScreenMirrorWindow', () => {
     ])
     expect(modes.filter((mode) => mode.tabIndex === 0)).toEqual([modes[0]])
 
+    // The arrows only move: choosing takes Enter or Space, as it can switch the MD-7.
     modes[0]!.focus()
     await user.keyboard('{ArrowDown}')
     expect(document.activeElement).toBe(modes[1])
+    expect(modes[0]!.getAttribute('aria-selected')).toBe('true')
+    await user.keyboard('{Enter}')
     expect(modes[1]!.getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByRole('img', { name: 'Sample MD-7 screen: Drum Looper' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Example MD-7 screen: Drum Looper' })).toBeTruthy()
     const notes = within(screen.getByRole('toolbar', { name: 'Notes' })).getAllByRole('button')
     expect(notes.map((note) => note.getAttribute('aria-label'))).toEqual([
       '1. Voices',
@@ -120,30 +126,30 @@ describe('ScreenMirrorWindow', () => {
     ])
     expect(shownNote()).toBe('Voices')
 
-    await user.keyboard('{ArrowDown}')
-    expect(screen.getByRole('img', { name: 'Sample MD-7 screen: Beat & Sampler' })).toBeTruthy()
+    await user.keyboard('{ArrowDown} ')
+    expect(screen.getByRole('img', { name: 'Example MD-7 screen: Beat & Sampler' })).toBeTruthy()
     expect(shownNote()).toBe('Kit keys')
 
-    await user.keyboard('{ArrowDown}')
-    expect(screen.getByRole('img', { name: 'Sample MD-7 screen: Sequencer' })).toBeTruthy()
+    await user.keyboard('{ArrowDown} ')
+    expect(screen.getByRole('img', { name: 'Example MD-7 screen: Sequencer' })).toBeTruthy()
     expect(shownNote()).toBe('Play and record')
 
-    await user.keyboard('{ArrowDown}')
-    expect(screen.getByRole('img', { name: 'Sample MD-7 screen: Turntable' })).toBeTruthy()
+    await user.keyboard('{ArrowDown} ')
+    expect(screen.getByRole('img', { name: 'Example MD-7 screen: Turntable' })).toBeTruthy()
     expect(shownNote()).toBe('File')
 
-    await user.keyboard('{ArrowDown}')
-    expect(screen.getByRole('img', { name: 'Sample MD-7 screen: MIDI / USB' })).toBeTruthy()
+    await user.keyboard('{ArrowDown} ')
+    expect(screen.getByRole('img', { name: 'Example MD-7 screen: MIDI / USB' })).toBeTruthy()
     expect(shownNote()).toBe('Bluetooth')
 
-    await user.keyboard('{ArrowDown}')
-    expect(screen.getByRole('img', { name: 'Sample MD-7 screen: Settings' })).toBeTruthy()
+    await user.keyboard('{ArrowDown} ')
+    expect(screen.getByRole('img', { name: 'Example MD-7 screen: Settings' })).toBeTruthy()
     expect(shownNote()).toBe('USB audio')
 
-    await user.keyboard('{End}')
+    await user.keyboard('{End}{Enter}')
     expect(screen.getByRole('tabpanel', { name: 'Settings' })).toBeTruthy()
-    await user.keyboard('{Home}')
-    expect(screen.getByRole('img', { name: 'Sample MD-7 screen: Free Play' })).toBeTruthy()
+    await user.keyboard('{Home}{Enter}')
+    expect(screen.getByRole('img', { name: 'Example MD-7 screen: Free Play' })).toBeTruthy()
   })
 
   it('keeps the last note picked by pointer after the pointer leaves', async () => {
@@ -156,5 +162,19 @@ describe('ScreenMirrorWindow', () => {
     expect(shownNote()).toBe('Resonance')
     await user.click(screen.getByRole('button', { name: '10. Octave' }))
     expect(shownNote()).toBe('Octave')
+  })
+  it('hides the help, and remembers that', async () => {
+    renderWindow()
+    const user = userEvent.setup()
+    const help = screen.getByRole<HTMLInputElement>('switch', { name: 'Show help' })
+    expect(help.checked).toBe(true)
+    help.focus()
+    await user.keyboard(' ')
+    expect(help.checked).toBe(false)
+    expect(screen.queryByRole('toolbar', { name: 'Notes' })).toBeNull()
+    screen.getByRole('img', { name: 'Example MD-7 screen: Free Play' })
+    cleanup()
+    renderWindow()
+    expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Show help' }).checked).toBe(false)
   })
 })

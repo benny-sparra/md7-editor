@@ -1,12 +1,12 @@
-/** The "Learn the MD-7" guide window, with the emulator (`?emulator=1`). */
+/** The "MD-7 Screen" window window, with the emulator (`?emulator=1`). */
 import { expect, test } from '@playwright/test'
 
 test('learns the Free Play page from its notes', async ({ page }) => {
   await page.goto('/kit?emulator=1')
-  await page.getByRole('button', { name: 'Learn the MD-7' }).click()
-  const window = page.getByRole('complementary', { name: 'Learn the MD-7' })
+  await page.getByRole('button', { name: 'MD-7 Screen' }).click()
+  const window = page.getByRole('complementary', { name: 'MD-7 Screen' })
 
-  const picture = window.getByRole('img', { name: 'Sample MD-7 screen: Free Play' })
+  const picture = window.getByRole('img', { name: 'Your MD-7’s screen: Free Play, main page' })
   await expect(picture).toBeVisible()
   const marker = window.getByRole('button', { name: '5. Filter' })
   const note = (title: string) => window.getByRole('heading', { name: title, exact: true })

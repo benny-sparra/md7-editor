@@ -176,7 +176,7 @@ again when the host disconnects or stops answering:
 
 1. **Screen state** (`SCREEN_STATE`): mode, page, the highlighted item and the text on screen, sent
    when they change. It is tiny and arrives at once. The editor uses it to show where the MD-7 is,
-   to follow along in the Learn the MD-7 guide, and as the **text alternative** for the picture
+   to follow along in the MD-7 Screen window, and as the **text alternative** for the picture
    (screen readers can't read pixels, so WCAG needs this anyway).
 2. **Pixels** (`SCREEN_TILE`): Board A's LVGL flush callback (`app_flush_cb`,
    `synthesizer_app.c:3017`) already receives each redrawn area. A hook copies that area into a
@@ -207,7 +207,16 @@ images and the mic page's level meter aren't sent.
 It travels as `SCREEN_TILE` format 3, asked for with bit 2 of `SCREEN_SUBSCRIBE`. Pixels stay as
 the fallback for firmware that refuses it, and for a list the editor can't read.
 
-### 7.4 What could change it
+### 7.4 One window, and switching mode (2026-12-18)
+
+The mirror and the guide are one window, the **MD-7 Screen**. It goes live by itself when an MD-7 is
+on USB and shows an example otherwise; Show help puts the guide's markers on either. Picking a mode
+in its list sends `MODE_SET` (`0x19`, one mode number), which Board A answers and then acts on as
+releasing Fn does. It refuses with `busy` while its Fn menu, a card sync, calibration or diagnostics
+is running. Board C forwards the command unread, so only Board A changes. Firmware without it answers
+`unknown-command`, and the window shows an example with a way back to the live screen.
+
+### 7.5 What could change it
 
 - If F1 shows the UART is the limit, Board A and C can raise the link speed (the ESP32-S3 UART
   goes well past 2 Mbaud over short traces). That is a protocol change for both boards and needs

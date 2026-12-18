@@ -305,23 +305,32 @@ function sequencerObjects(): DemoObject[] {
   const badge = (box: DemoObject['box'], edge: string, background: string, width = 2) =>
     objects.push({ parent: 0, cls: 'O', box, radius: 4, border: [width, edge], background }) - 1
 
-  const stop = badge([5, 1, 78, 19], '93a0b8', '111a2c')
-  text([23, 2, 61, 17], 'f6faff', 'STOP', { parent: stop })
-  const effect = badge([85, 1, 214, 19], 'ffb43d', '37260d')
-  text([105, 2, 195, 17], 'ffb43d', 'M0 FX PITCH', { parent: effect })
-  text([224, 3, 353, 18], 'f6faff', '120 BPM  4/4  QNT')
+  const effect = badge([2, 2, 77, 19], 'ffb43d', '37260d')
+  text([8, 3, 71, 18], 'ffb43d', 'FX PITCH', { parent: effect, align: 2 })
+  const stop = badge([82, 2, 145, 19], '93a0b8', '111a2c')
+  text([88, 3, 139, 18], 'f6faff', 'STOP', { parent: stop, align: 2 })
+  text([150, 3, 179, 19], 'f6faff', '1', { align: 3 })
+  text([182, 3, 215, 19], '5a6a88', '/4')
+  text([300, 3, 425, 20], 'f6faff', '120 BPM 4/4 QNT', { align: 3 })
   TRACKS.forEach(([colour, fill, edge, dim], index) => {
-    const y = 20 + index * 24
-    const track = badge([4, y, 27, y + 16], edge, fill, index === 0 ? 2 : 1)
-    text([9, y + 1, 22, y + 15], 'f6faff', `T${index + 1}`, { font: 12, parent: track })
-    // Wider than the device's label: the browser's font would cut the end off.
-    text([32, y, 200, y + 15], colour, 'NOTES #000 OCT+0')
-    text([300, y + 2, 423, y + 16], dim, '1 BAR', { font: 12, align: 3 })
-    objects.push({ parent: 0, cls: 'O', box: [32, y + 16, 423, y + 23], background: '0a1120' })
+    const y = 27 + index * 30
+    const track = badge([2, y, 23, y + 19], edge, fill, index === 0 ? 2 : 1)
+    text([3, y + 2, 22, y + 17], 'f6faff', `N${index + 1}`, { parent: track, align: 2 })
+    text([30, y + 1, 109, y + 18], colour, '#000', { font: 16 })
+    text([116, y + 4, 157, y + 17], dim, 'OCT+0', { font: 12 })
+    text([158, y + 4, 217, y + 17], dim, '1 BAR', { font: 12, align: 3 })
+    for (let step = 0; step < 4; step++) {
+      const x = 226 + step * 30
+      objects.push({
+        parent: 0,
+        cls: 'O',
+        box: [x, y, x + 29, y + 19],
+        radius: 5,
+        border: [1, '334455'],
+        background: step === 0 ? '1e3a2e' : '000000',
+      })
+    }
   })
-  text([8, 116, 15, 139], '2be2ff', '1', { font: 22 })
-  text([46, 124, 60, 138], '93a0b8', '/ 4', { font: 12 })
-  text([250, 124, 419, 138], '2be2ff', 'EMPTY', { font: 12, align: 3 })
   return objects
 }
 

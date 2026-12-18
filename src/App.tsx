@@ -101,7 +101,7 @@ export default function App() {
   }, [route, navigate])
   // The virtual MD-7 floats over the screen, so it starts closed; the header button opens it.
   const [deviceOpen, setDeviceOpen] = useState(false)
-  // The "Learn the MD-7" guide floats too.
+  // The "MD-7 Screen" window floats too.
   const [screenOpen, setScreenOpen] = useState(false)
 
   // The keyboard floats over every screen, playing the patch last chosen on Patches.

@@ -83,6 +83,8 @@ export interface FakeMd7 {
   readonly screenFlags: ScreenFlags
   /** Called after each `SCREEN_SUBSCRIBE` it accepts. */
   onScreenSubscribe: (flags: ScreenFlags) => void
+  /** Switches mode when the host asks, or says why not. Unset, as on older firmware: refused. */
+  onModeSet: ((mode: number) => ErrorStatus | void) | null
   /**
    * Changes the screen (RGB565, 428 × 142) and its state, sending whatever the host subscribed
    * to: the state, and the picture as tiles of at most 128 × 16, as the firmware sends them.
@@ -308,6 +310,11 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
         }, 0)
         return encodeReply(seq, command, {})
       }
+      case 'modeSet': {
+        if (!fake.onModeSet) return refuse('unknown-command')
+        const refused = fake.onModeSet(data.mode)
+        return refused ? refuse(refused) : encodeReply(seq, command, data)
+      }
       case 'paramGet': {
         needParams()
         const def = defAt(data.page, data.id)
@@ -459,6 +466,7 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
       return screenFlags
     },
     onScreenSubscribe: () => undefined,
+    onModeSet: null,
     showScreen(next) {
       const { pixels: before, tree } = screen
       Object.assign(screen, next)

@@ -1,6 +1,6 @@
 /**
- * The emulator's MD-7 screen for the mirror: while a host subscribes, it tours the modes, one every
- * few seconds, as someone pressing Fn would. It sends the demo trees as objects; a host that asks
+ * The emulator's MD-7 screen for the mirror. It starts in Free Play and shows whichever mode the
+ * editor switches it to. It sends the demo trees as objects; a host that asks
  * for pixels gets each mode's colour with the text in white, in four shades at most, so it encodes
  * as the firmware's tiles do.
  */
@@ -8,26 +8,35 @@ import {
   beatSamplerTree,
   demoTree,
   drumLooperTree,
+  midiTree,
   sequencerTree,
   settingsTree,
+  turntableTree,
 } from '@/lib/screen/demo'
 import { rgbToRgb565 } from '@/lib/screen/tile'
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '@/lib/screen/tree'
 import type { FakeMd7, FakeScreen } from '@/lib/sysex/fake-md7'
 
-/** How long each mode shows. */
-const TOUR_MS = 3000
-
 /** Board A's mode and page numbers (spec §7), with a few labels each. */
-const TOUR: Omit<FakeScreen, 'pixels' | 'tree'>[] = [
+const SCREENS: Omit<FakeScreen, 'pixels' | 'tree'>[] = [
   { mode: 0, page: 1, row: 0x7f, text: 'FREE PLAY\nDemo Patch\nFILT\nRES' },
   { mode: 2, page: 6, row: 0x7f, text: 'DRUM LOOPER\nBAR 1\nREC' },
   { mode: 3, page: 11, row: 0x7f, text: 'BEAT & SAMPLER\nPATCH\nEMPTY' },
   { mode: 4, page: 7, row: 0x7f, text: 'SEQUENCER\nTRACK 1\nSTOP' },
+  { mode: 5, page: 8, row: 0x7f, text: 'TURNTABLE\nNO WAV FILES' },
+  { mode: 6, page: 10, row: 0x7f, text: 'MIDI / USB\nUSB\nReady' },
   { mode: 7, page: 4, row: 2, text: 'SETTINGS\nBrightness\nMIDI channel\nUSB MIDI' },
 ]
 
-const TREES = [demoTree, drumLooperTree, beatSamplerTree, sequencerTree, settingsTree]
+const TREES = [
+  demoTree,
+  drumLooperTree,
+  beatSamplerTree,
+  sequencerTree,
+  turntableTree,
+  midiTree,
+  settingsTree,
+]
 
 const COLOURS: [number, number, number][] = [
   [20, 40, 90],
@@ -62,22 +71,17 @@ function draw(index: number, text: string): Uint16Array {
   return pixels
 }
 
-/** Starts the tour when a host subscribes, and stops it when the host stops. */
-export function tourScreen(md7: FakeMd7): void {
-  let timer: ReturnType<typeof setInterval> | undefined
-  let at = 0
-  const show = () => {
-    const screen = TOUR[at % TOUR.length]
-    md7.showScreen({ ...screen, pixels: draw(at, screen.text), tree: TREES[at % TREES.length]() })
+/** Puts Free Play on the virtual MD-7's screen, and lets the editor change its mode. */
+export function emulateScreen(md7: FakeMd7): void {
+  const show = (index: number) => {
+    const screen = SCREENS[index]
+    md7.showScreen({ ...screen, pixels: draw(index, screen.text), tree: TREES[index]() })
   }
-  show()
-  md7.onScreenSubscribe = ({ state, tiles }) => {
-    clearInterval(timer)
-    timer = undefined
-    if (!state && !tiles) return
-    timer = setInterval(() => {
-      at++
-      show()
-    }, TOUR_MS)
+  show(0)
+  md7.onModeSet = (mode) => {
+    const index = SCREENS.findIndex((screen) => screen.mode === mode)
+    if (index < 0) return 'not-found'
+    // After the reply, as the firmware does it.
+    setTimeout(() => show(index), 0)
   }
 }

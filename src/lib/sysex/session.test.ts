@@ -100,6 +100,7 @@ describe('connecting', () => {
       session.paramDump(0),
       session.screenSubscribe({ state: true, tiles: false }),
       session.screenSubscribe({ state: false, tiles: false }),
+      session.modeSet(2),
     ].map(code)
     expect(await Promise.all(refused)).toEqual(refused.map(() => 'not-supported'))
     expect(commands(fake)).toEqual(['hello'])

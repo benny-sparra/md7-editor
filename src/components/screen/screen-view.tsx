@@ -11,6 +11,7 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
+  type Ref,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -225,6 +226,11 @@ function renderTree(tree: ScreenTree) {
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(SCREEN_WIDTH * 1.5)
+  // Before the first paint, so a new picture doesn't start at the wrong size.
+  useLayoutEffect(() => {
+    const measured = ref.current?.clientWidth
+    if (measured) setWidth(measured)
+  }, [])
   useEffect(() => {
     const element = ref.current
     if (!element || typeof ResizeObserver === 'undefined') return
@@ -240,11 +246,17 @@ function useWidth() {
 export function ScreenView({
   tree,
   label,
+  texts: given,
+  canvas,
   overlay,
 }: {
   tree: ScreenTree | null
   /** The picture's accessible name. */
   label: string
+  /** The text on the screen, where there is no tree to read it from. */
+  texts?: readonly string[]
+  /** Draws pixels on this instead of a tree. */
+  canvas?: Ref<HTMLCanvasElement>
   /** Drawn over the picture, in a box of the same size. */
   overlay?: ReactNode
 }) {
@@ -252,7 +264,7 @@ export function ScreenView({
   const descriptionId = useId()
   const [ref, width] = useWidth()
   const scale = width / SCREEN_WIDTH
-  const texts = tree ? screenTexts(tree).map(lvglText) : []
+  const texts = tree ? screenTexts(tree).map(lvglText) : (given ?? [])
 
   return (
     <div className="rounded-sm border border-border-strong bg-well p-2">
@@ -265,6 +277,14 @@ export function ScreenView({
           className="relative overflow-hidden rounded-xs bg-black"
           style={{ height: SCREEN_HEIGHT * scale }}
         >
+          {!tree && canvas && (
+            <canvas
+              ref={canvas}
+              width={SCREEN_WIDTH}
+              height={SCREEN_HEIGHT}
+              className="size-full [image-rendering:pixelated]"
+            />
+          )}
           {tree && (
             <div
               style={{

@@ -8,6 +8,7 @@ import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { deviceWithSetOnUnit, editOnUnit } from './device-drift'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { settingsTree } from '@/lib/screen/demo'
 import { giveCard } from '@/lib/device/virtual-md7-card'
 import { dx7FactoryVoice, dx7ToHex } from '@/lib/patches/dx7'
 import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
@@ -836,11 +837,11 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on the Learn the MD-7 guide with a note picked', async () => {
+  it('has no axe violations on the MD-7 Screen window with a note picked', async () => {
     await renderApp(withCard(), 'kit')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Learn the MD-7' }))
-    const guide = await screen.findByRole('complementary', { name: 'Learn the MD-7' })
+    await user.click(screen.getByRole('button', { name: 'MD-7 Screen' }))
+    const guide = await screen.findByRole('complementary', { name: 'MD-7 Screen' })
     await expectNoAxeViolations()
     await user.click(within(guide).getByRole('button', { name: '5. Filter' }))
     await expectNoAxeViolations()
@@ -859,15 +860,26 @@ describe('accessibility', () => {
   })
 
   it('has no axe violations mirroring the MD-7’s screen in the guide', async () => {
-    localStorage.setItem('md7.screenMirror', 'on')
     const device = fakeDevice()
-    const unit = giveCard(device.md7, { capabilities: 31 })
-    unit.showScreen({ mode: 7, page: 4, row: 1, text: 'SETTINGS\nBrightness' })
+    const unit = giveCard(device.md7, { capabilities: 31, screenObjects: true })
+    unit.showScreen({
+      mode: 7,
+      page: 4,
+      row: 1,
+      text: 'SETTINGS\nBrightness',
+      tree: settingsTree(),
+    })
     await renderApp(device, 'kit')
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Learn the MD-7' }))
-    const guide = await screen.findByRole('complementary', { name: 'Learn the MD-7' })
+    await userEvent.setup().click(screen.getByRole('button', { name: 'MD-7 Screen' }))
+    const guide = await screen.findByRole('complementary', { name: 'MD-7 Screen' })
     await within(guide).findByRole('img', { name: 'Your MD-7’s screen: Settings, settings' })
     await expectNoAxeViolations()
-    localStorage.removeItem('md7.screenMirror')
+    // Older firmware can't be switched, so it shows an example and the way back.
+    await userEvent.setup().click(within(guide).getByRole('tab', { name: 'MIDI / USB' }))
+    await within(guide).findByRole('button', { name: 'Back to live' })
+    await expectNoAxeViolations()
+    await userEvent.setup().click(within(guide).getByRole('switch', { name: 'Show help' }))
+    await expectNoAxeViolations()
+    localStorage.removeItem('md7.screenHelp')
   })
 })

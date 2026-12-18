@@ -128,6 +128,8 @@ export const COMMANDS = {
     reply: struct({ page: u7, entries: counted(struct({ id: u7, value: s14 })), next: u7 }),
   },
   screenSubscribe: { code: 0x18, request: screenFlags, reply: empty },
+  /** Switches the MD-7 to a mode, numbered as in `SCREEN_STATE`. */
+  modeSet: { code: 0x19, request: struct({ mode: u7 }), reply: struct({ mode: u7 }) },
   cardInfo: {
     code: 0x20,
     request: empty,

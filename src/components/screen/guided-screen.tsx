@@ -1,10 +1,10 @@
 /**
- * A screen with the "Learn the MD-7" notes on it: a numbered marker over each thing a note is
+ * A screen with the help notes on it: a numbered marker over each thing a note is
  * about, and under the screen the device, with the note's control picked out, beside the one note
  * that is picked. Notes with nothing to mark on the screen get a button below it. The markers and
  * those buttons are one toolbar; the drawing is decoration.
  */
-import { useId, useState } from 'react'
+import { useId, useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -33,20 +33,17 @@ const position = (box: GuideBox) => ({
 const numberClass =
   'flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] leading-none font-bold'
 
+/** Pixels alone don't say where anything is, so only fixed places get a marker. */
+const NO_TREE: ScreenTree = { nodes: [] }
+
 export function GuidedScreen({
-  tree,
   page,
-  label,
-}: {
-  tree: ScreenTree
-  page: GuidePage
-  /** The picture's accessible name. */
-  label: string
-}) {
+  ...picture
+}: { page: GuidePage } & Omit<ComponentProps<typeof ScreenView>, 'overlay'>) {
   const { t } = useTranslation()
   const idBase = useId()
   const list: GuideNote[] = GUIDE_NOTES[page]
-  const boxes = findGuideBoxes(tree, list)
+  const boxes = findGuideBoxes(picture.tree ?? NO_TREE, list)
   // Each id came from this page's list, which the types can't tell from the two apart.
   const wordsKey = (id: string) => `screen.guide.notes.${`${page}.${id}` as GuideNoteKey}` as const
   const notes = list.map((note, index) => ({
@@ -86,8 +83,7 @@ export function GuidedScreen({
         className="flex flex-col gap-2"
       >
         <ScreenView
-          tree={tree}
-          label={label}
+          {...picture}
           overlay={
             <div className="absolute inset-0">
               {notes.map((note, index) =>
