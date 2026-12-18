@@ -48,8 +48,6 @@ test('asks before turning USB audio on', async ({ page }) => {
   await expect(ask).toHaveCount(0)
   await expect(audio).toHaveAttribute('aria-checked', 'false')
 
-  // MIDI channel has no parameter page in the firmware yet.
-  const channel = main.getByRole('slider', { name: 'MIDI channel' })
-  await expect(channel).toBeDisabled()
-  await expect(channel).toHaveAccessibleDescription(/^Needs firmware update.+ Needs: /)
+  // MIDI channel lives on the firmware's MIDI page, so it is editable.
+  await expect(main.getByRole('slider', { name: 'MIDI channel' })).toBeEnabled()
 })

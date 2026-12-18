@@ -69,6 +69,10 @@ the public statement; update it when a feature changes how the app is used.
 - Use the theme tokens. Text needs 4.5:1 and icons, control edges, focus rings and state markers
   3:1 on every surface they sit on. Text fields and selects use `inputClass` (the `field` edge).
   A token on a new surface adds its pairing to `src/test/colour-contrast.test.ts`.
+- Content doesn't shift. Text that appears or disappears (hints, reasons a control is locked, status
+  lines) goes in an `InfoTip` or in space reserved for it (`invisible`, a fixed height), not in
+  flow that pushes neighbouring controls down or sideways. Controls keep their place while values
+  change, load or lock.
 - Each new interaction gets a rendered test of its names and keyboard route. A new screen, dialog
   or window adds a rendered state to `src/test/accessibility.a11y.test.tsx`, which runs axe
   (`npm run test:a11y`).

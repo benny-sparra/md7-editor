@@ -3,7 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFakeMd7, type FakeMd7 } from '@/lib/sysex/fake-md7'
 import { encodeErrorReply, encodeNotice, encodeReply } from '@/lib/sysex/protocol'
 import { connectMd7 } from '@/lib/sysex/session'
-import { PAGE_SOUND, SOUND_PARAMS } from './definitions'
+import {
+  PAGE_MIDI,
+  PAGE_SETTINGS,
+  PAGE_SOUND,
+  PAGE_VOLUMES,
+  SETTINGS_PARAMS,
+  SOUND_PARAMS,
+} from './definitions'
 import { createParamSync, type ParamSnapshot } from './sync'
 
 const byId = (id: string) => SOUND_PARAMS.find((def) => def.id === id)!
@@ -14,7 +21,7 @@ async function setUp(md7: FakeMd7 = createFakeMd7({ capabilities: 7 })) {
   await vi.advanceTimersByTimeAsync(10)
   const session = await connecting
   let latest: ParamSnapshot = { values: new Map(), problem: null }
-  const sync = createParamSync(session, PAGE_SOUND, (snapshot) => (latest = snapshot))
+  const sync = createParamSync(session, [PAGE_SOUND], (snapshot) => (latest = snapshot))
   const started = sync.start()
   started.catch(() => undefined)
   await vi.advanceTimersByTimeAsync(10)
@@ -26,6 +33,47 @@ const run = (ms = 50) => vi.advanceTimersByTimeAsync(ms)
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
+
+describe('parameter sync of several pages', () => {
+  async function several(capabilities: number) {
+    const md7 = createFakeMd7({ capabilities })
+    const connecting = connectMd7(md7.transport)
+    await vi.advanceTimersByTimeAsync(10)
+    const session = await connecting
+    let latest: ParamSnapshot = { values: new Map(), problem: null }
+    const sync = createParamSync(
+      session,
+      [PAGE_SETTINGS, PAGE_MIDI, PAGE_VOLUMES],
+      (snapshot) => (latest = snapshot),
+    )
+    const started = sync.start()
+    started.catch(() => undefined)
+    await vi.advanceTimersByTimeAsync(10)
+    return { md7, sync, started, latest: () => latest }
+  }
+
+  it('reads, sets and follows the MIDI page and the volumes', async () => {
+    const { md7, sync, latest } = await several(39)
+    expect(latest().values.size).toBe(4 + 7 + 3)
+    expect(latest().values.get('speakerVolume')).toBe(80)
+
+    const channel = SETTINGS_PARAMS.find((def) => def.id === 'midiChannel')!
+    sync.set(channel, 9)
+    await run()
+    expect(md7.params.get('midiChannel')).toBe(9)
+
+    md7.turn('usbVolume', 35)
+    md7.turn('m1Feature', 4)
+    await run()
+    expect(latest().values.get('usbVolume')).toBe(35)
+    expect(latest().values.get('m1Feature')).toBe(4)
+  })
+
+  it('fails with not-found on firmware without pages 2 and 3', async () => {
+    const { started } = await several(7)
+    await expect(started).rejects.toMatchObject({ code: 'not-found' })
+  })
+})
 
 describe('parameter sync', () => {
   it('reads the page, sets a value and follows the MD-7', async () => {

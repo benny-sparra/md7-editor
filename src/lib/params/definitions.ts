@@ -28,6 +28,8 @@ const CMD_SET_DUAL_OUT = 0x89
 /** The SysEx parameter pages the firmware has (spec §5). */
 export const PAGE_SOUND = 0
 export const PAGE_SETTINGS = 1
+export const PAGE_MIDI = 2
+export const PAGE_VOLUMES = 3
 
 const EFFECTS_NEEDS: readonly FirmwareRequirement[] = ['boardCEffects', 'midiInput']
 const SETTINGS_NEEDS: readonly FirmwareRequirement[] = ['settingsPage']
@@ -88,6 +90,8 @@ const setParam = (paramId: number) => ({ kind: 'setParam', paramId }) as const
 const command = (code: number) => ({ kind: 'command', command: code }) as const
 const onSound = (id: number) => ({ page: PAGE_SOUND, id })
 const onSettings = (id: number) => ({ page: PAGE_SETTINGS, id })
+const onMidi = (id: number) => ({ page: PAGE_MIDI, id })
+const onVolumes = (id: number) => ({ page: PAGE_VOLUMES, id })
 
 /**
  * The 12 Free Play M1 roles in AUX3 menu order (`m1_role_t`, ref 05 §2.4). Defaults are Board
@@ -327,12 +331,14 @@ const DISC_FEATURES = [
 
 /**
  * Board A settings: the MIDI / USB page rows (ref 05 §9), the Settings rows (ref 05 §10) and the
- * output volumes (ref 05 §1.3, stored per mode; these are the defaults for every mode).
+ * output volumes (ref 05 §1.3). The SysEx pages 2 and 3 carry the MIDI rows and the volumes of the
+ * mode showing on the MD-7.
  */
 export const SETTINGS_PARAMS: readonly ParamDef[] = [
   // BLE and USB MIDI are mutually exclusive; toggling USB reboots Board C (ref 05 §9).
   setting({
     id: 'bluetoothMidi',
+    address: onMidi(0),
     labelKey: 'params.bluetoothMidi',
     min: 0,
     max: 1,
@@ -342,6 +348,7 @@ export const SETTINGS_PARAMS: readonly ParamDef[] = [
   }),
   setting({
     id: 'usbMidi',
+    address: onMidi(1),
     labelKey: 'params.usbMidi',
     min: 0,
     max: 1,
@@ -351,6 +358,7 @@ export const SETTINGS_PARAMS: readonly ParamDef[] = [
   }),
   setting({
     id: 'midiChannel',
+    address: onMidi(2),
     labelKey: 'params.midiChannel',
     min: 1,
     max: 16,
@@ -359,6 +367,7 @@ export const SETTINGS_PARAMS: readonly ParamDef[] = [
   }),
   setting({
     id: 'm0Control',
+    address: onMidi(3),
     labelKey: 'params.m0Control',
     min: 0,
     max: 4,
@@ -368,6 +377,7 @@ export const SETTINGS_PARAMS: readonly ParamDef[] = [
   }),
   setting({
     id: 'm0Feature',
+    address: onMidi(4),
     labelKey: 'params.m0Feature',
     min: 0,
     max: 4,
@@ -377,6 +387,7 @@ export const SETTINGS_PARAMS: readonly ParamDef[] = [
   }),
   setting({
     id: 'm1Control',
+    address: onMidi(5),
     labelKey: 'params.m1Control',
     min: 0,
     max: 4,
@@ -386,6 +397,7 @@ export const SETTINGS_PARAMS: readonly ParamDef[] = [
   }),
   setting({
     id: 'm1Feature',
+    address: onMidi(6),
     labelKey: 'params.m1Feature',
     min: 0,
     max: 4,
@@ -395,6 +407,7 @@ export const SETTINGS_PARAMS: readonly ParamDef[] = [
   }),
   setting({
     id: 'speakerVolume',
+    address: onVolumes(0),
     labelKey: 'params.speakerVolume',
     min: 0,
     max: 100,
@@ -404,6 +417,7 @@ export const SETTINGS_PARAMS: readonly ParamDef[] = [
   }),
   setting({
     id: 'headphoneVolume',
+    address: onVolumes(1),
     labelKey: 'params.headphoneVolume',
     min: 0,
     max: 100,
@@ -413,6 +427,7 @@ export const SETTINGS_PARAMS: readonly ParamDef[] = [
   }),
   setting({
     id: 'usbVolume',
+    address: onVolumes(2),
     labelKey: 'params.usbVolume',
     min: 0,
     max: 100,

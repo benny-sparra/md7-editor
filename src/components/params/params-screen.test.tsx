@@ -162,14 +162,64 @@ describe('Settings screen', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('keeps what the firmware lacks disabled, with the reason', async () => {
+  it('keeps the MIDI and volume settings disabled, with the reason, on firmware without them', async () => {
     open('settings')
+    await enabled('LED brightness')
     const channel = await control('MIDI channel')
     expect(channel).toHaveProperty('disabled', true)
     const ids = channel.getAttribute('aria-describedby')!.split(' ')
     const description = ids.map((id) => document.getElementById(id)?.textContent).join(' ')
-    expect(description).toMatch(/Needs firmware update.+Needs:/)
-    await enabled('LED brightness')
+    expect(description).toMatch(/doesn’t have the MIDI and volume settings yet/)
+    expect(await control('Speaker volume')).toHaveProperty('disabled', true)
+  })
+
+  it('reads and sets the MIDI page and the volumes', async () => {
+    const { unit, user } = open('settings', 39)
+    const channel = await enabled('MIDI channel')
+    expect(channel.value).toBe('1')
+    fireEvent.change(channel, { target: { value: '10' } })
+    await waitFor(() => expect(unit.params.get('midiChannel')).toBe(10))
+
+    const feel = await enabled('M0 disc feel')
+    await user.selectOptions(feel, 'Free spin')
+    await waitFor(() => expect(unit.params.get('m0Control')).toBe(2))
+
+    const speaker = await enabled('Speaker volume')
+    expect(speaker.value).toBe('80')
+    fireEvent.change(speaker, { target: { value: '55' } })
+    await waitFor(() => expect(unit.params.get('speakerVolume')).toBe(55))
+    act(() => unit.turn('headphoneVolume', 20))
+    await waitFor(() =>
+      expect(screen.getByLabelText<HTMLInputElement>('Headphone volume').value).toBe('20'),
+    )
+  })
+
+  it('keeps Bluetooth off while USB MIDI is on, and asks before USB MIDI goes off', async () => {
+    const { device, unit, user } = open('settings', 39)
+    unit.turn('usbMidi', 1)
+    const usb = await enabled('USB MIDI')
+    const bluetooth = await control('Bluetooth MIDI')
+    await waitFor(() => expect(bluetooth).toHaveProperty('disabled', true))
+    expect(
+      bluetooth
+        .getAttribute('aria-describedby')!
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent)
+        .join(' '),
+    ).toMatch(/can’t both be on/)
+
+    await user.click(usb)
+    await screen.findByRole('dialog', { name: 'Turn USB MIDI off?' })
+    await user.click(screen.getByRole('button', { name: 'Keep USB MIDI on' }))
+    expect(unit.params.get('usbMidi')).toBe(1)
+
+    await user.click(usb)
+    await user.click(screen.getByRole('button', { name: 'Turn off USB MIDI' }))
+    await screen.findByText(/USB MIDI is off, so the MD-7 has left this computer/)
+    expect(unit.params.get('usbMidi')).toBe(0)
+    act(() => device.md7.disconnect())
+    await screen.findByText(/USB MIDI is off, so the MD-7 has left this computer/)
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('says to plug the MD-7 in when it goes', async () => {

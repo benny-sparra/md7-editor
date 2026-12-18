@@ -1991,6 +1991,17 @@ const enGB = {
     failed: '{{name}} wasn’t changed. {{reason}}',
     handedOver:
       'USB audio is on, so the MD-7 has left this computer. To edit it again, turn USB audio off on the MD-7.',
+    olderPages:
+      'This MD-7’s firmware doesn’t have the MIDI and volume settings yet, so they are shown unread. It needs a firmware update on both boards.',
+    bluetoothLocked:
+      'Bluetooth and USB MIDI can’t both be on. Turn USB MIDI off first, which also disconnects this editor.',
+    usbMidi: {
+      title: 'Turn USB MIDI off?',
+      body: 'The MD-7 restarts without USB MIDI, so the editor loses it. Turn USB MIDI on again in the MD-7’s MIDI / USB page to edit it from here.',
+      confirm: 'Turn off USB MIDI',
+      close: 'Keep USB MIDI on',
+      off: 'USB MIDI is off, so the MD-7 has left this computer. To edit it again, turn USB MIDI on in its MIDI / USB page.',
+    },
     usbAudio: {
       title: 'Turn USB audio on?',
       body: 'The MD-7 restarts and its USB port is used for audio devices instead. The editor loses it until you turn USB audio off on the MD-7 itself.',
@@ -1998,6 +2009,7 @@ const enGB = {
       close: 'Keep USB audio off',
     },
     patchNone: 'No patch matches',
+    lockedInfo: 'Why this is unavailable',
     patchFilter: 'Filter patches',
     unbuilt: {
       body: 'Some settings, dimmed below, aren’t in the MD-7’s firmware for the editor yet. They’re disabled and show their default values.',

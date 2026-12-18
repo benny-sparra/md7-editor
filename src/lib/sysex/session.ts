@@ -61,6 +61,8 @@ export interface DeviceInfo {
     params: boolean
     screenState: boolean
     screenTiles: boolean
+    /** Parameter pages 2 (MIDI) and 3 (volumes); older firmware answers `not-found`. */
+    paramPages: boolean
   }
   maxMessage: number
   /** Raw bytes per chunk that fit both `maxMessage` and the protocol. */
@@ -260,6 +262,7 @@ class Md7Session {
         params: bit(2),
         screenState: bit(3),
         screenTiles: bit(4),
+        paramPages: bit(5),
       },
       maxMessage,
       maxChunk,

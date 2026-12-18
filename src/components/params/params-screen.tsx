@@ -9,8 +9,10 @@ import { useTranslation } from 'react-i18next'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { useParams } from '@/hooks/use-params'
 import {
+  PAGE_MIDI,
   PAGE_SETTINGS,
   PAGE_SOUND,
+  PAGE_VOLUMES,
   SETTINGS_PARAMS,
   SOUND_PARAMS,
   isToggle,
@@ -27,6 +29,7 @@ import { cn } from '@/lib/utils'
 import { Knob } from '@/components/ui/knob'
 import { LampButton } from '@/components/ui/lamp-button'
 import { Grille } from '@/components/ui/grille'
+import { InfoTip } from '@/components/ui/info-tip'
 import { Combobox } from '@/components/ui/combobox'
 import { EnvelopeGraph } from '@/components/patches/envelope-graph'
 import { junoEnvelopeAt, junoEnvelopePath, junoEnvelopePoints } from '@/lib/patches/juno-view'
@@ -34,8 +37,8 @@ import { junoEnvelopeAt, junoEnvelopePath, junoEnvelopePoints } from '@/lib/patc
 type Group = 'sound' | 'settings'
 
 const GROUPS = {
-  sound: { page: PAGE_SOUND, params: SOUND_PARAMS },
-  settings: { page: PAGE_SETTINGS, params: SETTINGS_PARAMS },
+  sound: { pages: [PAGE_SOUND], params: SOUND_PARAMS },
+  settings: { pages: [PAGE_SETTINGS, PAGE_MIDI, PAGE_VOLUMES], params: SETTINGS_PARAMS },
 }
 
 interface Section {
@@ -156,12 +159,18 @@ function ParamControl({
   def,
   value,
   describedBy,
+  locked,
+  lockable,
   onChange,
 }: {
   def: ParamDef
   /** `undefined` while the MD-7 hasn't said, which disables the control. */
   value: number | undefined
   describedBy: string | undefined
+  /** Why the MD-7 won't take a change just now, which disables the control. */
+  locked?: string
+  /** The control can be locked at times: room is kept for the icon that says why. */
+  lockable?: boolean
   onChange: (value: number) => void
 }) {
   const { t, i18n } = useTranslation()
@@ -169,16 +178,41 @@ function ParamControl({
   const choices = useChoices(def)
   const text =
     value === undefined ? t('live.unknown') : paramValue(t, def.format(value), i18n.language)
-  const disabled = value === undefined
+  const lockedId = `${id}-locked`
+  const disabled = value === undefined || locked !== undefined
+  const described =
+    [describedBy, locked ? lockedId : undefined].filter(Boolean).join(' ') || undefined
+  // The reason sits behind an info icon. The icon's room is kept while it is hidden, so the
+  // control doesn't move when it appears, and the reason also describes the control.
+  const lockedNote = lockable ? (
+    <>
+      {locked && (
+        <p id={lockedId} className="sr-only">
+          {locked}
+        </p>
+      )}
+      <InfoTip
+        hover
+        label={t('live.lockedInfo')}
+        className={cn('shrink-0', !locked && 'invisible')}
+      >
+        {locked}
+      </InfoTip>
+    </>
+  ) : null
 
   if (isToggle(def)) {
     return (
-      <LampButton
-        label={tKey(t, def.labelKey)}
-        on={value === undefined ? undefined : value === 1}
-        aria-describedby={describedBy}
-        onToggle={(on) => onChange(on ? 1 : 0)}
-      />
+      <div className="flex items-center gap-1">
+        <LampButton
+          label={tKey(t, def.labelKey)}
+          on={value === undefined ? undefined : value === 1}
+          disabled={locked === undefined ? undefined : true}
+          aria-describedby={described}
+          onToggle={(on) => onChange(on ? 1 : 0)}
+        />
+        {lockedNote}
+      </div>
     )
   }
 
@@ -198,7 +232,7 @@ function ParamControl({
             options={choices}
             value={value}
             disabled={disabled}
-            aria-describedby={describedBy}
+            aria-describedby={described}
             text={text}
             filterLabel={t('live.patchFilter')}
             emptyText={t('live.patchNone')}
@@ -209,7 +243,7 @@ function ParamControl({
             id={id}
             className={inputClass}
             disabled={disabled}
-            aria-describedby={describedBy}
+            aria-describedby={described}
             value={value ?? ''}
             onChange={(event) => onChange(Number(event.target.value))}
           >
@@ -221,6 +255,7 @@ function ParamControl({
             ))}
           </select>
         )}
+        {lockedNote}
       </div>
     )
   }
@@ -232,7 +267,7 @@ function ParamControl({
         id={id}
         size={64}
         disabled={disabled}
-        aria-describedby={describedBy}
+        aria-describedby={described}
         aria-valuetext={text}
         min={def.min}
         max={def.max}
@@ -256,6 +291,7 @@ function ParamControl({
           </Button>
         )}
       </div>
+      {lockedNote}
     </div>
   )
 }
@@ -270,9 +306,9 @@ export function ParamsScreen({
   const { t, i18n } = useTranslation()
   const id = useId()
   const statusId = `${id}-status`
-  const { page, params } = GROUPS[group]
-  const { status, error, values, problem, set, retry } = useParams(page, monitor.state)
-  const [asking, setAsking] = useState(false)
+  const { pages, params } = GROUPS[group]
+  const { status, error, olderPages, values, problem, set, retry } = useParams(pages, monitor.state)
+  const [asking, setAsking] = useState<'usbAudio' | 'usbMidi' | null>(null)
 
   // Turning USB audio on makes the MD-7 leave this computer, so say why it has gone.
   const [handedOver, setHandedOver] = useState(false)
@@ -281,9 +317,17 @@ export function ParamsScreen({
     if (usbAudio === 1) setHandedOver(true)
     else if (usbAudio === 0) setHandedOver(false)
   }, [usbAudio])
+  // Turning USB MIDI off takes the MD-7's USB port away from this editor just the same.
+  const usbMidi = values.get('usbMidi')
+  const [midiOff, setMidiOff] = useState(false)
+  useEffect(() => {
+    if (usbMidi === 0) setMidiOff(true)
+    else if (usbMidi === 1) setMidiOff(false)
+  }, [usbMidi])
 
   const statusText = () => {
     if (handedOver) return t('live.handedOver')
+    if (midiOff) return t('live.usbMidi.off')
     if (status === 'midi') {
       return monitor.state.error ? errorMessage(t, monitor.state.error) : t('live.status.midi')
     }
@@ -309,12 +353,18 @@ export function ParamsScreen({
   }
 
   const message = statusText() ?? problemText()
-  const failed = status === 'failed' && !handedOver
+  const failed = status === 'failed' && !handedOver && !midiOff
   const unavailable = status !== 'ready'
   const offerConnect =
     status === 'midi' &&
     monitor.state.error !== 'midi.unsupported' &&
     monitor.state.error !== 'midi.insecure-context'
+  const olderId = `${id}-older`
+  const isOlder = (def: ParamDef) =>
+    olderPages && def.address !== undefined && def.address.page >= 2
+  /** Bluetooth MIDI can't go on while USB MIDI is, and this editor only reaches the MD-7 by USB. */
+  const lockedReason = (def: ParamDef) =>
+    def.id === 'bluetoothMidi' && usbMidi === 1 ? t('live.bluetoothLocked') : undefined
   const unbuilt = params.filter((def) => !def.address)
 
   // The amplitude envelope, drawn and dragged on the scale of the Juno patches' (0 to 127).
@@ -340,7 +390,8 @@ export function ParamsScreen({
   }
 
   const change = (def: ParamDef, value: number) => {
-    if (def.id === 'usbAudio' && value === 1) setAsking(true)
+    if (def.id === 'usbAudio' && value === 1) setAsking('usbAudio')
+    else if (def.id === 'usbMidi' && value === 0) setAsking('usbMidi')
     else set(def, value)
   }
 
@@ -355,6 +406,11 @@ export function ParamsScreen({
       {failed && (
         <Notice id={`${id}-error`} tone="error" role="alert">
           {errorMessage(t, error ?? 'unknown')}
+        </Notice>
+      )}
+      {olderPages && status === 'ready' && (
+        <Notice id={olderId} tone="info">
+          {t('live.olderPages')}
         </Notice>
       )}
       {offerConnect && (
@@ -381,7 +437,17 @@ export function ParamsScreen({
                     key={def.id}
                     def={def}
                     value={unavailable ? undefined : values.get(def.id)}
-                    describedBy={unavailable ? (failed ? `${id}-error` : statusId) : undefined}
+                    describedBy={
+                      unavailable
+                        ? failed
+                          ? `${id}-error`
+                          : statusId
+                        : isOlder(def)
+                          ? olderId
+                          : undefined
+                    }
+                    locked={lockedReason(def)}
+                    lockable={def.id === 'bluetoothMidi'}
                     onChange={(value) => change(def, value)}
                   />
                 ) : (
@@ -442,18 +508,19 @@ export function ParamsScreen({
         ))}
       </div>
       <ConfirmDialog
-        open={asking}
-        title={t('live.usbAudio.title')}
-        confirmLabel={t('live.usbAudio.confirm')}
-        closeLabel={t('live.usbAudio.close')}
-        onCancel={() => setAsking(false)}
+        open={asking !== null}
+        title={t(`live.${asking ?? 'usbAudio'}.title`)}
+        confirmLabel={t(`live.${asking ?? 'usbAudio'}.confirm`)}
+        closeLabel={t(`live.${asking ?? 'usbAudio'}.close`)}
+        onCancel={() => setAsking(null)}
         onConfirm={() => {
-          setAsking(false)
-          const def = params.find((each) => each.id === 'usbAudio')
-          if (def) set(def, 1)
+          const wanted = asking
+          setAsking(null)
+          const def = params.find((each) => each.id === wanted)
+          if (def) set(def, wanted === 'usbAudio' ? 1 : 0)
         }}
       >
-        <p>{t('live.usbAudio.body')}</p>
+        <p>{t(`live.${asking ?? 'usbAudio'}.body`)}</p>
       </ConfirmDialog>
     </div>
   )
