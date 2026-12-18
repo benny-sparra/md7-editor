@@ -47,7 +47,7 @@ const enGB = {
     monitor: 'Monitor',
     sound: 'Sound',
     effects: 'Effects',
-    settings: 'Settings',
+    settings: 'MD-7 settings',
   },
   unsupported: {
     title: 'Use Chrome or Edge to edit a card',
@@ -1966,7 +1966,7 @@ const enGB = {
       title: 'Sound',
     },
     settings: {
-      title: 'Settings',
+      title: 'MD-7 settings',
     },
     status: {
       midi: 'Connect MIDI to read and change these.',

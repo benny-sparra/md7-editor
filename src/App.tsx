@@ -197,7 +197,7 @@ export default function App() {
             </Suspense>
           </main>
         </div>
-        <AppFooter onOpenLog={() => setLogOpen(true)} />
+        <AppFooter route={route} onOpenLog={() => setLogOpen(true)} />
         <MidiLogDialog
           open={logOpen}
           log={monitor.state.monitor.log}

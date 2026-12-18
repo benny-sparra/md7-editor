@@ -5,11 +5,13 @@
 import { CodeXml, MessageCircleWarning } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { followLink, routeHref, type Route } from './route'
+
 const REPO_URL = 'https://github.com/benny-sparra/md7-editor'
 
 const footerButton = 'inline-flex items-center rounded-xs px-1.5 py-0.5 hover:bg-white/6'
 
-export function AppFooter({ onOpenLog }: { onOpenLog: () => void }) {
+export function AppFooter({ route, onOpenLog }: { route: Route; onOpenLog: () => void }) {
   const { t } = useTranslation()
   const links: [string, string, typeof CodeXml][] = [
     [REPO_URL, t('footer.github'), CodeXml],
@@ -31,6 +33,15 @@ export function AppFooter({ onOpenLog }: { onOpenLog: () => void }) {
         <button type="button" className={footerButton} onClick={onOpenLog}>
           {t('footer.log')}
         </button>
+        <span aria-hidden className="hidden h-3 w-px bg-border-strong sm:block" />
+        <a
+          href={routeHref('settings')}
+          aria-current={route === 'settings' ? 'page' : undefined}
+          className={`${footerButton} aria-[current=page]:text-heading aria-[current=page]:underline`}
+          onClick={(event) => followLink(event, 'settings')}
+        >
+          {t('nav.settings')}
+        </a>
         <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:ml-auto">
           {links.map(([href, label, Icon]) => (
             <li key={href}>
