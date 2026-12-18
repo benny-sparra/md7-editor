@@ -453,6 +453,7 @@ const SETTINGS = [
   ['Disc Notch Zero', 'AUX1'],
   ['Diagnostics', 'AUX1'],
   ['Firmware', 'AUX1'],
+  ['MIDI Clock', 'Internal'],
 ] as const
 
 /** Settings with the first row chosen, laid out as the device reports it. */
@@ -466,14 +467,14 @@ function settingsObjects(): DemoObject[] {
     },
   ]
   SETTINGS.forEach(([name, value], index) => {
-    const y = index * 20
+    const y = index * 18
     const chosen = index === 0
     const colour = chosen ? '00ffcc' : '7a7f8c'
     const row =
       objects.push({
         parent: 0,
         cls: 'O',
-        box: [4, y, 423, y + 19],
+        box: [4, y, 423, y + 17],
         radius: 4,
         border: [1, chosen ? '00ffcc' : '2a2e38'],
         background: chosen ? '123a2c' : '14161c',
@@ -482,16 +483,16 @@ function settingsObjects(): DemoObject[] {
       {
         parent: row,
         cls: 'L',
-        box: [13, y - 2, 250, y + 21],
-        font: 22,
+        box: [13, y, 250, y + 17],
+        font: 16,
         textColour: colour,
         text: name,
       },
       {
         parent: row,
         cls: 'L',
-        box: [300, y - 2, 414, y + 21],
-        font: 22,
+        box: [300, y, 414, y + 17],
+        font: 16,
         textColour: colour,
         align: 3,
         text: value,
@@ -501,7 +502,7 @@ function settingsObjects(): DemoObject[] {
   objects.push({
     parent: 0,
     cls: 'L',
-    box: [4, 122, 423, 137],
+    box: [4, 126, 423, 141],
     textColour: '7a7f8c',
     align: 2,
     text: 'AUX1 = act, M1 = adjust',

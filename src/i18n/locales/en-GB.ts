@@ -342,11 +342,18 @@ const enGB = {
             range: 'Opens from this row.',
             change: 'Choose this row and press AUX1.',
           },
+          midiClock: {
+            title: 'MIDI clock',
+            shows:
+              'Whose tempo the Sequencer and Drum Looper follow. Internal is the MD-7’s own, Send also shares it with your computer, and External follows your computer’s. Older firmware doesn’t have this row.',
+            range: 'Internal, Send or External.',
+            change: 'Choose this row and press AUX1 for the next one.',
+          },
           move: {
             title: 'Moving around',
             shows:
               'The chosen row is shown in green. The MD-7 makes no sound while you’re in Settings.',
-            range: 'Six rows.',
+            range: 'Seven rows, or six on older firmware.',
             change: 'Turn M0, the left disc, to move between rows.',
           },
         },

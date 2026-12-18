@@ -141,7 +141,7 @@ describe('findGuideBoxes', () => {
     const boxes = findGuideBoxes(settingsTree(), settings)
     expect([...boxes.keys()]).toEqual(settings.map((n) => n.id))
     // The whole row, not just its name.
-    expect(boxes.get('led')).toEqual({ x: 4, y: 40, width: 420, height: 20 })
+    expect(boxes.get('led')).toEqual({ x: 4, y: 36, width: 420, height: 18 })
   })
 
   it('leaves out a note whose label is missing, and keeps the rest', () => {

@@ -46,7 +46,8 @@ type TurntableNoteId = 'file' | 'browse' | 'position' | 'pitch' | 'platter' | 'k
 
 type MidiNoteId = 'bluetooth' | 'usb' | 'channel' | 'rows' | 'discs' | 'move'
 
-type SettingsNoteId = 'usbAudio' | 'dualOut' | 'led' | 'notch' | 'diagnostics' | 'firmware' | 'move'
+type SettingsNoteId =
+  'usbAudio' | 'dualOut' | 'led' | 'notch' | 'diagnostics' | 'firmware' | 'midiClock' | 'move'
 
 export interface GuideNote<Id extends string = string> {
   id: Id
@@ -155,6 +156,8 @@ const SETTINGS: GuideNote<SettingsNoteId>[] = [
   { id: 'notch', anchor: settingsRow('Disc Notch Zero'), control: 'aux1' },
   { id: 'diagnostics', anchor: settingsRow('Diagnostics'), control: 'aux1' },
   { id: 'firmware', anchor: settingsRow('Firmware'), control: 'aux1' },
+  // Only on firmware from 17 December 2026.
+  { id: 'midiClock', anchor: settingsRow('MIDI Clock'), control: 'aux1' },
   { id: 'move', anchor: { label: /^AUX1 = act/ }, control: 'm0' },
 ]
 
