@@ -26,6 +26,7 @@ import {
   type NoticeName,
   type ReplyData,
   type RequestData,
+  type ScreenFlags,
 } from '@/lib/sysex/protocol'
 import type { SysexTransport } from '@/lib/sysex/transport'
 
@@ -128,6 +129,7 @@ function needs<C extends CommandName>(command: C, data: RequestData<C>): Capabil
   if (READ_COMMANDS.includes(command)) return ['cardRead']
   if (WRITE_COMMANDS.includes(command)) return ['cardWrite']
   if (command.startsWith('param')) return ['params']
+  if (command === 'modeSet') return ['screenState']
   if (command !== 'screenSubscribe') return []
   const { state, tiles } = data as RequestData<'screenSubscribe'>
   if (tiles) return ['screenTiles']
@@ -392,8 +394,13 @@ class Md7Session {
     return entries
   }
 
-  async screenSubscribe(flags: { state: boolean; tiles: boolean }): Promise<void> {
+  async screenSubscribe(flags: ScreenFlags): Promise<void> {
     await this.request('screenSubscribe', flags)
+  }
+
+  /** Firmware that shares its screen but can't do this answers `unknown-command`. */
+  async modeSet(mode: number): Promise<void> {
+    await this.request('modeSet', { mode })
   }
 
   /**

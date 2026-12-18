@@ -74,19 +74,19 @@ afterEach(() => {
 })
 
 describe('App shell', () => {
-  it('opens the guide from the Learn the MD-7 button, using the keyboard', async () => {
+  it('opens the guide from the MD-7 Screen button, using the keyboard', async () => {
     await renderApp(fakeDevice())
     const user = userEvent.setup()
-    const learn = screen.getByRole('button', { name: 'Learn the MD-7' })
+    const learn = screen.getByRole('button', { name: 'MD-7 Screen' })
     expect(learn.getAttribute('aria-pressed')).toBe('false')
 
     learn.focus()
     await user.keyboard('{Enter}')
-    await screen.findByRole('complementary', { name: 'Learn the MD-7' })
+    await screen.findByRole('complementary', { name: 'MD-7 Screen' })
     expect(learn.getAttribute('aria-pressed')).toBe('true')
 
     await user.click(learn)
-    expect(screen.queryByRole('complementary', { name: 'Learn the MD-7' })).toBeNull()
+    expect(screen.queryByRole('complementary', { name: 'MD-7 Screen' })).toBeNull()
   })
 
   it('shows the virtual MD-7 toggle with the window closed, and no unsupported notice', async () => {

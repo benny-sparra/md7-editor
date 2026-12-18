@@ -74,6 +74,8 @@ export interface ScreenNode {
   borderOpacity: number
   background: string
   backgroundOpacity: number
+  /** The background runs from `background` to this; only the live mirror sends it. */
+  gradient?: { colour: string; direction: 'across' | 'down' }
   /** Applies to the object and everything inside it. */
   opacity: number
   /** Font size in pixels, from the Montserrat size the firmware names. */

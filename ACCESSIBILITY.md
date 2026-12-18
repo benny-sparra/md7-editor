@@ -297,18 +297,26 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   without an announcement, so turning a disc doesn't talk over you. Pitch bend has no spring:
   Centre bend returns it, and so does leaving the screen. Turning USB audio on asks first, with the
   dialog's close button focused.
-- **Learn the MD-7.** A button at the end of the screen nav opens a guide that needs no device. On
-  a narrow screen the button shows only its icon and keeps its name. On the home screen the MD-7
-  drawing is a button that opens the guide too, named by the line of text on it. The guide lists the MD-7's
-  modes as its own mode menu does, as vertical tabs: one tab stop, where the up and down arrows,
-  `Home` and `End` move and choose. Each mode shows a sample screen, whose text alternative lists
-  the words on it, with numbered markers over it, and buttons below it for the notes that have
-  nothing to mark. The markers and buttons are one toolbar
-  and one tab stop, moved with the left and right arrows, `Home` and `End`. Each is named by its
-  note and described by the note's whole text: what the thing shows, its range, and which control
-  changes it. Hovering, focusing or pressing one shows that note, which stays until another is
-  picked, and picks its control out on a drawing of the MD-7; the drawing is hidden from assistive
-  technology, as the note names the control in text.
+- **MD-7 Screen.** A button at the end of the screen nav opens a window that shows an MD-7 screen,
+  with or without a device. On a narrow screen the button shows only its icon and keeps its name.
+  On the home screen the MD-7 drawing is a button that opens it too, named by the line of text on
+  it. With an MD-7 on USB the picture is the device's own screen, live; otherwise it is an example,
+  and a line of text above it says which. The picture is named by the mode and page and described
+  by the words on it. While it is live, a change of mode, page or highlighted row is announced
+  politely; other changes, such as a value moving, are not, so turning a disc doesn't talk over the
+  user.
+- **Modes in the MD-7 Screen.** They are vertical tabs: one tab stop, where the up and down arrows,
+  `Home` and `End` move, and Enter or Space chooses. Choosing also switches a connected MD-7, which
+  the list's description says, so moving along it alone changes nothing. The list follows the MD-7
+  when its mode changes. On firmware that can't be switched from the editor, choosing shows an
+  example instead, says why, and offers Back to live.
+- **Help in the MD-7 Screen.** The Show help switch, remembered in this browser, puts numbered
+  markers over the picture, and buttons below it for the notes that have nothing to mark. They are
+  one toolbar and one tab stop, moved with the left and right arrows, `Home` and `End`. Each is
+  named by its note and described by the note's whole text: what the thing shows, its range, and
+  which control changes it. Hovering, focusing or pressing one shows that note, which stays until
+  another is picked, and picks its control out on a drawing of the MD-7; the drawing is hidden from
+  assistive technology, as the note names the control in text.
 
 ## Known barriers
 

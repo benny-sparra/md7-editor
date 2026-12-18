@@ -1,7 +1,9 @@
 /**
- * The MD-7's mode menu, drawn as its screen shows it, for choosing a page of the guide. They are
- * vertical tabs: one tab stop, where the up and down arrows, `Home` and `End` move and choose.
+ * The MD-7's mode menu, drawn as its screen shows it. They are vertical tabs: one tab stop, where
+ * the up and down arrows, `Home` and `End` move. Choosing takes Enter, Space or a click, as it can
+ * switch the MD-7 in the middle of playing.
  */
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { MODES, type GuidePage } from '@/lib/screen/guide'
@@ -12,19 +14,25 @@ export function ModeMenu({
   value,
   onChange,
   idBase,
+  describedBy,
 }: {
   value: GuidePage
   onChange: (page: GuidePage) => void
   /** The caller's panel takes `id={`${idBase}-panel`}`. */
   idBase: string
+  /** Says what choosing does, when it does more than change the page. */
+  describedBy?: string
 }) {
   const { t } = useTranslation()
   const roving = useRoving(MODES.length, 'vertical')
+  // The tab stop is the focused tab, and the chosen one again once focus leaves.
+  const [focused, setFocused] = useState<GuidePage | null>(null)
 
   return (
     <div
       role="tablist"
       aria-label={t('screen.guide.modes')}
+      aria-describedby={describedBy}
       aria-orientation="vertical"
       tabIndex={-1}
       onKeyDown={roving.onKeyDown}
@@ -32,21 +40,18 @@ export function ModeMenu({
     >
       {MODES.map((page, index) => {
         const selected = page === value
-        const props = roving.itemProps(index)
         return (
           <button
             key={page}
             type="button"
             role="tab"
-            {...props}
+            {...roving.itemProps(index)}
             id={`${idBase}-${page}`}
             aria-selected={selected}
             aria-controls={`${idBase}-panel`}
-            tabIndex={selected ? 0 : -1}
-            onFocus={() => {
-              props.onFocus()
-              onChange(page)
-            }}
+            tabIndex={page === (focused ?? value) ? 0 : -1}
+            onFocus={() => setFocused(page)}
+            onBlur={() => setFocused(null)}
             onClick={() => onChange(page)}
             className={cn(
               'cursor-pointer rounded-sm border-2 px-2 py-0.5 text-left text-base font-medium whitespace-nowrap text-heading',

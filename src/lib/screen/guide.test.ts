@@ -77,14 +77,51 @@ describe('findGuideBoxes', () => {
     const boxes = findGuideBoxes(beatSamplerTree(), sampler)
     expect([...boxes.keys()]).toEqual(['kit', 'chosen', 'patch', 'load'])
     expect(boxes.get('patch')).toEqual({ x: 110, y: 124, width: 156, height: 16 })
+    // The outlined key, wherever it is.
+    expect(boxes.get('chosen')).toEqual({ x: 298, y: 38, width: 38, height: 50 })
+  })
+
+  it('finds the outlined key in the live screen’s 16-bit colours', () => {
+    const live = treeOf(
+      {
+        x1: 6,
+        y1: 38,
+        x2: 55,
+        y2: 121,
+        borderWidth: 1,
+        borderOpacity: 255,
+        borderColour: '8c929c',
+      },
+      {
+        x1: 58,
+        y1: 38,
+        x2: 107,
+        y2: 121,
+        borderWidth: 1,
+        borderOpacity: 255,
+        borderColour: '00ffce',
+      },
+    )
+    expect(findGuideBoxes(live, GUIDE_NOTES['beat-sampler']).get('chosen')?.x).toBe(58)
+  })
+
+  it('marks nothing under a window drawn over the page', () => {
+    const tree = sequencerTree()
+    const popup = { x1: 28, y1: 1, x2: 399, y2: 140, backgroundOpacity: 255 }
+    const covered = treeOf(
+      ...tree.nodes.slice(1),
+      { kind: 'object', ...popup },
+      { ...label('TRACK N1', 38, 3, 120, 18), parent: tree.nodes.length },
+    )
+    expect(findGuideBoxes(covered, GUIDE_NOTES.sequencer).size).toBe(0)
   })
 
   it('finds every Sequencer note on its sample page', () => {
     const sequencer = GUIDE_NOTES.sequencer
     const boxes = findGuideBoxes(sequencerTree(), sequencer)
-    expect([...boxes.keys()]).toEqual(sequencer.map((n) => n.id))
+    expect([...boxes.keys()]).toEqual(sequencer.map((n) => n.id).filter((id) => id !== 'notes'))
     // The badge, not just its word.
-    expect(boxes.get('transport')).toEqual({ x: 5, y: 1, width: 74, height: 19 })
+    expect(boxes.get('transport')).toEqual({ x: 82, y: 2, width: 64, height: 18 })
   })
 
   it('finds every placed Turntable note on its sample page', () => {
@@ -104,7 +141,7 @@ describe('findGuideBoxes', () => {
     const boxes = findGuideBoxes(settingsTree(), settings)
     expect([...boxes.keys()]).toEqual(settings.map((n) => n.id))
     // The whole row, not just its name.
-    expect(boxes.get('led')).toEqual({ x: 4, y: 40, width: 420, height: 20 })
+    expect(boxes.get('led')).toEqual({ x: 4, y: 36, width: 420, height: 18 })
   })
 
   it('leaves out a note whose label is missing, and keeps the rest', () => {

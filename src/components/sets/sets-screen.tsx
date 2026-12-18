@@ -45,7 +45,7 @@ type Naming =
 
 /**
  * The screen's first panel: the MD-7 drawing on a platter's grooves beside what a Set is and the
- * three things you do with one. The drawing is a button that opens the "Learn the MD-7" guide, named
+ * three things you do with one. The drawing is a button that opens the "MD-7 Screen" window, named
  * by the line of text on it; the drawing itself is decoration.
  */
 function SetsHero({ onOpenGuide }: { onOpenGuide: () => void }) {
@@ -265,7 +265,7 @@ export function SetsScreen({
   card: CardController
   /** Each Set's standing on the open card. */
   standings: ReadonlyMap<SetId, SetOnCard>
-  /** Opens the "Learn the MD-7" guide. */
+  /** Opens the "MD-7 Screen" window. */
   onOpenGuide: () => void
 }) {
   const { t } = useTranslation()

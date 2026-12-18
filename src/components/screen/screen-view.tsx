@@ -3,7 +3,16 @@
  * fit. Each object clips its children, as LVGL does. Labels are real text, so the picture stays
  * sharp at any size.
  */
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { lvglText } from '@/lib/screen/symbols'
@@ -28,12 +37,18 @@ function Box({ node }: { node: ScreenNode }) {
   const background = node.backgroundOpacity > 0
   const border = node.borderWidth > 0 && node.borderOpacity > 0
   if (!background && !border) return null
+  const fill = colour(node.background, node.backgroundOpacity)
+  const { gradient } = node
   return (
     <div
       className="absolute inset-0 box-border"
       style={{
         borderRadius: radiusOf(node),
-        background: background ? colour(node.background, node.backgroundOpacity) : undefined,
+        background: !background
+          ? undefined
+          : gradient
+            ? `linear-gradient(${gradient.direction === 'across' ? 'to right' : 'to bottom'}, ${fill}, ${colour(gradient.colour, node.backgroundOpacity)})`
+            : fill,
         border: border
           ? `${node.borderWidth}px solid ${colour(node.borderColour, node.borderOpacity)}`
           : undefined,
@@ -126,9 +141,23 @@ function BarFill({ node }: { node: ScreenNode }) {
   )
 }
 
+/** Text wider than its box by more than this is cut off on the MD-7 too. */
+const SQUEEZE_MIN = 0.75
+
 function Label({ node }: { node: ScreenNode }) {
   const lineHeight = node.fontSize + 2
   const wraps = heightOf(node) >= lineHeight * 2
+  const text = lvglText(node.text)
+  const width = widthOf(node)
+  const ref = useRef<HTMLSpanElement>(null)
+  // The MD-7 sizes its labels for its own, narrower font.
+  useLayoutEffect(() => {
+    const span = ref.current
+    if (!span) return
+    const fit = width / span.offsetWidth
+    const squeeze = !wraps && fit < 1 && fit >= SQUEEZE_MIN
+    span.style.transform = squeeze ? `scaleX(${fit})` : ''
+  }, [text, width, wraps, node.fontSize])
   return (
     <div
       className="absolute inset-0 overflow-hidden font-medium"
@@ -140,7 +169,9 @@ function Label({ node }: { node: ScreenNode }) {
         whiteSpace: wraps ? 'pre-wrap' : 'pre',
       }}
     >
-      {lvglText(node.text)}
+      <span ref={ref} className={wraps ? undefined : 'inline-block origin-left'}>
+        {text}
+      </span>
     </div>
   )
 }
@@ -195,6 +226,11 @@ function renderTree(tree: ScreenTree) {
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(SCREEN_WIDTH * 1.5)
+  // Before the first paint, so a new picture doesn't start at the wrong size.
+  useLayoutEffect(() => {
+    const measured = ref.current?.clientWidth
+    if (measured) setWidth(measured)
+  }, [])
   useEffect(() => {
     const element = ref.current
     if (!element || typeof ResizeObserver === 'undefined') return
@@ -210,11 +246,17 @@ function useWidth() {
 export function ScreenView({
   tree,
   label,
+  texts: given,
+  canvas,
   overlay,
 }: {
   tree: ScreenTree | null
   /** The picture's accessible name. */
   label: string
+  /** The text on the screen, where there is no tree to read it from. */
+  texts?: readonly string[]
+  /** Draws pixels on this instead of a tree. */
+  canvas?: Ref<HTMLCanvasElement>
   /** Drawn over the picture, in a box of the same size. */
   overlay?: ReactNode
 }) {
@@ -222,7 +264,7 @@ export function ScreenView({
   const descriptionId = useId()
   const [ref, width] = useWidth()
   const scale = width / SCREEN_WIDTH
-  const texts = tree ? screenTexts(tree).map(lvglText) : []
+  const texts = tree ? screenTexts(tree).map(lvglText) : (given ?? [])
 
   return (
     <div className="rounded-sm border border-border-strong bg-well p-2">
@@ -235,6 +277,14 @@ export function ScreenView({
           className="relative overflow-hidden rounded-xs bg-black"
           style={{ height: SCREEN_HEIGHT * scale }}
         >
+          {!tree && canvas && (
+            <canvas
+              ref={canvas}
+              width={SCREEN_WIDTH}
+              height={SCREEN_HEIGHT}
+              className="size-full [image-rendering:pixelated]"
+            />
+          )}
           {tree && (
             <div
               style={{

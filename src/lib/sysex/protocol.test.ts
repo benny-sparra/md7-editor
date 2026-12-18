@@ -167,7 +167,26 @@ describe('spec §9 golden vectors', () => {
     if (decoded.message.notice !== 'screenTile') throw new Error('not a tile')
     // A two-colour palette: black, white, then a run of 16 of each.
     expect(decoded.message.data.pixels).toEqual(tile)
+    expect(decoded.message.data.crc).toBe(crc32(tile))
     expect(encodeNotice('screenTile', decoded.message.data)).toEqual(golden)
+  })
+
+  it('decodes the format 2 SCREEN_TILE vector, leaving the CRC to the mirror', () => {
+    const golden = hex(
+      'F0 7D 4D 37 01 00 72 2C 02 08 00 10 00 04 00 02 00 02 0A 00 58 02 00 00 7F 7F 21 71 04 01 00 51 34 4D 02 1F 0A F7',
+    )
+    const decoded = decodeMessage(golden)
+    if (!decoded.ok || decoded.message.kind !== 'notice') throw new Error('not a notice')
+    if (decoded.message.notice !== 'screenTile') throw new Error('not a tile')
+    const { data } = decoded.message
+    expect(data).toMatchObject({ frame: 300, x: 8, y: 16, width: 4, height: 2, format: 'runs' })
+    expect(data.pixels).toEqual(bytes(2, 0, 0, 0xff, 0xff, 0x21, 0xf1, 0x01, 0x00, 0xd1))
+    expect(data.crc).toBe(crc32(data.pixels))
+    expect(encodeNotice('screenTile', data)).toEqual(golden)
+    // A tile with a bad CRC still arrives, so the mirror knows to ask for a whole frame.
+    const bad = golden.slice()
+    bad[bad.length - 2] ^= 1
+    expect(decodeMessage(bad).ok).toBe(true)
   })
 })
 
@@ -181,6 +200,7 @@ const REQUESTS: { [C in CommandName]: RequestData<C> } = {
   paramSet: { page: 2, id: 3, value: -8192 },
   paramDump: { page: 3, first: 0 },
   screenSubscribe: { state: true, tiles: true },
+  modeSet: { mode: 4 },
   cardInfo: {},
   list: { dir: '', first: 16383 },
   hash: { path: 'SETS/a.json' },
@@ -211,6 +231,7 @@ const REPLIES: { [C in CommandName]: ReplyData<C> } = {
   paramSet: param,
   paramDump: { page: 1, entries: [{ id: 0, value: 0 }], next: 127 },
   screenSubscribe: {},
+  modeSet: { mode: 4 },
   cardInfo: { mounted: true, totalKib: 31_000_000, freeKib: 0, serial: 0xffffffff, label: 'MD7' },
   list: { total: 2, entries: [{ kind: 'folder', size: 0, modified: 123456, name: 'SETS' }] },
   hash: { sha256: sha },
@@ -236,6 +257,7 @@ const NOTICE_DATA: { [N in NoticeName]: NoticeData<N> } = {
     height: 42,
     format: 'rgb565',
     pixels: data.slice(0, 200),
+    crc: crc32(data.slice(0, 200)),
   },
   cardChanged: { path: '' },
   syncState: { state: 'cancelled' },

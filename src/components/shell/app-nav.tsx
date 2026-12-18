@@ -1,4 +1,4 @@
-import { CircleQuestionMark } from 'lucide-react'
+import { Monitor } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -12,7 +12,7 @@ import { followLink, routeHref, type Route } from './route'
  * selector knob turned to that screen's detent (Sets at 12 o'clock, then clockwise). A bar slides
  * under the current one, taking that screen's tone so Samples, Kit and Patches tell apart at a
  * glance. Effects waits on firmware and has no link here (docs/plan/gated-tabs.md). At the end
- * of the row, outside the index, a button opens the "Learn the MD-7" guide.
+ * of the row, outside the index, a button opens the "MD-7 Screen" window.
  */
 
 const LIVE: Route[] = ['home', 'samples', 'kit', 'patches', 'sound', 'settings']
@@ -120,7 +120,7 @@ export function AppNav({
           className="mr-4 shrink-0"
           aria-pressed={learnOpen}
           title={t('screen.guide.title')}
-          icon={<CircleQuestionMark size={16} aria-hidden />}
+          icon={<Monitor size={16} aria-hidden />}
           onClick={onToggleLearn}
         >
           <span className="sr-only sm:not-sr-only">{t('screen.guide.title')}</span>

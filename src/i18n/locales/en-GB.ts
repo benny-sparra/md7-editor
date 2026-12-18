@@ -62,10 +62,66 @@ const enGB = {
     screenStatus: 'CH{{channel}} V{{velocity}}',
   },
   screen: {
+    live: {
+      live: 'Live from your MD-7',
+      example: 'Example',
+      back: 'Back to live',
+      switches: 'Also switches your MD-7.',
+      cantSwitch:
+        'This MD-7’s firmware can’t be switched from here, so this is an example. Change mode on the MD-7 itself, or go back to its live screen.',
+      busy: 'Your MD-7 can’t change mode just now. Finish what it’s doing, then try again.',
+      status: {
+        midi: 'Connect MIDI to see your MD-7’s screen here.',
+        'no-md7':
+          'Plug the MD-7 in with a USB cable and turn USB MIDI on in its MIDI / USB page to see its screen here.',
+        connecting: 'Asking your MD-7 for its screen…',
+        loading: 'Drawing your MD-7’s screen…',
+        unsupported:
+          'This MD-7’s firmware can’t share its screen with the editor. It needs a firmware update on both boards. If you’ve only just switched it on, try again.',
+      },
+      retry: 'Try again',
+      picture: 'Your MD-7’s screen: {{mode}}, {{page}}',
+      where: 'MD-7: {{mode}}, {{page}}',
+      whereRow: 'MD-7: {{mode}}, {{page}}, row {{row}} highlighted',
+      unknownMode: 'mode {{number}}',
+      unknownPage: 'page {{number}}',
+      mode: {
+        'free-play': 'Free Play',
+        chord: 'Chord',
+        looper: 'Looper',
+        'beat-sampler': 'Beat & Sampler',
+        sequencer: 'Sequencer',
+        turntable: 'Turntable',
+        midi: 'MIDI / USB',
+        settings: 'Settings',
+      },
+      page: {
+        boot: 'starting up',
+        main: 'main page',
+        effects: 'effects',
+        'motor-assign': 'disc assignments',
+        settings: 'settings',
+        'sound-browser': 'sound browser',
+        looper: 'looper',
+        sequencer: 'sequencer',
+        turntable: 'turntable',
+        'turntable-files': 'turntable files',
+        midi: 'MIDI page',
+        'beat-sampler': 'kit',
+        'sd-browser': 'SD card browser',
+        trim: 'trim',
+        mic: 'microphone',
+        diagnostics: 'diagnostics',
+        firmware: 'firmware',
+        'mode-menu': 'mode menu',
+      },
+    },
     guide: {
-      title: 'Learn the MD-7',
-      close: 'Close the guide',
-      sample: 'Sample MD-7 screen: {{page}}',
+      title: 'MD-7 Screen',
+      close: 'Close the MD-7 Screen',
+      show: 'Show help',
+      none: 'There’s no help for this page yet.',
+      sample: 'Example MD-7 screen: {{page}}',
       markers: 'Notes',
       modes: 'Modes',
       marker: '{{number}}. {{title}}',
@@ -83,7 +139,7 @@ const enGB = {
           },
           chosen: {
             title: 'Chosen key',
-            shows: 'The outlined key is the one you’re setting up. Here it’s A♯.',
+            shows: 'The outlined key is the one you’re setting up.',
             range: 'Any of the 13 keys.',
             change: 'Turn M0, the left disc.',
           },
@@ -118,7 +174,8 @@ const enGB = {
           },
           effect: {
             title: 'Effect',
-            shows: 'The effect setting picked for the chosen track.',
+            shows:
+              'The effect setting picked for the chosen track, or the track’s number while you choose one.',
             range: 'Attack, low-pass, high-pass, pitch, release or pan.',
             change:
               'Turn the right half of M0 to pick one. Double-tap AUX1 to open the effects, then turn M1 to set the value.',
@@ -132,21 +189,23 @@ const enGB = {
           },
           tracks: {
             title: 'Tracks',
-            shows: 'The four tracks. The one with the white outline is chosen.',
-            range: 'T1 to T4.',
+            shows:
+              'The four tracks, each with a letter for what it plays: N for notes, S for samples, D for drums. The one with the white outline is chosen.',
+            range: '1 to 4.',
             change: 'Turn the left half of M0.',
           },
           settings: {
             title: 'Track settings',
             shows:
-              'What the track plays: notes or samples. A notes track also shows its sound number and octave, and each track shows how many bars long it is.',
+              'What the track plays. A notes track shows its sound number and octave, and each track shows how many bars long it is.',
             range: '1 to 99 bars. Octave −2 to +2.',
             change: 'Double-tap AUX2, pick a setting with M0, then change it with M1.',
           },
           loop: {
             title: 'Loop',
-            shows: 'The track’s loop, where its recorded notes appear.',
-            range: 'One lane for each track.',
+            shows:
+              'The track’s loop, one box for each step. Steps with something on them are filled in.',
+            range: 'One row for each track.',
             change:
               'Tap AUX1 to mute the track. Hold it to clear the track; hold AUX3 to clear all four.',
           },
@@ -158,7 +217,7 @@ const enGB = {
           },
           notes: {
             title: 'Notes on this step',
-            shows: 'What plays on this step. EMPTY means nothing.',
+            shows: 'What plays on the step you’re on.',
             range: 'Any of the 13 keys.',
             change:
               'While stopped, press a key to add it to this step, or press it again to remove it.',
@@ -283,11 +342,18 @@ const enGB = {
             range: 'Opens from this row.',
             change: 'Choose this row and press AUX1.',
           },
+          midiClock: {
+            title: 'MIDI clock',
+            shows:
+              'Whose tempo the Sequencer and Drum Looper follow. Internal is the MD-7’s own, Send also shares it with your computer, and External follows your computer’s. Older firmware doesn’t have this row.',
+            range: 'Internal, Send or External.',
+            change: 'Choose this row and press AUX1 for the next one.',
+          },
           move: {
             title: 'Moving around',
             shows:
               'The chosen row is shown in green. The MD-7 makes no sound while you’re in Settings.',
-            range: 'Six rows.',
+            range: 'Seven rows, or six on older firmware.',
             change: 'Turn M0, the left disc, to move between rows.',
           },
         },
