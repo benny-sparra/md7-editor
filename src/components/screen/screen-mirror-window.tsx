@@ -29,6 +29,7 @@ import { errorMessage } from '@/components/messages'
 import { FloatingWindow } from '@/components/shell/floating-window'
 import { ConnectMidiButton } from '@/components/shell/md7-link'
 import { Button, Notice } from '@/components/ui/controls'
+import { DetentKnob } from '@/components/ui/disc'
 import { Switch } from '@/components/ui/switch'
 import { GuidedScreen } from './guided-screen'
 import { ModeMenu } from './mode-menu'
@@ -225,9 +226,14 @@ export function ScreenMirrorWindow({
             <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-1">
               <div className="flex items-center gap-3">
                 <p className="flex items-center gap-1.5 text-sm font-medium text-heading">
-                  <span
-                    aria-hidden
-                    className={cn('size-2 rounded-full border border-accent', live && 'bg-accent')}
+                  {/* The nav's knob, turning slowly while the picture is live. */}
+                  <DetentKnob
+                    position={1}
+                    className={
+                      live
+                        ? 'text-accent motion-safe:animate-platter-slow'
+                        : 'text-muted-foreground'
+                    }
                   />
                   {t(live ? 'screen.live.live' : 'screen.live.example')}
                 </p>
