@@ -93,11 +93,13 @@ describe('accessibility', () => {
       const unit = giveCard(device.md7, { capabilities: 7 })
       unit.refusesParam = () => true
       await renderApp(device, route)
-      const name = route === 'sound' ? 'Octave' : 'Dual output'
-      const select = await screen.findByLabelText(name)
-      await waitFor(() => expect(select).toHaveProperty('disabled', false))
+      const name = route === 'sound' ? 'Patch' : 'Dual output'
+      const control = await screen.findByLabelText(name)
+      await waitFor(() => expect(control).toHaveProperty('disabled', false))
       await expectNoAxeViolations()
-      await userEvent.setup().selectOptions(select, '1')
+      if (route === 'sound') {
+        await userEvent.setup().click(await screen.findByRole('radio', { name: '+1' }))
+      } else await userEvent.setup().click(control)
       await screen.findByText(/The MD-7 kept/)
       await expectNoAxeViolations()
     },
@@ -107,9 +109,9 @@ describe('accessibility', () => {
     const device = fakeDevice()
     giveCard(device.md7, { capabilities: 7 })
     await renderApp(device, 'settings')
-    const select = await screen.findByLabelText('USB audio')
-    await waitFor(() => expect(select).toHaveProperty('disabled', false))
-    await userEvent.setup().selectOptions(select, '1')
+    const lamp = await screen.findByLabelText('USB audio')
+    await waitFor(() => expect(lamp).toHaveProperty('disabled', false))
+    await userEvent.setup().click(lamp)
     await screen.findByRole('dialog', { name: 'Turn USB audio on?' })
     await expectNoAxeViolations()
   })

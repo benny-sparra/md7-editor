@@ -239,7 +239,7 @@ function Credits({ groups, banks }: Pick<PatchLibraryState, 'groups' | 'banks'>)
     >
       <h3
         id={headingId}
-        className="font-display text-[10px] tracking-[0.14em] text-muted-foreground uppercase"
+        className="font-display text-sm font-semibold tracking-[0.14em] text-muted-foreground uppercase"
       >
         {t(`${KEY}.credits.title`)}
       </h3>

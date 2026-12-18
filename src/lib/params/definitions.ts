@@ -8,6 +8,10 @@ import {
 } from './scaling'
 import type { FirmwareRequirement, ParamDef, ParamDisplay, ParamUnit } from './types'
 
+/** An on/off parameter: shown as a lamp button, not a dropdown. */
+export const isToggle = (def: ParamDef) =>
+  def.min === 0 && def.max === 1 && def.options?.length === 2
+
 const OFF = 'params.option.off'
 const ON = 'params.option.on'
 const TOGGLE = [OFF, ON] as const

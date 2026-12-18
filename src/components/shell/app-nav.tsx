@@ -15,7 +15,7 @@ import { followLink, routeHref, type Route } from './route'
  * of the row, outside the index, a button opens the "MD-7 Screen" window.
  */
 
-const LIVE: Route[] = ['home', 'samples', 'kit', 'patches', 'sound', 'settings']
+const LIVE: Route[] = ['home', 'samples', 'kit', 'patches', 'sound']
 
 // Literal class names so Tailwind finds them.
 const TONE: Partial<Record<Route, { bar: string; text: string }>> = {

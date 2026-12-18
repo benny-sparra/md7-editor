@@ -62,9 +62,9 @@
   --color-octave-up-1: #6fd77a;
   --color-octave-up-2: #ff9447;
 
-  /* The MD-7's round lamps, lit: a blue-white lens with a bright rim and a halo. */
-  --color-lamp: #6f9dff;
-  --color-lamp-rim: #e4eeff;
+  /* The MD-7's round lamps, lit: a teal lens with a bright rim and a halo. */
+  --color-lamp: #1fd8c4;
+  --color-lamp-rim: #d9fffa;
 
   /* The green the MD-7's mode menu marks its chosen row with. */
   --color-device-menu: #2fe0a0;

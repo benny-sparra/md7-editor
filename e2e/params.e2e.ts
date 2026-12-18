@@ -38,15 +38,15 @@ test('reads the MD-7 and changes its sound from the keyboard', async ({ page }) 
 test('asks before turning USB audio on', async ({ page }) => {
   await page.goto('/settings?emulator=1')
   const main = page.getByRole('main')
-  const audio = main.getByRole('combobox', { name: 'USB audio' })
+  const audio = main.getByRole('switch', { name: 'USB audio' })
   await expect(audio).toBeEnabled()
-  await audio.selectOption('1')
+  await audio.click()
 
   const ask = page.getByRole('dialog', { name: 'Turn USB audio on?' })
   await expect(ask.getByRole('button', { name: 'Keep USB audio off' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(ask).toHaveCount(0)
-  await expect(audio).toHaveValue('0')
+  await expect(audio).toHaveAttribute('aria-checked', 'false')
 
   // MIDI channel lives on the firmware's MIDI page, so it is editable.
   await expect(main.getByRole('slider', { name: 'MIDI channel' })).toBeEnabled()
