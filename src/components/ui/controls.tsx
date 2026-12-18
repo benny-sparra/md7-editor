@@ -5,6 +5,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
+import { Grille } from './grille'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'quietOnChrome' | 'onKey'
 export type ButtonSize = 'md' | 'sm' | 'icon'
@@ -89,9 +90,12 @@ export function Panel({
           )}
         >
           {title && (
-            <h2 id={labelledBy} className="text-lg text-chrome-ink">
-              {title}
-            </h2>
+            <div className="flex items-center gap-3">
+              <Grille slots={2} className="h-5" />
+              <h2 id={labelledBy} className="text-lg text-chrome-ink">
+                {title}
+              </h2>
+            </div>
           )}
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>

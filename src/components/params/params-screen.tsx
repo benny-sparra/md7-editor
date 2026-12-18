@@ -24,11 +24,10 @@ import { FirmwareNote } from '@/components/gated/firmware-note'
 import { GatedControl } from '@/components/gated/gated-screen'
 import { ConnectMidiButton } from '@/components/shell/md7-link'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { Button, Notice, inputClass } from '@/components/ui/controls'
+import { Button, Notice, Panel, inputClass } from '@/components/ui/controls'
 import { cn } from '@/lib/utils'
 import { Knob } from '@/components/ui/knob'
 import { LampButton } from '@/components/ui/lamp-button'
-import { Grille } from '@/components/ui/grille'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Combobox } from '@/components/ui/combobox'
 import { EnvelopeGraph } from '@/components/patches/envelope-graph'
@@ -472,29 +471,21 @@ export function ParamsScreen({
                 </div>
               )
               return (
-                <section
+                <Panel
                   key={key}
-                  aria-labelledby={titleId}
-                  className="rounded-sm border border-border bg-surface p-4 pt-3"
-                >
-                  <header className="mb-3 flex items-center gap-3 border-b border-border pb-2">
-                    <Grille slots={2} className="h-4" />
-                    <h3
-                      id={titleId}
-                      className="font-display text-sm leading-none font-semibold tracking-[0.14em] text-muted-foreground uppercase"
-                    >
-                      {tKey(t, `live.section.${key}`)}
-                    </h3>
-                    <span className="flex-1" />
-                    {headerDef && (
+                  labelledBy={titleId}
+                  title={tKey(t, `live.section.${key}`)}
+                  actions={
+                    headerDef && (
                       <Segmented
                         def={headerDef}
                         value={unavailable ? undefined : values.get(headerDef.id)}
                         describedBy={unavailable ? (failed ? `${id}-error` : statusId) : undefined}
                         onChange={(value) => change(headerDef, value)}
                       />
-                    )}
-                  </header>
+                    )
+                  }
+                >
                   {key === 'envelope' ? (
                     <div className="flex flex-col gap-3">
                       <div className={unavailable ? 'opacity-40' : undefined}>
@@ -509,7 +500,7 @@ export function ParamsScreen({
                   ) : (
                     controls
                   )}
-                </section>
+                </Panel>
               )
             })}
           </div>
