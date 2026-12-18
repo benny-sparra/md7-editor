@@ -3,7 +3,15 @@
  * fit. Each object clips its children, as LVGL does. Labels are real text, so the picture stays
  * sharp at any size.
  */
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { lvglText } from '@/lib/screen/symbols'
@@ -132,9 +140,23 @@ function BarFill({ node }: { node: ScreenNode }) {
   )
 }
 
+/** Text wider than its box by more than this is cut off on the MD-7 too. */
+const SQUEEZE_MIN = 0.75
+
 function Label({ node }: { node: ScreenNode }) {
   const lineHeight = node.fontSize + 2
   const wraps = heightOf(node) >= lineHeight * 2
+  const text = lvglText(node.text)
+  const width = widthOf(node)
+  const ref = useRef<HTMLSpanElement>(null)
+  // The MD-7 sizes its labels for its own, narrower font.
+  useLayoutEffect(() => {
+    const span = ref.current
+    if (!span) return
+    const fit = width / span.offsetWidth
+    const squeeze = !wraps && fit < 1 && fit >= SQUEEZE_MIN
+    span.style.transform = squeeze ? `scaleX(${fit})` : ''
+  }, [text, width, wraps, node.fontSize])
   return (
     <div
       className="absolute inset-0 overflow-hidden font-medium"
@@ -146,7 +168,9 @@ function Label({ node }: { node: ScreenNode }) {
         whiteSpace: wraps ? 'pre-wrap' : 'pre',
       }}
     >
-      {lvglText(node.text)}
+      <span ref={ref} className={wraps ? undefined : 'inline-block origin-left'}>
+        {text}
+      </span>
     </div>
   )
 }
