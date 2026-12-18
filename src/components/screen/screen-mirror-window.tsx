@@ -211,7 +211,7 @@ export function ScreenMirrorWindow({
               describedBy={live ? `${idBase}-switches` : undefined}
             />
             {live && (
-              <p id={`${idBase}-switches`} className="text-xs text-muted-foreground">
+              <p id={`${idBase}-switches`} className="sr-only">
                 {t('screen.live.switches')}
               </p>
             )}
