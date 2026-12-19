@@ -43,9 +43,8 @@ const enGB = {
     card: 'Card',
     samples: 'Samples',
     kit: 'Pads',
-    patches: 'Patches',
+    patches: 'Synth',
     monitor: 'Monitor',
-    sound: 'Sound',
     effects: 'Effects',
     settings: 'MD-7 settings',
   },
@@ -542,7 +541,7 @@ const enGB = {
       steps: 'How sets work',
       build: 'Build',
       buildBody:
-        'A set is one load for the MD-7: the samples in its slots and its kit. A card can carry several. Shape the active one on the Samples, Pads and Patches screens.',
+        'A set is one load for the MD-7: the samples in its slots and its kit. A card can carry several. Shape the active one on the Samples, Pads and Synth screens.',
       apply: 'Apply',
       applyBody:
         'Sets save in this browser as you go. When one’s ready, write it to an SD card; nothing reaches a card until you do.',
@@ -1508,10 +1507,9 @@ const enGB = {
     crate: { all: 'All', favourites: 'Favourites', unused: 'Unused' },
     steps: 'How to build the kit',
     step: { key: 'Pick a pad', sample: 'Click a sample to put it there' },
-    upload: 'Upload audio…',
-    uploaded_one: 'Added {{count}} sample. Pick a pad, then click the sample to put it there.',
-    uploaded_other: 'Added {{count}} samples. Pick a pad, then click a sample to put it there.',
-    alreadyInSet: 'That audio is already in the sample list.',
+    upload: 'Upload sample…',
+    uploaded: 'Added the sample. Pick a pad, then click the sample to put it there.',
+    alreadyInSet: 'That sample is already in the sample list.',
     addingFile: 'Adding…',
     count_one: '{{count}} sample.',
     count_other: '{{count}} samples.',
@@ -1525,8 +1523,7 @@ const enGB = {
     noFavourites: 'No favourite slots. Star samples on the Samples screen.',
     noUnused: 'Every slot in use is on a key.',
     assignTo: 'Put slot {{slot}}, {{name}}, on {{note}}',
-    noSlots: 'No samples in this Set yet. Upload audio from your computer to start.',
-    print: 'Print kit sheet',
+    noSlots: 'No samples in this Set yet. Upload one from your computer to start.',
   },
   tagCrates: {
     label: 'Only slots with',
@@ -1536,33 +1533,8 @@ const enGB = {
     option: '{{name}} ({{count}})',
     none: 'No slots in this crate match {{name}}.',
   },
-  kitSheet: {
-    title: '{{name}}: kit sheet',
-    printed: 'Printed {{date}} from {{app}}.',
-    legend:
-      'Tuning is in semitones (st) and cents (ct) from the sample’s own pitch. Trim and length are in seconds.',
-    keys: 'Kit keys',
-    patches: 'User patches',
-    noPatches: 'No slots in use.',
-    col: {
-      key: 'Key',
-      slot: 'Slot',
-      name: 'Name',
-      keys: 'On keys',
-      tuning: 'Tuning',
-      trim: 'Trim',
-      length: 'Length',
-      format: 'Format',
-    },
-    untuned: 'As recorded',
-    semitones: '{{value}} st',
-    cents: '{{value}} ct',
-    whole: 'Whole sample',
-    trimRange: '{{start}}–{{end}}',
-    noKeys: 'None',
-  },
   patches: {
-    title: 'Patches',
+    title: 'Synth',
     tabs: 'Patch banks',
     search: 'Search patches',
     allBanks: 'All',
@@ -1578,8 +1550,18 @@ const enGB = {
     previewNote:
       'Play and the keyboard sound a patch in your browser, as AMY, the MD-7’s synth engine, plays it. It isn’t a recording of the MD-7.',
     synthLoading: 'Loading the synth…',
+    /** The chosen patch, over the list. */
+    now: {
+      number: 'No. {{number}}',
+      play: 'Play',
+      favourite: 'Favourite',
+      editSound: 'Edit sound',
+      editTags: 'Edit tags',
+      editSample: 'Edit sample',
+    },
     silent: {
       marker: 'Silent',
+      why: 'Why {{name}} is silent',
       noSource:
         '{{name}} is silent: no oscillator is on. A Juno-106 can sound its filter on its own, which AMY can’t. Turn on Pulse or Saw, or raise Sub or Noise, in its settings.',
       noLevel:
@@ -1605,10 +1587,7 @@ const enGB = {
     tagsFor: 'Tags for {{name}}',
     untagOne: 'Take {{tag}} off {{name}}',
     menu: 'Actions for {{name}}',
-    editSample: '{{name}}: edit user patch {{index}}',
     showSettings: '{{name}}: settings',
-    open: '{{name}}: settings and tags',
-    openTags: '{{name}}: tags',
     detailsOf: 'Details of {{name}}',
     detailsTabs: 'Patch views',
     tab: {
@@ -1783,8 +1762,6 @@ const enGB = {
     noMatch: 'No patches match.',
     action: {
       editSample: 'Edit sample…',
-      showSettings: 'Show settings',
-      hideSettings: 'Hide settings',
       clearTags: 'Clear tags',
       favourite: 'Add to favourites',
       unfavourite: 'Remove from favourites',
@@ -1869,18 +1846,14 @@ const enGB = {
       },
     },
   },
+  soundDesign: {
+    title: 'Sound design',
+    close: 'Close Sound design',
+  },
   md7Control: {
-    title: 'On your MD-7',
-    follow: 'Load the patches I pick',
-    pick: 'Play or open a factory patch to load it on the MD-7.',
-    sent: 'Sent {{name}} to the MD-7.',
-    current: 'The MD-7 is on {{name}}.',
-    currentSlot: 'The MD-7 is on sample slot {{number}}.',
-    notFollowing: 'The MD-7 keeps its own patch.',
-    own: '{{name}} is one of your own patches, which the MD-7 can’t load.',
-    needs:
-      'The MD-7 needs to be in Free Play, with firmware that accepts MIDI. It loads the factory version of a patch, without your changes.',
-    sound: 'Sound controls',
+    needs: 'The MD-7 needs to be in Free Play, with firmware that accepts MIDI.',
+    older:
+      'This MD-7’s firmware takes these by plain MIDI only. A firmware update on both boards adds the octave, pitch bend and arpeggiator tempo. If you’ve only just switched it on, try again.',
     unread:
       'The values are read from the MD-7 while it’s in Free Play. With older firmware, a control shows a value once you set it here.',
     unset: 'Not set',
@@ -1962,9 +1935,6 @@ const enGB = {
     },
   },
   live: {
-    sound: {
-      title: 'Sound',
-    },
     settings: {
       title: 'MD-7 settings',
     },
@@ -1978,13 +1948,9 @@ const enGB = {
     retry: 'Try again',
     unknown: 'Not read',
     centre: 'Centre bend',
-    patch: '{{number}}: {{name}}',
-    userPatch: '{{number}}: user slot',
     kept: {
       octave:
         'The MD-7 kept the octave at {{value}}. It only changes while Free Play is showing on the MD-7.',
-      patch:
-        'The MD-7 kept its patch. It can’t be changed while the sound browser is open on the MD-7.',
       other: 'The MD-7 kept {{name}} at {{value}}.',
     },
     busy: 'The MD-7 is busy, perhaps taking a card, so {{name}} wasn’t changed. Try again shortly.',
@@ -2008,9 +1974,7 @@ const enGB = {
       confirm: 'Turn on USB audio',
       close: 'Keep USB audio off',
     },
-    patchNone: 'No patch matches',
     lockedInfo: 'Why this is unavailable',
-    patchFilter: 'Filter patches',
     unbuilt: {
       body: 'Some settings, dimmed below, aren’t in the MD-7’s firmware for the editor yet. They’re disabled and show their default values.',
     },
@@ -2018,11 +1982,21 @@ const enGB = {
       performance: 'Performance',
       filter: 'Filter',
       envelope: 'Envelope',
-      play: 'Playing',
       audio: 'Audio',
       midi: 'MIDI',
       discs: 'Discs',
       hardware: 'Hardware',
+    },
+  },
+  /** Labels cut short to fit the Sound design window, keyed as the whole ones are. */
+  short: {
+    params: {
+      filterCutoff: 'Cutoff',
+      filterEnv: 'Envelope',
+      keyTracking: 'Key track',
+      bend: 'Bend',
+      arpBpm: 'Arp tempo',
+      option: { filterType: { lp12: 'LP12', lp24: 'LP24', bp: 'BP', hp: 'HP' } },
     },
   },
   params: {

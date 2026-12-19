@@ -39,6 +39,9 @@ const ScreenMirrorWindow = lazy(() =>
     default: m.ScreenMirrorWindow,
   })),
 )
+const SoundDesignWindow = lazy(() =>
+  import('@/components/patches/sound-design').then((m) => ({ default: m.SoundDesignWindow })),
+)
 const PatchKeyboard = lazy(() =>
   import('@/components/patches/patch-keyboard').then((m) => ({ default: m.PatchKeyboard })),
 )
@@ -93,18 +96,30 @@ export default function App() {
     void openCard()
   }, [device.kind, openCard])
 
+  // The "Sound design" window floats over every screen.
+  const [soundOpen, setSoundOpen] = useState(false)
+  const soundButton = useRef<HTMLButtonElement>(null)
+  const closeSound = () => {
+    setSoundOpen(false)
+    soundButton.current?.focus()
+  }
   // The monitor screen is gone (its link is in the editor settings); old `/monitor` links go to Kit.
   // The card lives on Home now, so old `/card` links go there.
   useEffect(() => {
     if (route === 'monitor') navigate('kit', { replace: true })
     if (route === 'card') navigate('home', { replace: true })
+    // The MD-7's sound is a window now; old `/sound` links open it over Synth.
+    if (route === 'sound') {
+      setSoundOpen(true)
+      navigate('patches', { replace: true })
+    }
   }, [route, navigate])
   // The virtual MD-7 floats over the screen, so it starts closed; the header button opens it.
   const [deviceOpen, setDeviceOpen] = useState(false)
   // The "MD-7 Screen" window floats too.
   const [screenOpen, setScreenOpen] = useState(false)
 
-  // The keyboard floats over every screen, playing the patch last chosen on Patches.
+  // The keyboard floats over every screen, playing the patch last chosen on Synth.
   const [keyboardOpen, setKeyboardOpen] = useState(false)
   const [keyboardPatch, setKeyboardPatch] = useState<KeyboardPatch | null>(null)
   const keyboardButton = useRef<HTMLButtonElement>(null)
@@ -149,6 +164,9 @@ export default function App() {
         />
         <AppNav
           route={route}
+          soundOpen={soundOpen}
+          onToggleSound={() => setSoundOpen(!soundOpen)}
+          soundButtonRef={soundButton}
           learnOpen={screenOpen}
           onToggleLearn={() => setScreenOpen(!screenOpen)}
         />
@@ -185,14 +203,11 @@ export default function App() {
                 <PatchesScreen
                   card={card}
                   set={set}
-                  monitor={monitor.state}
-                  subscribeMidi={monitor.actions.subscribe}
+                  initialPatch={keyboardPatch?.id}
                   onKeyboardPatch={setKeyboardPatch}
                 />
               )}
-              {(route === 'sound' || route === 'settings') && (
-                <ParamsScreen group={route} monitor={monitor} />
-              )}
+              {route === 'settings' && <ParamsScreen monitor={monitor} />}
               {route === 'effects' && <GatedScreen />}
             </Suspense>
           </main>
@@ -214,6 +229,11 @@ export default function App() {
               subscribeMidi={monitor.actions.subscribe}
               onClose={closeKeyboard}
             />
+          </Suspense>
+        )}
+        {soundOpen && (
+          <Suspense fallback={null}>
+            <SoundDesignWindow monitor={monitor} onClose={closeSound} />
           </Suspense>
         )}
         {screenOpen && (

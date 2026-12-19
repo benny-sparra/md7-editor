@@ -191,20 +191,18 @@ describe('KitScreen', () => {
     expect(within(crate).getByText('No samples match.')).toBeTruthy()
   })
 
-  it('uploads audio into the sample list, to be put on a pad like any other', async () => {
+  it('uploads one sample at a time into the sample list, to be put on a pad like any other', async () => {
     const crate = await renderKit()
     const user = userEvent.setup()
     await user.type(within(crate).getByRole('searchbox', { name: 'Search samples' }), 'zzz')
-    within(crate).getByRole('button', { name: 'Upload audio…' })
+    within(crate).getByRole('button', { name: 'Upload sample…' })
     const picker = crate.querySelector<HTMLInputElement>('input[type="file"]')!
 
-    await user.upload(picker, [
-      new File([md7Wav(4800).slice()], 'ZAP.wav', { type: 'audio/wav' }),
-      new File([md7Wav(2400).slice()], 'BOP.wav', { type: 'audio/wav' }),
-    ])
-    // The search is cleared so the new samples show, and no pad has changed.
-    await waitFor(() => expect(within(crate).getByRole('status').textContent).toBe('11 samples.'))
-    expect(screen.getByText(/^Added 2 samples\./)).toBeTruthy()
+    expect(picker.multiple).toBe(false)
+    await user.upload(picker, new File([md7Wav(4800).slice()], 'ZAP.wav', { type: 'audio/wav' }))
+    // The search is cleared so the new sample shows, and no pad has changed.
+    await waitFor(() => expect(within(crate).getByRole('status').textContent).toBe('10 samples.'))
+    expect(screen.getByText(/^Added the sample\./)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /: ZAP\.wav$/ })).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'G4: Empty' }))
@@ -213,8 +211,8 @@ describe('KitScreen', () => {
 
     // The same file again takes no second slot.
     await user.upload(picker, new File([md7Wav(4800).slice()], 'ZAP.wav', { type: 'audio/wav' }))
-    await screen.findByText('That audio is already in the sample list.')
-    expect(within(crate).getByRole('status').textContent).toBe('11 samples.')
+    await screen.findByText('That sample is already in the sample list.')
+    expect(within(crate).getByRole('status').textContent).toBe('10 samples.')
   })
 
   it('converts a file that is not a WAV on its way into the list', async () => {
@@ -262,9 +260,9 @@ describe('KitScreen', () => {
     })
     expect(search.disabled).toBe(true)
     expect(document.getElementById(search.getAttribute('aria-describedby')!)?.textContent).toBe(
-      'No samples in this Set yet. Upload audio from your computer to start.',
+      'No samples in this Set yet. Upload one from your computer to start.',
     )
-    within(crate).getByRole('button', { name: 'Upload audio…' })
+    within(crate).getByRole('button', { name: 'Upload sample…' })
   })
 
   it('moves between crates with the arrow keys', async () => {
@@ -364,32 +362,6 @@ describe('KitScreen fill from tags', () => {
     await user.click(screen.getByRole('button', { name: 'Key C4 actions' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Swap for another kick' }))
     await screen.findByText('Nothing else with the role Kick in the Library to swap in.')
-  })
-
-  it('prints a sheet of the kit keys and user patches', async () => {
-    await renderKit()
-    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Print kit sheet' }))
-    expect(print).toHaveBeenCalledOnce()
-
-    // The sheet shows only in print, so jsdom, which has no stylesheet, shows it all along.
-    const sheet = screen.getByRole('region', { name: /: kit sheet$/ })
-    const row = (table: HTMLElement, header: string) =>
-      within(table)
-        .getByRole('rowheader', { name: header })
-        .closest('tr')!
-        .textContent?.replace(header, '')
-    const keys = within(sheet).getByRole('table', { name: 'Kit keys' })
-    expect(within(keys).getAllByRole('row')).toHaveLength(14)
-    expect(row(keys, 'C4')).toBe('258KICK.wavAs recordedWhole sample0.60 s')
-    expect(row(keys, 'F4')).toContain('CONGA_HI.wav-5 st -12 ct')
-    expect(row(keys, 'F♯4')).toMatch(/^266BREAK_96\.wavAs recorded0\.05–\d\.\d\d\d\.\d\d s$/)
-    expect(row(keys, 'G4')).toBe('Empty')
-
-    const patches = within(sheet).getByRole('table', { name: 'User patches' })
-    expect(within(patches).getAllByRole('row')).toHaveLength(10)
-    expect(row(patches, '264')).toMatch(/^CONGA_LO\.wavkits\/perc\/CONGA_LO\.wavNone/)
-    expect(row(patches, '258')).toContain('C4')
   })
 
   it('narrows the crate to a tag or a role of the samples behind its slots', async () => {

@@ -42,6 +42,8 @@ interface FloatingWindowProps {
   width: string
   /** Publish the window's height as `--device-pad`, so the page leaves room under it. */
   padPage?: boolean
+  /** Let it take nearly the whole height of the page, for a window with a lot in it. */
+  tall?: boolean
   /** Escape closes the window while focus is in it. */
   closeOnEscape?: boolean
   children: ReactNode
@@ -54,6 +56,7 @@ export function FloatingWindow({
   placement,
   width,
   padPage = false,
+  tall = false,
   closeOnEscape = false,
   children,
 }: FloatingWindowProps) {
@@ -145,7 +148,8 @@ export function FloatingWindow({
       }}
       style={{ zIndex: z, ...(position ? { left: position.left, top: position.top } : {}) }}
       className={cn(
-        'fixed flex max-h-[70vh] flex-col overflow-hidden rounded-sm border border-accent bg-surface shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)]',
+        'fixed flex flex-col overflow-hidden rounded-sm border border-accent bg-surface shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)]',
+        tall ? 'max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-11rem)]' : 'max-h-[70vh]',
         width,
         !position && placement,
       )}

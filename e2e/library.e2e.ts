@@ -6,6 +6,7 @@
  */
 import { expect, test, type Download } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { openDetails } from './support/patches.ts'
 
 const bytes = async (download: Download) => new Uint8Array(await readFile(await download.path()))
 
@@ -123,6 +124,6 @@ test('copies a voice to My patches, which keeps it through a reload', async ({ p
 
   await page.reload()
   await page.getByRole('tab', { name: /^My patches/ }).click()
-  await page.getByRole('button', { name: '60-S ORGAN: settings and tags' }).click()
+  await openDetails(page, '60-S ORGAN')
   await expect(page.getByRole('region', { name: 'Settings of 60-S ORGAN' })).toBeVisible()
 })

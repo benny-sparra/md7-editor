@@ -70,29 +70,41 @@ export function Panel({
   children,
   className,
   labelledBy,
+  compact = false,
 }: {
   title?: ReactNode
   actions?: ReactNode
   children?: ReactNode
   className?: string
   labelledBy?: string
+  /** Slimmer, for a small window. */
+  compact?: boolean
 }) {
   return (
     <section
       aria-labelledby={labelledBy}
-      className={cn('rounded-sm border border-border bg-surface p-4', className)}
+      className={cn(
+        'rounded-sm border border-border bg-surface',
+        compact ? 'p-2' : 'p-4',
+        className,
+      )}
     >
       {(title || actions) && (
         <header
           className={cn(
-            'mb-4 flex flex-wrap items-center justify-between gap-2',
-            title && '-mx-4 -mt-4 rounded-t-sm border-b border-border chrome px-4 py-2',
+            'flex flex-wrap items-center justify-between gap-2',
+            compact ? 'mb-2' : 'mb-4',
+            title && 'rounded-t-sm border-b border-border chrome',
+            title && (compact ? '-mx-2 -mt-2 px-2 py-1' : '-mx-4 -mt-4 px-4 py-2'),
           )}
         >
           {title && (
             <div className="flex items-center gap-3">
-              <Grille slots={2} className="h-5" />
-              <h2 id={labelledBy} className="text-lg text-chrome-ink">
+              <Grille slots={2} className={compact ? 'h-4' : 'h-5'} />
+              <h2
+                id={labelledBy}
+                className={cn('text-chrome-ink', compact ? 'text-sm' : 'text-lg')}
+              >
                 {title}
               </h2>
             </div>

@@ -116,10 +116,6 @@ const pairings: Pairing[] = [
   // A patch's lit lamp: its lens and rim against the panel it sits on.
   { foreground: 'lamp', background: 'background', minimum: NON_TEXT },
   { foreground: 'lamp-rim', background: 'background', minimum: NON_TEXT },
-  // The printed kit sheet: its ink and table rules on paper.
-  { foreground: 'paper-ink', background: 'paper', minimum: TEXT },
-  { foreground: 'paper-ink-muted', background: 'paper', minimum: TEXT },
-  { foreground: 'paper-rule', background: 'paper', minimum: NON_TEXT },
   // The focus ring, and the edge that marks a text field or select, wherever one sits.
   ...surfaces.map((background) => ({ foreground: 'glow', background, minimum: NON_TEXT })),
   ...['background', 'surface', 'raised', 'well', 'chrome'].map((background) => ({

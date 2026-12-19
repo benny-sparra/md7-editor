@@ -2,31 +2,34 @@
 import { expect, test } from '@playwright/test'
 import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { seedCard } from './support/card.ts'
+import { openDetails } from './support/patches.ts'
 import { openCardAsSet } from './support/sets.ts'
 
-test('lists user patches after the factory ones and edits one in place', async ({ page }) => {
+test('lists user patches after the factory ones and edits one over the list', async ({ page }) => {
   await seedCard(page, typicalCard())
   await page.goto('/?emulator=0')
   await openCardAsSet(page)
 
-  await page.getByRole('link', { name: 'Patches' }).click()
+  await page.getByRole('link', { name: 'Synth' }).click()
   const user = page.getByRole('tab', { name: 'User 9' })
   await user.click()
   const panel = page.getByRole('tabpanel', { name: 'User 9' })
-  await expect(panel.getByRole('rowheader')).toHaveCount(9)
+  await expect(panel.getByRole('list', { name: 'Patches' }).locator('> li')).toHaveCount(9)
 
-  const kick = panel.getByRole('button', { name: 'KICK.wav: edit user patch 258' })
-  await kick.click()
-  await expect(kick).toHaveAttribute('aria-expanded', 'true')
-  await expect(panel.getByRole('tab', { name: 'Trim and tune' })).toBeVisible()
-  await expect(panel.getByRole('tab', { name: 'Edit audio' })).toBeVisible()
+  await panel.getByRole('button', { name: 'KICK.wav', exact: true }).click()
+  const shown = page.getByRole('region', { name: 'KICK.wav' })
+  const edit = shown.getByRole('button', { name: 'Edit sample' })
+  await edit.click()
+  await expect(edit).toHaveAttribute('aria-expanded', 'true')
+  await expect(shown.getByRole('tab', { name: 'Trim and tune' })).toBeVisible()
+  await expect(shown.getByRole('tab', { name: 'Edit audio' })).toBeVisible()
 })
 
 test('tags factory patches with the tag picker, suggests the tags in use and finds them', async ({
   page,
 }) => {
   await page.goto('/?emulator=0')
-  await page.getByRole('link', { name: 'Patches' }).click()
+  await page.getByRole('link', { name: 'Synth' }).click()
 
   const tagPatch = async (patch: string, typed: string) => {
     await page.getByRole('button', { name: `Actions for ${patch}` }).click()
@@ -60,7 +63,7 @@ test('tags factory patches with the tag picker, suggests the tags in use and fin
   await page.getByRole('searchbox', { name: 'Search patches' }).fill('')
 
   // The patch's details have a Tags tab too, like a slot's edit area.
-  await page.getByRole('button', { name: 'Juno A12 Brass Swell: settings and tags' }).click()
+  await openDetails(page, 'Juno A12 Brass Swell')
   const details = page.getByRole('region', { name: 'Details of Juno A12 Brass Swell' })
   await details.getByRole('tab', { name: 'Tags' }).click()
   const field = details.getByRole('combobox', { name: 'New tag' })
@@ -72,17 +75,4 @@ test('tags factory patches with the tag picker, suggests the tags in use and fin
   await page.getByRole('button', { name: 'Take intro off Juno A12 Brass Swell' }).click()
   await page.getByRole('button', { name: 'Take horns off Juno A12 Brass Swell' }).click()
   await expect(page.getByRole('list', { name: 'Tags for Juno A12 Brass Swell' })).toHaveCount(0)
-})
-
-test('loads a picked patch on the MD-7 and sets its sound from the keyboard', async ({ page }) => {
-  await page.goto('/patches?emulator=1')
-  const panel = page.getByRole('region', { name: 'On your MD-7' })
-  await page.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }).click()
-  await expect(panel.getByRole('status')).toHaveText('Sent DX7 BRASS 1 to the MD-7.')
-
-  await panel.getByText('Sound controls').press('Enter')
-  const cutoff = panel.getByRole('slider', { name: 'Cutoff' })
-  await expect(cutoff).toHaveAttribute('aria-valuetext', 'Not set')
-  await cutoff.press('ArrowLeft')
-  await expect(cutoff).toHaveAttribute('aria-valuetext', '126')
 })

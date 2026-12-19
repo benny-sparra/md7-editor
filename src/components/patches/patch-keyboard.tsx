@@ -1,6 +1,6 @@
 /**
  * The floating keyboard, opened from the header on any screen: the MD-7's 13 keys, playing the
- * patch last chosen on the Patches screen (the first factory patch until then) for as long as a
+ * patch last chosen on the Synth screen (the first factory patch until then) for as long as a
  * key is held, by pointer, with Space or Enter, or with the computer keyboard
  * (`@/lib/computer-keys`) while focus is in the window. The keys are one tab stop moved with the
  * arrow keys, Home and End; two buttons, or Z and X, move them down or up an octave. The keys are
@@ -37,8 +37,12 @@ import { Toast, useDismissable } from '@/components/ui/toast'
 /** The MD-7 shifts its keys up to two octaves either way (ref 05 §2.3). */
 const OCTAVES = 2
 
+/** A patch's number on the MD-7, or the id of one of the user's own. */
+export type PatchId = number | string
+
 /** What the keys play. */
 export interface KeyboardPatch {
+  id: PatchId
   name: string
   /** The factory patch the MD-7 has for it, or null for one of the user's own. */
   md7: number | null
@@ -51,6 +55,7 @@ export interface KeyboardPatch {
 }
 
 const DEFAULT_PATCH: KeyboardPatch = {
+  id: FACTORY_PATCHES[0].index,
   name: FACTORY_PATCHES[0].name,
   md7: FACTORY_PATCHES[0].index,
   wire: () => factoryPatchWire(FACTORY_PATCHES[0]),
@@ -106,7 +111,7 @@ export function PatchKeyboard({
   subscribeMidi,
   onClose,
 }: {
-  /** The patch chosen on the Patches screen, or null until one is. */
+  /** The patch chosen on the Synth screen, or null until one is. */
   patch: KeyboardPatch | null
   monitor: MonitorState
   subscribeMidi: MonitorActions['subscribe']

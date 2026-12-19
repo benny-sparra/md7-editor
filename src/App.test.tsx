@@ -108,7 +108,7 @@ describe('App shell', () => {
     expect(screen.getByRole('status').textContent).toBe('Loading…')
     // The first visit imports the screen cold, which can outlast the default wait on CI.
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Patches' }, { timeout: 5000 }),
+      await screen.findByRole('heading', { level: 2, name: 'Synth' }, { timeout: 5000 }),
     ).toBeTruthy()
     expect(screen.queryByText('Loading…')).toBeNull()
   })
@@ -120,7 +120,7 @@ describe('App shell', () => {
         <App />
       </DeviceProvider>,
     )
-    expect(await screen.findByRole('heading', { level: 2, name: 'Patches' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Synth' })).toBeTruthy()
     expect(window.location.pathname + window.location.search + window.location.hash).toBe(
       '/patches?emulator=1',
     )
@@ -167,7 +167,7 @@ describe('App shell', () => {
 
     // Spellings change; every other string reads from British English.
     expect(await screen.findByRole('switch', { name: 'Favorites only' })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 2, name: 'Patches' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Synth' })).toBeTruthy()
     expect(document.documentElement.lang).toBe('en-US')
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en-US')
   })
@@ -447,9 +447,9 @@ describe('Patches screen', () => {
     const { unmount } = await renderApp(device, 'patches')
     expect(await screen.findByText('258 patches')).toBeTruthy()
     await user.type(screen.getByRole('searchbox', { name: 'Search patches' }), 'piano')
-    const table = screen.getByRole('table', { name: 'Patches' })
-    expect(within(table).getAllByRole('row').length).toBeGreaterThan(1)
-    const first = within(table).getAllByRole('button', { name: /^Favourite / })[0]
+    const list = screen.getByRole('list', { name: 'Patches' })
+    expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(1)
+    const first = within(list).getAllByRole('button', { name: /^Favourite / })[0]
     await user.click(first)
     await waitFor(() => expect(first.getAttribute('aria-pressed')).toBe('true'))
     unmount()

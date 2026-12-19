@@ -7,6 +7,7 @@ import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { dx7FactoryVoice, dx7FromHex, dx7ToHex } from '@/lib/patches/dx7'
 import { dx7ToAmy } from '@/lib/patches/dx7-amy'
+import { openDetails } from '@/test/open-patch'
 
 const voice = dx7FactoryVoice(128)
 
@@ -67,7 +68,7 @@ describe('My patches', () => {
     await user.click(await screen.findByRole('button', { name: 'Play My Brass' }))
     await waitFor(() => expect(device.synth.patches).toEqual([dx7ToAmy(voice)]))
 
-    await user.click(screen.getByRole('button', { name: 'My Brass: settings and tags' }))
+    await openDetails(user, 'My Brass')
     const settings = screen.getByRole('region', { name: 'Settings of My Brass' })
     const [feedback] = within(settings).getAllByRole('slider', { name: 'Feedback' })
     const turned = voice.feedback === 0 ? 1 : 0
@@ -86,7 +87,7 @@ describe('My patches', () => {
   it('can’t be played on the MD-7, and the keys say why', async () => {
     const device = deviceWithPatch()
     const user = await openMyPatches(device)
-    await user.click(await screen.findByRole('button', { name: 'My Brass: settings and tags' }))
+    await openDetails(user, 'My Brass')
     await user.click(screen.getByRole('button', { name: 'Keyboard' }))
     const keyboard = await screen.findByRole(
       'complementary',

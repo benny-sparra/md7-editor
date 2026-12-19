@@ -19,9 +19,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   MD-7 connected, Sound from chooses where the pads sound: with Computer, the MD-7's own keys
   play the Set too; with MD-7, the pads here sound on the device. Its info tip says how. Samples
   go on a key by dragging a tile from the kit's crate, or without dragging by choosing the key
-  and then activating a tile, or with the key's slot select. Upload audio, under the keys,
-  opens the file picker; the files go into the Library and the sample list, to be put on a key as
-  any sample is, the button says Adding while it works, a toast says how many arrived, and a
+  and then activating a tile, or with the key's slot select. Upload sample, under the keys,
+  opens the file picker for one file, which goes into the Library and the sample list, to be put on
+  a key as any sample is; the button says Adding while it works, a toast says it arrived, and a
   failure is an error toast. While the Set has no
   samples, the search box is disabled and described by the message saying why. Fill from tags, on the Pads screen,
   opens a dialog with a layout select, the same tag chips as the Library to choose where samples
@@ -32,11 +32,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   role first, and the result is a toast. Under the crate rail, once some slot's sample has a tag
   or role, a labelled select, the next tab stop after the rail, narrows the crate to one tag or
   role, with the count of slots for each; the status line above the tiles says how many match.
-  Print kit sheet, on
-  the Pads screen, opens the browser's print dialog with a sheet of the Set: a table of the 13 kit
-  keys and one of every user patch, each with its tuning, trim and length, in dark ink on white
-  whatever the screen's theme. Printing from the Pads screen in any other way gives the same
-  sheet. Trim
+  Trim
   markers take the arrow keys for fine steps, `Page Up` and `Page Down` for coarse ones, and
   `Shift` for ten times either. Mode switches are one tab stop moved with the arrow keys. Knobs
   are native sliders: the arrow keys, `Page Up`, `Page Down`, `Home` and `End` turn them, and a
@@ -169,17 +165,20 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   was applied or imported is announced as a status in a toast. Each unused mic take's Add to Library is a
   plain button.
 - **Where slots are used.** The info button beside the count of filled slots, and beside the
-  count of patches in the Patches screen's User bank, opens a tooltip saying which MD-7 modes use
+  count of patches in the Synth screen's User bank, opens a tooltip saying which MD-7 modes use
   the sample slots, on hover, keyboard focus, click or tap. `Escape` closes it, and its text is
   also the button's description.
 - **Editing.** A filled slot's name is a button that opens its
   editor in a row beneath it, like Edit… in its menu, and closes it again, as its Close button
   does, asking first about an unsaved audio edit; it says whether the editor is expanded. On the
-  Patches screen, a user patch's name (and Edit sample… in its menu) opens and closes the same
-  editor beneath it, and a factory patch's name opens its details beneath it, framed like the
-  editor: tabs for its settings (Juno-106 and DX7 patches, also opened by Show settings in its menu)
-  and its tags, one tab stop moved with the arrow keys, and a close button that hands focus back
-  to the name. The Tags tab works as a slot's does: a New tag field that suggests the tags already
+  Synth screen, the chosen patch is a region over the list, headed by its name, with Play, Edit sound
+  and Favourite buttons. The list's patches are list items; each name is a button that shows its
+  patch there and keeps focus, marked as the current one, and playing a patch shows it too. Edit
+  sound (Edit sample for a user patch, Edit tags for a patch with no settings) says whether the
+  editor is expanded beneath it. The same item in a patch's menu opens it and moves focus to that
+  button. The editor stays open on the next patch picked; a sample's asks first about an unsaved
+  audio edit. A patch's has tabs for its settings (Juno-106 and DX7) and its tags, one tab stop
+  moved with the arrow keys, and a close button that hands focus back to the button that opened it. The Tags tab works as a slot's does: a New tag field that suggests the tags already
   on patches, over the patch's tags as chips. A Juno-106 patch's settings can be changed: each
   panel section is a named group. Its sliders are knobs, native sliders, each named by its label
   and giving its value in real units. Each switch is a group of radio buttons named by its label,
@@ -195,11 +194,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   labelled rate and level knobs, which set the same values (a Juno-106 envelope's graph likewise),
   and the groups of
   settings the MD-7 doesn't play are described by a note saying that changing them isn't heard.
-  While an MD-7 is connected, On your MD-7, above the list, loads the factory patch you play or
-  open onto it, with a switch to stop it doing so and a status line saying what was sent. Its Sound
-  controls fold out as named groups of knobs and a filter type switch. In Free Play the MD-7
-  reports its patch and settings, so the controls and the status line follow changes made on it;
-  with older firmware each control reads Not set until it's changed here.
+  The Sound design window holds the MD-7's sound controls. Over Bluetooth and with older firmware they
+  are named groups of knobs and a filter type switch instead, which follow the MD-7 in Free Play and
+  may read Not set until they're changed here.
   Each factory patch has a Play button that plays a phrase of about three seconds in the browser;
   it's marked pressed and named Stop while it plays, and its description says the sound is a
   preview from the MD-7's synth engine, not a recording of the instrument. The info button beside
@@ -207,11 +204,11 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   Play loads the synth, announced as a status, and if it can't play, an alert says why. A patch the synth would
   play as silence is marked Silent in text, and its Play button and the keyboard's keys are
   disabled and described by the reason and what to change.
-  The Patches screen's two views, MD-7 patches and DX7 libraries, are one tab group moved with
-  the arrow keys, `Home` and `End`; the chosen one is underlined as well as coloured. In both views
+  The Synth screen's views, MD-7 patches and DX7 libraries, are one tab group moved with
+  the arrow keys, `Home` and `End`; the chosen one is underlined as well as coloured. In both lists
   search comes first, above the banks, and covers every bank: starting a search goes back to All,
   and each bank's count becomes its number of matches, so the bank names say where the matches
-  are. A factory patch's tags are chips under its name, each with a button named for the tag that
+  are. The shown patch's tags are chips under its name, each with a button named for the tag that
   takes it off, one tab stop moved with the arrow keys as in the Library; Tags… in its menu
   opens the Library's tag picker in a dialog, suggesting the tags already on patches. My patches,
   the last bank, holds the voices copied from the DX7 libraries. Its rows work as a factory patch's
@@ -256,7 +253,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   disabled and say why in their accessible description. Dialogs use the native `<dialog>`
   element and help tips the native popover, so both close with `Esc` and return focus to the
   control that opened them. Progress is announced as a status, and errors as alerts. On Home,
-  Samples, Pads and Patches these show as toasts in the bottom corner, so the page never shifts
+  Samples, Pads and Synth these show as toasts in the bottom corner, so the page never shifts
   under you: errors and warnings stay until dismissed, and results that go by themselves wait while
   the pointer or focus is on them. Inside a dialog, such as the sample editor, they stay in the
   dialog, where they can be reached. Decorative
@@ -269,7 +266,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   the chosen language. British and American English are available so far.
 - **Keyboard.** The Keyboard button in the header, marked pressed while it's open, opens a
   window of 13 keys over any screen, with focus on the keys. It plays the patch last played,
-  opened or changed on Patches (the first factory patch until then). A key sounds
+  opened or changed on Synth (the first factory patch until then). A key sounds
   for as long as it's held: with `Space` or `Enter`, or with a pointer, even one that slides off
   it. A screen reader's activate plays a short note. The computer keyboard plays the keys too,
   `A` to `K` along the home row with the row above for the black keys, and `Z` and `X` move down
@@ -283,11 +280,12 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   by the reason. Two buttons move the keys down or up an octave and announce the new range; at
   either end the button stays focusable and says why it does nothing. `Escape` or the close button
   shuts the window and returns focus to the header button.
-- **Floating windows.** The keyboard, the virtual MD-7 and the guide drag by their title
+- **Floating windows.** The keyboard, Sound design, the virtual MD-7 and the MD-7 Screen drag by their title
   bars with a pointer, or move with the arrow keys from the Move button, the grille at the start
   of the title bar. In these windows and in dialogs, the title bar and any footer stay in place
   while the content between them scrolls.
-- **Sound and Settings.** With an MD-7 on a USB cable these screens show its own values, and
+- **Sound and settings.** With an MD-7 on a USB cable the Sound design window and the
+  Settings screen show its own values, and
   change and follow them. Every control is a native slider or select with a visible label; knobs
   also give their value in real units. Until the values are read, and on firmware that can't share
   them, the controls are disabled and described by the message saying why, and Try again reads
@@ -295,8 +293,14 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   by what they wait for. A change the MD-7 refuses puts the old value back and says why in a
   status message; a lost connection is an alert. Changes made on the MD-7 update the controls
   without an announcement, so turning a disc doesn't talk over you. Pitch bend has no spring:
-  Centre bend returns it, and so does leaving the screen. Turning USB audio on asks first, with the
+  Centre bend returns it, and so does closing the window. Turning USB audio on asks first, with the
   dialog's close button focused.
+- **Sound design.** A button at the end of the screen nav, beside MD-7 Screen, opens the window over
+  any screen and moves focus into it; it stays open as the screen changes. `Escape`, the close
+  button or the same button shuts it, and focus returns to the button. With no MD-7 connected it
+  says so and offers to connect. Labels cut short to fit, such as LP24 and Arp tempo, keep their
+  whole names for assistive technology, and show them on hover. On a narrow screen the button shows only its icon and keeps its
+  name, and the window takes the width of the screen.
 - **MD-7 Screen.** A button at the end of the screen nav opens a window that shows an MD-7 screen,
   with or without a device. On a narrow screen the button shows only its icon and keeps its name.
   On the home screen the MD-7 drawing is a button that opens it too, named by the line of text on
@@ -342,7 +346,7 @@ Every change runs `npm run check`, which includes:
   question, the loop slicer, the Library's role and kind filters with the Role menu open, the
   Fill from tags dialog, the tag picker from a Library row and from a kit key's menu, the
   clear-slot question, the editor settings, the MIDI log, the virtual
-  MD-7, the Sound and Settings screens reading an MD-7 and after it keeps a value, the USB audio
+  MD-7, the Sound design window offering to connect, that window and the Settings screen reading an MD-7 and after it keeps a value, the USB audio
   question, the Learn the MD-7 guide, a DX7
   patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
   floating keyboard idle, with a key held and on a silent patch, and a patch preview loading,

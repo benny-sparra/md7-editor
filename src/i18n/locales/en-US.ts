@@ -32,6 +32,7 @@ const enUS = {
   patches: {
     favouritesOnly: 'Favorites only',
     favourite: 'Favorite {{name}}',
+    now: { favourite: 'Favorite' },
     action: {
       favourite: 'Add to favorites',
       unfavourite: 'Remove from favorites',

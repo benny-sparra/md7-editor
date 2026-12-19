@@ -13,6 +13,7 @@ const ROUTES = [
   'kit',
   'patches',
   'monitor',
+  // The old Sound screen's address, kept so links to it open its window over Synth (`/patches`).
   'sound',
   'effects',
   'settings',

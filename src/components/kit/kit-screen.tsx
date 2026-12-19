@@ -2,10 +2,10 @@
  * F3: assign the 13 keys (C4–C5) to slots (docs/v1-spec.md §6). A crate of slot tiles sits under
  * the key bed: pick a key, then click a tile to put it there, or drag a tile onto any key. An audio file
  * from the computer goes straight onto the picked key, by way of the Library. The rail
- * filters the crate, as the bank rail does on the Patches screen, and the search narrows it by
+ * filters the crate, as the bank rail does on the Synth screen, and the search narrows it by
  * slot number, name or path. Tiles are one line each, so all 102 user slots stay browsable.
  */
-import { Grid3x3, Printer, Star, Upload } from 'lucide-react'
+import { Grid3x3, Star, Upload } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -40,7 +40,6 @@ import { AuditionButton } from '@/components/samples/audition-button'
 import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { Button, inputClass } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
-import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Segmented } from '@/components/ui/segmented'
 import { Rocker } from '@/components/ui/rocker'
@@ -49,7 +48,6 @@ import { Toast, useDismissable } from '@/components/ui/toast'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
 import { TagsDialog } from '@/components/samples/tags-dialog'
 import { KitFillDialog, type FilledReport } from './kit-fill-dialog'
-import { KitSheet } from './kit-sheet'
 
 const SLOT_MIME = 'application/x-md7-slot'
 const WHOLE_LIBRARY: FillSource = { tags: [], notTags: [] }
@@ -328,7 +326,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
       )}
       {uploaded !== null && (
         <Toast onDismiss={() => setUploaded(null)} autoDismiss>
-          {uploaded === 0 ? t('kit.alreadyInSet') : t('kit.uploaded', { count: uploaded })}
+          {uploaded === 0 ? t('kit.alreadyInSet') : t('kit.uploaded')}
         </Toast>
       )}
       {filled && (
@@ -626,7 +624,6 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
                 ref={fileInput}
                 type="file"
                 hidden
-                multiple
                 accept={AUDIO_ACCEPT}
                 onChange={(event) => {
                   setUploaded(null)
@@ -643,16 +640,6 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
                 disabled={!used.length}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-              />
-              <IconButton
-                label={t('kit.print')}
-                // A text line tall, so it matches the button and search box beside it.
-                icon={
-                  <span aria-hidden className="flex h-5 items-center">
-                    <Printer size={14} />
-                  </span>
-                }
-                onClick={() => window.print()}
               />
             </div>
             {shown.length === 0 ? (
@@ -762,7 +749,6 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
           }}
         />
       )}
-      <KitSheet name={set.state.record?.name ?? ''} info={set.state.info} />
     </div>
   )
 }

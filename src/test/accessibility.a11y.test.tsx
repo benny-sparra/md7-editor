@@ -13,6 +13,7 @@ import { giveCard } from '@/lib/device/virtual-md7-card'
 import { dx7FactoryVoice, dx7ToHex } from '@/lib/patches/dx7'
 import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
 import { expectNoAxeViolations } from '@/test/accessibility'
+import { openDetails } from '@/test/open-patch'
 import { readWavInfo } from '@/lib/wav/read'
 import { serialiseSetFile } from '@/lib/sets/card-sets'
 import { brokenCard, typicalCard } from '@/test/fixtures/cards'
@@ -82,9 +83,23 @@ describe('accessibility', () => {
     'has no axe violations on the %s screen with a card open',
     async (route) => {
       await renderApp(withCard(), route)
+      if (route === 'sound') {
+        await screen.findByRole('complementary', { name: 'Sound design' }, { timeout: 10_000 })
+      }
       await expectNoAxeViolations()
     },
   )
+
+  it('has no axe violations on the Sound design window offering to connect', async () => {
+    await renderApp({ ...withCard(), kind: 'real' }, 'sound')
+    const opened = await screen.findByRole(
+      'complementary',
+      { name: 'Sound design' },
+      { timeout: 10_000 },
+    )
+    await within(opened).findByRole('button', { name: 'Connect MIDI' })
+    await expectNoAxeViolations()
+  })
 
   it.each(['sound', 'settings'])(
     'has no axe violations on the %s screen reading the MD-7, and after it keeps a value',
@@ -93,7 +108,7 @@ describe('accessibility', () => {
       const unit = giveCard(device.md7, { capabilities: 7 })
       unit.refusesParam = () => true
       await renderApp(device, route)
-      const name = route === 'sound' ? 'Patch' : 'Dual output'
+      const name = route === 'sound' ? 'Filter cutoff' : 'Dual output'
       const control = await screen.findByLabelText(name)
       await waitFor(() => expect(control).toHaveProperty('disabled', false))
       await expectNoAxeViolations()
@@ -299,26 +314,22 @@ describe('accessibility', () => {
     // stays inside the tab list: each retry of a screen-wide one walks the whole patch table.
     const tabs = await screen.findByRole('tablist', { name: 'Patch banks' }, { timeout: 10_000 })
     await user.click(await within(tabs).findByRole('tab', { name: 'User9' }, { timeout: 10_000 }))
-    await user.click(screen.getByRole('button', { name: 'KICK.wav: edit user patch 258' }))
+    await user.click(screen.getByRole('button', { name: 'KICK.wav' }))
+    await user.click(screen.getByRole('button', { name: 'Edit sample' }))
     await screen.findByRole('tab', { name: 'Trim and tune' })
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on the MD-7 panel, with a patch sent and its sound controls open', async () => {
-    await renderApp(withCard(), 'patches')
-    const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
-    const panel = within(await screen.findByRole('region', { name: 'On your MD-7' }))
-    await panel.findByText('Sent DX7 BRASS 1 to the MD-7.')
-    await user.click(panel.getByText('Sound controls'))
+  it('has no axe violations on Sound design with its plain MIDI controls', async () => {
+    await renderApp(withCard(), 'sound')
+    // An MD-7 that doesn't answer SysEx is waited for first.
+    await screen.findByRole('slider', { name: 'Cutoff' }, { timeout: 10_000 })
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on the Patches screen with a Juno patch’s settings open', async () => {
+  it('has no axe violations on the Synth screen with a Juno patch’s settings open', async () => {
     await renderApp(withCard(), 'patches')
-    await userEvent
-      .setup()
-      .click(await screen.findByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' }))
+    await openDetails(userEvent.setup(), 'Juno A11 Brass Set 1')
     await screen.findByRole('region', { name: 'Settings of Juno A11 Brass Set 1' })
     await expectNoAxeViolations()
   })
@@ -331,9 +342,7 @@ describe('accessibility', () => {
     const user = userEvent.setup()
     await screen.findByText('Edited')
     await showOnly('Brass Set 1')
-    await user.click(
-      screen.getByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' }),
-    )
+    await openDetails(user, 'Juno A11 Brass Set 1')
     await screen.findByRole('button', { name: 'Reset to factory' })
     await expectNoAxeViolations()
     await user.click(screen.getByRole('button', { name: 'Reset to factory' }))
@@ -362,11 +371,11 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on the Patches screen with a DX7 patch’s settings open', async () => {
+  it('has no axe violations on the Synth screen with a DX7 patch’s settings open', async () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
     await showOnly('DX7 BRASS 1')
-    await user.click(screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
+    await openDetails(user, 'DX7 BRASS 1')
     await screen.findByRole('region', { name: 'Settings of DX7 BRASS 1' })
     await expectNoAxeViolations()
     // Another operator’s tab.
@@ -382,7 +391,7 @@ describe('accessibility', () => {
     const user = userEvent.setup()
     await screen.findByText('Edited')
     await showOnly('DX7 BRASS 1')
-    await user.click(screen.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }))
+    await openDetails(user, 'DX7 BRASS 1')
     await user.click(await screen.findByRole('button', { name: 'Reset to factory' }))
     await screen.findByRole('dialog', { name: 'Reset DX7 BRASS 1?' })
     await expectNoAxeViolations()
@@ -402,7 +411,7 @@ describe('accessibility', () => {
     await renderApp(device, 'patches')
     const user = userEvent.setup()
     await showOnly('My Brass')
-    await user.click(screen.getByRole('button', { name: 'My Brass: settings and tags' }))
+    await openDetails(user, 'My Brass')
     await screen.findByRole('region', { name: 'Settings of My Brass' })
     await expectNoAxeViolations()
     for (const [item, dialog] of [
@@ -436,9 +445,7 @@ describe('accessibility', () => {
   it('has no axe violations on a silent patch, with Play and the keyboard off', async () => {
     await renderApp(withCard(), 'patches')
     await showOnly('Orchestral Pad')
-    await userEvent
-      .setup()
-      .click(screen.getByRole('button', { name: 'Juno B23 Orchestral Pad: settings and tags' }))
+    await openDetails(userEvent.setup(), 'Juno B23 Orchestral Pad')
     await openKeyboard()
     expect(screen.getByRole('button', { name: 'Key C4' }).getAttribute('aria-disabled')).toBe(
       'true',
@@ -452,9 +459,7 @@ describe('accessibility', () => {
     device.patchMeta.items.set(1, { index: 1, favourite: false, tags: ['bright'] })
     await renderApp(device, 'patches')
     const user = userEvent.setup()
-    await user.click(
-      await screen.findByRole('button', { name: 'Juno A11 Brass Set 1: settings and tags' }),
-    )
+    await openDetails(user, 'Juno A11 Brass Set 1')
     await user.click(screen.getByRole('tab', { name: 'Tags' }))
     await user.type(screen.getByRole('combobox', { name: 'New tag' }), 'b')
     await screen.findByRole('option', { name: /^bright/ })

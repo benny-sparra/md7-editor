@@ -155,7 +155,7 @@ export interface PatchMetaStore {
 }
 
 /**
- * Sound library voices starred on the Patches screen, by voice id (`bankId:slot`), which stays the
+ * Sound library voices starred on the Synth screen, by voice id (`bankId:slot`), which stays the
  * same across catalog updates (docs/plan/sound-library.md §4). Only favourites are kept: notes and
  * tags stay factory-only, in `PatchMetaStore`.
  */
@@ -167,7 +167,7 @@ export interface LibraryFavouriteStore {
 }
 
 /**
- * A patch of the user's own on the Patches screen: a copy of a sound library voice, kept apart
+ * A patch of the user's own on the Synth screen: a copy of a sound library voice, kept apart
  * from the factory patches. It has no patch number, as it isn't on the MD-7.
  */
 export interface MyPatch {
