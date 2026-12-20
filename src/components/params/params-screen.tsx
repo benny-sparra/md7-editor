@@ -1,9 +1,11 @@
 /**
- * The Sound and Settings screens: the MD-7's own values over USB, read, changed and followed live
- * (docs/plan/sysex-sync.md §6). What the firmware has no parameter for is shown disabled.
+ * The MD-7's own values over USB, read, changed and followed live (docs/plan/sysex-sync.md §6):
+ * the Settings screen, and the panels of the Sound design window. What the firmware has no
+ * parameter for is shown disabled.
  */
 import { Crosshair, RotateCw } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
@@ -11,15 +13,13 @@ import { useParams } from '@/hooks/use-params'
 import {
   PAGE_MIDI,
   PAGE_SETTINGS,
-  PAGE_SOUND,
   PAGE_VOLUMES,
   SETTINGS_PARAMS,
   SOUND_PARAMS,
   isToggle,
 } from '@/lib/params/definitions'
 import type { ParamDef } from '@/lib/params/types'
-import { FACTORY_PATCHES } from '@/lib/patches/factory'
-import { errorMessage, paramValue, tKey } from '@/components/messages'
+import { errorMessage, paramProblem, paramValue, tKey } from '@/components/messages'
 import { FirmwareNote } from '@/components/gated/firmware-note'
 import { GatedControl } from '@/components/gated/gated-screen'
 import { ConnectMidiButton } from '@/components/shell/md7-link'
@@ -29,16 +29,13 @@ import { cn } from '@/lib/utils'
 import { Knob } from '@/components/ui/knob'
 import { LampButton } from '@/components/ui/lamp-button'
 import { InfoTip } from '@/components/ui/info-tip'
-import { Combobox } from '@/components/ui/combobox'
 import { EnvelopeGraph } from '@/components/patches/envelope-graph'
 import { junoEnvelopeAt, junoEnvelopePath, junoEnvelopePoints } from '@/lib/patches/juno-view'
 
 type Group = 'sound' | 'settings'
 
-const GROUPS = {
-  sound: { pages: [PAGE_SOUND], params: SOUND_PARAMS },
-  settings: { pages: [PAGE_SETTINGS, PAGE_MIDI, PAGE_VOLUMES], params: SETTINGS_PARAMS },
-}
+const PARAMS = { sound: SOUND_PARAMS, settings: SETTINGS_PARAMS }
+const SETTINGS_PAGES = [PAGE_SETTINGS, PAGE_MIDI, PAGE_VOLUMES]
 
 interface Section {
   key: string
@@ -49,22 +46,20 @@ interface Section {
 
 /**
  * The panels each screen is split into, by parameter id, in rows: panels in one row sit side by
- * side on a wide screen, in the widths `COLUMNS` gives. Every parameter belongs to one panel.
+ * side on a wide screen, in the widths `COLUMNS` gives. Every parameter belongs to one panel but
+ * the patch, which the Synth screen's own list is for.
  */
 const LAYOUT: Record<Group, Section[][]> = {
   sound: [
-    [
-      { key: 'performance', ids: ['bend', 'mod', 'vibrato'] },
-      { key: 'play', ids: ['patch', 'arpBpm'], header: 'octave' },
-    ],
     [
       {
         key: 'filter',
         ids: ['filterCutoff', 'filterResonance', 'filterEnv', 'keyTracking'],
         header: 'filterType',
       },
-      { key: 'envelope', ids: ['attack', 'decay', 'sustain', 'release'] },
     ],
+    [{ key: 'envelope', ids: ['attack', 'decay', 'sustain', 'release'] }],
+    [{ key: 'performance', ids: ['bend', 'mod', 'vibrato', 'arpBpm'], header: 'octave' }],
   ],
   settings: [
     [
@@ -83,7 +78,8 @@ const LAYOUT: Record<Group, Section[][]> = {
 
 /** The grid of each row of `LAYOUT`, on a wide screen. */
 const COLUMNS: Record<Group, string[]> = {
-  sound: ['lg:grid-cols-[auto_minmax(0,1fr)]', 'lg:grid-cols-2'],
+  // One above the other, in a narrow window.
+  sound: ['', '', ''],
   settings: [
     'lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
     'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]',
@@ -91,7 +87,19 @@ const COLUMNS: Record<Group, string[]> = {
 }
 
 /** Whether a parameter is chosen from a list (a dropdown) and not turned as a knob. */
-const isChoice = (def: ParamDef) => !isToggle(def) && (Boolean(def.options) || def.id === 'patch')
+const isChoice = (def: ParamDef) => !isToggle(def) && Boolean(def.options)
+
+/**
+ * A label's short form for the Sound design window, with the name assistive technology hears: the
+ * whole label, led by the short form where that isn't part of it, so what's seen can be spoken.
+ */
+function shortLabel(t: TFunction, key: string): { text: string; name: string | undefined } {
+  const full = tKey(t, key)
+  const text = tKey(t, `short.${key}`, { defaultValue: full })
+  if (text === full) return { text, name: undefined }
+  const within = full.toLowerCase().includes(text.toLowerCase())
+  return { text, name: within ? full : `${text}, ${full}` }
+}
 
 /** Names for the values of a parameter chosen from a list, or `null` for one turned as a knob. */
 function useChoices(def: ParamDef): [number, string][] | null {
@@ -101,13 +109,7 @@ function useChoices(def: ParamDef): [number, string][] | null {
   if (def.id === 'octave') {
     return values().map((v) => [v, paramValue(t, def.format(v), i18n.language)])
   }
-  if (def.id !== 'patch') return null
-  // Past the factory patches come the MD-7's user sample slots.
-  const names = new Map(FACTORY_PATCHES.map((patch) => [patch.index, patch.name]))
-  return values().map((v) => {
-    const name = names.get(v)
-    return [v, name ? t('live.patch', { number: v, name }) : t('live.userPatch', { number: v })]
-  })
+  return null
 }
 
 /** A short list as one row of radio buttons: the arrow keys move between them. */
@@ -129,27 +131,32 @@ function Segmented({
     <fieldset
       disabled={value === undefined}
       aria-describedby={describedBy}
-      className="flex flex-wrap overflow-hidden rounded-sm border border-field-edge text-xs"
+      className="flex overflow-hidden rounded-sm border border-field-edge text-xs"
     >
       <legend className="sr-only">{tKey(t, def.labelKey)}</legend>
-      {choices.map(([v, label]) => (
-        <label
-          key={v}
-          className={cn(
-            'cursor-pointer border-r border-field-edge px-2.5 py-1 last:border-r-0 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-glow has-disabled:cursor-not-allowed has-disabled:opacity-60',
-            value === v ? 'machined-accent text-on-accent' : 'text-muted-foreground',
-          )}
-        >
-          <input
-            type="radio"
-            name={name}
-            className="sr-only"
-            checked={value === v}
-            onChange={() => onChange(v)}
-          />
-          {label}
-        </label>
-      ))}
+      {choices.map(([v, label]) => {
+        const short = def.options && shortLabel(t, def.options[v - def.min])
+        return (
+          <label
+            key={v}
+            title={short?.name && label}
+            className={cn(
+              'flex cursor-pointer items-center border-r border-field-edge px-1.5 py-1 text-center last:border-r-0 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-glow has-disabled:cursor-not-allowed has-disabled:opacity-60',
+              value === v ? 'machined-accent text-on-accent' : 'text-muted-foreground',
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              className="sr-only"
+              aria-label={short?.name}
+              checked={value === v}
+              onChange={() => onChange(v)}
+            />
+            {short?.text ?? label}
+          </label>
+        )
+      })}
     </fieldset>
   )
 }
@@ -160,6 +167,7 @@ function ParamControl({
   describedBy,
   locked,
   lockable,
+  compact = false,
   onChange,
 }: {
   def: ParamDef
@@ -170,11 +178,14 @@ function ParamControl({
   locked?: string
   /** The control can be locked at times: room is kept for the icon that says why. */
   lockable?: boolean
+  /** Sized for a narrow window. */
+  compact?: boolean
   onChange: (value: number) => void
 }) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const choices = useChoices(def)
+  const short = compact ? shortLabel(t, def.labelKey) : undefined
   const text =
     value === undefined ? t('live.unknown') : paramValue(t, def.format(value), i18n.language)
   const lockedId = `${id}-locked`
@@ -215,57 +226,53 @@ function ParamControl({
     )
   }
 
-  const label = (
-    <label htmlFor={id} className="text-heading">
-      {tKey(t, def.labelKey)}
-    </label>
-  )
-
   if (choices) {
     return (
       <div className="flex min-w-48 flex-1 flex-col gap-2 text-sm">
-        {label}
-        {def.id === 'patch' ? (
-          <Combobox
-            id={id}
-            options={choices}
-            value={value}
-            disabled={disabled}
-            aria-describedby={described}
-            text={text}
-            filterLabel={t('live.patchFilter')}
-            emptyText={t('live.patchNone')}
-            onChange={onChange}
-          />
-        ) : (
-          <select
-            id={id}
-            className={inputClass}
-            disabled={disabled}
-            aria-describedby={described}
-            value={value ?? ''}
-            onChange={(event) => onChange(Number(event.target.value))}
-          >
-            {disabled && <option value="">{text}</option>}
-            {choices.map(([v, name]) => (
-              <option key={v} value={v}>
-                {name}
-              </option>
-            ))}
-          </select>
-        )}
+        <label htmlFor={id} className="text-heading">
+          {tKey(t, def.labelKey)}
+        </label>
+        <select
+          id={id}
+          className={inputClass}
+          disabled={disabled}
+          aria-describedby={described}
+          value={value ?? ''}
+          onChange={(event) => onChange(Number(event.target.value))}
+        >
+          {disabled && <option value="">{text}</option>}
+          {choices.map(([v, name]) => (
+            <option key={v} value={v}>
+              {name}
+            </option>
+          ))}
+        </select>
         {lockedNote}
       </div>
     )
   }
 
   return (
-    <div className="flex w-24 flex-col items-center gap-2 text-center text-sm">
-      {label}
+    <div
+      className={cn(
+        'flex flex-col items-center text-center',
+        compact ? 'w-full min-w-0 gap-1 text-xs' : 'w-24 gap-2 text-sm',
+      )}
+    >
+      {/* Room for two lines, so knobs side by side line up whichever labels wrap. Short labels
+          don't. */}
+      <label
+        htmlFor={id}
+        title={short?.name && tKey(t, def.labelKey)}
+        className={cn('flex items-end text-heading', !compact && 'min-h-10')}
+      >
+        {short?.text ?? tKey(t, def.labelKey)}
+      </label>
       <Knob
         id={id}
-        size={64}
+        size={compact ? 48 : 64}
         disabled={disabled}
+        aria-label={short?.name}
         aria-describedby={described}
         aria-valuetext={text}
         min={def.min}
@@ -273,8 +280,11 @@ function ParamControl({
         value={value ?? def.default}
         onValueChange={onChange}
       />
-      <div className="flex items-center gap-1">
-        <output htmlFor={id} className="font-mono text-sm text-chrome-ink">
+      <div className={cn('flex items-center gap-1', compact ? 'h-4' : 'min-h-6')}>
+        <output
+          htmlFor={id}
+          className={cn('font-mono text-chrome-ink', compact ? 'text-xs' : 'text-sm')}
+        >
           {text}
         </output>
         {def.id === 'bend' && (
@@ -295,18 +305,37 @@ function ParamControl({
   )
 }
 
+/** The Settings screen. */
 export function ParamsScreen({
+  monitor,
+}: {
+  monitor: { state: MonitorState; actions: MonitorActions }
+}) {
+  const { t } = useTranslation()
+  const live = useParams(SETTINGS_PAGES, monitor.state)
+  return (
+    <div className="flex flex-col gap-4">
+      <h2 className="sr-only">{t('live.settings.title')}</h2>
+      <ParamPanels group="settings" live={live} monitor={monitor} />
+    </div>
+  )
+}
+
+/** A group's panels, with any message about them floating over the top. */
+export function ParamPanels({
   group,
+  live,
   monitor,
 }: {
   group: Group
+  live: ReturnType<typeof useParams>
   monitor: { state: MonitorState; actions: MonitorActions }
 }) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const statusId = `${id}-status`
-  const { pages, params } = GROUPS[group]
-  const { status, error, olderPages, values, problem, set, retry } = useParams(pages, monitor.state)
+  const params = PARAMS[group]
+  const { status, error, olderPages, values, problem, set, retry } = live
   const [asking, setAsking] = useState<'usbAudio' | 'usbMidi' | null>(null)
 
   // Turning USB audio on makes the MD-7 leave this computer, so say why it has gone.
@@ -336,24 +365,13 @@ export function ParamsScreen({
     return null
   }
 
-  const problemText = () => {
-    if (!problem) return null
-    const def = params.find((each) => each.id === problem.id)
-    if (!def) return null
-    const name = tKey(t, def.labelKey)
-    if (problem.code === 'kept') {
-      const value = paramValue(t, def.format(problem.value), i18n.language)
-      if (def.id === 'octave') return t('live.kept.octave', { value })
-      if (def.id === 'patch') return t('live.kept.patch')
-      return t('live.kept.other', { name, value })
-    }
-    if (problem.code === 'busy') return t('live.busy', { name })
-    return t('live.failed', { name, reason: errorMessage(t, `device.${problem.code}`) })
-  }
-
-  const message = statusText() ?? problemText()
+  const message = statusText() ?? (problem && paramProblem(t, problem, params, i18n.language))
   const failed = status === 'failed' && !handedOver && !midiOff
   const unavailable = status !== 'ready'
+  // The sound's panels are in a narrow window, where a notice floating over them would hide them.
+  const compact = group === 'sound'
+  // So what stays until something is done about it sits above them instead.
+  const noticesAbove = compact && unavailable && status !== 'connecting'
   const offerConnect =
     status === 'midi' &&
     monitor.state.error !== 'midi.unsupported' &&
@@ -395,13 +413,22 @@ export function ParamsScreen({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="sr-only">{t(`live.${group}.title`)}</h2>
+    <div className={cn('flex flex-col', compact ? 'gap-2' : 'gap-4')}>
       {/* Notices float over the panels, from a strip with no height of its own, so one arriving or
           going never moves a control. Sticky, so why a control far down the page was refused is
           in view beside it. The status is always present, so what arrives in it is announced. */}
-      <div className="pointer-events-none sticky top-2 z-10 -mb-4 h-0">
-        <div className="absolute inset-x-0 top-0 flex flex-col items-start gap-2 *:pointer-events-auto">
+      <div
+        className={cn(
+          !noticesAbove && 'pointer-events-none sticky top-2 z-10 h-0',
+          !noticesAbove && (compact ? '-mb-2' : '-mb-4'),
+        )}
+      >
+        <div
+          className={cn(
+            'flex flex-col items-start gap-2 *:pointer-events-auto',
+            !noticesAbove && 'absolute inset-x-0 top-0',
+          )}
+        >
           <div id={statusId} role="status" className="w-full empty:hidden">
             {message !== null && !failed ? (
               <Notice tone="info">{message}</Notice>
@@ -431,7 +458,7 @@ export function ParamsScreen({
       {unbuilt.length > 0 && (
         <FirmwareNote id={`${id}-unbuilt`}>{t('live.unbuilt.body')}</FirmwareNote>
       )}
-      <div className="flex flex-col gap-4">
+      <div className={cn('flex flex-col', compact ? 'gap-2' : 'gap-4')}>
         {LAYOUT[group].map((row, rowIndex) => (
           <div key={row[0].key} className={cn('grid gap-4', COLUMNS[group][rowIndex])}>
             {row.map(({ key, ids, header }) => {
@@ -455,6 +482,7 @@ export function ParamsScreen({
                     }
                     locked={lockedReason(def)}
                     lockable={def.id === 'bluetoothMidi'}
+                    compact={compact}
                     onChange={(value) => change(def, value)}
                   />
                 ) : (
@@ -464,7 +492,13 @@ export function ParamsScreen({
               const choices = here.filter(isChoice).map(control)
               const knobs = here.filter((def) => !isToggle(def) && !isChoice(def)).map(control)
               const controls = (
-                <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
+                <div
+                  className={
+                    compact
+                      ? 'grid grid-cols-4 justify-items-center gap-x-2'
+                      : 'flex flex-wrap items-center justify-center gap-x-6 gap-y-4'
+                  }
+                >
                   {toggles.length > 0 && <div className="flex flex-col gap-3">{toggles}</div>}
                   {choices}
                   {knobs}
@@ -473,25 +507,37 @@ export function ParamsScreen({
               return (
                 <Panel
                   key={key}
+                  compact={compact}
                   labelledBy={titleId}
                   title={tKey(t, `live.section.${key}`)}
                   actions={
                     headerDef && (
-                      <Segmented
-                        def={headerDef}
-                        value={unavailable ? undefined : values.get(headerDef.id)}
-                        describedBy={unavailable ? (failed ? `${id}-error` : statusId) : undefined}
-                        onChange={(value) => change(headerDef, value)}
-                      />
+                      <>
+                        {/* Numbers alone don't say what they set; a filter's type does. */}
+                        {headerDef.id === 'octave' && (
+                          <span aria-hidden className="text-xs text-muted-foreground">
+                            {tKey(t, headerDef.labelKey)}
+                          </span>
+                        )}
+                        <Segmented
+                          def={headerDef}
+                          value={unavailable ? undefined : values.get(headerDef.id)}
+                          describedBy={
+                            unavailable ? (failed ? `${id}-error` : statusId) : undefined
+                          }
+                          onChange={(value) => change(headerDef, value)}
+                        />
+                      </>
                     )
                   }
                 >
                   {key === 'envelope' ? (
-                    <div className="flex flex-col gap-3">
+                    <div className={cn('flex flex-col', compact ? 'gap-2' : 'gap-3')}>
                       <div className={unavailable ? 'opacity-40' : undefined}>
                         <EnvelopeGraph
                           path={junoEnvelopePath(envelope)}
                           points={junoEnvelopePoints(envelope)}
+                          compact={compact}
                           onDrag={dragEnvelope}
                         />
                       </div>

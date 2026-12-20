@@ -1,5 +1,5 @@
-import { Monitor } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Monitor, SlidersVertical } from 'lucide-react'
+import { useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
@@ -10,12 +10,13 @@ import { followLink, routeHref, type Route } from './route'
 /*
  * The screen index: the MD-7's screens as big words across the top, each led by the left disc as a
  * selector knob turned to that screen's detent (Sets at 12 o'clock, then clockwise). A bar slides
- * under the current one, taking that screen's tone so Samples, Kit and Patches tell apart at a
+ * under the current one, taking that screen's tone so Samples, Pads and Synth tell apart at a
  * glance. Effects waits on firmware and has no link here (docs/plan/gated-tabs.md). At the end
- * of the row, outside the index, a button opens the "MD-7 Screen" window.
+ * of the row, outside the index, buttons open the "Sound design" and "MD-7 Screen" windows.
  */
 
-const LIVE: Route[] = ['home', 'samples', 'kit', 'patches', 'sound']
+const LIVE = ['home', 'samples', 'kit', 'patches'] as const satisfies readonly Route[]
+type Live = (typeof LIVE)[number]
 
 // Literal class names so Tailwind finds them.
 const TONE: Partial<Record<Route, { bar: string; text: string }>> = {
@@ -27,10 +28,17 @@ const TONE: Partial<Record<Route, { bar: string; text: string }>> = {
 
 export function AppNav({
   route,
+  soundOpen,
+  onToggleSound,
+  soundButtonRef,
   learnOpen,
   onToggleLearn,
 }: {
   route: Route
+  soundOpen: boolean
+  onToggleSound: () => void
+  /** Where focus goes back to as the Sound design window closes. */
+  soundButtonRef: Ref<HTMLButtonElement>
   learnOpen: boolean
   onToggleLearn: () => void
 }) {
@@ -46,7 +54,7 @@ export function AppNav({
   const [shown, setShown] = useState(route)
   if (route !== shown) {
     setShown(route)
-    if (LIVE.includes(route)) turn(route)
+    if ((LIVE as readonly Route[]).includes(route)) turn(route)
   }
 
   // Measure the current link so the bar can slide to it; re-measure when fonts or the width change.
@@ -68,7 +76,7 @@ export function AppNav({
     return () => observer.disconnect()
   }, [route])
 
-  const link = (name: Route, index: number) => (
+  const link = (name: Live, index: number) => (
     <a
       key={name}
       href={routeHref(name)}
@@ -117,13 +125,23 @@ export function AppNav({
           </div>
         </nav>
         <Button
+          ref={soundButtonRef}
+          className="mr-2 shrink-0"
+          aria-pressed={soundOpen}
+          title={t('soundDesign.title')}
+          icon={<SlidersVertical size={16} aria-hidden />}
+          onClick={onToggleSound}
+        >
+          <span className="sr-only md:not-sr-only">{t('soundDesign.title')}</span>
+        </Button>
+        <Button
           className="mr-4 shrink-0"
           aria-pressed={learnOpen}
           title={t('screen.guide.title')}
           icon={<Monitor size={16} aria-hidden />}
           onClick={onToggleLearn}
         >
-          <span className="sr-only sm:not-sr-only">{t('screen.guide.title')}</span>
+          <span className="sr-only md:not-sr-only">{t('screen.guide.title')}</span>
         </Button>
       </div>
     </div>

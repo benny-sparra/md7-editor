@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { midiSupported, persistStorage, storageStatus } from './browser-status'
+import { persistStorage, storageStatus } from './browser-status'
 
 const scope = (navigator: object) => ({ navigator }) as unknown as typeof globalThis
-
-describe('midiSupported', () => {
-  it('needs requestMIDIAccess', () => {
-    expect(midiSupported(scope({ requestMIDIAccess: () => {} }))).toBe(true)
-    expect(midiSupported(scope({}))).toBe(false)
-  })
-})
 
 describe('storageStatus', () => {
   it('reports usage, quota and persistence', async () => {

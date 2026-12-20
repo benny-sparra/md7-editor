@@ -7,8 +7,6 @@ import { useSet } from '@/hooks/use-set'
 import { useSets } from '@/hooks/use-sets'
 import { useSlots } from '@/hooks/use-slots'
 import {
-  MemoryLibraryFavouriteStore,
-  MemoryMyPatchStore,
   MemoryPatchMetaStore,
   MemorySampleFavouriteStore,
   MemorySnapshotStore,
@@ -33,8 +31,6 @@ function emulator() {
       library: new MemorySampleLibrary(),
       patchMeta: new MemoryPatchMetaStore(),
       sampleFavourites: new MemorySampleFavouriteStore(),
-      libraryFavourites: new MemoryLibraryFavouriteStore(),
-      myPatches: new MemoryMyPatchStore(),
       snapshots: new MemorySnapshotStore(),
       createAudioContext: () => null,
     },
@@ -131,7 +127,6 @@ describe('createEmulatedDevice', () => {
     expect(device.library.constructor.name).toBe('OpfsIdbSampleLibrary')
     expect(device.patchMeta.constructor.name).toBe('IdbPatchMetaStore')
     expect(device.sampleFavourites.constructor.name).toBe('IdbSampleFavouriteStore')
-    expect(device.libraryFavourites.constructor.name).toBe('IdbLibraryFavouriteStore')
     expect(device.snapshots.constructor.name).toBe('IdbCardSnapshotStore')
   })
 

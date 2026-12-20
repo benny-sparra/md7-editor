@@ -108,7 +108,7 @@ describe('App shell', () => {
     expect(screen.getByRole('status').textContent).toBe('Loading…')
     // The first visit imports the screen cold, which can outlast the default wait on CI.
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Patches' }, { timeout: 5000 }),
+      await screen.findByRole('heading', { level: 2, name: 'Synth' }, { timeout: 5000 }),
     ).toBeTruthy()
     expect(screen.queryByText('Loading…')).toBeNull()
   })
@@ -120,7 +120,7 @@ describe('App shell', () => {
         <App />
       </DeviceProvider>,
     )
-    expect(await screen.findByRole('heading', { level: 2, name: 'Patches' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Synth' })).toBeTruthy()
     expect(window.location.pathname + window.location.search + window.location.hash).toBe(
       '/patches?emulator=1',
     )
@@ -167,7 +167,7 @@ describe('App shell', () => {
 
     // Spellings change; every other string reads from British English.
     expect(await screen.findByRole('switch', { name: 'Favorites only' })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 2, name: 'Patches' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Synth' })).toBeTruthy()
     expect(document.documentElement.lang).toBe('en-US')
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en-US')
   })
@@ -446,10 +446,10 @@ describe('Patches screen', () => {
     const user = userEvent.setup()
     const { unmount } = await renderApp(device, 'patches')
     expect(await screen.findByText('258 patches')).toBeTruthy()
-    await user.type(screen.getByRole('searchbox', { name: 'Search patches' }), 'piano')
-    const table = screen.getByRole('table', { name: 'Patches' })
-    expect(within(table).getAllByRole('row').length).toBeGreaterThan(1)
-    const first = within(table).getAllByRole('button', { name: /^Favourite / })[0]
+    await user.type(screen.getByRole('searchbox', { name: 'Search patches and tags' }), 'piano')
+    const list = screen.getByRole('list', { name: 'Patches' })
+    expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(1)
+    const first = within(list).getAllByRole('button', { name: /^Favourite / })[0]
     await user.click(first)
     await waitFor(() => expect(first.getAttribute('aria-pressed')).toBe('true'))
     unmount()
@@ -471,22 +471,19 @@ describe('Patches screen', () => {
     )
     expect(screen.getByText('128 patches')).toBeTruthy()
     await user.keyboard('{End}')
-    expect(screen.getByRole('tab', { name: /^My patches/ })).toBe(document.activeElement)
-    await user.keyboard('{ArrowUp}')
     expect(screen.getByRole('tab', { name: /^User/ })).toBe(document.activeElement)
     await user.keyboard('{ArrowUp}')
     expect(screen.getByRole('tab', { name: /^AMYboard/ })).toBe(document.activeElement)
     expect(screen.getByText('1 patch')).toBeTruthy()
   })
 
-  it('adds tags from the row menu and finds the patch by them', async () => {
+  it('adds tags and finds the patch by them', async () => {
     const user = userEvent.setup()
     await renderApp(fakeDevice(), 'patches')
-    const menu = (await screen.findAllByRole('button', { name: /^Actions for / }))[0]!
-    const patch = menu.getAttribute('aria-label')!.replace(/^Actions for /, '')
+    const add = await screen.findByRole('button', { name: /^Tag / })
+    const patch = add.getAttribute('aria-label')!.replace(/^Tag /, '')
     const name = `Tags for ${patch}`
-    await user.click(menu)
-    await user.click(screen.getAllByRole('menuitem', { name: 'Tags…' })[0]!)
+    await user.click(add)
     // The same tag picker as a sample's, in a dialog, its New tag field focused.
     const dialog = screen.getByRole('dialog', { name })
     const field = within(dialog).getByRole('textbox', { name: 'New tag' })
@@ -504,7 +501,7 @@ describe('Patches screen', () => {
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual(['big pad', 'intro'])
-    await user.type(screen.getByRole('searchbox', { name: 'Search patches' }), 'intro')
+    await user.type(screen.getByRole('searchbox', { name: 'Search patches and tags' }), 'intro')
     expect(screen.getByText('1 patch')).toBeTruthy()
 
     // Each chip has a button to take the tag off; the buttons are one tab stop, moved by arrows.
@@ -575,7 +572,7 @@ describe('MD-7 link', () => {
     await user.click(screen.getByRole('button', { name: 'Editor settings' }))
     const settings = screen.getByRole('dialog', { name: 'Settings' })
     expect(within(settings).getByText(/Connected: listening/)).toBeTruthy()
-    expect(within(settings).getByRole('region', { name: 'This browser' })).toBeTruthy()
+    expect(within(settings).getByRole('region', { name: 'Local storage' })).toBeTruthy()
     await user.click(within(settings).getByRole('button', { name: 'Close' }))
 
     // The log opens from the footer.

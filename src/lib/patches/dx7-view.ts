@@ -1,7 +1,6 @@
 /**
  * A DX7 voice as the patch panel shows it: the algorithm and its routing, each operator's role,
- * output, frequency and envelope, the LFO and the pitch envelope. The parameters the MD-7's
- * engine never reads (ref 08 §2.2) are kept apart, so the panel can say so.
+ * output, frequency and envelope, the LFO and the pitch envelope.
  */
 import { dx7Routing, type Dx7Routing } from './dx7-algorithms'
 import type { Dx7Voice } from './dx7'
@@ -19,10 +18,7 @@ export type Dx7Frequency =
   | { readonly mode: 'ratio'; readonly ratio: number }
   | { readonly mode: 'fixed'; readonly hz: number }
 
-/** The keyboard level scaling curves, in VCED order. */
-const DX7_CURVES = ['minusLinear', 'minusExp', 'plusExp', 'plusLinear'] as const
-
-export interface Dx7OperatorView {
+interface Dx7OperatorView {
   /** 1 to 6. */
   readonly id: number
   readonly role: 'carrier' | 'modulator'
@@ -34,17 +30,6 @@ export interface Dx7OperatorView {
   /** 0..3. */
   readonly ampModSensitivity: number
   readonly envelope: Dx7EnvelopeView
-  /** Stored in the voice; the MD-7 plays without them. */
-  readonly unused: {
-    readonly velocitySensitivity: number
-    readonly rateScaling: number
-    /** The break point's note, such as C3. */
-    readonly breakPoint: string
-    readonly leftDepth: number
-    readonly rightDepth: number
-    readonly leftCurve: (typeof DX7_CURVES)[number]
-    readonly rightCurve: (typeof DX7_CURVES)[number]
-  }
 }
 
 /** The LFO waves, in VCED order. */
@@ -77,14 +62,6 @@ export interface Dx7PanelView {
     readonly pitchModSensitivity: number
   }
   readonly pitchEnvelope: Dx7EnvelopeView
-  /** Stored in the voice; the MD-7 plays without them. */
-  readonly unused: {
-    readonly lfoDelay: number
-    readonly lfoSync: boolean
-    readonly oscillatorSync: boolean
-    /** Semitones from C3, −24..+24. */
-    readonly transpose: number
-  }
 }
 
 /** The frequency an operator plays: coarse 0 is a ratio of 0.5; fixed mode is 1 Hz to ~9.8 kHz. */
@@ -118,15 +95,6 @@ export function dx7Panel(voice: Dx7Voice): Dx7PanelView {
       detune: op.detune - 7,
       ampModSensitivity: op.ampModSensitivity,
       envelope: { rates: four(op.envelope.rates), levels: four(op.envelope.levels) },
-      unused: {
-        velocitySensitivity: op.velocitySensitivity,
-        rateScaling: op.rateScaling,
-        breakPoint: dx7BreakPointNote(op.levelScaling.breakPoint),
-        leftDepth: op.levelScaling.leftDepth,
-        rightDepth: op.levelScaling.rightDepth,
-        leftCurve: DX7_CURVES[op.levelScaling.leftCurve & 3],
-        rightCurve: DX7_CURVES[op.levelScaling.rightCurve & 3],
-      },
     })),
     lfo: {
       wave: DX7_LFO_WAVES[Math.min(voice.lfo.wave, DX7_LFO_WAVES.length - 1)],
@@ -138,12 +106,6 @@ export function dx7Panel(voice: Dx7Voice): Dx7PanelView {
     pitchEnvelope: {
       rates: four(voice.pitchEnvelope.rates),
       levels: four(voice.pitchEnvelope.levels),
-    },
-    unused: {
-      lfoDelay: voice.lfo.delay,
-      lfoSync: voice.lfo.sync,
-      oscillatorSync: voice.oscillatorSync,
-      transpose: voice.transpose - 24,
     },
   }
 }

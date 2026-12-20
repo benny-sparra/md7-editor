@@ -112,7 +112,7 @@ describe('usePatches', () => {
     expect(after.state.results[1].junoEdit).toBe(before.state.results[1].junoEdit)
     expect(after.state.results[1].tags).toBe(before.state.results[1].tags)
     expect(after.state.tags).toBe(before.state.tags)
-    for (const name of ['toggleFavourite', 'setTags', 'tag', 'editJuno'] as const) {
+    for (const name of ['toggleFavourite', 'tag', 'editJuno'] as const) {
       expect(after.actions[name]).toBe(before.actions[name])
     }
   })
@@ -153,7 +153,7 @@ describe('usePatches', () => {
     expect(result.current.state.results[5]).toMatchObject({ favourite: true, tags: ['warm'] })
 
     await act(() => result.current.actions.toggleFavourite(7))
-    await act(() => result.current.actions.setTags(7, [' bright ', '', 'lead', 'bright']))
+    await act(() => result.current.actions.tag(7, ' bright , , lead, bright', true))
     expect(device.patchMeta.items.get(7)).toEqual({
       index: 7,
       favourite: true,

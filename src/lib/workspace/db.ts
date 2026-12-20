@@ -12,7 +12,7 @@ import {
 } from 'idb'
 import type { SetRecord, SetVersion } from '@/lib/sets/types'
 import { normaliseTags, tagKey } from './samples-shared'
-import type { LibrarySample, MyPatch, PatchMeta } from './types'
+import type { LibrarySample, PatchMeta } from './types'
 
 export const DB_NAME = 'md7-editor'
 
@@ -61,15 +61,6 @@ interface WorkspaceSchema extends DBSchema {
     /** The card path, lower-cased. */
     key: string
     value: { file: string }
-  }
-  libraryFavourites: {
-    /** The sound library voice id, `bankId:slot`. */
-    key: string
-    value: { id: string }
-  }
-  myPatches: {
-    key: string
-    value: MyPatch
   }
   sets: {
     key: string
@@ -147,10 +138,8 @@ export const MIGRATIONS: readonly Migration[] = [
       return step(await cursor.continue())
     })
   },
-  // v6: favourite sound library voices (docs/plan/sound-library.md §4), by voice id.
-  (db) => {
-    db.createObjectStore('libraryFavourites', { keyPath: 'id' })
-  },
+  // v6: added favourite DX7 library voices, which v10 takes away.
+  () => {},
   // v7: sample roles (docs/plan/tagging.md §5). No sample has one yet, so nothing to rewrite; a
   // sample without a role stays out of the index.
   (_db, transaction) => {
@@ -189,9 +178,15 @@ export const MIGRATIONS: readonly Migration[] = [
       return step(await cursor.continue())
     })
   },
-  // v9: the user's own patches, copied from the sound library.
+  // v9: added My patches, the voices copied from the DX7 libraries, which v10 takes away.
+  () => {},
+  // v10: the DX7 libraries and My patches are gone, with anything kept in them. A database that
+  // skipped v6 and v9 above never had their stores.
   (db) => {
-    db.createObjectStore('myPatches', { keyPath: 'id' })
+    const names = db.objectStoreNames as DOMStringList
+    for (const name of ['libraryFavourites', 'myPatches']) {
+      if (names.contains(name)) (db as unknown as IDBPDatabase).deleteObjectStore(name)
+    }
   },
 ]
 

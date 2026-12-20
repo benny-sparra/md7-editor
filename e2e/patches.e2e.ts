@@ -4,33 +4,98 @@ import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { seedCard } from './support/card.ts'
 import { openCardAsSet } from './support/sets.ts'
 
-test('lists user patches after the factory ones and edits one in place', async ({ page }) => {
+test('lists user patches after the factory ones and edits one under its name', async ({ page }) => {
   await seedCard(page, typicalCard())
   await page.goto('/?emulator=0')
   await openCardAsSet(page)
 
-  await page.getByRole('link', { name: 'Patches' }).click()
+  await page.getByRole('link', { name: 'Synth' }).click()
   const user = page.getByRole('tab', { name: 'User 9' })
   await user.click()
   const panel = page.getByRole('tabpanel', { name: 'User 9' })
-  await expect(panel.getByRole('rowheader')).toHaveCount(9)
+  await expect(panel.getByRole('list', { name: 'Patches' }).locator('> li')).toHaveCount(9)
 
-  const kick = panel.getByRole('button', { name: 'KICK.wav: edit user patch 258' })
-  await kick.click()
-  await expect(kick).toHaveAttribute('aria-expanded', 'true')
-  await expect(panel.getByRole('tab', { name: 'Trim and tune' })).toBeVisible()
-  await expect(panel.getByRole('tab', { name: 'Edit audio' })).toBeVisible()
+  await panel.getByRole('button', { name: 'KICK.wav', exact: true }).click()
+  const shown = page.getByRole('region', { name: 'KICK.wav' })
+  await shown.getByRole('button', { name: 'Edit sample' }).click()
+  await expect(shown.getByRole('tab', { name: 'Trim and tune' })).toBeVisible()
+  await expect(shown.getByRole('tab', { name: 'Edit audio' })).toBeVisible()
+  // It slides shut, and is gone once it has.
+  const edit = shown.getByRole('button', { name: 'Edit sample' })
+  await expect(edit).toHaveAttribute('aria-expanded', 'true')
+  await edit.click()
+  await expect(edit).toHaveAttribute('aria-expanded', 'false')
+  await expect(shown.locator('[role="tab"]')).toHaveCount(0)
+  await expect(edit).toBeFocused()
+})
+
+test('steps through the patches from the box, then from the editor', async ({ page }) => {
+  await page.goto('/?emulator=1')
+  await page.getByRole('link', { name: 'Synth' }).click()
+  const box = (name: string) => page.getByRole('region', { name, exact: true })
+  await expect(box('Juno A11 Brass Set 1')).toBeVisible()
+  // The patch changes on a connected MD-7 too, once the keyboard plays there.
+  await page.getByRole('button', { name: 'Keyboard', exact: true }).click()
+  await page.getByRole('radio', { name: 'Browser' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('radio', { name: 'MD-7' })).toBeChecked()
+
+  // Side by side, the columns read down one and then the next.
+  const row = async (index: number) =>
+    (await page.getByRole('list', { name: 'Patches' }).locator('> li').nth(index).boundingBox())!
+  const [first, second] = [await row(0), await row(1)]
+  expect(second.x).toBe(first.x)
+  expect(second.y).toBeGreaterThan(first.y)
+
+  const next = page.getByRole('button', { name: 'Next patch' })
+  await next.focus()
+  await page.keyboard.press('Enter')
+  await expect(box('Juno A12 Brass Swell')).toBeVisible()
+  await expect(next).toBeFocused()
+
+  await page.getByRole('button', { name: 'Edit sound' }).click()
+  await next.click()
+  await expect(page.getByRole('region', { name: 'Settings of Juno A13 Trumpet' })).toBeVisible()
+  await expect(
+    page.getByRole('list', { name: 'Patches' }).locator('[aria-current="true"]'),
+  ).toHaveText(/Juno A13 Trumpet/)
+})
+
+test('keeps the search in view down the long list, clear of focus, and shows matches from the first', async ({
+  page,
+}) => {
+  await page.goto('/?emulator=0')
+  await page.getByRole('link', { name: 'Synth' }).click()
+  const list = page.getByRole('list', { name: 'Patches' })
+  await page.mouse.move(400, 400)
+  await page.mouse.wheel(0, 3000)
+  const search = page.getByRole('searchbox', { name: 'Search patches and tags' })
+  await expect(
+    list.getByRole('button', { name: 'Juno A11 Brass Set 1', exact: true }),
+  ).not.toBeInViewport()
+  await expect(search).toBeInViewport({ ratio: 1 })
+
+  // Tabbing back up the list, the focused row isn't hidden under the header.
+  await list.getByRole('button', { name: 'Juno A81 Gong (play low chords)', exact: true }).focus()
+  for (let press = 0; press < 40; press += 1) await page.keyboard.press('Shift+Tab')
+  const header = await page.locator('[data-sticky-header]').boundingBox()
+  const focused = await page.locator(':focus').boundingBox()
+  expect(focused!.y).toBeGreaterThanOrEqual(header!.y + header!.height)
+
+  await search.fill('trumpet')
+  await expect(list.getByRole('button', { name: 'Juno A13 Trumpet', exact: true })).toBeInViewport()
+  await expect(search).toBeFocused()
 })
 
 test('tags factory patches with the tag picker, suggests the tags in use and finds them', async ({
   page,
 }) => {
   await page.goto('/?emulator=0')
-  await page.getByRole('link', { name: 'Patches' }).click()
+  await page.getByRole('link', { name: 'Synth' }).click()
 
   const tagPatch = async (patch: string, typed: string) => {
-    await page.getByRole('button', { name: `Actions for ${patch}` }).click()
-    await page.getByRole('menuitem', { name: 'Tags…' }).click()
+    await page.getByRole('button', { name: patch, exact: true }).click()
+    await page.getByRole('button', { name: `Tag ${patch}` }).click()
     const dialog = page.getByRole('dialog', { name: `Tags for ${patch}` })
     const field = dialog.getByRole('textbox', { name: 'New tag' })
     await expect(field).toBeFocused()
@@ -55,34 +120,20 @@ test('tags factory patches with the tag picker, suggests the tags in use and fin
   await page.keyboard.press('Escape')
   await expect(second).toBeHidden()
 
-  await page.getByRole('searchbox', { name: 'Search patches' }).fill('horns intro')
+  await page.getByRole('searchbox', { name: 'Search patches and tags' }).fill('horns intro')
   await expect(page.getByText('1 patch', { exact: true })).toBeVisible()
-  await page.getByRole('searchbox', { name: 'Search patches' }).fill('')
+  await page.getByRole('searchbox', { name: 'Search patches and tags' }).fill('')
 
-  // The patch's details have a Tags tab too, like a slot's edit area.
-  await page.getByRole('button', { name: 'Juno A12 Brass Swell: settings and tags' }).click()
-  const details = page.getByRole('region', { name: 'Details of Juno A12 Brass Swell' })
-  await details.getByRole('tab', { name: 'Tags' }).click()
-  const field = details.getByRole('combobox', { name: 'New tag' })
-  await field.fill('in')
-  await details.getByRole('option', { name: /^intro/ }).click()
+  // The chosen patch's panel opens the same picker, and shows its tags.
+  await page.getByRole('button', { name: 'Juno A12 Brass Swell', exact: true }).click()
+  await page.getByRole('button', { name: 'Tag Juno A12 Brass Swell' }).click()
+  const picker = page.getByRole('dialog', { name: 'Tags for Juno A12 Brass Swell' })
+  await picker.getByRole('checkbox', { name: 'intro' }).click()
+  await picker.getByRole('button', { name: 'Close' }).click()
   await expect(
-    details.getByRole('list', { name: 'Tags for Juno A12 Brass Swell' }).getByRole('listitem'),
+    page.getByRole('list', { name: 'Tags for Juno A12 Brass Swell' }).getByRole('listitem'),
   ).toHaveText(['horns', 'intro'])
   await page.getByRole('button', { name: 'Take intro off Juno A12 Brass Swell' }).click()
   await page.getByRole('button', { name: 'Take horns off Juno A12 Brass Swell' }).click()
   await expect(page.getByRole('list', { name: 'Tags for Juno A12 Brass Swell' })).toHaveCount(0)
-})
-
-test('loads a picked patch on the MD-7 and sets its sound from the keyboard', async ({ page }) => {
-  await page.goto('/patches?emulator=1')
-  const panel = page.getByRole('region', { name: 'On your MD-7' })
-  await page.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' }).click()
-  await expect(panel.getByRole('status')).toHaveText('Sent DX7 BRASS 1 to the MD-7.')
-
-  await panel.getByText('Sound controls').press('Enter')
-  const cutoff = panel.getByRole('slider', { name: 'Cutoff' })
-  await expect(cutoff).toHaveAttribute('aria-valuetext', 'Not set')
-  await cutoff.press('ArrowLeft')
-  await expect(cutoff).toHaveAttribute('aria-valuetext', '126')
 })

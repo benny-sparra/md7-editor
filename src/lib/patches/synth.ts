@@ -44,11 +44,17 @@ export interface PatchSynth extends NoteSender {
   playPatch(wire: string): void
   /** Releases every note that is sounding. */
   stop(): void
+  /** Calls `listener` as each note starts. Returns what stops that. */
+  onNote(listener: () => void): () => void
+  /** Fills `into` with the latest of what's heard, or returns false with nothing to read. */
+  readOutput(into: Float32Array<ArrayBuffer>): boolean
 }
 
 /** The loaded engine: it takes AMY wire messages. */
 export interface AmyEngine {
   send(message: string): void
+  /** As `PatchSynth.readOutput`. */
+  readOutput(into: Float32Array<ArrayBuffer>): boolean
 }
 
 /** The first of AMY's user patch slots, 1024–1055, which it keeps in RAM. */
@@ -79,6 +85,7 @@ export function createAmySynth(loadEngine: () => Promise<AmyEngine>): PatchSynth
     for (const note of sounding) noteOff(note)
   }
   let patch: string | null = null
+  const listeners = new Set<() => void>()
   return {
     load() {
       loading ??= loadEngine().then(
@@ -106,13 +113,19 @@ export function createAmySynth(loadEngine: () => Promise<AmyEngine>): PatchSynth
     noteOn(note) {
       sounding.add(note)
       send(`i${SYNTH}n${note}l1Z`)
+      for (const listener of listeners) listener()
     },
     noteOff,
     stop,
+    onNote(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    readOutput: (into) => engine?.readOutput(into) ?? false,
   }
 }
 
 /** A synth that makes no sound, for the emulator. */
 export function createSilentSynth(): PatchSynth {
-  return createAmySynth(() => Promise.resolve({ send: () => {} }))
+  return createAmySynth(() => Promise.resolve({ send: () => {}, readOutput: () => false }))
 }

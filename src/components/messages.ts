@@ -8,7 +8,8 @@ import { KIT_FIRST_NOTE, type Issue } from '@/lib/card/types'
 import type { DeviceErrorCode } from '@/lib/device/errors'
 import type { PatchSynthErrorCode } from '@/lib/patches/synth'
 import type { EditIssueCode } from '@/lib/wav/edit'
-import type { ParamDisplay } from '@/lib/params/types'
+import type { ParamSnapshot } from '@/lib/params/sync'
+import type { ParamDef, ParamDisplay } from '@/lib/params/types'
 
 /**
  * Looks up a key that is only known at run time, such as a parameter's `labelKey`. Typed keys
@@ -73,4 +74,23 @@ export function paramValue(t: TFunction, display: ParamDisplay, locale: string):
     signDisplay: display.signed ? 'exceptZero' : 'auto',
   }).format(display.value)
   return display.unit ? tKey(t, `units.${display.unit}`, { value: number }) : number
+}
+
+/** Why the MD-7 didn't take a change to one of `params`. */
+export function paramProblem(
+  t: TFunction,
+  problem: NonNullable<ParamSnapshot['problem']>,
+  params: readonly ParamDef[],
+  language: string,
+): string | null {
+  const def = params.find((each) => each.id === problem.id)
+  if (!def) return null
+  const name = tKey(t, def.labelKey)
+  if (problem.code === 'kept') {
+    const value = paramValue(t, def.format(problem.value), language)
+    if (def.id === 'octave') return t('live.kept.octave', { value })
+    return t('live.kept.other', { name, value })
+  }
+  if (problem.code === 'busy') return t('live.busy', { name })
+  return t('live.failed', { name, reason: errorMessage(t, `device.${problem.code}`) })
 }

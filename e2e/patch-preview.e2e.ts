@@ -1,5 +1,6 @@
 /** Hearing patches in the browser, with no MD-7: Play, the keyboard, and editing a patch. */
 import { expect, test, type Page } from '@playwright/test'
+import { openDetails } from './support/patches.ts'
 
 /**
  * Stands in for AMY's `amy.js`, keeping the messages sent to it: a test can't hear audio, and
@@ -33,14 +34,14 @@ test('edits a Juno patch and plays the edit, which a reload keeps', async ({ pag
     route.fulfill({ contentType: 'text/javascript', body: STUB }),
   )
   await page.goto('/?emulator=0')
-  await page.getByRole('link', { name: 'Patches' }).click()
+  await page.getByRole('link', { name: 'Synth' }).click()
   const play = page.getByRole('button', { name: `Play ${PATCH}` })
   await expect(play).toBeEnabled()
   // The engine waits for the first Play.
   expect(fetched).toEqual([])
 
   await play.click()
-  const stop = page.getByRole('row', { name: PATCH }).getByRole('button', { name: 'Stop' })
+  const stop = page.getByRole('list', { name: 'Patches' }).getByRole('button', { name: 'Stop' })
   await expect(stop).toHaveAttribute('aria-pressed', 'true')
   // The phrase, then the button is Play again.
   await expect(play).toHaveAttribute('aria-pressed', 'false')
@@ -48,7 +49,7 @@ test('edits a Juno patch and plays the edit, which a reload keeps', async ({ pag
   expect((await sent(page)).slice(2, 5)).toEqual(['i1K1024iv4Z', 'i1n48l1Z', 'i1n48l0Z'])
   const [factory] = await patches(page)
 
-  await page.getByRole('button', { name: `${PATCH}: settings and tags` }).click()
+  await openDetails(page, PATCH)
   const panel = page.getByRole('region', { name: `Settings of ${PATCH}` })
   const cutoff = panel.getByRole('group', { name: 'VCF' }).getByRole('slider', { name: 'Cutoff' })
   await cutoff.focus()
@@ -66,7 +67,7 @@ test('edits a Juno patch and plays the edit, which a reload keeps', async ({ pag
   expect((await patches(page))[1]).not.toBe(factory)
 
   await page.reload()
-  await page.getByRole('button', { name: `${PATCH}: settings and tags` }).click()
+  await openDetails(page, PATCH)
   await expect(cutoff).toHaveValue('1')
   await expect(range.getByRole('radio', { name: '4′' })).toBeChecked()
 
@@ -84,7 +85,7 @@ test('plays a DX7 patch from the keyboard', async ({ page }) => {
     route.fulfill({ contentType: 'text/javascript', body: STUB }),
   )
   await page.goto('/?emulator=0')
-  await page.getByRole('link', { name: 'Patches' }).click()
+  await page.getByRole('link', { name: 'Synth' }).click()
   const play = page.getByRole('button', { name: 'Play DX7 BRASS 1' })
   await play.focus()
   await page.keyboard.press('Enter')
@@ -100,13 +101,13 @@ test('holds notes on the keyboard for as long as a key or the pointer is down', 
     route.fulfill({ contentType: 'text/javascript', body: STUB }),
   )
   await page.goto('/?emulator=0')
-  await page.getByRole('link', { name: 'Patches' }).click()
+  await page.getByRole('link', { name: 'Synth' }).click()
   const toggle = page.getByRole('button', { name: 'Keyboard', exact: true })
   await toggle.click()
   const keyboard = page.getByRole('complementary', { name: 'Keyboard' })
   const key = (note: string) => keyboard.getByRole('button', { name: `Key ${note}`, exact: true })
   await expect(key('C4')).toBeFocused()
-  await page.getByRole('button', { name: 'DX7 TAKE OFF: settings and tags' }).click()
+  await openDetails(page, 'DX7 TAKE OFF')
   const notes = async () => (await sent(page)).filter((message) => /^i1n\d+l[01]Z$/.test(message))
 
   await key('C4').focus()
@@ -167,9 +168,8 @@ test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async
     route.fulfill({ contentType: 'text/javascript', body: STUB }),
   )
   await page.goto('/?emulator=0')
-  await page.getByRole('link', { name: 'Patches' }).click()
-  const open = page.getByRole('button', { name: 'DX7 BRASS 1: settings and tags' })
-  await open.click()
+  await page.getByRole('link', { name: 'Synth' }).click()
+  await openDetails(page, 'DX7 BRASS 1')
   const panel = page.getByRole('region', { name: 'Settings of DX7 BRASS 1' })
   await page.getByRole('button', { name: 'Keyboard', exact: true }).click()
   const key = page.getByRole('button', { name: 'Key C4', exact: true })
@@ -198,7 +198,7 @@ test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async
   expect(new Set(await patches(page)).size).toBe(3)
 
   await page.reload()
-  await open.click()
+  await openDetails(page, 'DX7 BRASS 1')
   await expect(coarse).toHaveValue('1')
   await expect(algorithm.getByRole('radio', { name: '1', exact: true })).toBeChecked()
 
@@ -214,7 +214,7 @@ test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async
 
 test('starts the real engine on Play', async ({ page }) => {
   await page.goto('/?emulator=0')
-  await page.getByRole('link', { name: 'Patches' }).click()
+  await page.getByRole('link', { name: 'Synth' }).click()
   const engine = page.waitForResponse('**/amy/9c739c7/amy.wasm')
   const play = page.getByRole('button', { name: `Play ${PATCH}` })
   await play.click()

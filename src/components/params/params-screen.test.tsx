@@ -7,6 +7,9 @@ import { fakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { giveCard } from '@/lib/device/virtual-md7-card'
 
+// Old `/sound` links open the Sound design window over Synth.
+vi.setConfig({ testTimeout: 20_000 })
+
 beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 })
@@ -40,10 +43,14 @@ const enabled = async (name: string) => {
   return found
 }
 
-describe('Sound screen', () => {
+describe('Sound design', () => {
   it('moves the filter type with the arrow keys as one group', async () => {
     const { unit, user } = open('sound')
-    const lp24 = await screen.findByRole('radio', { name: 'Low pass 24 dB' }, { timeout: 5000 })
+    const lp24 = await screen.findByRole(
+      'radio',
+      { name: 'LP24, Low pass 24 dB' },
+      { timeout: 10_000 },
+    )
     await waitFor(() => expect(lp24).toHaveProperty('checked', true), { timeout: 5000 })
     expect(screen.getByRole('group', { name: 'Filter type' })).toBeTruthy()
     lp24.focus()
@@ -56,12 +63,7 @@ describe('Sound screen', () => {
     const cutoff = await enabled('Filter cutoff')
     expect(cutoff.value).toBe('127')
 
-    const patch = await enabled('Patch')
-    await user.click(patch)
-    await user.click(await screen.findByRole('option', { name: /^1:/ }))
-    await waitFor(() => expect(unit.params.get('patch')).toBe(1))
-
-    const type = await screen.findByRole('radio', { name: 'High pass' }, { timeout: 5000 })
+    const type = await screen.findByRole('radio', { name: 'HP, High pass' }, { timeout: 5000 })
     await waitFor(() => expect(type).toHaveProperty('disabled', false), { timeout: 5000 })
     await user.click(type)
     await waitFor(() => expect(unit.params.get('filterType')).toBe(3))
@@ -73,38 +75,16 @@ describe('Sound screen', () => {
   it('says why the MD-7 kept a value', async () => {
     const { unit, user } = open('sound')
     unit.refusesParam = (name) => name === 'octave'
-    const octave = await screen.findByRole('radio', { name: '+2' })
+    const octave = await screen.findByRole('radio', { name: '+2' }, { timeout: 5000 })
     await waitFor(() => expect(octave.matches(':disabled')).toBe(false), { timeout: 5000 })
     await user.click(octave)
     await shows(/It only changes while Free Play is showing/)
     expect(screen.getByRole('radio', { name: '0' })).toHaveProperty('checked', true)
   })
 
-  it('narrows the patch list by what is typed, and chooses with the keyboard', async () => {
+  it('centres the bend with its button, and on closing the window', async () => {
     const { unit, user } = open('sound')
-    const patch = await enabled('Patch')
-    await user.click(patch)
-    const all = (await screen.findAllByRole('option')).length
-    await user.keyboard('brass')
-    const left = screen.getAllByRole('option')
-    expect(left.length).toBeGreaterThan(0)
-    expect(left.length).toBeLessThan(all)
-    for (const option of left) expect(option.textContent?.toLowerCase()).toContain('brass')
-    await user.keyboard('{ArrowDown}{Enter}')
-    const picked = left[1].textContent ?? ''
-    await waitFor(() => expect(patch.textContent).toContain(picked))
-    expect(unit.params.get('patch')).toBe(Number(picked.split(':')[0]))
-    await user.click(patch)
-    await user.keyboard('zzzz')
-    expect(await screen.findByText('No patch matches')).toBeTruthy()
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('listbox')).toBeNull()
-    expect(document.activeElement).toBe(patch)
-  })
-
-  it('centres the bend with its button, and on leaving', async () => {
-    const { unit, user } = open('sound')
-    const centre = screen.findByRole('button', { name: 'Centre bend' })
+    const centre = screen.findByRole('button', { name: 'Centre bend' }, { timeout: 5000 })
     const bend = await enabled('Pitch bend')
     expect(await centre).toHaveProperty('disabled', true)
 
@@ -115,24 +95,32 @@ describe('Sound screen', () => {
 
     fireEvent.change(bend, { target: { value: '30' } })
     await waitFor(() => expect(unit.params.get('bend')).toBe(30))
-    await user.click(screen.getByRole('link', { name: 'Pads' }))
+    await user.click(screen.getByRole('button', { name: 'Close Sound design' }))
     await waitFor(() => expect(unit.params.get('bend')).toBe(0))
   })
 
-  it('disables everything and says why on firmware without parameters', async () => {
+  it('offers the plain MIDI controls, and says what an update adds, on older firmware', async () => {
     open('sound', 3)
-    await shows(/firmware can’t share these/)
-    const cutoff = await control('Filter cutoff')
-    expect(cutoff).toHaveProperty('disabled', true)
-    const describedBy = cutoff.getAttribute('aria-describedby')!
-    expect(document.getElementById(describedBy)?.textContent).toMatch(/firmware update/)
+    await shows(/firmware takes these by plain MIDI only/)
+    expect(await control('Cutoff')).toHaveProperty('disabled', false)
+    expect(screen.queryByLabelText('Filter cutoff')).toBeNull()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 })
 
 describe('Older firmware', () => {
+  it('disables the settings and says why when they can’t be shared', async () => {
+    open('settings', 3)
+    await shows(/firmware can’t share these/)
+    const led = await control('LED brightness')
+    expect(led).toHaveProperty('disabled', true)
+    const describedBy = led.getAttribute('aria-describedby')!
+    expect(document.getElementById(describedBy)?.textContent).toMatch(/firmware update/)
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  })
+
   it('says an update is needed when the MD-7 doesn’t answer at all', async () => {
-    window.history.replaceState(null, '', '/sound')
+    window.history.replaceState(null, '', '/settings')
     render(
       <DeviceProvider device={fakeDevice()}>
         <App />

@@ -4,11 +4,21 @@ import { dx7FactoryVoice } from './dx7'
 import { dx7ToAmy } from './dx7-amy'
 import { junoFactoryPatch } from './juno'
 import { junoToAmy } from './juno-amy'
-import { PatchSynthError, createAmySynth, createSilentSynth, toSynthErrorCode } from './synth'
+import {
+  PatchSynthError,
+  createAmySynth,
+  createSilentSynth,
+  toSynthErrorCode,
+  type AmyEngine,
+} from './synth'
 
 function fakeEngine() {
   const sent: string[] = []
-  const load = vi.fn(() => Promise.resolve({ send: (message: string) => void sent.push(message) }))
+  const engine: AmyEngine = {
+    send: (message) => void sent.push(message),
+    readOutput: (into) => into.length > 0,
+  }
+  const load = vi.fn(() => Promise.resolve(engine))
   return { sent, load }
 }
 
@@ -21,6 +31,23 @@ describe('createAmySynth', () => {
     await Promise.all([synth.load(), synth.load()])
     await synth.load()
     expect(load).toHaveBeenCalledOnce()
+  })
+
+  it('can be listened in on once loaded, and says when a note starts', async () => {
+    const { load } = fakeEngine()
+    const synth = createAmySynth(load)
+    const output = new Float32Array(8)
+    expect(synth.readOutput(output)).toBe(false)
+    await synth.load()
+    expect(synth.readOutput(output)).toBe(true)
+    const listener = vi.fn()
+    const stopListening = synth.onNote(listener)
+    synth.noteOn(60)
+    synth.noteOff(60)
+    expect(listener).toHaveBeenCalledOnce()
+    stopListening()
+    synth.noteOn(60)
+    expect(listener).toHaveBeenCalledOnce()
   })
 
   it('stores the patch as a user patch and loads it on synth 1 with four voices', async () => {

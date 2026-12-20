@@ -58,6 +58,21 @@ const surfaces = [
 
 const OCTAVES = ['octave-down-2', 'octave-down-1', 'octave-0', 'octave-up-1', 'octave-up-2']
 
+const DIALS = [
+  'dial-bend',
+  'dial-mod',
+  'dial-filter',
+  'dial-resonance',
+  'dial-envelope',
+  'dial-keyboard',
+  'dial-type',
+  'dial-vibrato',
+  'dial-attack',
+  'dial-decay',
+  'dial-sustain',
+  'dial-release',
+]
+
 type Pairing = { foreground: string; background: string; minimum: number }
 
 const pairings: Pairing[] = [
@@ -111,15 +126,17 @@ const pairings: Pairing[] = [
     { foreground: 'on-accent', background: octave, minimum: TEXT },
     ...surfaces.map((background) => ({ foreground: octave, background, minimum: NON_TEXT })),
   ]),
+  // A patch editor's sections: its outline, values and lit controls, and what is lit in a
+  // slot or a switch's well.
+  ...DIALS.flatMap((dial) => [
+    { foreground: dial, background: 'background', minimum: TEXT },
+    { foreground: dial, background: 'well', minimum: TEXT },
+  ]),
   // The key cap marking a patch switch's position, in its well.
   { foreground: 'key', background: 'well', minimum: NON_TEXT },
   // A patch's lit lamp: its lens and rim against the panel it sits on.
   { foreground: 'lamp', background: 'background', minimum: NON_TEXT },
   { foreground: 'lamp-rim', background: 'background', minimum: NON_TEXT },
-  // The printed kit sheet: its ink and table rules on paper.
-  { foreground: 'paper-ink', background: 'paper', minimum: TEXT },
-  { foreground: 'paper-ink-muted', background: 'paper', minimum: TEXT },
-  { foreground: 'paper-rule', background: 'paper', minimum: NON_TEXT },
   // The focus ring, and the edge that marks a text field or select, wherever one sits.
   ...surfaces.map((background) => ({ foreground: 'glow', background, minimum: NON_TEXT })),
   ...['background', 'surface', 'raised', 'well', 'chrome'].map((background) => ({

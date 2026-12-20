@@ -5,15 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Knob } from './knob'
 
-function Harness({
-  disabled = false,
-  readOnly = false,
-  onValue,
-}: {
-  disabled?: boolean
-  readOnly?: boolean
-  onValue?: () => void
-}) {
+function Harness({ disabled = false, onValue }: { disabled?: boolean; onValue?: () => void }) {
   const [value, setValue] = useState(50)
   return (
     <>
@@ -24,7 +16,6 @@ function Harness({
         max={100}
         value={value}
         disabled={disabled}
-        readOnly={readOnly}
         aria-valuetext={`${value} %`}
         onValueChange={(next) => {
           setValue(next)
@@ -78,15 +69,5 @@ describe('Knob', () => {
     expect(onValue).not.toHaveBeenCalled()
     await userEvent.tab()
     expect(document.activeElement).not.toBe(knob)
-  })
-  it('shows its value at full strength but takes no changes when read only', () => {
-    const onValue = vi.fn()
-    render(<Harness readOnly onValue={onValue} />)
-    const knob = screen.getByRole('slider', { name: 'Filter cutoff' })
-    expect(knob).toHaveProperty('disabled', true)
-    expect(knob.parentElement!.className).not.toContain('opacity-60')
-    fireEvent.pointerDown(knob.parentElement!, { button: 0, clientY: 100, pointerId: 1 })
-    fireEvent.pointerMove(knob.parentElement!, { clientY: 0, pointerId: 1 })
-    expect(onValue).not.toHaveBeenCalled()
   })
 })

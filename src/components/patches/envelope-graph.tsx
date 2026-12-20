@@ -4,6 +4,8 @@
  */
 import { useRef, type PointerEvent } from 'react'
 
+import { cn } from '@/lib/utils'
+
 const WIDTH = 400
 const HEIGHT = 180
 
@@ -16,6 +18,7 @@ export function EnvelopeGraph({
   path,
   points,
   baseline = 156,
+  compact = false,
   onDrag,
 }: {
   /** The line, in a 400 × 180 view box. */
@@ -24,6 +27,8 @@ export function EnvelopeGraph({
   points: readonly Point[]
   /** The height of silence, or of unchanged pitch, which the fill reaches to. */
   baseline?: number
+  /** Lower, for a small window. */
+  compact?: boolean
   /** A corner dragged to a new place. */
   onDrag: (point: number, x: number, y: number) => void
 }) {
@@ -48,7 +53,7 @@ export function EnvelopeGraph({
 
   return (
     <div aria-hidden data-envelope-graph className="rounded-xs bg-well p-1">
-      <div ref={box} className="relative h-28">
+      <div ref={box} className={cn('relative', compact ? 'h-16' : 'h-28')}>
         <svg
           className="absolute inset-0 size-full"
           preserveAspectRatio="none"

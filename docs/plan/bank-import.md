@@ -1,6 +1,7 @@
 # Bank import: your own DX7 and Juno-106 banks
 
-Status: proposal, 2026-12-06. Builds on the DX7 libraries in [sound-library.md](sound-library.md)
+Status: shelved, 2026-12-19, as the libraries view it builds on was removed. What follows is the
+original proposal, 2026-12-06. Builds on the DX7 libraries in [sound-library.md](sound-library.md)
 (PR #79), which this plan calls "the library".
 
 ## 1. Why

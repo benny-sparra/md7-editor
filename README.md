@@ -16,8 +16,9 @@ update rather than faking it.
   browser and can be exported as one zip.
 - **Pads:** assign the 13 keys (C4–C5) to slots on a drawing of the device, and play them. With the
   MD-7 plugged in over USB, the keys light as you play the hardware, with velocity and channel.
-- **Patches:** browse the 258 factory patches by bank, search them, and keep favourites and tags.
-  Copy voices from the DX7 libraries into My patches to play and change them.
+- **Synth:** browse and search the 258 factory patches by bank, step through and play
+  them in the browser or on a connected MD-7, change them in the browser, and keep favourites and
+  tags. The Sound design window, open over any screen, shapes a connected MD-7's sound.
 - **MIDI log:** see every message the MD-7 sends.
 
 ### What needs a firmware update

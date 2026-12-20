@@ -1,5 +1,5 @@
 /**
- * Plays the floating keyboard on a connected MD-7: loads the patch on it (Bank Select and Program
+ * Plays patches on a connected MD-7: loads the patch on it (Bank Select and Program
  * Change), then sends the notes. The MD-7 acts on both only in Free Play
  * (`@/lib/midi/md7-control`).
  */
@@ -11,6 +11,12 @@ import { md7PatchSelect, md7Report } from '@/lib/midi/md7-control'
 import { sendMidi } from '@/lib/midi/sent'
 import { midiNotes, type NoteSender } from '@/lib/patches/preview'
 import type { MonitorActions } from './use-monitor'
+
+/**
+ * Opens the MD-7 to play notes on a factory patch, loaded first if need be: `patch`, or the one the
+ * hook keeps loaded. Null with no patch, or no MD-7 to send to.
+ */
+export type OpenMd7 = (patch?: number | null) => Promise<NoteSender | null>
 
 export function useMd7Notes({
   patch,
@@ -27,32 +33,34 @@ export function useMd7Notes({
   /** The patch and channel last sent, until the MD-7 may be on something else. */
   const loaded = useRef<string | null>(null)
 
-  /** What plays the notes, the patch loaded first if need be; null with no MD-7 to send to. */
-  const open = useCallback(async (): Promise<NoteSender | null> => {
-    if (patch === null) return null
-    try {
-      const midi = await device.requestMidi()
-      // Outputs carry the same port names as inputs, so the input matcher finds them too.
-      const output = findMd7Inputs(midi.outputs())[0]?.input
-      if (!output) return null
-      const send = (bytes: Uint8Array) => {
-        try {
-          sendMidi(midi, output.id, bytes)
-        } catch {
-          // Unplugged with a note held: there is nothing left to tell.
+  const open = useCallback<OpenMd7>(
+    async (wantedPatch = patch) => {
+      if (wantedPatch === null) return null
+      try {
+        const midi = await device.requestMidi()
+        // Outputs carry the same port names as inputs, so the input matcher finds them too.
+        const output = findMd7Inputs(midi.outputs())[0]?.input
+        if (!output) return null
+        const send = (bytes: Uint8Array) => {
+          try {
+            sendMidi(midi, output.id, bytes)
+          } catch {
+            // Unplugged with a note held: there is nothing left to tell.
+          }
         }
+        // Only when it changes: loading a patch again would undo the sound controls set on it.
+        const wanted = `${wantedPatch}:${channel}`
+        if (loaded.current !== wanted) {
+          md7PatchSelect(wantedPatch, channel).forEach(send)
+          loaded.current = wanted
+        }
+        return midiNotes(send, channel)
+      } catch {
+        return null
       }
-      // Only when it changes: loading a patch again would undo the sound controls set on it.
-      const wanted = `${patch}:${channel}`
-      if (loaded.current !== wanted) {
-        md7PatchSelect(patch, channel).forEach(send)
-        loaded.current = wanted
-      }
-      return midiNotes(send, channel)
-    } catch {
-      return null
-    }
-  }, [device, patch, channel])
+    },
+    [device, patch, channel],
+  )
 
   // Loaded as soon as it's chosen, so it's there before the first note.
   useEffect(() => {

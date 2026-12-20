@@ -33,6 +33,8 @@ export interface PatchesState {
   favouritesOnly: boolean
   /** The patches that pass the search and favourites filter in the chosen bank. */
   results: PatchRow[]
+  /** One patch, whether or not it passes the filters. */
+  rowOf: (patch: FactoryPatch) => PatchRow
   /**
    * How many patches pass the search and favourites filter in each bank, whatever is chosen: what
    * choosing it would show.
@@ -51,7 +53,6 @@ export interface PatchesActions {
   setBank: (bank: PatchBank | null) => void
   setFavouritesOnly: (on: boolean) => void
   toggleFavourite: (index: number) => Promise<boolean>
-  setTags: (index: number, tags: readonly string[]) => Promise<boolean>
   /**
    * Puts each tag in `given` (comma-separated) on the patch or takes it off, spelt as another
    * patch already spells it; resolves to 1 if that changed the patch, else 0.
@@ -177,22 +178,30 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     return { juno: junoEditOf(item), dx7: dx7EditOf(item) }
   }, [])
 
+  const rowOf = useCallback(
+    (patch: FactoryPatch): PatchRow => {
+      const item = meta.get(patch.index)
+      return {
+        patch,
+        favourite: item?.favourite ?? false,
+        tags: item?.tags ?? NO_TAGS,
+        junoEdit: junoEditOf(item),
+        dx7Edit: dx7EditOf(item),
+        discClicks: discClicksFromZero(patch.index),
+      }
+    },
+    [meta],
+  )
+
   // Every bank's matches, then the chosen bank's.
   const matches = useMemo(
     () =>
       searchPatches(query, {
         tagsOf: (index) => meta.get(index)?.tags ?? NO_TAGS,
-      }).flatMap((patch): PatchRow[] => {
-        const item = meta.get(patch.index)
-        const favourite = item?.favourite ?? false
-        if (favouritesOnly && !favourite) return []
-        const tags = item?.tags ?? NO_TAGS
-        const junoEdit = junoEditOf(item)
-        const dx7Edit = dx7EditOf(item)
-        const discClicks = discClicksFromZero(patch.index)
-        return [{ patch, favourite, tags, junoEdit, dx7Edit, discClicks }]
-      }),
-    [query, favouritesOnly, meta],
+      })
+        .map(rowOf)
+        .filter((row) => !favouritesOnly || row.favourite),
+    [query, favouritesOnly, meta, rowOf],
   )
   const results = useMemo(
     () => (bank ? matches.filter((row) => row.patch.bank === bank) : matches),
@@ -228,11 +237,6 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     (index: number) => change(index, (current) => ({ ...current, favourite: !current.favourite })),
     [change],
   )
-  const setTags = useCallback(
-    (index: number, given: readonly string[]) =>
-      change(index, (current) => ({ ...current, tags: normaliseTags(given) })),
-    [change],
-  )
   const tag = useCallback(
     async (index: number, given: string, on: boolean) => {
       const known = countTags([...latest.current.values()])
@@ -256,13 +260,12 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
       editDx7,
       edits,
       toggleFavourite,
-      setTags,
       tag,
     }),
-    [setQuery, editJuno, editDx7, edits, toggleFavourite, setTags, tag],
+    [setQuery, editJuno, editDx7, edits, toggleFavourite, tag],
   )
   return {
-    state: { query, bank, favouritesOnly, results, counts, tags, loading, error },
+    state: { query, bank, favouritesOnly, results, rowOf, counts, tags, loading, error },
     actions,
   }
 }

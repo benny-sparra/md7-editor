@@ -12,7 +12,7 @@ for (const screen of SCREENS) {
   test(`opens ${screen.name} and says why it waits for firmware`, async ({ page }) => {
     await page.goto(screen.path)
     const nav = page.getByRole('navigation', { name: 'Screens' })
-    await expect(nav.getByRole('link', { name: 'Patches' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Synth' })).toBeVisible()
     await expect(nav.getByRole('link', { name: screen.name, exact: true })).toHaveCount(0)
 
     const main = page.getByRole('main')

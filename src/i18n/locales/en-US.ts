@@ -32,17 +32,8 @@ const enUS = {
   patches: {
     favouritesOnly: 'Favorites only',
     favourite: 'Favorite {{name}}',
-    action: {
-      favourite: 'Add to favorites',
-      unfavourite: 'Remove from favorites',
-    },
+    now: { favourite: 'Favorite' },
     col: { favourite: 'Favorite' },
-    library: {
-      credits: {
-        intro: 'The library bundles these collections, each under its own license.',
-        licence: { MIT: 'MIT license' },
-      },
-    },
   },
   live: { centre: 'Center bend' },
   errors: {

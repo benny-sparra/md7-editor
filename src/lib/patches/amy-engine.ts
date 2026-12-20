@@ -31,6 +31,37 @@ export interface AmyHost {
   readonly isolated: boolean
   loadFactory(url: string): Promise<AmyFactory>
   wait(ms: number): Promise<void>
+  /** Listens in on whatever `start` connects to the speakers. */
+  tap(start: () => Promise<void>): Promise<AmyEngine['readOutput']>
+}
+
+/**
+ * AMY connects its own node to the speakers and keeps it to itself, so `connect` is watched while
+ * its audio starts, and an analyser put beside the speakers.
+ */
+async function tapOutput(start: () => Promise<void>): Promise<AmyEngine['readOutput']> {
+  let analyser: AnalyserNode | null = null
+  const { prototype } = AudioNode
+  // Called below on the node it was asked of.
+  // oxlint-disable-next-line typescript/unbound-method
+  const { connect } = prototype
+  prototype.connect = function (this: AudioNode, ...args: unknown[]) {
+    const [destination] = args
+    if (destination instanceof AudioDestinationNode && !analyser) {
+      analyser = new AnalyserNode(this.context, { fftSize: 2048 })
+      Reflect.apply(connect, this, [analyser])
+    }
+    return Reflect.apply(connect, this, args)
+  } as typeof connect
+  try {
+    await start()
+  } finally {
+    prototype.connect = connect
+  }
+  return (into) => {
+    analyser?.getFloatTimeDomainData(into)
+    return analyser !== null
+  }
 }
 
 function loadScript(url: string): Promise<AmyFactory> {
@@ -57,6 +88,7 @@ const browserHost: AmyHost = {
   },
   loadFactory: loadScript,
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  tap: tapOutput,
 }
 
 /** Loads the engine and starts audio. Rejects with a `PatchSynthError`. Call from a user gesture. */
@@ -77,13 +109,15 @@ export async function loadAmyEngine(host: AmyHost = browserHost): Promise<AmyEng
     // Without AMY's default synths and start-up bleep: the preview loads the one synth it plays.
     amy.cwrap('amy_start_web_no_synths', null, [])()
     const startAudio = amy.cwrap('amy_live_start_web', null, [], { async: true })
-    await Promise.race([startAudio(), host.wait(START_MS)])
-    // AMY's clock counts the samples it has rendered, so it moves only once audio is running.
-    for (let waited = 0; clock() === 0; waited += POLL_MS) {
-      if (waited >= START_MS) throw new Error('audio did not start')
-      await host.wait(POLL_MS)
-    }
-    return { send: (message) => void send(message) }
+    const readOutput = await host.tap(async () => {
+      await Promise.race([startAudio(), host.wait(START_MS)])
+      // AMY's clock counts the samples it has rendered, so it moves only once audio is running.
+      for (let waited = 0; clock() === 0; waited += POLL_MS) {
+        if (waited >= START_MS) throw new Error('audio did not start')
+        await host.wait(POLL_MS)
+      }
+    })
+    return { send: (message) => void send(message), readOutput }
   } catch (cause) {
     throw new PatchSynthError('synth.start-failed', { cause })
   }

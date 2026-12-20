@@ -1,9 +1,9 @@
 /**
  * Editor settings, dropped down from the header: the nuts and bolts rather than the MD-7's own
- * settings (the Settings screen): the MD-7 link, language, the open card's backups, the local
- * workspace's storage, and what this browser can do.
+ * settings (the Settings screen): the MD-7 link, language, the open card's backups and the local
+ * workspace's storage.
  */
-import { Archive, Check, Cog, Globe, HardDrive, Languages, Minus, Usb, X } from 'lucide-react'
+import { Archive, Cog, HardDrive, Languages, Usb, X } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -20,13 +20,7 @@ import type { SetController } from '@/hooks/use-set'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { changeLocale } from '@/i18n'
 import { supportedLocales, type SupportedLocale } from '@/i18n/locale'
-import {
-  midiSupported,
-  persistStorage,
-  storageStatus,
-  type StorageStatus,
-} from '@/lib/device/browser-status'
-import { useDevice } from '@/lib/device/device-provider'
+import { persistStorage, storageStatus, type StorageStatus } from '@/lib/device/browser-status'
 import { cn } from '@/lib/utils'
 import { formatBytes } from '@/components/format'
 import { Button, inputClass } from '@/components/ui/controls'
@@ -101,36 +95,6 @@ function LanguageSection() {
           </option>
         ))}
       </select>
-    </Section>
-  )
-}
-
-function BrowserSection() {
-  const { t } = useTranslation()
-  const { cardSupport } = useDevice()
-  const rows: [string, boolean][] = [
-    [t('editorSettings.support.midi'), midiSupported()],
-    [t('editorSettings.support.picker'), cardSupport.picker],
-    [t('editorSettings.support.opfs'), cardSupport.opfs],
-    [t('editorSettings.support.move'), cardSupport.move],
-  ]
-  return (
-    <Section icon={Globe} title={t('editorSettings.browser')}>
-      <ul className="grid grid-cols-2 gap-1 text-sm">
-        {rows.map(([label, ok]) => (
-          <li key={label} className="flex items-center gap-2">
-            {ok ? (
-              <Check size={14} aria-hidden className="shrink-0 text-glow" />
-            ) : (
-              <Minus size={14} aria-hidden className="shrink-0 text-muted-foreground" />
-            )}
-            <span className={ok ? 'text-heading' : 'text-muted-foreground'}>{label}</span>
-            <span className="sr-only">
-              {ok ? t('editorSettings.support.yes') : t('editorSettings.support.no')}
-            </span>
-          </li>
-        ))}
-      </ul>
     </Section>
   )
 }
@@ -325,7 +289,6 @@ export function SettingsMenu({
               </Section>
             )}
             <StorageSection />
-            <BrowserSection />
           </div>
         </div>
       )}

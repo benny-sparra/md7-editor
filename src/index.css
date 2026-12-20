@@ -66,14 +66,26 @@
   --color-lamp: #1fd8c4;
   --color-lamp-rim: #d9fffa;
 
+  /*
+   * The colours the MD-7's Free Play screen gives its dials (md7_display
+   * `main/modes/mode_freeplay.c:216`), worn by the same settings in a patch's editor through
+   * `data-dial`. Each is text on the editor's ground.
+   */
+  --color-dial-bend: #ffaa00;
+  --color-dial-mod: #ff55cc;
+  --color-dial-filter: #55ccff;
+  --color-dial-resonance: #aa88ff;
+  --color-dial-envelope: #ff6688;
+  --color-dial-keyboard: #44ee99;
+  --color-dial-type: #eedd44;
+  --color-dial-vibrato: #33ffcc;
+  --color-dial-attack: #ffcc33;
+  --color-dial-decay: #ff8833;
+  --color-dial-sustain: #33ccff;
+  --color-dial-release: #9966ff;
+
   /* The green the MD-7's mode menu marks its chosen row with. */
   --color-device-menu: #2fe0a0;
-
-  /* Paper: the printed kit sheet, dark ink on white, whatever the screen's theme. */
-  --color-paper: #ffffff;
-  --color-paper-ink: #1a1a1a;
-  --color-paper-ink-muted: #595959;
-  --color-paper-rule: #767676;
 
   /*
    * Screen tones: each main screen's colour, for its bar and track number in the nav and, through
@@ -272,22 +284,51 @@
     --color-accent-active: var(--color-tone-patches-active);
     --color-glow: var(--color-tone-patches);
   }
-}
 
-/*
- * Print: while a print sheet (`data-print-sheet`, such as the Kit screen's kit sheet) sits in
- * `<body>`, it is all that prints, on white paper; the app beside it is hidden.
- */
-@media print {
-  @page {
-    margin: 14mm;
+  /* A group of settings, or one of them, in its MD-7 dial colour: outline, lit parts and lamps. A
+     switch's chosen position is outlined in it too, over a trace of it. */
+  [data-dial='bend'] {
+    --dial: var(--color-dial-bend);
   }
-  html:has(body > [data-print-sheet]),
-  body:has(> [data-print-sheet]) {
-    background: var(--color-paper);
+  [data-dial='mod'] {
+    --dial: var(--color-dial-mod);
   }
-  body:has(> [data-print-sheet]) > :not([data-print-sheet]) {
-    display: none !important;
+  [data-dial='filter'] {
+    --dial: var(--color-dial-filter);
+  }
+  [data-dial='resonance'] {
+    --dial: var(--color-dial-resonance);
+  }
+  [data-dial='envelope'] {
+    --dial: var(--color-dial-envelope);
+  }
+  [data-dial='keyboard'] {
+    --dial: var(--color-dial-keyboard);
+  }
+  [data-dial='type'] {
+    --dial: var(--color-dial-type);
+  }
+  [data-dial='vibrato'] {
+    --dial: var(--color-dial-vibrato);
+  }
+  [data-dial='attack'] {
+    --dial: var(--color-dial-attack);
+  }
+  [data-dial='decay'] {
+    --dial: var(--color-dial-decay);
+  }
+  [data-dial='sustain'] {
+    --dial: var(--color-dial-sustain);
+  }
+  [data-dial='release'] {
+    --dial: var(--color-dial-release);
+  }
+  [data-dial] {
+    --color-accent: var(--dial);
+    --color-glow: var(--dial);
+    --color-lamp: var(--dial);
+    --color-key: color-mix(in srgb, var(--dial) 15%, var(--color-well));
+    --color-key-ink: var(--color-heading);
   }
 }
 
@@ -557,6 +598,22 @@
  */
 html:has([data-patch-keyboard]) {
   scroll-padding-bottom: 20rem;
+}
+
+/* Likewise clear of a panel header that stays at the top of the window. */
+html:has([data-sticky-header]) {
+  scroll-padding-top: 5rem;
+}
+
+/* A fader's cap: the platter's aluminium, with the Juno's line across its middle. */
+@utility fader-cap {
+  border-radius: 2px;
+  background: linear-gradient(180deg, #dfe2e4, #b9bdc0 42%, #17181a 42%, #17181a 58%, #a9adb0 58%);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.6);
+
+  @media (forced-colors: active) {
+    background: ButtonText;
+  }
 }
 
 @utility lamp-lit {

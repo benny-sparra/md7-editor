@@ -1,32 +1,33 @@
 /**
- * Plays a patch's preview phrase, one patch at a time (see `@/lib/patches/preview`): on the MD-7
- * once its firmware plays notes sent over MIDI and one is connected, and otherwise in the
- * browser's synth.
+ * Plays a patch's preview phrase, one patch at a time (see `@/lib/patches/preview`): in the
+ * browser's synth, or wherever the caller sends it, such as a connected MD-7.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useDevice } from '@/lib/device/device-provider'
-import { PATCH_PREVIEW_SUPPORTED, playPatchPreview } from '@/lib/patches/preview'
+import { PATCH_PREVIEW_SUPPORTED, playPatchPreview, type NoteSender } from '@/lib/patches/preview'
 import { toSynthErrorCode, type PatchSynthErrorCode } from '@/lib/patches/synth'
 import { openPatchNotes } from './patch-notes'
 
+type PlayOn = string | (() => Promise<NoteSender | null>)
+
 export interface PatchPreview {
-  /** The patch whose preview is loading or playing: a factory number, or one of the user's ids. */
-  playing: number | string | null
+  /** The factory patch whose preview is loading or playing. */
+  playing: number | null
   /** The browser's synth is loading, before it can play. */
   loading: boolean
   error: PatchSynthErrorCode | null
   /**
-   * Plays `patch`. `wire` is the patch as an AMY string, for the browser's synth. Call from
-   * a user gesture.
+   * Plays `patch` on `to`: its AMY string, for the browser's synth, or what opens another place
+   * to play it, null if that isn't there. Call from a user gesture.
    */
-  play: (patch: number | string, wire: string) => Promise<void>
+  play: (patch: number, to: PlayOn) => Promise<void>
   stop: () => void
 }
 
 export function usePatchPreview({ deviceSupported = PATCH_PREVIEW_SUPPORTED } = {}): PatchPreview {
   const device = useDevice()
-  const [playing, setPlaying] = useState<number | string | null>(null)
+  const [playing, setPlaying] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<PatchPreview['error']>(null)
   const stopNotes = useRef<(() => void) | null>(null)
@@ -44,7 +45,7 @@ export function usePatchPreview({ deviceSupported = PATCH_PREVIEW_SUPPORTED } = 
   useEffect(() => stop, [stop])
 
   const play = useCallback(
-    async (patch: number | string, wire: string) => {
+    async (patch: number, to: PlayOn) => {
       stop()
       setError(null)
       const turn = stops.current
@@ -55,12 +56,17 @@ export function usePatchPreview({ deviceSupported = PATCH_PREVIEW_SUPPORTED } = 
       }
       setPlaying(patch)
       try {
-        const notes = await openPatchNotes(device, wire, {
-          deviceSupported,
-          onLoading: () => setLoading(true),
-          cancelled: stopped,
-        })
-        if (!notes) return
+        const notes =
+          typeof to === 'string'
+            ? await openPatchNotes(device, to, {
+                deviceSupported,
+                onLoading: () => setLoading(true),
+                cancelled: stopped,
+              })
+            : await to()
+        if (stopped()) return
+        // The MD-7 has gone.
+        if (!notes) return ended()
         setLoading(false)
         stopNotes.current = playPatchPreview(notes, ended)
       } catch (failure) {
