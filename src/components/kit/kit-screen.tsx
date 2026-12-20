@@ -35,6 +35,7 @@ import {
 import { cn } from '@/lib/utils'
 import { AUDIO_ACCEPT } from '@/lib/workspace/sample-bundle'
 import { NeedsSet } from '@/components/sets/needs-set'
+import { ScreenLoading } from '@/components/shell/screen-loading'
 import { errorMessage, kitKeyName } from '@/components/messages'
 import { AuditionButton } from '@/components/samples/audition-button'
 import { ModeSignpost } from '@/components/ui/mode-signpost'
@@ -78,11 +79,7 @@ export function KitScreen(props: KitScreenProps) {
   const { t } = useTranslation()
   // The Kit edits the active Set; the card only matters when it's applied.
   if (props.set.state.status === 'loading') {
-    return (
-      <p role="status" className="text-sm text-muted-foreground">
-        {t('app.loadingScreen')}
-      </p>
-    )
+    return <ScreenLoading />
   }
   if (props.set.state.status === 'none') {
     return (

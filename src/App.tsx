@@ -8,6 +8,7 @@ import { MidiLogDialog } from '@/components/shell/midi-log-dialog'
 import { useRoute } from '@/components/shell/route'
 import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
 import { VirtualMd7Panel } from '@/components/shell/virtual-md7-panel'
+import { ScreenLoading } from '@/components/shell/screen-loading'
 import { ToastRegion } from '@/components/ui/toast'
 import { useCard } from '@/hooks/use-card'
 import { useCardStatus } from '@/hooks/use-card-status'
@@ -49,15 +50,6 @@ const PatchKeyboard = lazy(() =>
 const GatedScreen = lazy(() =>
   import('@/components/gated/gated-screen').then((m) => ({ default: m.GatedScreen })),
 )
-
-function ScreenLoading() {
-  const { t } = useTranslation()
-  return (
-    <p role="status" className="text-sm text-muted-foreground">
-      {t('app.loadingScreen')}
-    </p>
-  )
-}
 
 export default function App() {
   const { t } = useTranslation()

@@ -153,6 +153,14 @@
     }
   }
 
+  /* The loading state fading in, after a pause so that a quick load never flashes it. */
+  --animate-loading: loading 0.2s ease-out 0.15s backwards;
+  @keyframes loading {
+    from {
+      opacity: 0;
+    }
+  }
+
   /* A sample landing on a kit key: a flash of the key's glow that fades as it settles. */
   --animate-land: land 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
   @keyframes land {

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/controls'
 import { DetentKnob } from '@/components/ui/disc'
-import { followLink, routeHref, type Route } from './route'
+import { NAV_ROUTES, followLink, routeHref, type Route } from './route'
 
 /*
  * The screen index: the MD-7's screens as big words across the top, each led by the left disc as a
@@ -15,8 +15,7 @@ import { followLink, routeHref, type Route } from './route'
  * of the row, outside the index, buttons open the "Sound design" and "MD-7 Screen" windows.
  */
 
-const LIVE = ['home', 'samples', 'kit', 'patches'] as const satisfies readonly Route[]
-type Live = (typeof LIVE)[number]
+type Live = (typeof NAV_ROUTES)[number]
 
 // Literal class names so Tailwind finds them.
 const TONE: Partial<Record<Route, { bar: string; text: string }>> = {
@@ -54,7 +53,7 @@ export function AppNav({
   const [shown, setShown] = useState(route)
   if (route !== shown) {
     setShown(route)
-    if ((LIVE as readonly Route[]).includes(route)) turn(route)
+    if ((NAV_ROUTES as readonly Route[]).includes(route)) turn(route)
   }
 
   // Measure the current link so the bar can slide to it; re-measure when fonts or the width change.
@@ -94,7 +93,7 @@ export function AppNav({
       <DetentKnob
         key={spin?.name === name ? spin.count : 0}
         position={index}
-        detents={LIVE.length}
+        detents={NAV_ROUTES.length}
         size={22}
         className={cn(
           'self-center',
@@ -111,7 +110,7 @@ export function AppNav({
       <div className="mx-auto flex max-w-6xl items-center">
         <nav aria-label={t('nav.label')} className="min-w-0 flex-1">
           <div ref={listRef} className="relative flex items-end gap-x-6 overflow-x-auto px-4">
-            {LIVE.map((name, index) => link(name, index))}
+            {NAV_ROUTES.map((name, index) => link(name, index))}
             {bar && (
               <span
                 aria-hidden
