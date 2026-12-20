@@ -60,7 +60,7 @@ function SetsHero({ onOpenGuide }: { onOpenGuide: () => void }) {
       aria-labelledby="sets-title"
       className="grid overflow-hidden rounded-sm border border-border bg-surface md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
     >
-      {/* The drawing runs to the panel's edges; only the text keeps padding. */}
+      {/* The drawing has the whole panel; only the text keeps padding. */}
       <button
         type="button"
         onClick={onOpenGuide}
@@ -68,11 +68,8 @@ function SetsHero({ onOpenGuide }: { onOpenGuide: () => void }) {
       >
         <span aria-hidden>
           <span className="absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
-          {/* Larger than its column, so the model fills it; the far ends of its sway are clipped. */}
-          <Md7Wireframe
-            weight={1.6}
-            className="absolute -top-12 -left-10 h-[calc(100%+6rem)] w-[calc(100%+5rem)]"
-          />
+          {/* The size of its panel: the camera keeps the whole model in view however it is turned. */}
+          <Md7Wireframe weight={1.6} className="absolute inset-0 size-full" />
         </span>
         <span className="absolute bottom-4 left-4 rounded-xs bg-surface px-1.5 text-sm text-muted-foreground group-hover:text-heading">
           <Trans
