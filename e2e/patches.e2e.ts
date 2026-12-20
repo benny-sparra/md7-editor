@@ -2,7 +2,6 @@
 import { expect, test } from '@playwright/test'
 import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { seedCard } from './support/card.ts'
-import { openDetails } from './support/patches.ts'
 import { openCardAsSet } from './support/sets.ts'
 
 test('lists user patches after the factory ones and edits one under its name', async ({ page }) => {
@@ -99,15 +98,14 @@ test('tags factory patches with the tag picker, suggests the tags in use and fin
   await expect(page.getByText('1 patch', { exact: true })).toBeVisible()
   await page.getByRole('searchbox', { name: 'Search patches' }).fill('')
 
-  // The patch's details have a Tags tab too, like a slot's edit area.
-  await openDetails(page, 'Juno A12 Brass Swell')
-  const details = page.getByRole('region', { name: 'Details of Juno A12 Brass Swell' })
-  await details.getByRole('tab', { name: 'Tags' }).click()
-  const field = details.getByRole('combobox', { name: 'New tag' })
-  await field.fill('in')
-  await details.getByRole('option', { name: /^intro/ }).click()
+  // The chosen patch's panel opens the same picker, and shows its tags.
+  await page.getByRole('button', { name: 'Juno A12 Brass Swell', exact: true }).click()
+  await page.getByRole('button', { name: 'Tag Juno A12 Brass Swell' }).click()
+  const picker = page.getByRole('dialog', { name: 'Tags for Juno A12 Brass Swell' })
+  await picker.getByRole('checkbox', { name: 'intro' }).click()
+  await picker.getByRole('button', { name: 'Close' }).click()
   await expect(
-    details.getByRole('list', { name: 'Tags for Juno A12 Brass Swell' }).getByRole('listitem'),
+    page.getByRole('list', { name: 'Tags for Juno A12 Brass Swell' }).getByRole('listitem'),
   ).toHaveText(['horns', 'intro'])
   await page.getByRole('button', { name: 'Take intro off Juno A12 Brass Swell' }).click()
   await page.getByRole('button', { name: 'Take horns off Juno A12 Brass Swell' }).click()

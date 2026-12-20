@@ -1,7 +1,8 @@
 /**
  * The wave a patch makes, worked out from its settings, to draw beside its name as the scope on the
- * MD-7's screen does. It's a still of a C4 held just after its attack, with the LFO, chorus and EQ
- * left out: a likeness to tell patches apart by, not AMY's output.
+ * MD-7's screen does. It's a C4 held just after its attack, with the LFO, chorus and EQ left out: a
+ * likeness to tell patches apart by, not AMY's output. Each wave is a loop, longer than is drawn at
+ * once, so it can drift past without a seam.
  */
 import type { Dx7Operator, Dx7Voice } from './dx7'
 import { dx7Routing } from './dx7-algorithms'
@@ -11,12 +12,26 @@ import type { JunoPatch } from './juno'
 const NOTE_HZ = 261.63
 /** How many turns of the note are drawn: the MD-7's scope shows about 21 ms, or five and a half. */
 const TURNS = 5
-const POINTS = 600
+const TURN_POINTS = 120
+/** The samples drawn at once. */
+export const WAVE_WINDOW = TURNS * TURN_POINTS
+/** A whole number of turns even for a Juno's sub an octave under its lowest range. */
+const LOOP_TURNS = 12
+const LOOP = LOOP_TURNS * TURN_POINTS
+/** What's worked out past the loop's end and faded into its start, for a wave that doesn't repeat. */
+const FADE = 2 * TURN_POINTS
+const POINTS = LOOP + FADE
+/** Seconds from one sample to the next. */
+const STEP = 1 / (NOTE_HZ * TURN_POINTS)
 /** Above this the ear may hear a harmonic, but the drawing can't show it. */
 const MAX_HZ = 12_000
 
-/** Scaled to ±1, about its middle. A silent patch stays flat. */
-function normalised(samples: readonly number[]): number[] {
+/** Closed into a loop, and scaled to ±1 about its middle. A silent patch stays flat. */
+function looped(raw: readonly number[]): number[] {
+  const samples = Array.from({ length: LOOP }, (_, i) => {
+    const start = Math.min(i / FADE, 1)
+    return start < 1 ? raw[i] * start + raw[LOOP + i] * (1 - start) : raw[i]
+  })
   const low = Math.min(...samples)
   const high = Math.max(...samples)
   const half = (high - low) / 2
@@ -32,7 +47,7 @@ const noiseAt = (index: number) => {
 /** The Juno's oscillators through its low-pass filter, as the sum of their harmonics. */
 export function junoWaveform(patch: JunoPatch): number[] {
   const level = (value: number) => value / JUNO_SLIDER_MAX
-  if (patch.vcaLevel === 0) return Array.from({ length: POINTS }, () => 0)
+  if (patch.vcaLevel === 0) return Array.from({ length: LOOP }, () => 0)
   const dcoHz = NOTE_HZ * (8 / patch.range)
   // The envelope is part of the way from its peak to its sustain.
   const opening =
@@ -76,12 +91,11 @@ export function junoWaveform(patch: JunoPatch): number[] {
     add((n * dcoHz) / 2, (level(patch.dcoSub) * 2) / (Math.PI * n), 0)
   }
 
-  const seconds = TURNS / NOTE_HZ
-  const smoothing = 1 - Math.exp((-2 * Math.PI * cutoff * seconds) / POINTS)
+  const smoothing = 1 - Math.exp(-2 * Math.PI * cutoff * STEP)
   let noise = 0
-  return normalised(
+  return looped(
     Array.from({ length: POINTS }, (_, i) => {
-      const t = (i / (POINTS - 1)) * seconds
+      const t = i * STEP
       noise += smoothing * (0.5 * level(patch.dcoNoise) * noiseAt(i) - noise)
       return partials.reduce(
         (sum, { hz, amp, phase }) => sum + amp * Math.sin(2 * Math.PI * hz * t + phase),
@@ -119,10 +133,9 @@ export function dx7Waveform(voice: Dx7Voice): number[] {
   let last = [0, 0]
   // Finer steps than are drawn, as the feedback is worked out from one step to the next.
   const STEPS = 4
-  const seconds = TURNS / NOTE_HZ
   const samples: number[] = []
   for (let i = 0; i < POINTS * STEPS; i++) {
-    const t = (i / (POINTS * STEPS)) * seconds
+    const t = (i / STEPS) * STEP
     // Operators are only ever modulated by higher ones.
     for (let number = 6; number >= 1; number--) {
       const { hz, amp } = operators[number - 1]
@@ -134,8 +147,13 @@ export function dx7Waveform(voice: Dx7Voice): number[] {
     last = [out[feedback.from - 1], last[0]]
     if (i % STEPS === 0) samples.push(carriers.reduce((sum, carrier) => sum + out[carrier - 1], 0))
   }
-  return normalised(samples)
+  return looped(samples)
 }
+
+/** A plain sine, for a patch with no settings to work from. */
+export const SINE_WAVE: readonly number[] = Array.from({ length: LOOP }, (_, i) =>
+  Math.sin((2 * Math.PI * i) / TURN_POINTS),
+)
 
 /** How many samples the scope draws, and how far it looks for a place to start. */
 const SCOPE_SAMPLES = 1024

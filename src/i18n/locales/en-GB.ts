@@ -1550,7 +1550,9 @@ const enGB = {
       next: 'Next patch',
       favourite: 'Favourite',
       editSound: 'Edit sound',
-      editTags: 'Edit tags',
+      noSettings: 'No settings to edit',
+      tag: 'Tag',
+      tagPatch: 'Tag {{name}}',
       editSample: 'Edit sample',
     },
     silent: {
@@ -1582,14 +1584,6 @@ const enGB = {
     untagOne: 'Take {{tag}} off {{name}}',
     menu: 'Actions for {{name}}',
     showSettings: '{{name}}: settings',
-    detailsOf: 'Details of {{name}}',
-    detailsTabs: 'Patch views',
-    tab: {
-      settings: 'Settings',
-      tags: 'Tags',
-    },
-    tagSuggestions: 'Tags on patches',
-    tagsNone: 'Add tags like pad or brass to find patches by them.',
     settingsOf: 'Settings of {{name}}',
     yours: {
       unedited:

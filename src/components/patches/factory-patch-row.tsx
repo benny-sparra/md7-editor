@@ -9,7 +9,6 @@ import { PATCH_BANK_LABEL_KEYS } from '@/lib/patches/search'
 import { factoryPatchWire, silentPatch } from '@/lib/patches/wire'
 import type { TagCount } from '@/lib/workspace/tags'
 import { tKey } from '@/components/messages'
-import type { DetailsTab } from './patch-details'
 import { PatchItem } from './patch-item'
 import { PatchTagsDialog } from './patch-tags'
 
@@ -59,8 +58,8 @@ export const FactoryPatchRow = memo(function FactoryPatchRow({
   knownTags: readonly TagCount[]
   onPlay: (index: number, wire: string) => void
   onStop: () => void
-  /** Shows the patch over the list, with its editor open on a tab if one is given. */
-  onPick: (index: number, tab?: DetailsTab) => void
+  /** Shows the patch over the list, with its editor open if `edit` is set. */
+  onPick: (index: number, edit?: boolean) => void
   onFavourite: (index: number) => Promise<boolean>
   onSaveTags: (index: number, tags: readonly string[]) => Promise<boolean>
   onTag: (index: number, given: string, on: boolean) => Promise<number>
@@ -90,7 +89,7 @@ export const FactoryPatchRow = memo(function FactoryPatchRow({
       onFavourite={star}
       menu={[
         ...(bank === 'juno106' || bank === 'dx7'
-          ? [{ label: t('patches.now.editSound'), onSelect: () => onPick(index, 'settings') }]
+          ? [{ label: t('patches.now.editSound'), onSelect: () => onPick(index, true) }]
           : []),
         { label: t('tagPicker.button'), onSelect: () => setTagging(true) },
         ...(tags.length > 0

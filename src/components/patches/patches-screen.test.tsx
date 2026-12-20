@@ -55,6 +55,12 @@ const factoryWire = (name: string) =>
 const listed = (root: HTMLElement = document.body) =>
   [...within(root).getByRole('list', { name: 'Patches' }).children] as HTMLElement[]
 
+/** `matchMedia` for someone who has asked for reduced motion. */
+const stillMotion = () => ({
+  matches: true,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+})
 const userTab = () => screen.getByRole('tab', { name: /^User/ })
 
 /**
@@ -827,6 +833,7 @@ describe('PatchesScreen', () => {
   })
 
   it('redraws the wave as the patch is edited', async () => {
+    vi.stubGlobal('matchMedia', stillMotion)
     await renderPatches()
     await openDetails(userEvent.setup(), 'Juno A11 Brass Set 1')
     const wave = () =>
@@ -838,6 +845,7 @@ describe('PatchesScreen', () => {
     const vcf = within(screen.getByRole('group', { name: 'VCF' }))
     fireEvent.change(vcf.getByRole('slider', { name: 'Cutoff' }), { target: { value: '9' } })
     expect(wave()).not.toBe(before)
+    vi.unstubAllGlobals()
   })
 
   it('moves the wave with the sound, then rests on the patch’s own', async () => {
@@ -848,22 +856,36 @@ describe('PatchesScreen', () => {
         .getByRole('region', { name: 'Juno A11 Brass Set 1' })
         .querySelector('svg path')!
         .getAttribute('d')
-    const still = wave()
+    const height = () => {
+      const ys = [...wave()!.matchAll(/ ([\d.]+)/g)].map((match) => Number(match[1]))
+      return Math.max(...ys) - Math.min(...ys)
+    }
+    // At rest it drifts, at its full height.
+    const resting = wave()
+    await waitFor(() => expect(wave()).not.toBe(resting))
+    expect(height()).toBeGreaterThan(60)
+    // The fake synth's steady output draws a flat line.
     device.synth.output = 0.2
     act(() => device.synth.noteOn(60))
-    await waitFor(() => expect(wave()).not.toBe(still))
+    await waitFor(() => expect(height()).toBeLessThan(5))
     device.synth.output = 0
-    await waitFor(() => expect(wave()).toBe(still), { timeout: 5000 })
+    await waitFor(() => expect(height()).toBeGreaterThan(60), { timeout: 5000 })
   })
 
   it('keeps the wave still when reduced motion is asked for', async () => {
+    vi.stubGlobal('matchMedia', stillMotion)
     const device = patchesDevice()
     await renderPatches({ device })
-    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const wave = screen
+      .getByRole('region', { name: 'Juno A11 Brass Set 1' })
+      .querySelector('svg path')!
+    const still = wave.getAttribute('d')
+    expect(still).toBeTruthy()
     const read = vi.spyOn(device.synth, 'readOutput')
     act(() => device.synth.noteOn(60))
     await new Promise((resolve) => requestAnimationFrame(resolve))
     expect(read).not.toHaveBeenCalled()
+    expect(wave.getAttribute('d')).toBe(still)
     vi.unstubAllGlobals()
   })
 
@@ -1030,60 +1052,29 @@ describe('PatchesScreen', () => {
     await waitFor(() => expect(document.activeElement).toBe(panel))
   })
 
-  it('tags a patch from the Tags tab of its details, as a slot’s Tags tab does', async () => {
+  it('tags the shown patch from the button beside its number', async () => {
     await renderPatches()
     const user = userEvent.setup()
-    await openDetails(user, 'Juno A11 Brass Set 1')
-    const details = screen.getByRole('region', { name: 'Details of Juno A11 Brass Set 1' })
-    const tabs = within(details).getByRole('tablist', { name: 'Patch views' })
-    const settings = within(tabs).getByRole('tab', { name: 'Settings' })
-    expect(settings.getAttribute('aria-selected')).toBe('true')
-    // One tab stop: the arrow keys move between the views.
-    settings.focus()
-    await user.keyboard('{ArrowRight}')
-    const tagsTab = within(tabs).getByRole('tab', { name: 'Tags' })
-    expect(document.activeElement).toBe(tagsTab)
-    expect(within(details).queryByRole('region', { name: /^Settings of/ })).toBeNull()
-    const panel = within(details).getByRole('tabpanel', { name: 'Tags' })
-    expect(within(panel).getByText(/^Add tags like pad or brass/)).toBeTruthy()
-
-    const field = within(panel).getByRole('combobox', { name: 'New tag' })
+    const shown = within(screen.getByRole('region', { name: 'Juno A11 Brass Set 1' }))
+    const tag = shown.getByRole('button', { name: 'Tag Juno A11 Brass Set 1' })
+    tag.focus()
+    await user.keyboard('{Enter}')
+    const dialog = screen.getByRole('dialog', { name: 'Tags for Juno A11 Brass Set 1' })
+    const field = within(dialog).getByRole('textbox', { name: 'New tag' })
+    expect(document.activeElement).toBe(field)
     await user.type(field, 'warm, horns{Enter}')
-    expect(await within(panel).findByText('Tagged Juno A11 Brass Set 1 warm, horns.')).toBeTruthy()
-    const chips = within(panel).getByRole('list', { name: 'Tags for Juno A11 Brass Set 1' })
-    // The panel hides its own chips meanwhile, so each tag has one button.
-    expect(screen.getAllByRole('list', { name: 'Tags for Juno A11 Brass Set 1' })).toEqual([chips])
-    expect(
-      within(chips)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual(['warm', 'horns'])
-    await user.click(
-      within(chips).getByRole('button', { name: 'Take warm off Juno A11 Brass Set 1' }),
-    )
-    await waitFor(() =>
-      expect(
-        within(chips)
-          .getAllByRole('listitem')
-          .map((item) => item.textContent),
-      ).toEqual(['horns']),
-    )
-
-    // Another patch's field suggests the tags already on patches.
-    await openDetails(user, 'dpwe piano')
-    const piano = screen.getByRole('region', { name: 'Details of dpwe piano' })
-    // No settings view, so only its Tags tab.
-    expect(
-      within(piano)
-        .getAllByRole('tab')
-        .map((tab) => tab.textContent),
-    ).toEqual(['Tags'])
-    await user.type(within(piano).getByRole('combobox', { name: 'New tag' }), 'ho')
-    expect(
-      within(within(piano).getByRole('listbox', { name: 'Tags on patches' }))
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['horns1'])
+    const tags = async (expected: string[]) =>
+      waitFor(() =>
+        expect(
+          within(screen.getByRole('list', { name: 'Tags for Juno A11 Brass Set 1' }))
+            .getAllByRole('listitem')
+            .map((item) => item.textContent),
+        ).toEqual(expected),
+      )
+    await tags(['warm', 'horns'])
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await user.click(shown.getByRole('button', { name: 'Take warm off Juno A11 Brass Set 1' }))
+    await tags(['horns'])
   })
 
   it('has no settings view for the piano and AMYboard patches', async () => {
@@ -1091,7 +1082,8 @@ describe('PatchesScreen', () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'amyboard default' }))
     expect(screen.queryByRole('button', { name: 'Edit sound' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Edit tags' })).toBeTruthy()
+    expect(screen.getByText('No settings to edit')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Tag amyboard default' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Actions for dpwe piano' }))
     expect(screen.queryByRole('menuitem', { name: 'Edit sound' })).toBeNull()
   })

@@ -172,19 +172,19 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   editor in a row beneath it, like Edit… in its menu, and closes it again, as its Close button
   does, asking first about an unsaved audio edit; it says whether the editor is expanded. On the
   Synth screen, the chosen patch is a region over the list, headed by its name, with Previous
-  patch, Next patch and Favourite buttons and a full-width Edit sound button under them. The wave
-  beside the name moves with the sound the browser plays, stays still with reduced motion, and is
+  patch, Next patch, Tag and Favourite buttons and a full-width Edit sound button under them. The wave
+  beside the name drifts slowly, moves with the sound the browser plays, stays still with reduced
+  motion, and is
   hidden from assistive technology.
   The list's patches are list items; each name is a button that shows its patch there and keeps
   focus, marked as the current one, and playing a patch shows it too. Previous and Next step
   through the patches the list shows, round its ends, keep focus, and announce the patch they
-  reach. Edit sound (Edit sample for a user patch, Edit tags for a patch with no settings), or the
+  reach. Edit sound (Edit sample for a user patch; text says so when a patch has no settings), or the
   same item in a patch's menu, slides the editor out beneath it, over the list, and says whether
   it's expanded; with reduced motion it opens and shuts at once. Opening it from the menu moves
   focus to that button. The editor stays open on the next patch picked or stepped to; a sample's
-  asks first about an unsaved audio edit. A patch's has tabs for its settings (Juno-106 and DX7) and
-  its tags, one tab stop moved with the arrow keys. Edit sound shuts the editor again and keeps focus. The Tags tab works as a slot's does: a New tag field that suggests the tags already
-  on patches, over the patch's tags as chips. A Juno-106 patch's settings can be changed: each
+  asks first about an unsaved audio edit. Edit sound shuts the editor again and keeps focus. Tag, named for the patch, opens the
+  same tag picker as Tags… in its menu; the patch's tags stand beside it as chips. A Juno-106 patch's settings can be changed: each
   panel section is a named group. Its sliders are vertical faders, native sliders, each named by its label
   and giving its value in real units. Each switch is a group of radio buttons named by its label,
   one tab stop moved with the arrow keys, `Home` and `End`. A change is saved as your own version
@@ -244,7 +244,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   discs and the MD-7 wireframe are hidden from assistive technology.
 - **Colour and contrast.** Text meets 4.5:1, and the focus ring, the edges of text fields and
   selects, and selected-state markers meet 3:1, against every surface they sit on.
-- **Motion.** With reduced motion requested, the platter discs stand still, screens appear
+- **Motion.** With reduced motion requested, the platter discs and a patch's wave stand still, screens appear
   without sliding in, and the nav and mode-switch indicators snap into place.
 - **Language.** Every string comes from the locale files and the page's `lang` attribute follows
   the chosen language. British and American English are available so far.

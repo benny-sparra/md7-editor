@@ -69,7 +69,7 @@
   /*
    * The colours the MD-7's Free Play screen gives its dials (md7_display
    * `main/modes/mode_freeplay.c:216`), worn by the same settings in a patch's editor through
-   * `data-dial`. Each is text on the editor's ground, and sits behind `on-accent` ink.
+   * `data-dial`. Each is text on the editor's ground.
    */
   --color-dial-bend: #ffaa00;
   --color-dial-mod: #ff55cc;
@@ -285,7 +285,8 @@
     --color-glow: var(--color-tone-patches);
   }
 
-  /* A group of settings, or one of them, in its MD-7 dial colour: lit parts, lamps and key caps. */
+  /* A group of settings, or one of them, in its MD-7 dial colour: outline, lit parts and lamps. A
+     switch's chosen position is outlined in it too, over a trace of it. */
   [data-dial='bend'] {
     --dial: var(--color-dial-bend);
   }
@@ -326,9 +327,8 @@
     --color-accent: var(--dial);
     --color-glow: var(--dial);
     --color-lamp: var(--dial);
-    --color-key: var(--dial);
-    --color-key-ink: var(--color-on-accent);
-    --color-key-edge: color-mix(in srgb, var(--dial) 65%, black);
+    --color-key: color-mix(in srgb, var(--dial) 15%, var(--color-well));
+    --color-key-ink: var(--color-heading);
   }
 }
 

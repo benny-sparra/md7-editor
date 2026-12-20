@@ -22,7 +22,6 @@ import { factoryPatchWire, silentPatch } from '@/lib/patches/wire'
 import { cn } from '@/lib/utils'
 import { CardError } from '@/components/card/card-gate'
 import { NeedsSet } from '@/components/sets/needs-set'
-import { RemovableTags } from '@/components/samples/removable-tags'
 import { TrimEditor } from '@/components/samples/trim-editor'
 import { errorMessage, tKey } from '@/components/messages'
 import { ModeSignpost } from '@/components/ui/mode-signpost'
@@ -35,7 +34,7 @@ import { Dx7Editor } from './dx7-editor'
 import { FactoryPatchRow } from './factory-patch-row'
 import { JunoPanel } from './juno-panel'
 import { Dx7Art, JunoArt, NowPlaying, SampleArt, WaveArt } from './now-playing'
-import { PatchDetails, type DetailsTab } from './patch-details'
+import { PatchTags } from './patch-tags'
 import type { KeyboardPatch } from './patch-keyboard'
 import { UserPatchRow, type FilledSlotRow } from './user-patch-row'
 
@@ -76,10 +75,9 @@ export function PatchesScreen({
   const [shown, setShown] = useState(keyboardPatch?.id ?? FIRST_PATCH)
   const shownNow = useRef(shown)
   const editButton = useRef<HTMLButtonElement>(null)
-  // Whether the shown patch's editor is out, and on which tab: it keeps the tab while it shuts.
+  // Whether the shown patch's editor is out.
   const [details, setDetails] = useState({
     id: shown,
-    tab: 'settings' as DetailsTab,
     open: false,
   })
   // The factory patch the keyboard plays: the last one played, opened or changed.
@@ -92,7 +90,7 @@ export function PatchesScreen({
    * Shows a patch over the list. An open editor stays open, on the new patch; a sample's asks
    * first about an unsaved edit, and the patch then stays until it's closed.
    */
-  const show = useCallback((id: number, tab?: DetailsTab) => {
+  const show = useCallback((id: number, edit = false) => {
     const leavingSample = closeEditor.current !== null && shownNow.current !== id
     if (leavingSample) {
       leaving.current = 'asked'
@@ -105,24 +103,23 @@ export function PatchesScreen({
     setShown(id)
     setDetails((current) => ({
       id,
-      tab: tab ?? (leavingSample ? 'settings' : current.tab),
-      open: tab !== undefined || leavingSample || current.open,
+      open: edit || leavingSample || current.open,
     }))
     return true
   }, [])
-  /** Picked from the list, or from its menu with a tab to edit on. */
+  /** Picked from the list, or from its menu to edit. */
   const pickSlot = useCallback(
-    (slot: SlotNumber, tab?: DetailsTab) => {
+    (slot: SlotNumber, edit?: boolean) => {
       // The editor opens over the list, so focus goes to the button that shuts it.
-      if (show(slot, tab) && tab) editButton.current?.focus()
+      if (show(slot, edit) && edit) editButton.current?.focus()
     },
     [show],
   )
   const pick = useCallback(
-    (id: number, tab?: DetailsTab) => {
-      if (!show(id, tab)) return
+    (id: number, edit?: boolean) => {
+      if (!show(id, edit)) return
       setChosen(id)
-      if (tab) editButton.current?.focus()
+      if (edit) editButton.current?.focus()
     },
     [show],
   )
@@ -136,7 +133,9 @@ export function PatchesScreen({
   const { play } = preview
   const { toMd7, open: openMd7 } = output
   // The MD-7 can't play an edit, so a patch being edited always plays in the browser.
-  const playOnMd7 = toMd7 && !details.open
+  const shownBank = FACTORY_PATCHES.find((patch) => patch.index === shown)?.bank
+  const nothingToEdit = shownBank === 'piano' || shownBank === 'amyboard'
+  const playOnMd7 = toMd7 && (!details.open || nothingToEdit)
   const playPatch = useCallback(
     (index: number, wire: string) => {
       setChosen(index)
@@ -277,9 +276,7 @@ export function PatchesScreen({
     editRef: editButton,
     // A sample's editor asks first about an unsaved edit.
     onEdit: () =>
-      editing
-        ? (closeEditor.current ?? closeDetails)()
-        : setDetails({ id: shownId, tab: 'settings', open: true }),
+      editing ? (closeEditor.current ?? closeDetails)() : setDetails({ id: shownId, open: true }),
   }
   const numberOf = (index: number) => t('patches.now.number', { number: index })
 
@@ -323,7 +320,6 @@ export function PatchesScreen({
     const dx7 = bank === 'dx7' ? dx7FactoryVoice(index) : null
     const silent = silentPatch(patch, { juno: junoEdit })
     const hasSettings = juno !== null || dx7 !== null
-    const tagThis = (given: string, on: boolean) => actions.tag(index, given, on)
     return (
       <NowPlaying
         {...panelProps}
@@ -337,57 +333,43 @@ export function PatchesScreen({
         art={
           juno ? <JunoArt patch={juno} /> : dx7 ? <Dx7Art voice={dx7Edit ?? dx7} /> : <WaveArt />
         }
-        // The Tags tab shows them instead while it's open.
         tags={
-          editing && (!hasSettings || details.tab === 'tags') ? null : chips(name, tags, tagThis)
+          <PatchTags
+            key={index}
+            name={name}
+            tags={tags}
+            known={state.tags}
+            onTag={(given, on) => actions.tag(index, given, on)}
+          />
         }
         silent={silent && t(`patches.silent.${silent}`, { name })}
         favourite={shownFactory.favourite}
         onFavourite={() => void actions.toggleFavourite(index)}
-        editLabel={t(hasSettings ? 'patches.now.editSound' : 'patches.now.editTags')}
+        editLabel={t('patches.now.editSound')}
+        // The editor stays out, for the next patch that has settings.
+        editing={editing && hasSettings}
+        onEdit={hasSettings ? panelProps.onEdit : null}
       >
-        <PatchDetails
-          key={index}
-          name={name}
-          settings={
-            juno ? (
-              <JunoPanel
-                index={index}
-                name={name}
-                edit={junoEdit}
-                onChange={(next) => void changeJuno(index, next)}
-              />
-            ) : dx7 ? (
-              <Dx7Editor
-                original={dx7}
-                name={name}
-                edit={dx7Edit}
-                onChange={(voice) => void changeDx7(index, voice)}
-              />
-            ) : null
-          }
-          tags={tags}
-          knownTags={state.tags}
-          onTag={tagThis}
-          tab={hasSettings ? details.tab : 'tags'}
-          onTab={(next) => setDetails({ id: index, tab: next, open: true })}
-        />
+        {juno ? (
+          <JunoPanel
+            key={index}
+            index={index}
+            name={name}
+            edit={junoEdit}
+            onChange={(next) => void changeJuno(index, next)}
+          />
+        ) : dx7 ? (
+          <Dx7Editor
+            key={index}
+            original={dx7}
+            name={name}
+            edit={dx7Edit}
+            onChange={(voice) => void changeDx7(index, voice)}
+          />
+        ) : null}
       </NowPlaying>
     )
   }
-  /** A patch's tags, each with a button to take it off. */
-  const chips = (
-    name: string,
-    tags: readonly string[],
-    onTag: (given: string, on: boolean) => Promise<number>,
-  ) => (
-    <RemovableTags
-      tags={tags}
-      label={t('patches.tagsFor', { name })}
-      removeLabel={(tag) => t('patches.untagOne', { tag, name })}
-      onRemove={(tag) => void onTag(tag, false)}
-    />
-  )
   const nothing =
     tab === 'user' && filled.length === 0
       ? t('patches.noUserPatches')

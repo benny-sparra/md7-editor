@@ -12,7 +12,7 @@ import { usePeaks } from '@/hooks/use-peaks'
 import type { SetController } from '@/hooks/use-set'
 import type { Dx7Voice } from '@/lib/patches/dx7'
 import type { JunoPatch } from '@/lib/patches/juno'
-import { dx7Waveform, junoWaveform } from '@/lib/patches/waveform'
+import { SINE_WAVE, dx7Waveform, junoWaveform } from '@/lib/patches/waveform'
 import { cn } from '@/lib/utils'
 import { peaksPath } from '@/lib/wav/peaks'
 import { Button } from '@/components/ui/controls'
@@ -23,18 +23,16 @@ import { PatchScope } from './patch-scope'
 import type { FilledSlotRow } from './user-patch-row'
 
 export function JunoArt({ patch }: { patch: JunoPatch }) {
-  return <PatchScope samples={useMemo(() => junoWaveform(patch), [patch])} />
+  return <PatchScope wave={useMemo(() => junoWaveform(patch), [patch])} />
 }
 
 export function Dx7Art({ voice }: { voice: Dx7Voice }) {
-  return <PatchScope samples={useMemo(() => dx7Waveform(voice), [voice])} />
+  return <PatchScope wave={useMemo(() => dx7Waveform(voice), [voice])} />
 }
-
-const SINE = Array.from({ length: 200 }, (_, i) => Math.sin((2 * Math.PI * 3 * i) / 199))
 
 /** A plain sine, for a patch with no settings to draw. */
 export function WaveArt() {
-  return <PatchScope samples={SINE} />
+  return <PatchScope wave={SINE_WAVE} />
 }
 
 const BUCKETS = 160
@@ -56,6 +54,10 @@ export function SampleArt({ set, row }: { set: SetController; row: FilledSlotRow
     </svg>
   )
 }
+
+/** The row under the patch, as tall whether it opens an editor or says there's none. */
+const barClass =
+  'flex min-h-8 items-center px-4 font-display text-sm font-bold tracking-[0.03em] uppercase md:col-span-2'
 
 export function NowPlaying({
   name,
@@ -87,7 +89,8 @@ export function NowPlaying({
   editRef: Ref<HTMLButtonElement>
   /** Whether the editor is out, under the rest. */
   editing: boolean
-  onEdit: () => void
+  /** Opens and shuts the editor, or null when the patch has nothing to edit. */
+  onEdit: (() => void) | null
   /** The editor. */
   children: ReactNode
 }) {
@@ -166,24 +169,33 @@ export function NowPlaying({
         </div>
         <div className="flex min-w-0 flex-col justify-center px-6 py-4">{heading}</div>
         {/* The whole row opens and shuts the editor beneath it. */}
-        <button
-          ref={editRef}
-          type="button"
-          aria-expanded={editing}
-          aria-controls={editorId}
-          onClick={onEdit}
-          className="flex min-h-8 cursor-pointer items-center gap-2 bg-accent/25 px-4 text-left font-display text-sm font-bold tracking-[0.03em] text-heading uppercase -outline-offset-2 transition-colors hover:bg-accent/40 motion-reduce:transition-none md:col-span-2"
-        >
-          <ChevronDown
-            size={16}
-            aria-hidden
+        {onEdit ? (
+          <button
+            ref={editRef}
+            type="button"
+            aria-expanded={editing}
+            aria-controls={editorId}
+            onClick={onEdit}
             className={cn(
-              'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-              !editing && '-rotate-90',
+              barClass,
+              'cursor-pointer gap-2 bg-accent/25 text-left text-heading -outline-offset-2 transition-colors hover:bg-accent/40 motion-reduce:transition-none',
             )}
-          />
-          {editLabel}
-        </button>
+          >
+            <ChevronDown
+              size={16}
+              aria-hidden
+              className={cn(
+                'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                !editing && '-rotate-90',
+              )}
+            />
+            {editLabel}
+          </button>
+        ) : (
+          <p className={cn(barClass, 'bg-raised text-muted-foreground')}>
+            {t('patches.now.noSettings')}
+          </p>
+        )}
       </div>
       <Drawer id={editorId} open={editing}>
         <div className="border-t border-border p-4">{children}</div>

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 
 import type { SlotsState } from '@/hooks/use-slots'
 import type { SlotNumber } from '@/lib/card/types'
-import type { DetailsTab } from './patch-details'
 import { PatchItem } from './patch-item'
 
 type SlotRow = SlotsState['rows'][number]
@@ -30,8 +29,8 @@ export const UserPatchRow = memo(function UserPatchRow({
   playing: boolean
   onPlay: (row: FilledSlotRow) => void
   onStop: () => void
-  /** Shows the patch over the list, with the sample editor open if a tab is given. */
-  onPick: (slot: SlotNumber, tab?: DetailsTab) => void
+  /** Shows the patch over the list, with the sample editor open if `edit` is set. */
+  onPick: (slot: SlotNumber, edit?: boolean) => void
   onFavourite: (slot: SlotNumber) => Promise<boolean>
 }) {
   const { t } = useTranslation()
@@ -53,7 +52,7 @@ export const UserPatchRow = memo(function UserPatchRow({
       favourite={favourite}
       onFavourite={star}
       menu={[
-        { label: t('patches.action.editSample'), onSelect: () => onPick(slot, 'settings') },
+        { label: t('patches.action.editSample'), onSelect: () => onPick(slot, true) },
         {
           label: favourite ? t('patches.action.unfavourite') : t('patches.action.favourite'),
           onSelect: star,

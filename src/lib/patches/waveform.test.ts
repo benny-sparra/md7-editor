@@ -40,6 +40,20 @@ describe('waveforms', () => {
     }
   })
 
+  it('loop without a seam, even with noise or operators out of tune', () => {
+    const steps = (samples: readonly number[]) =>
+      samples.map((sample, i) => Math.abs(samples[(i + 1) % samples.length] - sample))
+    for (let index = 0; index < 128; index++) {
+      for (const samples of [
+        junoWaveform(junoFactoryPatch(index)),
+        dx7Waveform(dx7FactoryVoice(128 + index)),
+      ]) {
+        const all = steps(samples)
+        expect(all.at(-1)).toBeLessThanOrEqual(Math.max(...all.slice(0, -1)) + 1e-9)
+      }
+    }
+  })
+
   it('draws a Juno saw rounder as the filter closes, and nothing with the VCA shut', () => {
     const saw = {
       ...junoFactoryPatch(0),
@@ -81,9 +95,7 @@ describe('waveforms', () => {
       })),
     })
     const sine = dx7Waveform(voice(0))
-    sine.forEach((sample, i) =>
-      expect(sample).toBeCloseTo(Math.sin((2 * Math.PI * 5 * i) / sine.length), 1),
-    )
+    sine.forEach((sample, i) => expect(sample).toBeCloseTo(Math.sin((2 * Math.PI * i) / 120), 1))
     const bent = dx7Waveform(voice(90))
     expect(Math.max(...bent.map((sample, i) => Math.abs(sample - sine[i])))).toBeGreaterThan(0.5)
   })

@@ -315,7 +315,7 @@ export function Dx7Editor({
               label={describeRouting(t, panel.algorithm, panel.routing, locale)}
             />
           </PanelGroup>
-          <div className="flex grow flex-col gap-px">
+          <div className="flex grow flex-col gap-1.5">
             <PanelGroup title={t(`${KEY}.lfo`)} dial="mod">
               <ul className={rowClass}>
                 <Dial

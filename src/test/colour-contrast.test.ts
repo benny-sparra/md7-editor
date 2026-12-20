@@ -126,10 +126,9 @@ const pairings: Pairing[] = [
     { foreground: 'on-accent', background: octave, minimum: TEXT },
     ...surfaces.map((background) => ({ foreground: octave, background, minimum: NON_TEXT })),
   ]),
-  // A patch editor's sections: the band's title, a value and a lit control on the section, and a
-  // lit fader in its slot.
+  // A patch editor's sections: its outline, values and lit controls, and what is lit in a
+  // slot or a switch's well.
   ...DIALS.flatMap((dial) => [
-    { foreground: 'on-accent', background: dial, minimum: TEXT },
     { foreground: dial, background: 'background', minimum: TEXT },
     { foreground: dial, background: 'well', minimum: TEXT },
   ]),

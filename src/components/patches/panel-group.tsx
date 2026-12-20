@@ -24,10 +24,9 @@ export type Dial =
   | 'sustain'
   | 'release'
 
-/** Holds sections with a `dial` edge to edge, like one front panel. */
-export const panelClass =
-  'flex flex-col gap-px overflow-clip rounded-sm border border-border bg-border'
-export const panelRowClass = 'flex flex-wrap gap-px'
+/** Holds rows of sections with a `dial`, close together like one front panel. */
+export const panelClass = 'flex flex-col gap-1.5'
+export const panelRowClass = 'flex flex-wrap gap-1.5'
 
 export function PanelGroup({
   title,
@@ -38,7 +37,7 @@ export function PanelGroup({
   children,
 }: {
   title: string
-  /** Heads the section with a band in this colour, which its controls take too. */
+  /** Outlines the section in this colour, which its controls take too. */
   dial?: Dial
   /** A line under the title about everything in the group. */
   note?: string
@@ -56,8 +55,8 @@ export function PanelGroup({
       data-dial={dial}
       style={style}
       className={cn(
-        'flex flex-col gap-3 bg-background',
-        dial ? 'px-2 pb-3' : 'rounded-sm border border-border p-3',
+        'flex flex-col gap-3 rounded-sm border bg-background',
+        dial ? 'border-accent px-2 pt-1 pb-3' : 'border-border p-3',
         className,
       )}
     >
@@ -66,7 +65,7 @@ export function PanelGroup({
         className={cn(
           'font-display text-sm tracking-[0.14em] uppercase',
           dial
-            ? '-mx-2 bg-accent px-2 py-0.5 text-center font-bold text-on-accent'
+            ? '-mx-2 border-b border-accent pb-1 text-center font-bold text-heading'
             : 'font-semibold text-muted-foreground',
         )}
       >
@@ -250,7 +249,7 @@ export function PanelSwitch({
                 'relative flex h-6 min-w-7 cursor-pointer items-center justify-center rounded-xs font-display text-[10px] leading-tight font-semibold tracking-[0.12em] whitespace-nowrap uppercase has-focus-visible:outline-2 has-focus-visible:outline-glow',
                 grid ? 'px-1' : 'px-2',
                 index === position
-                  ? 'bg-key text-key-ink shadow-[inset_0_-2px_0_var(--color-key-edge)]'
+                  ? 'bg-key text-key-ink shadow-[inset_0_-2px_0_var(--color-key-edge)] in-data-dial:shadow-[inset_0_0_0_1px_var(--dial)]'
                   : 'text-muted-foreground hover:text-heading',
               )}
             >

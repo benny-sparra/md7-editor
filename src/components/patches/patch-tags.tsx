@@ -1,14 +1,14 @@
 /**
- * A patch's tags, edited as a sample's are and suggesting the tags already on patches: the
- * Tags tab of its details (`PatchTags`, like a slot's Tags tab) and the tag picker in a dialog
- * from Tags… in its row menu (`PatchTagsDialog`).
+ * A patch's tags, edited as a sample's are and suggesting the tags already on patches: shown in the
+ * chosen patch's panel (`PatchTags`), with the tag picker in a dialog (`PatchTagsDialog`) that Tags…
+ * in a patch's row menu opens too.
  */
-import { useRef } from 'react'
+import { Plus } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { TagCount } from '@/lib/workspace/tags'
 import { RemovableTags } from '@/components/samples/removable-tags'
-import { TagField } from '@/components/samples/tag-field'
 import { TagPicker, type TagReport } from '@/components/samples/tags-popover'
 import { Dialog } from '@/components/ui/dialog'
 
@@ -22,7 +22,7 @@ interface PatchTagsProps {
   onTag: (given: string, on: boolean) => Promise<number>
 }
 
-/** What the picker and field say after a change, naming the patch. */
+/** What the picker says after a change, naming the patch. */
 function useReport(name: string): TagReport {
   const { t } = useTranslation()
   return (tag, on, count) =>
@@ -31,34 +31,31 @@ function useReport(name: string): TagReport {
       : t(on ? 'patches.tagged' : 'patches.untagged', { tag, name })
 }
 
-/** The Tags tab: a New tag field over the patch's tags as chips, or a note while it has none. */
-export function PatchTags({ name, tags, known, onTag }: PatchTagsProps) {
+/** In the chosen patch's panel: its tags as chips, and a small button that opens the tag picker. */
+export function PatchTags(props: PatchTagsProps) {
+  const { name, tags, onTag } = props
   const { t } = useTranslation()
-  const report = useReport(name)
+  const [picking, setPicking] = useState(false)
   return (
-    <div className="flex flex-1 flex-col gap-2">
-      <div className="max-w-md">
-        <TagField
-          sample={{ tags: [...tags] }}
-          tags={known}
-          onTag={onTag}
-          report={report}
-          suggestions={t('patches.tagSuggestions')}
-        />
-      </div>
-      {tags.length > 0 ? (
-        <RemovableTags
-          tags={tags}
-          label={t('patches.tagsFor', { name })}
-          removeLabel={(tag) => t('patches.untagOne', { tag, name })}
-          onRemove={(tag) => void onTag(tag, false)}
-        />
-      ) : (
-        <div className="flex flex-1 flex-col items-center justify-center rounded-sm bg-raised-hover px-4 py-3 text-center text-sm">
-          <p className="text-muted-foreground">{t('patches.tagsNone')}</p>
-        </div>
-      )}
-    </div>
+    <>
+      <RemovableTags
+        tags={tags}
+        label={t('patches.tagsFor', { name })}
+        removeLabel={(tag) => t('patches.untagOne', { tag, name })}
+        onRemove={(tag) => void onTag(tag, false)}
+      />
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={t('patches.now.tagPatch', { name })}
+        onClick={() => setPicking(true)}
+        className="inline-flex min-h-6 items-center gap-1 rounded-full border border-dashed border-field-edge px-2 text-xs text-muted-foreground hover:text-foreground"
+      >
+        <Plus size={12} aria-hidden />
+        {t('patches.now.tag')}
+      </button>
+      {picking && <PatchTagsDialog {...props} onClose={() => setPicking(false)} />}
+    </>
   )
 }
 

@@ -425,19 +425,6 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on a factory patch’s Tags tab, with chips and suggestions', async () => {
-    const device = withCard()
-    device.patchMeta.items.set(0, { index: 0, favourite: false, tags: ['brass'] })
-    device.patchMeta.items.set(1, { index: 1, favourite: false, tags: ['bright'] })
-    await renderApp(device, 'patches')
-    const user = userEvent.setup()
-    await openDetails(user, 'Juno A11 Brass Set 1')
-    await user.click(screen.getByRole('tab', { name: 'Tags' }))
-    await user.type(screen.getByRole('combobox', { name: 'New tag' }), 'b')
-    await screen.findByRole('option', { name: /^bright/ })
-    await expectNoAxeViolations()
-  })
-
   it('has no axe violations tagging a factory patch, with chips and the tag picker', async () => {
     const device = withCard()
     device.patchMeta.items.set(0, { index: 0, favourite: false, tags: ['brass'] })

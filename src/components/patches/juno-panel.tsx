@@ -1,6 +1,6 @@
 /**
  * A Juno-106 patch's settings, laid out like the synth's front panel (ref 08 §1): faders under
- * banded sections, in the colours the MD-7's screen gives the same settings, with values in the
+ * outlined sections, in the colours the MD-7's screen gives the same settings, with values in the
  * units the MD-7 plays. A change is saved as the user's
  * own version of the patch, which Play then plays; the factory patch is kept, and Reset goes back
  * to it.
@@ -98,7 +98,7 @@ function Section({
     >
       <div className="flex flex-wrap items-center gap-2">
         {section.id === 'env' && (
-          <div className="min-w-28 flex-1">
+          <div className="min-w-24 flex-1">
             <EnvelopeGraph
               path={junoEnvelopePath(patch)}
               points={junoEnvelopePoints(patch)}
