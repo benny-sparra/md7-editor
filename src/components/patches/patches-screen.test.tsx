@@ -618,7 +618,7 @@ describe('PatchesScreen', () => {
     expect(listed(panel)).toHaveLength(9)
 
     // A search looks in every bank, so it goes back to All; the tabs count their matches.
-    await user.type(screen.getByRole('searchbox', { name: 'Search patches' }), 'perc')
+    await user.type(screen.getByRole('searchbox', { name: 'Search patches and tags' }), 'perc')
     expect(tab.getAttribute('aria-selected')).toBe('false')
     expect(tab.textContent).toBe('User3')
     await user.click(tab)
@@ -627,13 +627,29 @@ describe('PatchesScreen', () => {
     expect(within(matches).getByRole('status').textContent).toBe('3 patches')
   })
 
+  it('finds a user patch by its sample’s tags in the Library, and shows them', async () => {
+    const device = patchesDevice()
+    const tabs = await renderPatches({ device })
+    await userPatchesLoaded(tabs)
+    const kick = (await device.library.list()).find((sample) => sample.name === 'KICK')!
+    await device.library.update(kick.id, { tags: ['dusty'] })
+    cleanup()
+    await userPatchesLoaded(await renderPatches({ device }))
+    await userEvent
+      .setup()
+      .type(screen.getByRole('searchbox', { name: 'Search patches and tags' }), 'dusty')
+    await waitFor(() => expect(listed()).toHaveLength(1))
+    expect(listed()[0]!.textContent).toContain('KICK.wav')
+    expect(listed()[0]!.textContent).toContain('dusty')
+  })
+
   it('searches every bank, counting the matches on each bank tab', async () => {
     await renderPatches({ withCard: false })
     const user = userEvent.setup()
     const banks = screen.getByRole('tablist', { name: 'Patch banks' })
     const dx7 = within(banks).getByRole('tab', { name: /^DX7/ })
     await user.click(dx7)
-    const search = screen.getByRole('searchbox', { name: 'Search patches' })
+    const search = screen.getByRole('searchbox', { name: 'Search patches and tags' })
     // It sits above the banks, outside the bank's own panel.
     expect(banks.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
     await user.type(search, 'brass')
@@ -665,8 +681,8 @@ describe('PatchesScreen', () => {
     await user.click(edit)
     expect(edit.getAttribute('aria-expanded')).toBe('false')
 
-    await user.click(screen.getByRole('button', { name: 'Actions for SNARE.wav' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Edit sample…' }))
+    await user.click(screen.getByRole('button', { name: 'SNARE.wav' }))
+    await user.click(edit)
     expect(screen.getByRole('region', { name: 'SNARE.wav' })).toBeTruthy()
     expect(edit.getAttribute('aria-expanded')).toBe('true')
     // Picking another keeps the editor open on it, with focus left in the list.
@@ -769,14 +785,13 @@ describe('PatchesScreen', () => {
     expect(screen.queryByRole('button', { name: /^Close/ })).toBeNull()
   })
 
-  it('opens a patch’s settings from its menu, and keeps the editor open on the next pick', async () => {
+  it('keeps the editor open on the next pick, with no menu on the patches', async () => {
     await renderPatches()
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Actions for Juno A12 Brass Swell' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Edit sound' }))
+    expect(screen.queryByRole('button', { name: /^Actions for / })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Juno A12 Brass Swell' }))
+    await user.click(screen.getByRole('button', { name: 'Edit sound' }))
     expect(screen.getByRole('region', { name: 'Settings of Juno A12 Brass Swell' })).toBeTruthy()
-    // It opened over the list, so focus goes there.
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit sound' }))
     await user.click(screen.getByRole('button', { name: 'Juno A13 Trumpet' }))
     expect(
       screen
@@ -1084,8 +1099,8 @@ describe('PatchesScreen', () => {
     expect(screen.queryByRole('button', { name: 'Edit sound' })).toBeNull()
     expect(screen.getByText('No settings to edit')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Tag amyboard default' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Actions for dpwe piano' }))
-    expect(screen.queryByRole('menuitem', { name: 'Edit sound' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'dpwe piano' }))
+    expect(screen.queryByRole('button', { name: 'Edit sound' })).toBeNull()
   })
 
   it('stars a user patch’s sample, the same star as on the Samples screen', async () => {

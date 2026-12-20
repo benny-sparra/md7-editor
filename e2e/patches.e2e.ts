@@ -61,6 +61,32 @@ test('steps through the patches from the box, then from the editor', async ({ pa
   ).toHaveText(/Juno A13 Trumpet/)
 })
 
+test('keeps the search in view down the long list, clear of focus, and shows matches from the first', async ({
+  page,
+}) => {
+  await page.goto('/?emulator=0')
+  await page.getByRole('link', { name: 'Synth' }).click()
+  const list = page.getByRole('list', { name: 'Patches' })
+  await page.mouse.move(400, 400)
+  await page.mouse.wheel(0, 3000)
+  const search = page.getByRole('searchbox', { name: 'Search patches and tags' })
+  await expect(
+    list.getByRole('button', { name: 'Juno A11 Brass Set 1', exact: true }),
+  ).not.toBeInViewport()
+  await expect(search).toBeInViewport({ ratio: 1 })
+
+  // Tabbing back up the list, the focused row isn't hidden under the header.
+  await list.getByRole('button', { name: 'Juno A81 Gong (play low chords)', exact: true }).focus()
+  for (let press = 0; press < 40; press += 1) await page.keyboard.press('Shift+Tab')
+  const header = await page.locator('[data-sticky-header]').boundingBox()
+  const focused = await page.locator(':focus').boundingBox()
+  expect(focused!.y).toBeGreaterThanOrEqual(header!.y + header!.height)
+
+  await search.fill('trumpet')
+  await expect(list.getByRole('button', { name: 'Juno A13 Trumpet', exact: true })).toBeInViewport()
+  await expect(search).toBeFocused()
+})
+
 test('tags factory patches with the tag picker, suggests the tags in use and finds them', async ({
   page,
 }) => {
@@ -68,8 +94,8 @@ test('tags factory patches with the tag picker, suggests the tags in use and fin
   await page.getByRole('link', { name: 'Synth' }).click()
 
   const tagPatch = async (patch: string, typed: string) => {
-    await page.getByRole('button', { name: `Actions for ${patch}` }).click()
-    await page.getByRole('menuitem', { name: 'Tags…' }).click()
+    await page.getByRole('button', { name: patch, exact: true }).click()
+    await page.getByRole('button', { name: `Tag ${patch}` }).click()
     const dialog = page.getByRole('dialog', { name: `Tags for ${patch}` })
     const field = dialog.getByRole('textbox', { name: 'New tag' })
     await expect(field).toBeFocused()
@@ -94,9 +120,9 @@ test('tags factory patches with the tag picker, suggests the tags in use and fin
   await page.keyboard.press('Escape')
   await expect(second).toBeHidden()
 
-  await page.getByRole('searchbox', { name: 'Search patches' }).fill('horns intro')
+  await page.getByRole('searchbox', { name: 'Search patches and tags' }).fill('horns intro')
   await expect(page.getByText('1 patch', { exact: true })).toBeVisible()
-  await page.getByRole('searchbox', { name: 'Search patches' }).fill('')
+  await page.getByRole('searchbox', { name: 'Search patches and tags' }).fill('')
 
   // The chosen patch's panel opens the same picker, and shows its tags.
   await page.getByRole('button', { name: 'Juno A12 Brass Swell', exact: true }).click()

@@ -12,6 +12,7 @@ export type FilledSlotRow = SlotRow & { record: NonNullable<SlotRow['record']> }
 /** Memoised, so turning a factory patch's knob doesn't render these too. */
 export const UserPatchRow = memo(function UserPatchRow({
   row,
+  tags,
   showBank,
   discClicks,
   current,
@@ -22,6 +23,8 @@ export const UserPatchRow = memo(function UserPatchRow({
   onFavourite,
 }: {
   row: FilledSlotRow
+  /** Its sample's tags in the Library. */
+  tags: readonly string[]
   showBank: boolean
   discClicks: number
   /** It's the one shown over the list. */
@@ -29,20 +32,19 @@ export const UserPatchRow = memo(function UserPatchRow({
   playing: boolean
   onPlay: (row: FilledSlotRow) => void
   onStop: () => void
-  /** Shows the patch over the list, with the sample editor open if `edit` is set. */
-  onPick: (slot: SlotNumber, edit?: boolean) => void
+  /** Shows the patch over the list. */
+  onPick: (slot: SlotNumber) => void
   onFavourite: (slot: SlotNumber) => Promise<boolean>
 }) {
   const { t } = useTranslation()
   const { slot, record, favourite } = row
   const name = row.displayName ?? record.file
-  const star = () => void onFavourite(slot)
   return (
     <PatchItem
       name={name}
       number={slot}
       numberNote={t('patches.discPosition', { count: discClicks })}
-      note={record.file === name ? '' : record.file}
+      note={[...(record.file === name ? [] : [record.file]), ...tags].join(', ')}
       bank={showBank ? t('patches.bank.user') : null}
       current={current}
       playing={playing}
@@ -50,14 +52,7 @@ export const UserPatchRow = memo(function UserPatchRow({
       onStop={onStop}
       onPick={() => onPick(slot)}
       favourite={favourite}
-      onFavourite={star}
-      menu={[
-        { label: t('patches.action.editSample'), onSelect: () => onPick(slot, true) },
-        {
-          label: favourite ? t('patches.action.unfavourite') : t('patches.action.favourite'),
-          onSelect: star,
-        },
-      ]}
+      onFavourite={() => void onFavourite(slot)}
     />
   )
 })

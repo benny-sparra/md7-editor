@@ -1,5 +1,5 @@
 /** A factory patch in the Synth screen's list. */
-import { memo, useState } from 'react'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Dx7Voice } from '@/lib/patches/dx7'
@@ -7,10 +7,8 @@ import type { PatchBank } from '@/lib/patches/factory'
 import type { JunoPatch } from '@/lib/patches/juno'
 import { PATCH_BANK_LABEL_KEYS } from '@/lib/patches/search'
 import { factoryPatchWire, silentPatch } from '@/lib/patches/wire'
-import type { TagCount } from '@/lib/workspace/tags'
 import { tKey } from '@/components/messages'
 import { PatchItem } from './patch-item'
-import { PatchTagsDialog } from './patch-tags'
 
 /**
  * Memoised: every step of a settings knob changes the patch metadata, and only the row being
@@ -29,13 +27,10 @@ export const FactoryPatchRow = memo(function FactoryPatchRow({
   current,
   playing,
   previewNoteId,
-  knownTags,
   onPlay,
   onStop,
   onPick,
   onFavourite,
-  onSaveTags,
-  onTag,
 }: {
   index: number
   name: string
@@ -54,20 +49,14 @@ export const FactoryPatchRow = memo(function FactoryPatchRow({
   playing: boolean
   /** The text saying what Play in the browser is. */
   previewNoteId: string
-  /** Every tag on a factory patch, for the tag picker to suggest. */
-  knownTags: readonly TagCount[]
   onPlay: (index: number, wire: string) => void
   onStop: () => void
-  /** Shows the patch over the list, with its editor open if `edit` is set. */
-  onPick: (index: number, edit?: boolean) => void
+  /** Shows the patch over the list. */
+  onPick: (index: number) => void
   onFavourite: (index: number) => Promise<boolean>
-  onSaveTags: (index: number, tags: readonly string[]) => Promise<boolean>
-  onTag: (index: number, given: string, on: boolean) => Promise<number>
 }) {
   const { t } = useTranslation()
-  const [tagging, setTagging] = useState(false)
   const silent = silentPatch({ index, bank }, { juno: junoEdit })
-  const star = () => void onFavourite(index)
   return (
     <PatchItem
       name={name}
@@ -86,30 +75,7 @@ export const FactoryPatchRow = memo(function FactoryPatchRow({
       onStop={onStop}
       onPick={() => onPick(index)}
       favourite={favourite}
-      onFavourite={star}
-      menu={[
-        ...(bank === 'juno106' || bank === 'dx7'
-          ? [{ label: t('patches.now.editSound'), onSelect: () => onPick(index, true) }]
-          : []),
-        { label: t('tagPicker.button'), onSelect: () => setTagging(true) },
-        ...(tags.length > 0
-          ? [{ label: t('patches.action.clearTags'), onSelect: () => void onSaveTags(index, []) }]
-          : []),
-        {
-          label: favourite ? t('patches.action.unfavourite') : t('patches.action.favourite'),
-          onSelect: star,
-        },
-      ]}
-    >
-      {tagging && (
-        <PatchTagsDialog
-          name={name}
-          tags={tags}
-          known={knownTags}
-          onTag={(given, on) => onTag(index, given, on)}
-          onClose={() => setTagging(false)}
-        />
-      )}
-    </PatchItem>
+      onFavourite={() => void onFavourite(index)}
+    />
   )
 })

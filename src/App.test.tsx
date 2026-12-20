@@ -446,7 +446,7 @@ describe('Patches screen', () => {
     const user = userEvent.setup()
     const { unmount } = await renderApp(device, 'patches')
     expect(await screen.findByText('258 patches')).toBeTruthy()
-    await user.type(screen.getByRole('searchbox', { name: 'Search patches' }), 'piano')
+    await user.type(screen.getByRole('searchbox', { name: 'Search patches and tags' }), 'piano')
     const list = screen.getByRole('list', { name: 'Patches' })
     expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(1)
     const first = within(list).getAllByRole('button', { name: /^Favourite / })[0]
@@ -477,14 +477,13 @@ describe('Patches screen', () => {
     expect(screen.getByText('1 patch')).toBeTruthy()
   })
 
-  it('adds tags from the row menu and finds the patch by them', async () => {
+  it('adds tags and finds the patch by them', async () => {
     const user = userEvent.setup()
     await renderApp(fakeDevice(), 'patches')
-    const menu = (await screen.findAllByRole('button', { name: /^Actions for / }))[0]!
-    const patch = menu.getAttribute('aria-label')!.replace(/^Actions for /, '')
+    const add = await screen.findByRole('button', { name: /^Tag / })
+    const patch = add.getAttribute('aria-label')!.replace(/^Tag /, '')
     const name = `Tags for ${patch}`
-    await user.click(menu)
-    await user.click(screen.getAllByRole('menuitem', { name: 'Tags…' })[0]!)
+    await user.click(add)
     // The same tag picker as a sample's, in a dialog, its New tag field focused.
     const dialog = screen.getByRole('dialog', { name })
     const field = within(dialog).getByRole('textbox', { name: 'New tag' })
@@ -502,7 +501,7 @@ describe('Patches screen', () => {
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual(['big pad', 'intro'])
-    await user.type(screen.getByRole('searchbox', { name: 'Search patches' }), 'intro')
+    await user.type(screen.getByRole('searchbox', { name: 'Search patches and tags' }), 'intro')
     expect(screen.getByText('1 patch')).toBeTruthy()
 
     // Each chip has a button to take the tag off; the buttons are one tab stop, moved by arrows.

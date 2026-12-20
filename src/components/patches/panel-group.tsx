@@ -56,7 +56,7 @@ export function PanelGroup({
       style={style}
       className={cn(
         'flex flex-col gap-3 rounded-sm border bg-background',
-        dial ? 'border-accent px-2 pt-1 pb-3' : 'border-border p-3',
+        dial ? 'border-accent px-2 pb-3' : 'border-border p-3',
         className,
       )}
     >
@@ -65,7 +65,7 @@ export function PanelGroup({
         className={cn(
           'font-display text-sm tracking-[0.14em] uppercase',
           dial
-            ? '-mx-2 border-b border-accent pb-1 text-center font-bold text-heading'
+            ? '-mx-2 rounded-t-xs border-b border-accent bg-accent/20 py-1 text-center font-bold text-heading'
             : 'font-semibold text-muted-foreground',
         )}
       >

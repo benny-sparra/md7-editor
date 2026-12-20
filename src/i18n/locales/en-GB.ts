@@ -1527,7 +1527,7 @@ const enGB = {
   patches: {
     title: 'Synth',
     tabs: 'Patch banks',
-    search: 'Search patches',
+    search: 'Search patches and tags',
     allBanks: 'All',
     favouritesOnly: 'Favourites only',
     count_one: '{{count}} patch',
@@ -1582,7 +1582,6 @@ const enGB = {
     edited: 'Edited',
     tagsFor: 'Tags for {{name}}',
     untagOne: 'Take {{tag}} off {{name}}',
-    menu: 'Actions for {{name}}',
     showSettings: '{{name}}: settings',
     settingsOf: 'Settings of {{name}}',
     yours: {
@@ -1721,12 +1720,6 @@ const enGB = {
     userNeedsCard: 'Choose a set to list your user patches, 258 to 359, after these.',
     noUserPatches: 'No user patches yet. Assign a sample to a slot on the Samples screen.',
     noMatch: 'No patches match.',
-    action: {
-      editSample: 'Edit sample…',
-      clearTags: 'Clear tags',
-      favourite: 'Add to favourites',
-      unfavourite: 'Remove from favourites',
-    },
     col: {
       favourite: 'Favourite',
       play: 'Play',

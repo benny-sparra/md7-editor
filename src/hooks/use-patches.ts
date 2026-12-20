@@ -53,7 +53,6 @@ export interface PatchesActions {
   setBank: (bank: PatchBank | null) => void
   setFavouritesOnly: (on: boolean) => void
   toggleFavourite: (index: number) => Promise<boolean>
-  setTags: (index: number, tags: readonly string[]) => Promise<boolean>
   /**
    * Puts each tag in `given` (comma-separated) on the patch or takes it off, spelt as another
    * patch already spells it; resolves to 1 if that changed the patch, else 0.
@@ -238,11 +237,6 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     (index: number) => change(index, (current) => ({ ...current, favourite: !current.favourite })),
     [change],
   )
-  const setTags = useCallback(
-    (index: number, given: readonly string[]) =>
-      change(index, (current) => ({ ...current, tags: normaliseTags(given) })),
-    [change],
-  )
   const tag = useCallback(
     async (index: number, given: string, on: boolean) => {
       const known = countTags([...latest.current.values()])
@@ -266,10 +260,9 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
       editDx7,
       edits,
       toggleFavourite,
-      setTags,
       tag,
     }),
-    [setQuery, editJuno, editDx7, edits, toggleFavourite, setTags, tag],
+    [setQuery, editJuno, editDx7, edits, toggleFavourite, tag],
   )
   return {
     state: { query, bank, favouritesOnly, results, rowOf, counts, tags, loading, error },

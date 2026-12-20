@@ -33,10 +33,6 @@ const enUS = {
     favouritesOnly: 'Favorites only',
     favourite: 'Favorite {{name}}',
     now: { favourite: 'Favorite' },
-    action: {
-      favourite: 'Add to favorites',
-      unfavourite: 'Remove from favorites',
-    },
     col: { favourite: 'Favorite' },
   },
   live: { centre: 'Center bend' },

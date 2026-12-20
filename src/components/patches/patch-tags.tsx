@@ -1,7 +1,6 @@
 /**
  * A patch's tags, edited as a sample's are and suggesting the tags already on patches: shown in the
- * chosen patch's panel (`PatchTags`), with the tag picker in a dialog (`PatchTagsDialog`) that Tags…
- * in a patch's row menu opens too.
+ * chosen patch's panel (`PatchTags`), with the tag picker in a dialog.
  */
 import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -59,7 +58,7 @@ export function PatchTags(props: PatchTagsProps) {
   )
 }
 
-export function PatchTagsDialog({
+function PatchTagsDialog({
   name,
   tags,
   known,

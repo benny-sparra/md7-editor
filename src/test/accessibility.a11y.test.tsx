@@ -52,7 +52,7 @@ async function renderApp(device: FakeDevice, route: string) {
  * walking all 258 each time. The full list has its own test.
  */
 async function showOnly(query: string) {
-  const search = await screen.findByRole('searchbox', { name: 'Search patches' })
+  const search = await screen.findByRole('searchbox', { name: 'Search patches and tags' })
   fireEvent.change(search, { target: { value: query } })
 }
 
@@ -431,10 +431,7 @@ describe('accessibility', () => {
     device.patchMeta.items.set(1, { index: 1, favourite: false, tags: ['bright'] })
     await renderApp(device, 'patches')
     const user = userEvent.setup()
-    await user.click(
-      await screen.findByRole('button', { name: 'Actions for Juno A11 Brass Set 1' }),
-    )
-    await user.click(screen.getByRole('menuitem', { name: 'Tags…' }))
+    await user.click(await screen.findByRole('button', { name: 'Tag Juno A11 Brass Set 1' }))
     await screen.findByRole('dialog', { name: 'Tags for Juno A11 Brass Set 1' })
     await expectNoAxeViolations()
   })

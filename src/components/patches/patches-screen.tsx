@@ -12,8 +12,8 @@ import type { SetController } from '@/hooks/use-set'
 import type { PatchOutput } from '@/hooks/use-patch-output'
 import { usePatchPreview } from '@/hooks/use-patch-preview'
 import { usePatches } from '@/hooks/use-patches'
+import { useSetSamples } from '@/hooks/use-set-samples'
 import { useSlots } from '@/hooks/use-slots'
-import type { SlotNumber } from '@/lib/card/types'
 import { dx7FactoryVoice, type Dx7Voice } from '@/lib/patches/dx7'
 import { FACTORY_PATCHES, type PatchBank } from '@/lib/patches/factory'
 import { junoFactoryPatch, type JunoPatch } from '@/lib/patches/juno'
@@ -42,6 +42,9 @@ const BANKS = Object.keys(PATCH_BANK_LABEL_KEYS) as PatchBank[]
 const TABS = ['all', ...BANKS, 'user'] as const
 type Tab = (typeof TABS)[number]
 
+/** One array, so the rows of untagged patches needn't render again. */
+const NO_TAGS: readonly string[] = []
+
 /** The patch shown until another is chosen, which is also the keyboard's first. */
 const FIRST_PATCH = FACTORY_PATCHES[0].index
 
@@ -64,6 +67,7 @@ export function PatchesScreen({
   const { state, actions } = usePatches()
   const preview = usePatchPreview()
   const slots = useSlots(set)
+  const { samples, reload: reloadTags } = useSetSamples(set)
   const audition = useAudition()
   // The user patches tab, which isn't a factory bank.
   const [userTab, setUserTab] = useState(false)
@@ -90,7 +94,7 @@ export function PatchesScreen({
    * Shows a patch over the list. An open editor stays open, on the new patch; a sample's asks
    * first about an unsaved edit, and the patch then stays until it's closed.
    */
-  const show = useCallback((id: number, edit = false) => {
+  const show = useCallback((id: number) => {
     const leavingSample = closeEditor.current !== null && shownNow.current !== id
     if (leavingSample) {
       leaving.current = 'asked'
@@ -103,23 +107,14 @@ export function PatchesScreen({
     setShown(id)
     setDetails((current) => ({
       id,
-      open: edit || leavingSample || current.open,
+      open: leavingSample || current.open,
     }))
     return true
   }, [])
-  /** Picked from the list, or from its menu to edit. */
-  const pickSlot = useCallback(
-    (slot: SlotNumber, edit?: boolean) => {
-      // The editor opens over the list, so focus goes to the button that shuts it.
-      if (show(slot, edit) && edit) editButton.current?.focus()
-    },
-    [show],
-  )
+  /** Picked from the list. */
   const pick = useCallback(
-    (id: number, edit?: boolean) => {
-      if (!show(id, edit)) return
-      setChosen(id)
-      if (edit) editButton.current?.focus()
+    (id: number) => {
+      if (show(id)) setChosen(id)
     },
     [show],
   )
@@ -208,14 +203,20 @@ export function PatchesScreen({
         : [],
     [ready, slots.state.rows],
   )
+  const { files } = set.state
+  /** The tags of the Library sample in a user patch's slot, if its file is one. */
+  const userTags = useCallback(
+    (file: string) => samples.get(files[file.toLowerCase()] ?? '')?.tags ?? NO_TAGS,
+    [samples, files],
+  )
   const userMatches = useMemo(() => {
     const matches = patchMatcher(state.query)
     return filled.filter(
       (row) =>
         (!state.favouritesOnly || row.favourite) &&
-        matches(row.slot, row.displayName, row.record.file),
+        matches(row.slot, row.displayName, row.record.file, ...userTags(row.record.file)),
     )
-  }, [filled, state.query, state.favouritesOnly])
+  }, [filled, state.query, state.favouritesOnly, userTags])
   const userRows = tab === 'all' || tab === 'user' ? userMatches : []
   const factoryRows = userTab ? [] : state.results
 
@@ -230,16 +231,6 @@ export function PatchesScreen({
     setDetails({ ...details, open: false })
     editButton.current?.focus()
   }
-  const list = useRef<HTMLUListElement>(null)
-  // Stepping can leave the shown patch out of the list's view.
-  useEffect(() => {
-    const row = list.current?.querySelector('[aria-current]')?.closest('li')
-    if (!list.current || !row) return
-    const { scrollTop, clientHeight } = list.current
-    const end = row.offsetTop + row.offsetHeight
-    if (row.offsetTop < scrollTop) list.current.scrollTop = row.offsetTop
-    else if (end > scrollTop + clientHeight) list.current.scrollTop = end - clientHeight
-  }, [shownId])
   const [steppedTo, setSteppedTo] = useState('')
   /** Shows the patch before or after this one in the list, round its ends, and keeps playing. */
   const step = (by: -1 | 1) => {
@@ -302,6 +293,7 @@ export function PatchesScreen({
             rows={slots.state.rows}
             actions={slots.actions}
             audition={audition}
+            onTagged={reloadTags}
             onClose={() => {
               if (leaving.current) leaving.current = 'closed'
               else closeDetails()
@@ -409,6 +401,7 @@ export function PatchesScreen({
       <Panel
         title={t('patches.list')}
         labelledBy={listTitleId}
+        stickyHeader
         actions={
           <input
             type="search"
@@ -421,6 +414,9 @@ export function PatchesScreen({
               // A new search looks in every bank, the user's patches included.
               if (state.query.trim() === '' && next.trim() !== '') setUserTab(false)
               actions.setQuery(next)
+              // Searching from far down a long list shows the matches from the first.
+              const panel = event.currentTarget.closest('section')
+              if (panel && panel.getBoundingClientRect().top < 0) panel.scrollIntoView()
             }}
           />
         }
@@ -486,10 +482,8 @@ export function PatchesScreen({
           ) : nothing ? (
             <p className="py-3 text-sm text-muted-foreground">{nothing}</p>
           ) : (
-            // The list scrolls by itself, so the chosen patch stays in view over it.
             <ul
               key={tab}
-              ref={list}
               aria-label={t('patches.list')}
               // Two columns read down one and then the next, so the rows are counted out.
               style={
@@ -497,7 +491,7 @@ export function PatchesScreen({
                   '--rows': Math.ceil((factoryRows.length + userRows.length) / 2),
                 } as CSSProperties
               }
-              className="relative -m-1 grid max-h-[65dvh] gap-1.5 overflow-y-auto p-1 motion-safe:animate-enter lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-[repeat(var(--rows),auto)]"
+              className="grid gap-1.5 motion-safe:animate-enter lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-[repeat(var(--rows),auto)]"
             >
               {factoryRows.map(({ patch, favourite, tags, junoEdit, dx7Edit, discClicks }) => (
                 <FactoryPatchRow
@@ -514,26 +508,24 @@ export function PatchesScreen({
                   current={shownId === patch.index}
                   playing={preview.playing === patch.index}
                   previewNoteId={previewNoteId}
-                  knownTags={state.tags}
                   onPlay={playPatch}
                   onStop={preview.stop}
                   onPick={pick}
                   onFavourite={actions.toggleFavourite}
-                  onSaveTags={actions.setTags}
-                  onTag={actions.tag}
                 />
               ))}
               {userRows.map((row) => (
                 <UserPatchRow
                   key={row.slot}
                   row={row}
+                  tags={userTags(row.record.file)}
                   showBank={showBank}
                   discClicks={discClicksFromZero(row.slot)}
                   current={shownId === row.slot}
                   playing={audition.state.playing === `slot:${row.slot}`}
                   onPlay={playUser}
                   onStop={audition.actions.stop}
-                  onPick={pickSlot}
+                  onPick={show}
                   onFavourite={slots.actions.toggleFavourite}
                 />
               ))}

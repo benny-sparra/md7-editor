@@ -176,15 +176,16 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   beside the name drifts slowly, moves with the sound the browser plays, stays still with reduced
   motion, and is
   hidden from assistive technology.
+  The list's header, with the search, stays at the top of the window as the page scrolls, and focus
+  never lands beneath it.
   The list's patches are list items; each name is a button that shows its patch there and keeps
   focus, marked as the current one, and playing a patch shows it too. Previous and Next step
   through the patches the list shows, round its ends, keep focus, and announce the patch they
-  reach. Edit sound (Edit sample for a user patch; text says so when a patch has no settings), or the
-  same item in a patch's menu, slides the editor out beneath it, over the list, and says whether
-  it's expanded; with reduced motion it opens and shuts at once. Opening it from the menu moves
-  focus to that button. The editor stays open on the next patch picked or stepped to; a sample's
+  reach. Edit sound (Edit sample for a user patch; text says so when a patch has no settings)
+  slides the editor out beneath it, over the list, and says whether
+  it's expanded; with reduced motion it opens and shuts at once. The editor stays open on the next patch picked or stepped to; a sample's
   asks first about an unsaved audio edit. Edit sound shuts the editor again and keeps focus. Tag, named for the patch, opens the
-  same tag picker as Tags… in its menu; the patch's tags stand beside it as chips. A Juno-106 patch's settings can be changed: each
+  Library's tag picker in a dialog; the patch's tags stand beside it as chips. A Juno-106 patch's settings can be changed: each
   panel section is a named group. Its sliders are vertical faders, native sliders, each named by its label
   and giving its value in real units. Each switch is a group of radio buttons named by its label,
   one tab stop moved with the arrow keys, `Home` and `End`. A change is saved as your own version

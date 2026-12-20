@@ -600,6 +600,11 @@ html:has([data-patch-keyboard]) {
   scroll-padding-bottom: 20rem;
 }
 
+/* Likewise clear of a panel header that stays at the top of the window. */
+html:has([data-sticky-header]) {
+  scroll-padding-top: 5rem;
+}
+
 /* A fader's cap: the platter's aluminium, with the Juno's line across its middle. */
 @utility fader-cap {
   border-radius: 2px;

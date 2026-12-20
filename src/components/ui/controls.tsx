@@ -71,6 +71,7 @@ export function Panel({
   className,
   labelledBy,
   compact = false,
+  stickyHeader = false,
 }: {
   title?: ReactNode
   actions?: ReactNode
@@ -79,6 +80,8 @@ export function Panel({
   labelledBy?: string
   /** Slimmer, for a small window. */
   compact?: boolean
+  /** Keeps the header at the top of the window while a long panel scrolls under it. */
+  stickyHeader?: boolean
 }) {
   return (
     <section
@@ -91,8 +94,10 @@ export function Panel({
     >
       {(title || actions) && (
         <header
+          data-sticky-header={stickyHeader || undefined}
           className={cn(
             'flex flex-wrap items-center justify-between gap-2',
+            stickyHeader && 'sticky top-0 z-10',
             compact ? 'mb-2' : 'mb-4',
             title && 'rounded-t-sm border-b border-border chrome',
             title && (compact ? '-mx-2 -mt-2 px-2 py-1' : '-mx-4 -mt-4 px-4 py-2'),

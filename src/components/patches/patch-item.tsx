@@ -1,6 +1,6 @@
 /**
  * One patch in the Synth screen's list, whichever bank it's in: Play, its number, its name, which
- * shows it in the panel over the list, its tags, bank, star and menu.
+ * shows it in the panel over the list, its tags, bank and star.
  */
 import { Star } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
@@ -9,7 +9,6 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { AuditionButton } from '@/components/samples/audition-button'
 import { Button } from '@/components/ui/controls'
-import { RowMenu, type RowMenuItem } from '@/components/ui/row-menu'
 
 /** A word on a patch's state, such as Edited. */
 function Marker({ children }: { children: ReactNode }) {
@@ -36,15 +35,13 @@ export function PatchItem({
   onPick,
   favourite,
   onFavourite,
-  menu,
-  children,
 }: {
   name: string
   /** Its number on the MD-7. */
   number: number
   /** What the number means: where the disc finds it. */
   numberNote: string
-  /** Its tags, or a user patch's file. */
+  /** Its tags, after a user patch's file. */
   note: string
   /** The bank's name, while the list shows them all. */
   bank: string | null
@@ -60,9 +57,6 @@ export function PatchItem({
   onPick: () => void
   favourite: boolean
   onFavourite: () => void
-  menu: RowMenuItem[]
-  /** Its dialogs. */
-  children?: ReactNode
 }) {
   const { t } = useTranslation()
   const silentId = useId()
@@ -115,24 +109,20 @@ export function PatchItem({
       {bank && (
         <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">{bank}</span>
       )}
-      <span className="flex shrink-0 items-center">
-        <Button
-          variant="quiet"
-          className="px-1.5"
-          aria-pressed={favourite}
-          aria-label={t('patches.favourite', { name })}
-          icon={
-            <Star
-              size={16}
-              aria-hidden
-              className={favourite ? 'fill-glow text-glow' : 'text-muted-foreground'}
-            />
-          }
-          onClick={onFavourite}
-        />
-        <RowMenu label={t('patches.menu', { name })} items={menu} />
-      </span>
-      {children}
+      <Button
+        variant="quiet"
+        className="px-1.5"
+        aria-pressed={favourite}
+        aria-label={t('patches.favourite', { name })}
+        icon={
+          <Star
+            size={16}
+            aria-hidden
+            className={favourite ? 'fill-glow text-glow' : 'text-muted-foreground'}
+          />
+        }
+        onClick={onFavourite}
+      />
     </li>
   )
 }
