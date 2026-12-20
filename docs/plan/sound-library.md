@@ -1,7 +1,8 @@
 # Sound library: other people's DX7 voices
 
-Status: proposal, 2026-12-04. The FM1 Editor & Librarian ships a catalog of 76 DX7 banks by other
-programmers. This plan adds a similar library to the MD-7 editor, sized to what the MD-7 can do
+Status: built, then removed on 2026-12-19 along with My patches, because the MD-7 can't receive a
+patch. The code is in git history. What follows is the original proposal,
+2026-12-04. The FM1 Editor & Librarian ships a catalog of 76 DX7 banks by other programmers. This plan adds a similar library to the MD-7 editor, sized to what the MD-7 can do
 today.
 
 ## 1. What the MD-7 allows

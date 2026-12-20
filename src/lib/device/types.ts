@@ -9,8 +9,6 @@ import type { PatchSynth } from '@/lib/patches/synth'
 import type { SetStore } from '@/lib/sets/types'
 import type {
   CardSnapshotStore,
-  LibraryFavouriteStore,
-  MyPatchStore,
   PatchMetaStore,
   SampleFavouriteStore,
   SampleLibrary,
@@ -68,10 +66,6 @@ export interface Device {
   readonly library: SampleLibrary
   readonly patchMeta: PatchMetaStore
   readonly sampleFavourites: SampleFavouriteStore
-  /** Starred sound library voices (docs/plan/sound-library.md §4). */
-  readonly libraryFavourites: LibraryFavouriteStore
-  /** Patches the user copied from the sound library. */
-  readonly myPatches: MyPatchStore
   readonly snapshots: CardSnapshotStore
   /**
    * The user's Sets (docs/plan/sets-build.md): IndexedDB on the real device, memory seeded from

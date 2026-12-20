@@ -1,13 +1,11 @@
 /**
- * The chosen patch's editor, framed like a slot's edit area: tabs for its settings (Juno-106 and
- * DX7 only) and its tags, and a close button.
+ * The chosen patch's editor: tabs for its settings (Juno-106 and DX7 only) and its tags. The row it
+ * slides out from opens and shuts it.
  */
-import { X } from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { TagCount } from '@/lib/workspace/tags'
-import { IconButton } from '@/components/ui/icon-button'
 import { ViewTabs } from '@/components/ui/view-tabs'
 import { PatchTags } from './patch-tags'
 
@@ -21,7 +19,6 @@ export function PatchDetails({
   onTag,
   tab,
   onTab,
-  onClose,
 }: {
   name: string
   /** Its settings, or null for a patch that has none to change. */
@@ -32,7 +29,6 @@ export function PatchDetails({
   onTag: (given: string, on: boolean) => Promise<number>
   tab: DetailsTab
   onTab: (tab: DetailsTab) => void
-  onClose: () => void
 }) {
   const { t } = useTranslation()
   const tabsId = useId()
@@ -58,14 +54,6 @@ export function PatchDetails({
             onTab(next)
           }}
           items={tabs.map((id) => ({ id, label: t(`patches.tab.${id}`) }))}
-        />
-        <IconButton
-          variant="quiet"
-          size="icon"
-          className="ml-auto"
-          label={t('patches.closeDetailsOf', { name })}
-          icon={<X size={16} aria-hidden />}
-          onClick={onClose}
         />
       </header>
       <div

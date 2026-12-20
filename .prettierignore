@@ -16,7 +16,6 @@ package-lock.json
 *.webp
 *.woff
 *.woff2
-*.syx
 
 # Locally installed agent skills
 .agents

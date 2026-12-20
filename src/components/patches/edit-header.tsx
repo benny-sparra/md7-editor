@@ -11,14 +11,11 @@ import { Button } from '@/components/ui/controls'
 
 export function EditHeader({
   name,
-  copied = false,
   edited,
   onReset,
   panel,
 }: {
   name: string
-  /** A patch copied from a library, which resets to the copy rather than to a factory patch. */
-  copied?: boolean
   edited: boolean
   onReset: () => void
   /** The settings, focused after a reset as the button that asked for it is gone. */
@@ -26,21 +23,20 @@ export function EditHeader({
 }) {
   const { t } = useTranslation()
   const [resetting, setResetting] = useState(false)
-  const words = copied ? 'patches.mine.settings' : 'patches.yours'
   return (
     <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
       <p className="text-sm text-muted-foreground">
-        {t(`${words}.${edited ? 'edited' : 'unedited'}`)}
+        {t(edited ? 'patches.yours.edited' : 'patches.yours.unedited')}
       </p>
       {edited && (
         <Button icon={<RotateCcw size={14} aria-hidden />} onClick={() => setResetting(true)}>
-          {t(`${words}.reset`)}
+          {t('patches.yours.reset')}
         </Button>
       )}
       <ConfirmDialog
         open={resetting}
-        title={t(`${words}.resetTitle`, { name })}
-        confirmLabel={t(`${words}.reset`)}
+        title={t('patches.yours.resetTitle', { name })}
+        confirmLabel={t('patches.yours.reset')}
         closeLabel={t('common.close')}
         onCancel={() => setResetting(false)}
         onConfirm={() => {
@@ -50,7 +46,7 @@ export function EditHeader({
           requestAnimationFrame(() => panel.current?.focus())
         }}
       >
-        {t(`${words}.resetBody`)}
+        {t('patches.yours.resetBody')}
       </ConfirmDialog>
     </div>
   )

@@ -471,8 +471,6 @@ describe('Patches screen', () => {
     )
     expect(screen.getByText('128 patches')).toBeTruthy()
     await user.keyboard('{End}')
-    expect(screen.getByRole('tab', { name: /^My patches/ })).toBe(document.activeElement)
-    await user.keyboard('{ArrowUp}')
     expect(screen.getByRole('tab', { name: /^User/ })).toBe(document.activeElement)
     await user.keyboard('{ArrowUp}')
     expect(screen.getByRole('tab', { name: /^AMYboard/ })).toBe(document.activeElement)
@@ -575,7 +573,7 @@ describe('MD-7 link', () => {
     await user.click(screen.getByRole('button', { name: 'Editor settings' }))
     const settings = screen.getByRole('dialog', { name: 'Settings' })
     expect(within(settings).getByText(/Connected: listening/)).toBeTruthy()
-    expect(within(settings).getByRole('region', { name: 'This browser' })).toBeTruthy()
+    expect(within(settings).getByRole('region', { name: 'Local storage' })).toBeTruthy()
     await user.click(within(settings).getByRole('button', { name: 'Close' }))
 
     // The log opens from the footer.

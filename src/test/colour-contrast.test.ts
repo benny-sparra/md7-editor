@@ -58,6 +58,21 @@ const surfaces = [
 
 const OCTAVES = ['octave-down-2', 'octave-down-1', 'octave-0', 'octave-up-1', 'octave-up-2']
 
+const DIALS = [
+  'dial-bend',
+  'dial-mod',
+  'dial-filter',
+  'dial-resonance',
+  'dial-envelope',
+  'dial-keyboard',
+  'dial-type',
+  'dial-vibrato',
+  'dial-attack',
+  'dial-decay',
+  'dial-sustain',
+  'dial-release',
+]
+
 type Pairing = { foreground: string; background: string; minimum: number }
 
 const pairings: Pairing[] = [
@@ -110,6 +125,13 @@ const pairings: Pairing[] = [
   ...OCTAVES.flatMap((octave) => [
     { foreground: 'on-accent', background: octave, minimum: TEXT },
     ...surfaces.map((background) => ({ foreground: octave, background, minimum: NON_TEXT })),
+  ]),
+  // A patch editor's sections: the band's title, a value and a lit control on the section, and a
+  // lit fader in its slot.
+  ...DIALS.flatMap((dial) => [
+    { foreground: 'on-accent', background: dial, minimum: TEXT },
+    { foreground: dial, background: 'background', minimum: TEXT },
+    { foreground: dial, background: 'well', minimum: TEXT },
   ]),
   // The key cap marking a patch switch's position, in its well.
   { foreground: 'key', background: 'well', minimum: NON_TEXT },

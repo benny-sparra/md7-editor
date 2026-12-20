@@ -48,7 +48,6 @@ describe('dx7Panel', () => {
       frequency: { mode: 'ratio', ratio: 0.5 },
     })
     expect(panel.lfo).toMatchObject({ wave: 'sine', speed: 37 })
-    expect(panel.unused.transpose).toBe(0)
   })
 
   it('reads every DX7 factory voice', () => {

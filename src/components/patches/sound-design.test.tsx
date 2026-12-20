@@ -17,7 +17,7 @@ async function renderPatches({ sysEx = false } = {}) {
       <App />
     </DeviceProvider>,
   )
-  await screen.findByRole('tab', { name: 'MD-7 patches' }, { timeout: 10_000 })
+  await screen.findByRole('tab', { name: /^Juno-106/ }, { timeout: 10_000 })
   const all = () => device.midi.sent.map((message) => [...message])
   // Without the requests for the MD-7's settings, which have a test of their own, and SysEx.
   const sent = () => all().filter((message) => message[1] !== 119 && message[0] !== 0xf0)

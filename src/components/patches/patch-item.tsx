@@ -40,9 +40,9 @@ export function PatchItem({
   children,
 }: {
   name: string
-  /** Its number on the MD-7, or null if it isn't on it. */
-  number: number | null
-  /** What the number means: where the disc finds it, or why there is none. */
+  /** Its number on the MD-7. */
+  number: number
+  /** What the number means: where the disc finds it. */
   numberNote: string
   /** Its tags, or a user patch's file. */
   note: string
@@ -89,14 +89,8 @@ export function PatchItem({
           {silent}
         </span>
       )}
-      <span
-        title={numberNote}
-        className={cn(
-          'w-8 shrink-0 text-right font-mono',
-          number === null ? 'text-muted-foreground' : 'text-glow',
-        )}
-      >
-        <span aria-hidden={number === null}>{number ?? '–'}</span>
+      <span title={numberNote} className="w-8 shrink-0 text-right font-mono text-glow">
+        {number}
         <span className="sr-only">{numberNote}</span>
       </span>
       <button

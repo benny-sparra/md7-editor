@@ -1,25 +1,49 @@
 /**
  * The pieces of a patch's settings panel: a named section headed like the synth's own panel
- * labels, a setting shown on the site's rotary with its label and value beneath, and a switch.
+ * labels, a setting on a rotary or a fader with its label and value, a switch and a lamp. Inside
+ * `data-panel="juno"` labels go over their controls, as on the Juno-106.
  */
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
+import { Fader } from '@/components/ui/fader'
 import { Knob } from '@/components/ui/knob'
+
+/** The MD-7's dial colours, named for what each sets in Free Play (`data-dial` in index.css). */
+export type Dial =
+  | 'bend'
+  | 'mod'
+  | 'filter'
+  | 'resonance'
+  | 'envelope'
+  | 'keyboard'
+  | 'type'
+  | 'vibrato'
+  | 'attack'
+  | 'decay'
+  | 'sustain'
+  | 'release'
+
+/** Holds sections with a `dial` edge to edge, like one front panel. */
+export const panelClass =
+  'flex flex-col gap-px overflow-clip rounded-sm border border-border bg-border'
+export const panelRowClass = 'flex flex-wrap gap-px'
 
 export function PanelGroup({
   title,
-  aside,
+  dial,
   note,
   className,
+  style,
   children,
 }: {
   title: string
-  /** Beside the title, such as an operator's role. */
-  aside?: ReactNode
+  /** Heads the section with a band in this colour, which its controls take too. */
+  dial?: Dial
   /** A line under the title about everything in the group. */
   note?: string
   className?: string
+  style?: CSSProperties
   children: ReactNode
 }) {
   const headingId = useId()
@@ -29,20 +53,25 @@ export function PanelGroup({
       role="group"
       aria-labelledby={headingId}
       aria-describedby={note ? noteId : undefined}
+      data-dial={dial}
+      style={style}
       className={cn(
-        'flex flex-col gap-3 rounded-sm border border-border bg-background p-3',
+        'flex flex-col gap-3 bg-background',
+        dial ? 'px-2 pb-3' : 'rounded-sm border border-border p-3',
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <h3
-          id={headingId}
-          className="font-display text-sm font-semibold tracking-[0.14em] text-muted-foreground uppercase"
-        >
-          {title}
-        </h3>
-        {aside}
-      </div>
+      <h3
+        id={headingId}
+        className={cn(
+          'font-display text-sm tracking-[0.14em] uppercase',
+          dial
+            ? '-mx-2 bg-accent px-2 py-0.5 text-center font-bold text-on-accent'
+            : 'font-semibold text-muted-foreground',
+        )}
+      >
+        {title}
+      </h3>
       {note && (
         <p id={noteId} className="text-xs text-muted-foreground">
           {note}
@@ -55,13 +84,16 @@ export function PanelGroup({
 
 /** Rotaries line up at this diameter, and switches stand in a well as tall as the tallest. */
 const KNOB_SIZE = 40
-const controlHeight = 'h-20'
-const itemClass = 'flex w-16 flex-col items-center gap-1 text-center'
+const controlHeight = 'h-20 in-data-[panel=juno]:h-24'
+const itemClass =
+  'flex w-16 flex-col items-center gap-1 text-center in-data-[panel=juno]:w-14 in-data-[panel=juno]:gap-2'
+/** Room for two lines over a fader, so every control in the row starts level. */
+const labelClass =
+  'text-xs leading-tight text-heading in-data-[panel=juno]:order-first in-data-[panel=juno]:flex in-data-[panel=juno]:h-7 in-data-[panel=juno]:items-end in-data-[panel=juno]:text-[11px]'
 
 /**
  * A setting on a knob, as a list item: the knob, then its label and value. Readers hear the label
- * and the value as `valueText`. Without `onChange` the knob is read only, and `describedBy` should
- * say why.
+ * and the value as `valueText`.
  */
 export function PanelKnob({
   control,
@@ -81,7 +113,7 @@ export function PanelKnob({
   max: number
   valueText: string
   describedBy?: string
-  onChange?: (value: number) => void
+  onChange: (value: number) => void
 }) {
   const id = useId()
   return (
@@ -89,7 +121,6 @@ export function PanelKnob({
       <div className={cn('flex items-center', controlHeight)}>
         <Knob
           id={id}
-          readOnly={!onChange}
           onValueChange={onChange}
           size={KNOB_SIZE}
           min={min}
@@ -109,6 +140,53 @@ export function PanelKnob({
   )
 }
 
+/** A setting on a fader, as a list item: its label, the fader, then the value. */
+export function PanelFader({
+  control,
+  dial,
+  label,
+  value,
+  min,
+  max,
+  valueText,
+  onChange,
+}: {
+  /** Marks the item for tests and styling. */
+  control?: string
+  /** Its own colour, where that isn't the section's. */
+  dial?: Dial
+  label: string
+  value: number
+  min: number
+  max: number
+  valueText: string
+  onChange: (value: number) => void
+}) {
+  const id = useId()
+  return (
+    <li className={itemClass} data-control={control} data-dial={dial}>
+      <label htmlFor={id} className={labelClass}>
+        {label}
+      </label>
+      <Fader
+        id={id}
+        onValueChange={onChange}
+        min={min}
+        max={max}
+        value={value}
+        aria-valuetext={valueText}
+      />
+      <output
+        htmlFor={id}
+        aria-hidden
+        className="font-mono text-[11px] whitespace-nowrap text-accent"
+      >
+        {valueText}
+      </output>
+    </li>
+  )
+}
+
 /**
  * A switch as a small rocker standing on end: its positions in a well, the selected one on a key
  * cap. They're radio buttons, so the switch is one tab stop moved with the arrow keys; Home and
@@ -116,6 +194,7 @@ export function PanelKnob({
  */
 export function PanelSwitch({
   control,
+  dial,
   label,
   options,
   position,
@@ -124,6 +203,8 @@ export function PanelSwitch({
 }: {
   /** Marks the item for tests and styling. */
   control?: string
+  /** Its own colour, where that isn't the section's. */
+  dial?: Dial
   label: string
   options: readonly string[]
   /** The selected option. */
@@ -146,7 +227,7 @@ export function PanelSwitch({
 
   const Item = grid ? 'div' : 'li'
   return (
-    <Item className={grid ? undefined : itemClass} data-control={control}>
+    <Item className={grid ? undefined : itemClass} data-control={control} data-dial={dial}>
       <div
         role="radiogroup"
         aria-labelledby={labelId}
@@ -189,7 +270,7 @@ export function PanelSwitch({
           ))}
         </div>
       </div>
-      <span id={labelId} className={grid ? 'sr-only' : 'text-xs leading-tight text-heading'}>
+      <span id={labelId} className={grid ? 'sr-only' : labelClass}>
         {label}
       </span>
     </Item>
@@ -213,8 +294,11 @@ export function PanelLamp({
   onChange: (on: boolean) => void
 }) {
   return (
-    <li className={cn('flex items-center', controlHeight)} data-control={control}>
-      <label className="relative flex min-h-6 cursor-pointer items-center gap-2">
+    <li
+      className="flex h-20 items-center in-data-[panel=juno]:h-auto in-data-[panel=juno]:w-14 in-data-[panel=juno]:items-start in-data-[panel=juno]:justify-center"
+      data-control={control}
+    >
+      <label className="relative flex min-h-6 min-w-6 cursor-pointer items-center gap-2 in-data-[panel=juno]:flex-col">
         <input
           type="checkbox"
           role="switch"
@@ -226,11 +310,11 @@ export function PanelLamp({
         <span
           aria-hidden
           className={cn(
-            'size-3.5 rounded-full border peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-glow',
+            'size-3.5 rounded-full border peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-glow in-data-[panel=juno]:my-10',
             on ? 'border-lamp-rim lamp-lit' : 'border-field-edge bg-well',
           )}
         />
-        <span className="text-xs leading-tight text-heading">{label}</span>
+        <span className={labelClass}>{label}</span>
       </label>
     </li>
   )

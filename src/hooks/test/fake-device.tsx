@@ -9,7 +9,6 @@ import { DeviceProvider } from '@/lib/device/device-provider'
 import { seedSetFromCard } from '@/lib/device/emulated-device'
 import type { AudioContextLike, AudioSourceLike, Device, GainLike } from '@/lib/device/types'
 import { VirtualMidiAccess, createVirtualMd7 } from '@/lib/midi/virtual-md7'
-import type { LibraryVoiceId } from '@/lib/patches/library/types'
 import type { PatchSynth, PatchSynthErrorCode } from '@/lib/patches/synth'
 import { PatchSynthError } from '@/lib/patches/synth'
 import { MemorySetStore } from '@/lib/sets/memory-set-store'
@@ -19,9 +18,6 @@ import { WorkspaceError, type WorkspaceErrorCode } from '@/lib/workspace/errors'
 import type {
   CardSnapshot,
   CardSnapshotStore,
-  LibraryFavouriteStore,
-  MyPatch,
-  MyPatchStore,
   PatchMeta,
   PatchMetaStore,
   SampleFavouriteStore,
@@ -55,42 +51,6 @@ export class MemorySampleFavouriteStore implements SampleFavouriteStore {
     if (this.failWith) throw new WorkspaceError(this.failWith)
     if (favourite) this.items.add(file.toLowerCase())
     else this.items.delete(file.toLowerCase())
-  }
-}
-
-export class MemoryLibraryFavouriteStore implements LibraryFavouriteStore {
-  readonly items = new Set<LibraryVoiceId>()
-  failWith: WorkspaceErrorCode | null = null
-
-  async all(): Promise<LibraryVoiceId[]> {
-    if (this.failWith) throw new WorkspaceError(this.failWith)
-    return [...this.items]
-  }
-
-  async set(id: LibraryVoiceId, favourite: boolean): Promise<void> {
-    if (this.failWith) throw new WorkspaceError(this.failWith)
-    if (favourite) this.items.add(id)
-    else this.items.delete(id)
-  }
-}
-
-export class MemoryMyPatchStore implements MyPatchStore {
-  readonly items = new Map<string, MyPatch>()
-  failWith: WorkspaceErrorCode | null = null
-
-  async all(): Promise<MyPatch[]> {
-    if (this.failWith) throw new WorkspaceError(this.failWith)
-    return [...this.items.values()]
-  }
-
-  async put(patch: MyPatch): Promise<void> {
-    if (this.failWith) throw new WorkspaceError(this.failWith)
-    this.items.set(patch.id, { ...patch })
-  }
-
-  async remove(id: string): Promise<void> {
-    if (this.failWith) throw new WorkspaceError(this.failWith)
-    this.items.delete(id)
   }
 }
 
@@ -222,7 +182,10 @@ class FakeSynth implements PatchSynth {
   failWith: PatchSynthErrorCode | null = null
   /** While true, `load` stays unresolved until `finishLoading` is called. */
   slow = false
+  /** What's heard, for the scope. */
+  output: number | null = null
   #waiting: (() => void)[] = []
+  #listeners = new Set<() => void>()
 
   async load(): Promise<void> {
     this.loads++
@@ -239,12 +202,21 @@ class FakeSynth implements PatchSynth {
   noteOn(note: number) {
     this.notes.push(note)
     this.sounding.add(note)
+    for (const listener of this.#listeners) listener()
   }
   noteOff(note: number) {
     this.sounding.delete(note)
   }
   stop() {
     this.sounding.clear()
+  }
+  onNote(listener: () => void) {
+    this.#listeners.add(listener)
+    return () => this.#listeners.delete(listener)
+  }
+  readOutput(into: Float32Array<ArrayBuffer>) {
+    into.fill(this.output ?? 0)
+    return this.output !== null
   }
 }
 
@@ -253,8 +225,6 @@ export interface FakeDevice extends Device {
   readonly library: MemorySampleLibrary
   readonly patchMeta: MemoryPatchMetaStore
   readonly sampleFavourites: MemorySampleFavouriteStore
-  readonly libraryFavourites: MemoryLibraryFavouriteStore
-  readonly myPatches: MemoryMyPatchStore
   readonly snapshots: MemorySnapshotStore
   readonly sets: MemorySetStore
   readonly md7: ReturnType<typeof createVirtualMd7>
@@ -298,8 +268,6 @@ export function fakeDevice(options: FakeDeviceOptions = {}): FakeDevice {
     library: new MemorySampleLibrary({ quota: options.quota, now: () => 1_700_000_000_000 }),
     patchMeta: new MemoryPatchMetaStore(),
     sampleFavourites: new MemorySampleFavouriteStore(),
-    libraryFavourites: new MemoryLibraryFavouriteStore(),
-    myPatches: new MemoryMyPatchStore(),
     snapshots: new MemorySnapshotStore(),
     sets: new MemorySetStore({ now: () => 1_700_000_000_000 }),
     async openCard() {

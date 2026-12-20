@@ -26,7 +26,7 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 13  | Record what you play to a MIDI file              | Feature, useful with the unit | Removed                                |
 | 14  | Play the kit in the browser from the MD-7's keys | Feature, useful with the unit | Built                                  |
 | 15  | Use tags to find samples and build kits          | Feature, three phases         | Phases 1, 1a and 2 built; 2b, 3 open   |
-| 16  | Open your own DX7 and Juno-106 banks             | Feature, IMP0–IMP4            | Planned in `bank-import.md`            |
+| 16  | Open your own DX7 and Juno-106 banks             | Feature, IMP0–IMP4            | Shelved                                |
 | 17  | Tags from the metadata in sample files           | Feature, two phases           | Waits for WP0 to add `music-metadata`  |
 
 ## 1. Slice a loop into a kit
@@ -169,10 +169,9 @@ test on real drums to switch sound suggestions on, and the Slots table's tags an
 
 ## 16. Open your own DX7 and Juno-106 banks
 
-[bank-import.md](bank-import.md) plans opening `.syx` files, headerless DX7 voice memory and zips
-of them as your banks in the libraries view, beside the bundled collections, in packages IMP0–IMP4.
-IMP1 (the readers) and IMP2 (the store) can run at the same time once IMP0's types are in. No new
-package is needed.
+Shelved 2026-12-19. [bank-import.md](bank-import.md) planned opening `.syx` files in the DX7
+libraries view, which has been removed: the MD-7 can't receive a patch, so its voices could only be
+played in the browser or exported. Worth another look if the firmware learns to take patches.
 
 ## 17. Tags from the metadata in sample files
 

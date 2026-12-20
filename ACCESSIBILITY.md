@@ -171,16 +171,21 @@ third party, so treat that as a goal the checks below enforce, not a certified c
 - **Editing.** A filled slot's name is a button that opens its
   editor in a row beneath it, like Edit… in its menu, and closes it again, as its Close button
   does, asking first about an unsaved audio edit; it says whether the editor is expanded. On the
-  Synth screen, the chosen patch is a region over the list, headed by its name, with Play, Edit sound
-  and Favourite buttons. The list's patches are list items; each name is a button that shows its
-  patch there and keeps focus, marked as the current one, and playing a patch shows it too. Edit
-  sound (Edit sample for a user patch, Edit tags for a patch with no settings) says whether the
-  editor is expanded beneath it. The same item in a patch's menu opens it and moves focus to that
-  button. The editor stays open on the next patch picked; a sample's asks first about an unsaved
-  audio edit. A patch's has tabs for its settings (Juno-106 and DX7) and its tags, one tab stop
-  moved with the arrow keys, and a close button that hands focus back to the button that opened it. The Tags tab works as a slot's does: a New tag field that suggests the tags already
+  Synth screen, the chosen patch is a region over the list, headed by its name, with Previous
+  patch, Next patch and Favourite buttons and a full-width Edit sound button under them. The wave
+  beside the name moves with the sound the browser plays, stays still with reduced motion, and is
+  hidden from assistive technology.
+  The list's patches are list items; each name is a button that shows its patch there and keeps
+  focus, marked as the current one, and playing a patch shows it too. Previous and Next step
+  through the patches the list shows, round its ends, keep focus, and announce the patch they
+  reach. Edit sound (Edit sample for a user patch, Edit tags for a patch with no settings), or the
+  same item in a patch's menu, slides the editor out beneath it, over the list, and says whether
+  it's expanded; with reduced motion it opens and shuts at once. Opening it from the menu moves
+  focus to that button. The editor stays open on the next patch picked or stepped to; a sample's
+  asks first about an unsaved audio edit. A patch's has tabs for its settings (Juno-106 and DX7) and
+  its tags, one tab stop moved with the arrow keys. Edit sound shuts the editor again and keeps focus. The Tags tab works as a slot's does: a New tag field that suggests the tags already
   on patches, over the patch's tags as chips. A Juno-106 patch's settings can be changed: each
-  panel section is a named group. Its sliders are knobs, native sliders, each named by its label
+  panel section is a named group. Its sliders are vertical faders, native sliders, each named by its label
   and giving its value in real units. Each switch is a group of radio buttons named by its label,
   one tab stop moved with the arrow keys, `Home` and `End`. A change is saved as your own version
   of the patch, which the list marks Edited in text; Reset to factory asks first, with the
@@ -204,32 +209,11 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   Play loads the synth, announced as a status, and if it can't play, an alert says why. A patch the synth would
   play as silence is marked Silent in text, and its Play button and the keyboard's keys are
   disabled and described by the reason and what to change.
-  The Synth screen's views, MD-7 patches and DX7 libraries, are one tab group moved with
-  the arrow keys, `Home` and `End`; the chosen one is underlined as well as coloured. In both lists
-  search comes first, above the banks, and covers every bank: starting a search goes back to All,
+  On the Synth screen, search comes first, above the banks, and covers every bank: starting a search goes back to All,
   and each bank's count becomes its number of matches, so the bank names say where the matches
   are. The shown patch's tags are chips under its name, each with a button named for the tag that
   takes it off, one tab stop moved with the arrow keys as in the Library; Tags… in its menu
-  opens the Library's tag picker in a dialog, suggesting the tags already on patches. My patches,
-  the last bank, holds the voices copied from the DX7 libraries. Its rows work as a factory patch's
-  do, with a dash read as having no patch number, and their menus add Rename…, in a dialog with the
-  name selected, and Remove…, which asks first and then moves focus to the list. In DX7 libraries, the collections and their banks run down the side as a tree, one tab stop, each
-  named with its count: Up and Down move, Right opens a collection or steps into it, Left
-  closes it or steps back out, `Home` and `End` go to the ends, and `Enter` or `Space` chooses.
-  Collections start closed and say whether they're expanded. What the libraries are is behind an
-  info button before the switches. The voices beside the tree are a table whose count of matches is a status; Show more voices adds 200 rows at a time. The info button and the plays-as-written and
-  favourites switches come before it. Each row has a favourite button marked pressed, the
-  voice's number in its bank as the row header, its name as a button that folds out its settings
-  beneath the row (marked expanded), its bank, its MD-7 fit as text and a menu with Copy to
-  My patches, Export voice, Export bank and Send to MD-7. A copy is announced as a status. Export voice and Export bank download `.syx` files; Send to
-  MD-7 is disabled with the reason as its description, and so is Export voice, once its bank is
-  loaded, for a voice whose values pass the DX7 data sheet. The folded-out voice starts with a
-  button, marked expanded, that shows the settings the MD-7 ignores by name, and a Close button
-  that folds it away and returns focus to the voice's name; its settings are read only: knobs,
-  disabled and described by a note saying so, with each operator a named group in a list, each
-  envelope trace beside a sentence of its rates and levels, and the settings the MD-7 doesn't
-  play in a disclosure. Loading a bank is a status, and a bank that can't be loaded is an alert. Credits link each collection's source in a new
-  tab. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
+  opens the Library's tag picker in a dialog, suggesting the tags already on patches. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
   the editor is open, `Space` plays and stops its audio unless focus is on a control that uses
   `Space` itself. In a slot's Edit audio tab, Select all (or `Ctrl` or `Command` + `A`; `Escape` clears) and the
   two selection edges replace dragging across the waveform: the edges take the same keys as the
@@ -273,8 +257,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   and up an octave; each key and octave button shows its letter. These single-letter shortcuts
   work only while focus is inside the window, and not with `Ctrl`, `Command` or `Alt`. While an
   MD-7 is connected, Play on is a group of two radio buttons, Browser (the default) and MD-7, one
-  tab stop moved with the arrow keys, `Home` and `End`. On one of your own patches, which the MD-7
-  doesn't have, the keys are disabled and described by the reason. The keys are a toolbar with one tab stop
+  tab stop moved with the arrow keys, `Home` and `End`. While the
+  window is open, Play in the Synth screen's list follows the choice too, except in a patch's editor: the
+  MD-7 can't play an edit, so that plays in the browser. The keys are a toolbar with one tab stop
   moved with the arrow keys, `Home` and `End`, each named by its note; a held key shows a dot as
   well as its octave's colour. On a patch that would be silent the keys are disabled and described
   by the reason. Two buttons move the keys down or up an octave and announce the new range; at

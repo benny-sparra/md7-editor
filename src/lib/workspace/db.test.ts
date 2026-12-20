@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
+import type { IDBPDatabase } from 'idb'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   DB_NAME,
@@ -8,9 +9,7 @@ import {
   tagKeysOf,
   type Migration,
   type SampleRecord,
-  type SetRow,
 } from './db'
-import type { SetVersion } from '@/lib/sets/types'
 import type { PatchMeta } from './types'
 
 beforeEach(() => {
@@ -58,8 +57,6 @@ describe('openWorkspaceDb', () => {
     expect(db.version).toBe(MIGRATIONS.length)
     expect([...db.objectStoreNames].sort()).toEqual([
       'cardSnapshots',
-      'libraryFavourites',
-      'myPatches',
       'patchMeta',
       'sampleFavourites',
       'samples',
@@ -74,7 +71,6 @@ describe('openWorkspaceDb', () => {
     expect(db.transaction('sets').store.index('bySample').multiEntry).toBe(true)
     expect(db.transaction('setVersions').store.keyPath).toEqual(['setId', 'savedAt'])
     expect([...db.transaction('setVersions').store.indexNames]).toEqual(['bySet'])
-    expect(db.transaction('libraryFavourites').store.keyPath).toBe('id')
     db.close()
   })
 
@@ -203,47 +199,34 @@ describe('openWorkspaceDb', () => {
     current.close()
   })
 
-  it('adds the libraryFavourites store to a v5 database, keeping its data', async () => {
-    const v5 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 5) })
-    expect(v5.version).toBe(5)
-    const sample = record('a', ['drums'])
-    const snapshot = { cardLabel: 'MD7', manifestHash: 'abc', takenAt: 7, manifestText: '{}' }
-    const set = { id: 's1', name: 'Live', updatedAt: 9, sampleIds: ['a'] } as unknown as SetRow
-    const version = { setId: 's1', savedAt: 9 } as unknown as SetVersion
-    await v5.put('samples', sample)
-    await v5.put('cardSnapshots', snapshot)
-    await v5.put('patchMeta', { index: 3, favourite: true, tags: ['Bass'] })
-    await v5.put('sampleFavourites', { file: 'kits/808/kick.wav' })
-    await v5.put('sets', set)
-    await v5.put('setVersions', version)
-    v5.close()
-
-    const v6 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 6) })
-    expect(v6.version).toBe(6)
-    expect(v6.objectStoreNames.contains('libraryFavourites')).toBe(true)
-    expect(await v6.count('libraryFavourites')).toBe(0)
-    expect(await v6.getAll('samples')).toEqual([sample])
-    expect(await v6.getAllFromIndex('samples', 'tagKey', 'drums')).toEqual([sample])
-    expect(await v6.getAll('cardSnapshots')).toEqual([snapshot])
-    expect(await v6.getAll('patchMeta')).toEqual([{ index: 3, favourite: true, tags: ['Bass'] }])
-    expect(await v6.getAll('sampleFavourites')).toEqual([{ file: 'kits/808/kick.wav' }])
-    expect(await v6.getAll('sets')).toEqual([set])
-    expect(await v6.getAll('setVersions')).toEqual([version])
-    await v6.put('libraryFavourites', { id: 'amy-01:0' })
-    expect(await v6.getAllKeys('libraryFavourites')).toEqual(['amy-01:0'])
-    v6.close()
-  })
-
-  it('adds the myPatches store to a v8 database, keeping its patches', async () => {
-    const v8 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 8) })
-    await v8.put('patchMeta', { index: 3, favourite: true, tags: ['Bass'] })
-    v8.close()
-
-    const v9 = await openWorkspaceDb({ migrations: MIGRATIONS.slice(0, 9) })
+  it('drops the DX7 library favourites and My patches stores, keeping everything else', async () => {
+    const creates =
+      (name: string): Migration =>
+      (db) =>
+        void (db as unknown as IDBPDatabase).createObjectStore(name, { keyPath: 'id' })
+    // What v6 and v9 did before the two features were removed.
+    const before = MIGRATIONS.slice(0, 9)
+    before[5] = creates('libraryFavourites')
+    before[8] = creates('myPatches')
+    const v9 = await openWorkspaceDb({ migrations: before })
     expect(v9.version).toBe(9)
-    expect(await v9.getAll('myPatches')).toEqual([])
-    expect(await v9.getAll('patchMeta')).toEqual([{ index: 3, favourite: true, tags: ['Bass'] }])
+    const raw = v9 as unknown as IDBPDatabase
+    await raw.put('libraryFavourites', { id: 'amy-01:0' })
+    await raw.put('myPatches', { id: 'a', name: 'My Brass' })
+    const sample = record('a', ['drums'])
+    await v9.put('samples', sample)
+    await v9.put('patchMeta', { index: 3, favourite: true, tags: ['Bass'] })
     v9.close()
+
+    const current = await openWorkspaceDb()
+    expect(current.version).toBe(MIGRATIONS.length)
+    expect([...current.objectStoreNames]).not.toContain('libraryFavourites')
+    expect([...current.objectStoreNames]).not.toContain('myPatches')
+    expect(await current.getAll('samples')).toEqual([sample])
+    expect(await current.getAll('patchMeta')).toEqual([
+      { index: 3, favourite: true, tags: ['Bass'] },
+    ])
+    current.close()
   })
 
   it('adds the role index to a v6 database, keeping its samples', async () => {

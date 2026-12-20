@@ -492,15 +492,6 @@ const enGB = {
   editorSettings: {
     title: 'Settings',
     language: 'Language',
-    browser: 'This browser',
-    support: {
-      midi: 'Web MIDI',
-      picker: 'Folder access',
-      opfs: 'File storage',
-      move: 'One-step renames',
-      yes: '(available)',
-      no: '(not available)',
-    },
     storage: 'Local storage',
     storageOf: 'of {{quota}}',
     storageUnknown: 'Unknown',
@@ -1549,11 +1540,14 @@ const enGB = {
     previewInfo: 'About patch previews',
     previewNote:
       'Play and the keyboard sound a patch in your browser, as AMY, the MD-7’s synth engine, plays it. It isn’t a recording of the MD-7.',
+    previewNoteMd7:
+      'Play and the keys sound a patch on the MD-7, which needs to be in Free Play. It plays its own version: your edits are heard only in the browser, and so are samples.',
     synthLoading: 'Loading the synth…',
     /** The chosen patch, over the list. */
     now: {
       number: 'No. {{number}}',
-      play: 'Play',
+      previous: 'Previous patch',
+      next: 'Next patch',
       favourite: 'Favourite',
       editSound: 'Edit sound',
       editTags: 'Edit tags',
@@ -1579,9 +1573,9 @@ const enGB = {
       lowest: 'This is the lowest octave.',
       highest: 'This is the highest octave.',
       output: 'Play on',
+      outputInfo: 'About where patches play',
+      off: 'Why the keys are off',
       outputs: { browser: 'Browser', md7: 'MD-7' },
-      notOnMd7:
-        '{{name}} is one of your own patches, which the MD-7 can’t play. Choose Browser to hear it.',
     },
     edited: 'Edited',
     tagsFor: 'Tags for {{name}}',
@@ -1594,39 +1588,18 @@ const enGB = {
       settings: 'Settings',
       tags: 'Tags',
     },
-    closeDetailsOf: 'Close the details of {{name}}',
     tagSuggestions: 'Tags on patches',
     tagsNone: 'Add tags like pad or brass to find patches by them.',
     settingsOf: 'Settings of {{name}}',
-    mine: {
-      none: 'No patches of your own yet. In DX7 libraries, choose Copy to My patches from a voice’s menu.',
-      noNumber: 'Not on the MD-7, so it has no patch number',
-      rename: 'Rename…',
-      renameTitle: 'Rename {{name}}',
-      remove: 'Remove…',
-      removeTitle: 'Remove {{name}}?',
-      removeBody:
-        'This deletes the patch from this browser, with your changes and tags. The library voice it came from stays.',
-      removeConfirm: 'Remove patch',
-      settings: {
-        unedited: 'Changes are saved in this browser. Press Play or the keyboard to hear them.',
-        edited: 'Changed from the voice you copied, saved in this browser.',
-        reset: 'Reset to copy',
-        resetTitle: 'Reset {{name}}?',
-        resetBody: 'This deletes your changes and goes back to the voice as you copied it.',
-      },
-    },
     yours: {
       unedited:
-        'Changes are saved in this browser as your own version of the patch. Press Play or the keyboard to hear them.',
+        'Changes are saved in this browser as your own version of the patch. Play it in the list, or on the keyboard, to hear them.',
       edited: 'Your version of this patch, saved in this browser.',
       reset: 'Reset to factory',
       resetTitle: 'Reset {{name}}?',
       resetBody: 'This deletes your version of the patch and goes back to the factory settings.',
     },
     dx7: {
-      readOnly:
-        'As on a DX7, read only. Carriers are the operators you hear; modulators shape them.',
       carriersNote: 'Carriers are the operators you hear; modulators shape them.',
       operatorTab: 'Op {{number}}',
       mode: 'Mode',
@@ -1664,14 +1637,11 @@ const enGB = {
       ampModDepth: 'Amp mod depth',
       pitchModSensitivity: 'Pitch mod sensitivity',
       pitchEnvelope: 'Pitch envelope',
-      envelopeValues: 'Rates {{rates}}; levels {{levels}}',
       operators: 'Operators',
-      operator: 'Operator {{number}}',
       carrier: 'Carrier',
       modulator: 'Modulator',
       ratio: '{{value}}×',
       col: {
-        operator: 'Op',
         output: 'Output',
         frequency: 'Frequency',
         detune: 'Detune',
@@ -1680,9 +1650,6 @@ const enGB = {
       },
       unused: {
         title: 'Not played by the MD-7',
-        intro:
-          'Stored in this voice, but the MD-7’s engine plays without them. Velocity scales the whole voice instead.',
-        operators: 'Operator settings the MD-7 doesn’t play',
         velocity: 'Velocity',
         rateScaling: 'Rate scaling',
         breakPoint: 'Break point',
@@ -1779,71 +1746,11 @@ const enGB = {
     alreadyTagged: '{{name}} is already tagged {{tag}}.',
     notTagged: '{{name}} isn’t tagged {{tag}}.',
     bank: {
-      mine: 'My patches',
       juno106: 'Juno-106',
       dx7: 'DX7',
       piano: 'Piano',
       amyboard: 'AMYboard',
       user: 'User',
-    },
-    views: 'Patch views',
-    view: {
-      factory: 'MD-7 patches',
-      library: 'DX7 libraries',
-    },
-    library: {
-      intro:
-        'DX7 voices from other programmers’ libraries. Copy one to My patches to play and change it, or export it as .syx for Dexed or a DX7. The MD-7 can’t receive them yet.',
-      loading: 'Loading the library…',
-      about: 'About the DX7 libraries',
-      banks: 'Collections and banks',
-      showBanks: 'Show {{name}} banks',
-      hideBanks: 'Hide {{name}} banks',
-      search: 'Search voices',
-      asWritten: 'Plays as written',
-      count_one: '{{count, number}} voice',
-      count_other: '{{count, number}} voices',
-      list: 'Voices',
-      col: { name: 'Name', fit: 'MD-7 fit' },
-      noMatch: 'No voices match.',
-      ignored_one: '{{count}} ignored',
-      ignored_other: '{{count}} ignored',
-      shown: 'Showing {{shown, number}} of {{count, number}}.',
-      more: 'Show more voices',
-      loadingBank: 'Loading {{bank}}…',
-      fit: {
-        show_one: '{{count}} setting the MD-7 ignores',
-        show_other: '{{count}} settings the MD-7 ignores',
-        asWritten: 'The MD-7 plays this voice as written.',
-        ignored:
-          'The MD-7 ignores these settings, so the voice sounds different than in Dexed or on a DX7:',
-        code: {
-          'level-scaling': 'Keyboard level scaling',
-          'rate-scaling': 'Keyboard rate scaling',
-          velocity: 'Velocity sensitivity',
-          'lfo-delay': 'LFO delay',
-          transpose: 'Transpose',
-          'key-sync': 'Key sync off',
-        },
-      },
-      copy: 'Copy to My patches',
-      copied: 'Copied {{name}} to My patches, on the MD-7 patches tab.',
-      exportVoice: 'Export voice',
-      exportBank: 'Export bank',
-      exportVoiceBlocked:
-        'This voice holds values beyond the DX7 data sheet, so it can’t be saved on its own. Export its bank instead.',
-      send: 'Send to MD-7',
-      sendBlocked: 'The MD-7 can’t receive patches yet: its firmware reads no MIDI.',
-      credits: {
-        title: 'Credits',
-        intro: 'The library bundles these collections, each under its own licence.',
-        banks_one: '{{count}} bank',
-        banks_other: '{{count}} banks',
-        licence: {
-          MIT: 'MIT licence',
-          'CC0-1.0': 'CC0 1.0 public domain dedication',
-        },
-      },
     },
   },
   soundDesign: {
@@ -2253,17 +2160,6 @@ const enGB = {
     audio: {
       unavailable: 'This browser can’t play audio (no Web Audio).',
       'decode-failed': 'The browser couldn’t play this file.',
-    },
-    library: {
-      catalog: 'The library couldn’t be loaded. Reload the page and try again.',
-      'unknown-bank': 'That bank isn’t in the library.',
-      'unknown-voice': 'That voice isn’t in the library.',
-      fetch: 'The bank couldn’t be downloaded. Check the connection and try again.',
-      size: 'The bank file is the wrong size, so it wasn’t opened.',
-      checksum: 'The bank file isn’t the one the library lists, so it wasn’t opened.',
-      format: 'The bank file isn’t a DX7 bank.',
-      'out-of-range':
-        'This voice holds values beyond the DX7 data sheet, so it can’t be saved on its own. Export its bank instead.',
     },
   },
 }

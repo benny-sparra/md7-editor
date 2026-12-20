@@ -167,7 +167,7 @@ export function FloatingWindow({
           aria-label={t('app.moveWindow', { title })}
           aria-describedby={moveHintId}
           title={t('app.moveWindowHint')}
-          icon={<Grille slots={4} className="h-3.5" />}
+          icon={<Grille slots={2} className="h-3.5" />}
           onKeyDown={nudge}
         />
         <span id={moveHintId} hidden>

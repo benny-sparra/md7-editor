@@ -22,6 +22,10 @@ function fakeHost({ isolated = true, ticks = [128] } = {}) {
     isolated,
     loadFactory: vi.fn((_url: string) => Promise.resolve(factory)),
     wait: vi.fn(() => Promise.resolve()),
+    tap: async (start) => {
+      await start()
+      return () => true
+    },
   } satisfies AmyHost
   return { host, factory, calls }
 }

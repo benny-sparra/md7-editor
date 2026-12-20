@@ -397,48 +397,20 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on one of My patches, its settings, rename and remove', async () => {
-    const device = withCard()
-    device.myPatches.items.set('a', {
-      id: 'a',
-      name: 'My Brass',
-      synth: 'dx7',
-      original: dx7ToHex(dx7FactoryVoice(128)),
-      favourite: false,
-      tags: ['pad'],
-      addedAt: 1,
-    })
-    await renderApp(device, 'patches')
-    const user = userEvent.setup()
-    await showOnly('My Brass')
-    await openDetails(user, 'My Brass')
-    await screen.findByRole('region', { name: 'Settings of My Brass' })
-    await expectNoAxeViolations()
-    for (const [item, dialog] of [
-      ['Rename…', 'Rename My Brass'],
-      ['Remove…', 'Remove My Brass?'],
-    ]) {
-      await user.click(screen.getByRole('button', { name: 'Actions for My Brass' }))
-      await user.click(screen.getByRole('menuitem', { name: item }))
-      const open = await screen.findByRole('dialog', { name: dialog })
-      await expectNoAxeViolations()
-      await user.click(within(open).getByRole('button', { name: 'Close' }))
-    }
-  })
-
   it('has no axe violations with the floating keyboard open, idle and with a key held', async () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
     await showOnly('Brass Set 1')
     await openKeyboard()
+    const keyboard = within(screen.getByRole('complementary', { name: 'Keyboard' }))
     await expectNoAxeViolations()
-    const key = screen.getByRole('button', { name: 'Key C4' })
+    const key = keyboard.getByRole('button', { name: 'Key C4' })
     key.focus()
     await user.keyboard('{ >}')
     await waitFor(() => expect(key.getAttribute('data-held')).toBe('true'))
     await expectNoAxeViolations()
     await user.keyboard('{/ }')
-    await user.click(screen.getByRole('radio', { name: 'MD-7' }))
+    await user.click(keyboard.getByRole('radio', { name: 'MD-7' }))
     await expectNoAxeViolations()
   })
 
@@ -478,35 +450,6 @@ describe('accessibility', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Tags…' }))
     await screen.findByRole('dialog', { name: 'Tags for Juno A11 Brass Set 1' })
     await expectNoAxeViolations()
-  })
-
-  it('has no axe violations on the Patches DX7 libraries with a voice open', async () => {
-    // Bank files are served from `public/`, as the dev server does.
-    const fs = (
-      globalThis as unknown as {
-        process: { getBuiltinModule(id: 'node:fs'): { readFileSync(path: string): Uint8Array } }
-      }
-    ).process.getBuiltinModule('node:fs')
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => new Response(new Uint8Array(fs.readFileSync(`public${url}`)))),
-    )
-    await renderApp(withCard(), 'patches')
-    const user = userEvent.setup()
-    await user.click(screen.getByRole('tab', { name: 'DX7 libraries' }))
-    // One bank keeps axe quick; its rows are the same markup as the whole catalog's.
-    await user.click(
-      await screen.findByRole('treeitem', { name: /^Aquanode Soundscapes/ }, { timeout: 10_000 }),
-    )
-    await user.click(screen.getByRole('treeitem', { name: /^Aquanode Presets 2/ }))
-    // DX Flute 2 can't be exported on its own, so its reason shows too.
-    await user.click(screen.getByRole('button', { name: 'DX Flute 2: settings' }))
-    await screen.findByRole('region', { name: 'Settings of DX Flute 2' })
-    await user.click(screen.getByRole('button', { name: 'Favourite DX Flute 2' }))
-    await user.click(screen.getByRole('button', { name: '1 setting the MD-7 ignores' }))
-    await user.click(screen.getByRole('button', { name: 'Actions for DX Flute 2' }))
-    await expectNoAxeViolations()
-    vi.unstubAllGlobals()
   })
 
   it('has no axe violations on the Edit audio tab with a selection and the Effects menu open', async () => {

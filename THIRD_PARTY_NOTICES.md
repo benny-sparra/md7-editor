@@ -20,11 +20,6 @@ The editor also plays patches in the browser with AMY's engine, compiled to WebA
 below, which covers it). The build leaves out AMY's drum samples and its built-in patch table. It
 includes the two libraries below.
 
-The sound library's AMY banks, `public/patch-library/amy/amy-01.syx` and `amy-02.syx`, hold 64 of
-voices 128–1023 of the same `amy/default-dx7-patches.bin`, packed as DX7 bulk dumps by
-`scripts/gen-patch-library.ts`. They leave out Yamaha's factory voices: the 832 voices that match a
-voice in Yamaha's DX7 ROM 1A–4B or VRC 101–112 cartridges, which AMY's licence doesn't cover.
-
 ```text
 MIT License
 
@@ -109,13 +104,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
-
-## Aquanode Soundscapes
-
-`public/patch-library/aquanode/` holds ten bank files from `dexed/Dexed Presets/` of
-[aquanode-soundscapes](https://github.com/aquanodemusic/aquanode-soundscapes) by Aquanode, copied
-unchanged by `scripts/gen-patch-library.ts`. They are released under
-[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ## Fonts
 

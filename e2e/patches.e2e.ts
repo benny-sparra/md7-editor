@@ -5,7 +5,7 @@ import { seedCard } from './support/card.ts'
 import { openDetails } from './support/patches.ts'
 import { openCardAsSet } from './support/sets.ts'
 
-test('lists user patches after the factory ones and edits one over the list', async ({ page }) => {
+test('lists user patches after the factory ones and edits one under its name', async ({ page }) => {
   await seedCard(page, typicalCard())
   await page.goto('/?emulator=0')
   await openCardAsSet(page)
@@ -18,11 +18,48 @@ test('lists user patches after the factory ones and edits one over the list', as
 
   await panel.getByRole('button', { name: 'KICK.wav', exact: true }).click()
   const shown = page.getByRole('region', { name: 'KICK.wav' })
-  const edit = shown.getByRole('button', { name: 'Edit sample' })
-  await edit.click()
-  await expect(edit).toHaveAttribute('aria-expanded', 'true')
+  await shown.getByRole('button', { name: 'Edit sample' }).click()
   await expect(shown.getByRole('tab', { name: 'Trim and tune' })).toBeVisible()
   await expect(shown.getByRole('tab', { name: 'Edit audio' })).toBeVisible()
+  // It slides shut, and is gone once it has.
+  const edit = shown.getByRole('button', { name: 'Edit sample' })
+  await expect(edit).toHaveAttribute('aria-expanded', 'true')
+  await edit.click()
+  await expect(edit).toHaveAttribute('aria-expanded', 'false')
+  await expect(shown.locator('[role="tab"]')).toHaveCount(0)
+  await expect(edit).toBeFocused()
+})
+
+test('steps through the patches from the box, then from the editor', async ({ page }) => {
+  await page.goto('/?emulator=1')
+  await page.getByRole('link', { name: 'Synth' }).click()
+  const box = (name: string) => page.getByRole('region', { name, exact: true })
+  await expect(box('Juno A11 Brass Set 1')).toBeVisible()
+  // The patch changes on a connected MD-7 too, once the keyboard plays there.
+  await page.getByRole('button', { name: 'Keyboard', exact: true }).click()
+  await page.getByRole('radio', { name: 'Browser' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('radio', { name: 'MD-7' })).toBeChecked()
+
+  // Side by side, the columns read down one and then the next.
+  const row = async (index: number) =>
+    (await page.getByRole('list', { name: 'Patches' }).locator('> li').nth(index).boundingBox())!
+  const [first, second] = [await row(0), await row(1)]
+  expect(second.x).toBe(first.x)
+  expect(second.y).toBeGreaterThan(first.y)
+
+  const next = page.getByRole('button', { name: 'Next patch' })
+  await next.focus()
+  await page.keyboard.press('Enter')
+  await expect(box('Juno A12 Brass Swell')).toBeVisible()
+  await expect(next).toBeFocused()
+
+  await page.getByRole('button', { name: 'Edit sound' }).click()
+  await next.click()
+  await expect(page.getByRole('region', { name: 'Settings of Juno A13 Trumpet' })).toBeVisible()
+  await expect(
+    page.getByRole('list', { name: 'Patches' }).locator('[aria-current="true"]'),
+  ).toHaveText(/Juno A13 Trumpet/)
 })
 
 test('tags factory patches with the tag picker, suggests the tags in use and finds them', async ({

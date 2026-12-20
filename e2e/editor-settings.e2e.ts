@@ -17,10 +17,6 @@ test('opens the editor settings, switches to American English and closes', async
     settings.getByRole('region', { name: 'Backup' }).getByRole('button', { name: 'Download zip' }),
   ).toBeVisible()
   await expect(settings.getByRole('region', { name: 'Local storage' })).toContainText(/ of /)
-  await expect(settings.getByRole('region', { name: 'This browser' })).toContainText(
-    /Web MIDI\s*\(available\)/,
-  )
-
   // The language applies at once, behind the open panel.
   await expect(page.getByRole('switch', { name: 'Favourites only' })).toBeVisible()
   const language = settings.getByRole('combobox', { name: 'Language' })
@@ -59,7 +55,7 @@ test('leaves connecting MIDI to the header until it has been asked for', async (
   await expect(page.getByRole('button', { name: 'Connect MIDI' })).toBeVisible()
   await page.getByRole('button', { name: 'Editor settings' }).click()
   const settings = page.getByRole('dialog', { name: 'Settings' })
-  await expect(settings.getByRole('region', { name: 'This browser' })).toBeVisible()
+  await expect(settings.getByRole('region', { name: 'Local storage' })).toBeVisible()
   await expect(settings.getByRole('region', { name: 'MD-7 link' })).toHaveCount(0)
 
   // A phone-width window has no MIDI box in the header, so the settings offer the connection.

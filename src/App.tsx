@@ -14,6 +14,7 @@ import { useCardStatus } from '@/hooks/use-card-status'
 import { useSet } from '@/hooks/use-set'
 import { useSets } from '@/hooks/use-sets'
 import { useMonitor } from '@/hooks/use-monitor'
+import { usePatchOutput } from '@/hooks/use-patch-output'
 import { useTurningFavicon } from '@/hooks/use-turning-favicon'
 import { useDevice } from '@/lib/device/device-provider'
 import type { KeyboardPatch } from '@/components/patches/patch-keyboard'
@@ -123,6 +124,12 @@ export default function App() {
   const [keyboardOpen, setKeyboardOpen] = useState(false)
   const [keyboardPatch, setKeyboardPatch] = useState<KeyboardPatch | null>(null)
   const keyboardButton = useRef<HTMLButtonElement>(null)
+  const patchOutput = usePatchOutput({
+    // Patch 0 until one is chosen.
+    patch: keyboardPatch?.silent ? null : (keyboardPatch?.id ?? 0),
+    switchShown: keyboardOpen,
+    monitor,
+  })
   const closeKeyboard = () => {
     setKeyboardOpen(false)
     keyboardButton.current?.focus()
@@ -203,7 +210,8 @@ export default function App() {
                 <PatchesScreen
                   card={card}
                   set={set}
-                  initialPatch={keyboardPatch?.id}
+                  keyboardPatch={keyboardPatch}
+                  output={patchOutput}
                   onKeyboardPatch={setKeyboardPatch}
                 />
               )}
@@ -223,12 +231,7 @@ export default function App() {
         />
         {keyboardOpen && (
           <Suspense fallback={null}>
-            <PatchKeyboard
-              patch={keyboardPatch}
-              monitor={monitor.state}
-              subscribeMidi={monitor.actions.subscribe}
-              onClose={closeKeyboard}
-            />
+            <PatchKeyboard patch={keyboardPatch} output={patchOutput} onClose={closeKeyboard} />
           </Suspense>
         )}
         {soundOpen && (

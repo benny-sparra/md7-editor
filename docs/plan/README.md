@@ -13,12 +13,13 @@ facts come from `docs/reference/`.
 | [sets.md](sets.md)                             | Proposal: many editable Sets, a shared sample Library, and syncing to the device            |
 | [sets-build.md](sets-build.md)                 | Build plan for Sets on card folders: decisions, shared types, SET0–SET4                     |
 | [sysex-sync.md](sysex-sync.md)                 | Proposal: MD-7 SysEx protocol, two-way editing, USB sync, many sets per card, screen mirror |
+| [power-in-midi-test.md](power-in-midi-test.md) | Test plan: MIDI over the Power In port, for one cable that carries power and data           |
 | [unblocked-work.md](unblocked-work.md)         | Work that needs neither a device nor new firmware                                           |
 | [tagging.md](tagging.md)                       | Proposal: tidy tags, add roles, and build kits from tags                                    |
 | [tagging-comparison.md](tagging-comparison.md) | Research: how other tools tag, and changes to ours                                          |
 | [sample-sources.md](sample-sources.md)         | Research: importing sounds from Freesound and other free libraries                          |
-| [sound-library.md](sound-library.md)           | Proposal: a library of other people's DX7 voices, LIB0–LIB4                                 |
-| [bank-import.md](bank-import.md)               | Proposal: open your own DX7 and Juno-106 banks in the libraries view, IMP0–IMP4             |
+| [sound-library.md](sound-library.md)           | Built, then removed: a library of other people's DX7 voices                                 |
+| [bank-import.md](bank-import.md)               | Shelved: open your own DX7 and Juno-106 banks                                               |
 | [side-slot-ideas.md](side-slot-ideas.md)       | Ideas: using the MD-7's two side slots in the design                                        |
 
 ## 1. Approach: headless first, look later

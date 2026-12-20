@@ -54,6 +54,8 @@ interface TrimEditorProps {
   actions: SlotsActions
   audition: AuditionController
   onClose: () => void
+  /** For a caller with its own way to shut the editor. */
+  hideClose?: boolean
   /**
    * Set to this editor's close, which asks first when an audio edit isn't saved: for a control
    * outside the editor that closes it too, such as the slot's name.
@@ -71,6 +73,7 @@ export function TrimEditor({
   actions,
   audition,
   onClose,
+  hideClose = false,
   closeRef,
   onTagged,
 }: TrimEditorProps) {
@@ -282,14 +285,16 @@ export function TrimEditor({
             label: t(`trim.tab.${item}`),
           }))}
         />
-        <IconButton
-          variant="quiet"
-          size="icon"
-          className="ml-auto"
-          label={t('common.close')}
-          icon={<X size={16} aria-hidden />}
-          onClick={close}
-        />
+        {!hideClose && (
+          <IconButton
+            variant="quiet"
+            size="icon"
+            className="ml-auto"
+            label={t('common.close')}
+            icon={<X size={16} aria-hidden />}
+            onClick={close}
+          />
+        )}
       </header>
       {audition.state.error && (
         <Notice tone="error" role="alert" className="mb-2">

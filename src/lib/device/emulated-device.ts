@@ -20,8 +20,6 @@ import { MemorySetStore } from '@/lib/sets/memory-set-store'
 import { readCardState } from '@/lib/sets/plan-apply'
 import type { SetStore } from '@/lib/sets/types'
 import { IdbCardSnapshotStore } from '@/lib/workspace/card-snapshots'
-import { IdbLibraryFavouriteStore } from '@/lib/workspace/library-favourite-store'
-import { IdbMyPatchStore } from '@/lib/workspace/my-patch-store'
 import { IdbPatchMetaStore } from '@/lib/workspace/patch-meta'
 import { IdbSampleFavouriteStore } from '@/lib/workspace/sample-favourites'
 import { OpfsIdbSampleLibrary } from '@/lib/workspace/sample-library'
@@ -45,8 +43,6 @@ export interface EmulatedDeviceOptions {
       | 'library'
       | 'patchMeta'
       | 'sampleFavourites'
-      | 'libraryFavourites'
-      | 'myPatches'
       | 'snapshots'
       | 'sets'
       | 'download'
@@ -178,8 +174,6 @@ export function createEmulatedDevice(options: EmulatedDeviceOptions = {}): Devic
     library,
     patchMeta: overrides.patchMeta ?? new IdbPatchMetaStore(),
     sampleFavourites: overrides.sampleFavourites ?? new IdbSampleFavouriteStore(),
-    libraryFavourites: overrides.libraryFavourites ?? new IdbLibraryFavouriteStore(),
-    myPatches: overrides.myPatches ?? new IdbMyPatchStore(),
     snapshots: overrides.snapshots ?? new IdbCardSnapshotStore(),
     sets,
     download: overrides.download ?? downloadFile,

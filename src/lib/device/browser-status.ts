@@ -1,15 +1,6 @@
 /**
- * What the browser offers the editor beyond the card (`cardSupport`): Web MIDI and how much the
- * local workspace may store. Every function takes the global scope so tests can pass a fake.
+ * How much the browser lets the local workspace store, and whether it keeps it. Every function takes the global scope so tests can pass a fake.
  */
-
-/** `navigator.requestMIDIAccess`, which the MD-7 link needs (Chromium browsers, over HTTPS). */
-export function midiSupported(scope: typeof globalThis = globalThis): boolean {
-  return (
-    typeof (scope.navigator as { requestMIDIAccess?: unknown } | undefined)?.requestMIDIAccess ===
-    'function'
-  )
-}
 
 export interface StorageStatus {
   /** Bytes this site stores (IndexedDB, OPFS and caches), or `null` when the browser won't say. */
