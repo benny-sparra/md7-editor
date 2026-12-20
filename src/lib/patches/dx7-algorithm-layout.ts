@@ -140,10 +140,31 @@ const FRAME = dx7Algorithms
     { height: 0, width: 0 },
   )
 
+export const ALGORITHM_ASPECT = FRAME.width / FRAME.height
+
 /** The view box that centres one algorithm's drawing in the shared frame. */
 export function algorithmViewBox(operators: readonly Dx7AlgorithmOperator[]): string {
-  const bounds = algorithmBounds(operators)
-  const x = (bounds.minX + bounds.maxX - FRAME.width) / 2
-  const y = (bounds.minY + bounds.maxY - FRAME.height) / 2
+  const { x, y } = frameOrigin(operators)
   return `${x} ${y} ${FRAME.width} ${FRAME.height}`
+}
+
+function frameOrigin(operators: readonly Dx7AlgorithmOperator[]) {
+  const bounds = algorithmBounds(operators)
+  return {
+    x: (bounds.minX + bounds.maxX - FRAME.width) / 2,
+    y: (bounds.minY + bounds.maxY - FRAME.height) / 2,
+  }
+}
+
+/** Where each operator's box stands in the frame, in percent, by operator number less one. */
+export function algorithmBoxes(operators: readonly Dx7AlgorithmOperator[], grid = DIAGRAM_GRID) {
+  const origin = frameOrigin(operators)
+  return [...operators]
+    .sort((a, b) => a.id - b.id)
+    .map((operator) => ({
+      left: ((nodeX(operator, grid) - grid.halfWidth - origin.x) / FRAME.width) * 100,
+      top: ((nodeY(operator, grid) - grid.halfHeight - origin.y) / FRAME.height) * 100,
+      width: ((grid.halfWidth * 2) / FRAME.width) * 100,
+      height: ((grid.halfHeight * 2) / FRAME.height) * 100,
+    }))
 }

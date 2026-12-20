@@ -12,13 +12,22 @@ async function applyMenu(page: Page) {
   await page.getByRole('menuitem', { name: 'Apply to card' }).click()
 }
 
+/** Opens the MD-7's card from New set's menu, with the keyboard. */
+async function openOverUsb(page: Page) {
+  await page.getByRole('button', { name: 'More set and card actions' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'New set from card' })).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(page.getByRole('menuitem', { name: 'Open MD-7’s card over USB' })).toBeFocused()
+  await page.keyboard.press('Enter')
+}
+
 /** The emulator opens its demo card folder on arrival; the cable is a way to switch to the MD-7's. */
 async function connectOverUsb(page: Page) {
   await page.goto('/?emulator=1')
-  const connect = page.getByRole('button', { name: 'Connect MD-7 over USB' })
-  await expect(connect).toBeEnabled()
-  await connect.focus()
-  await page.keyboard.press('Enter')
+  // The demo card opens by itself; the menu's card items wait for it.
+  await expect(page.getByRole('region', { name: 'Sets on demo-card' })).toBeVisible()
+  await openOverUsb(page)
   await expect(page.getByText('Connected to your MD-7 over USB.')).toBeVisible()
 }
 
@@ -54,7 +63,11 @@ test('sends the set over USB from the keyboard, then finds nothing left to send'
   await again.getByRole('button', { name: 'Close' }).click()
 
   await page.getByRole('button', { name: 'Disconnect' }).click()
-  await expect(page.getByRole('button', { name: 'Connect MD-7 over USB' })).toBeVisible()
+  await expect(page.getByText('Connected to your MD-7 over USB.')).toBeHidden()
+
+  // With no card open, New set's menu has the cable.
+  await openOverUsb(page)
+  await expect(page.getByText('Connected to your MD-7 over USB.')).toBeVisible()
 })
 
 test('offers the cable when the apply flow starts with no card open', async ({ page }) => {
@@ -90,7 +103,7 @@ test('shows the set drifting from the MD-7 and sends it again from the keyboard'
     .getByRole('dialog', { name: 'Clear slot 258?' })
     .getByRole('button', { name: 'Clear slot' })
     .click()
-  await expect(switcher).toHaveAccessibleDescription('Active on MD-7, changed')
+  await expect(switcher).toHaveAccessibleDescription('Active, edited')
 
   await page.getByRole('link', { name: 'MD-7' }).first().click()
   await expect(page.getByText(/The set was changed here and isn’t on the MD-7 yet/)).toBeVisible()

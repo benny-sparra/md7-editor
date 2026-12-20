@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 test('learns the Free Play page from its notes', async ({ page }) => {
   await page.goto('/kit?emulator=1')
-  await page.getByRole('button', { name: 'MD-7 Screen' }).click()
+  await page.getByRole('button', { name: 'MD-7 Screen', exact: true }).click()
   const window = page.getByRole('complementary', { name: 'MD-7 Screen' })
 
   const picture = window.getByRole('img', { name: 'Your MD-7’s screen: Free Play, main page' })

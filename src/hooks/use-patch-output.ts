@@ -1,7 +1,6 @@
 /**
  * Where patches are played: the browser's synth, or a connected MD-7, which loads each patch as
- * it's chosen. One choice for the Synth screen and the floating keyboard, so only one of them
- * loads patches on the MD-7.
+ * it's chosen. One choice for Play and the keys on the Synth screen.
  */
 import { useState } from 'react'
 
@@ -10,6 +9,14 @@ import type { MonitorActions, MonitorState } from './use-monitor'
 
 export const PATCH_OUTPUTS = ['browser', 'md7'] as const
 type Output = (typeof PATCH_OUTPUTS)[number]
+
+/** The factory patch last played, opened or changed. */
+export interface ChosenPatch {
+  /** Its number on the MD-7. */
+  id: number
+  /** Whether it would make no sound as it is now. */
+  silent: boolean
+}
 
 export interface PatchOutput {
   output: Output
@@ -29,7 +36,7 @@ export function usePatchOutput({
 }: {
   /** The factory patch to keep loaded on the MD-7 while it's chosen, or null for none. */
   patch: number | null
-  /** Whether the keyboard is open. Its switch is the only sign of the MD-7, so closing it ends that. */
+  /** Whether the keys are up. Their switch is the only sign of the MD-7, so it ends with them. */
   switchShown: boolean
   monitor: { state: MonitorState; actions: MonitorActions }
 }): PatchOutput {

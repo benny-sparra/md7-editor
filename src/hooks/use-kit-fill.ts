@@ -30,7 +30,7 @@ type SwapIssueCode =
   /** The source has no other sample of that role. */
   | 'kit.swap-no-other'
 
-export interface FillResult {
+interface FillResult {
   /** The keys that were given a sample. */
   filled: number[]
   /** False when a sample couldn't be put in its slot; the slots' error says why. */

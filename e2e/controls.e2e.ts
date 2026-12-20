@@ -3,8 +3,9 @@ import { expect, test } from '@playwright/test'
 
 test('opens an info tip from the keyboard and the pointer', async ({ page }) => {
   await page.goto('/kit?emulator=1')
-  const button = page.getByRole('button', { name: 'More information' })
-  const tip = page.getByRole('note').filter({ hasText: 'The MD-7 reads the kit when it starts.' })
+  await page.getByRole('button', { name: 'Edit KICK' }).click()
+  const button = page.getByRole('button', { name: 'Trim help' })
+  const tip = page.getByRole('note').filter({ hasText: 'Drag the markers' })
   await expect(tip).toBeHidden()
 
   await button.focus()
@@ -68,9 +69,10 @@ test('switches the Kit crates with the arrow keys, Home and End', async ({ page 
   const panel = page.getByRole('tabpanel')
 
   await tab(/^All/).focus()
-  await page.keyboard.press('ArrowDown')
-  await expect(tab(/^Favourites/)).toBeFocused()
-  await expect(panel).toContainText('No favourite slots. Star samples on the Samples screen.')
+  await page.keyboard.press('ArrowRight')
+  await expect(tab(/^Unused/)).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(tab(/^All/)).toBeFocused()
 
   await page.keyboard.press('End')
   await expect(tab(/^Unused/)).toHaveAttribute('aria-selected', 'true')
@@ -80,4 +82,20 @@ test('switches the Kit crates with the arrow keys, Home and End', async ({ page 
   await page.keyboard.press('Home')
   await expect(tab(/^All/)).toHaveAttribute('aria-selected', 'true')
   await expect(panel.getByRole('button', { name: /^Put slot 258, KICK\.wav/ })).toBeVisible()
+})
+
+test('edits a pad’s sample under the pads, and narrows the list to favourites', async ({
+  page,
+}) => {
+  await page.goto('/kit?emulator=1')
+  await page.getByRole('button', { name: 'Edit KICK' }).click()
+  await expect(page.getByRole('slider', { name: 'Trim start' })).toBeVisible()
+  await page.getByRole('button', { name: 'Next pad' }).click()
+  await page.getByRole('button', { name: 'Edit SNARE' }).click()
+  await expect(page.getByRole('slider', { name: 'Trim start' })).toHaveCount(0)
+
+  const samples = page.getByRole('region', { name: 'Samples' })
+  await samples.getByRole('button', { name: 'Favourite CLAP.wav' }).click()
+  await samples.getByRole('switch', { name: 'Favourites only' }).click()
+  await expect(samples.getByRole('listitem')).toHaveCount(1)
 })

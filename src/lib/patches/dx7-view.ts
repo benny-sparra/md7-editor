@@ -71,6 +71,29 @@ export function dx7Frequency(mode: 'ratio' | 'fixed', coarse: number, fine: numb
     : { mode, ratio: (coarse === 0 ? 0.5 : coarse) * (1 + fine / 100) }
 }
 
+/** How high each wave stands, −1 to 1, `t` of the way through its turn number `turn`. */
+const LFO_SHAPES: Record<(typeof DX7_LFO_WAVES)[number], (t: number, turn: number) => number> = {
+  triangle: (t) => 1 - 4 * Math.abs(t - 0.5),
+  sawDown: (t) => 1 - 2 * t,
+  sawUp: (t) => 2 * t - 1,
+  square: (t) => (t < 0.5 ? 1 : -1),
+  sine: (t) => Math.sin(t * 2 * Math.PI),
+  sampleHold: (_, turn) => [0.4, -0.7, 0.9, -0.2][turn % 4],
+}
+
+/**
+ * The LFO's wave in a `0 0 400 100` view box: one turn at speed 0, six at 99. It shows the shape
+ * and which of two speeds is faster, not the time a turn takes.
+ */
+export function dx7LfoPath(wave: (typeof DX7_LFO_WAVES)[number], speed: number): string {
+  const turns = 1 + (speed / 99) * 5
+  return Array.from({ length: 201 }, (_, i) => {
+    const at = (i / 200) * turns
+    const y = 50 - 38 * LFO_SHAPES[wave](at % 1, Math.floor(at))
+    return `${i === 0 ? 'M' : 'L'} ${i * 2} ${Number(y.toFixed(1))}`
+  }).join(' ')
+}
+
 const NOTES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'] as const
 
 /** A level-scaling break point (0 is A−1, 39 is C3) as Yamaha names the note. */

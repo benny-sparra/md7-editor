@@ -5,7 +5,7 @@
 import { KIT_KEYS } from '@/lib/card/types'
 import type { SampleRole } from '@/lib/workspace/types'
 
-export const KIT_TEMPLATE_IDS = ['general-midi', 'electronic'] as const
+const KIT_TEMPLATE_IDS = ['general-midi', 'electronic'] as const
 
 export type KitTemplateId = (typeof KIT_TEMPLATE_IDS)[number]
 

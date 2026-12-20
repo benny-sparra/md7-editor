@@ -13,12 +13,12 @@ import { expectUpToDate, openCardAsSet } from './support/sets.ts'
 /** Picks `name` and `buffer` through New set's menu, New set from zip, from the keyboard. */
 async function importZip(page: Page, name: string, buffer: Buffer) {
   const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'More ways to make a set' }).focus()
+  await page.getByRole('button', { name: 'More set and card actions' }).focus()
   await page.keyboard.press('Enter')
-  // The menu opens on New set from card; New set from zip is the last item. Waiting for the
-  // first item's focus keeps End from arriving before the menu is ready for it.
+  // The menu opens on New set from card; New set from zip is the next item. Waiting for the
+  // first item's focus keeps the arrow key from arriving before the menu is ready for it.
   await expect(page.getByRole('menuitem', { name: 'New set from card' })).toBeFocused()
-  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('menuitem', { name: 'New set from zip' })).toBeFocused()
   await page.keyboard.press('Enter')
   await (await chooser).setFiles({ name, mimeType: 'application/zip', buffer })
@@ -57,7 +57,7 @@ test('exports a set, imports the zip as a new set and finds the card already hol
     .textContent()
   await expect(setItem(page, 'typical (2)').getByText(/^\d+ samples$/)).toHaveText(samples!)
   // Focus went back to the arrow that opened the menu.
-  await expect(page.getByRole('button', { name: 'More ways to make a set' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'More set and card actions' })).toBeFocused()
 
   // Same manifest, same files: applying it would write nothing.
   await expectUpToDate(page)

@@ -376,8 +376,14 @@ export function TrimEditor({
             <InfoTip label={t('trim.keyboardHelp')}>{t('trim.keyboardHint')}</InfoTip>
           </div>
         </div>
-        <div className="overflow-x-auto border border-border bg-background">
-          <div ref={track} className="relative h-40" style={{ width: `${zoom * 100}%` }}>
+        {/* As tall with the scrollbar as without, so zooming moves nothing under it. */}
+        <div
+          className={cn(
+            'h-[10.625rem] border border-border bg-background',
+            zoom > 1 ? 'overflow-x-auto overflow-y-hidden' : 'overflow-hidden',
+          )}
+        >
+          <div ref={track} className="relative h-full" style={{ width: `${zoom * 100}%` }}>
             {peaks ? (
               <svg
                 aria-hidden

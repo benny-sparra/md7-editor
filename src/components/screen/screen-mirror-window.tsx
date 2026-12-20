@@ -27,7 +27,6 @@ import { deviceModeFor, guidePageFor, helpPageFor, type ScreenState } from '@/li
 import { cn } from '@/lib/utils'
 import { errorMessage } from '@/components/messages'
 import { FloatingWindow } from '@/components/shell/floating-window'
-import { ConnectMidiButton } from '@/components/shell/md7-link'
 import { Button, Notice } from '@/components/ui/controls'
 import { DetentKnob } from '@/components/ui/disc'
 import { Switch } from '@/components/ui/switch'
@@ -152,10 +151,6 @@ export function ScreenMirrorWindow({
       : refusal !== 'device.unknown-command' && refusal !== 'device.busy'
         ? refusal
         : null
-  const offerConnect =
-    status === 'midi' &&
-    monitor.state.error !== 'midi.unsupported' &&
-    monitor.state.error !== 'midi.insecure-context'
   const offerRetry = status === 'unsupported' || status === 'failed'
 
   const helpPage = live ? helpPageFor(state) : mode
@@ -181,7 +176,7 @@ export function ScreenMirrorWindow({
         <div
           className={cn(
             'flex flex-col gap-2',
-            info === null && !problem && !offerConnect && !offerRetry && 'sr-only',
+            info === null && !problem && !offerRetry && 'sr-only',
           )}
         >
           <div role="status" className="empty:hidden">
@@ -192,15 +187,15 @@ export function ScreenMirrorWindow({
               {errorMessage(t, problem)}
             </Notice>
           )}
-          {(offerConnect || offerRetry) && (
-            <div className="flex flex-wrap gap-2">
-              {offerConnect && <ConnectMidiButton monitor={monitor} size="sm" />}
-              {offerRetry && (
-                <Button size="sm" icon={<RotateCw size={14} aria-hidden />} onClick={mirror.retry}>
-                  {t('screen.live.retry')}
-                </Button>
-              )}
-            </div>
+          {offerRetry && (
+            <Button
+              size="sm"
+              className="self-start"
+              icon={<RotateCw size={14} aria-hidden />}
+              onClick={mirror.retry}
+            >
+              {t('screen.live.retry')}
+            </Button>
           )}
         </div>
         <div className="flex flex-col items-start gap-3 md:flex-row">

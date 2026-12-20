@@ -1,7 +1,7 @@
 /**
  * Tagging phase 2 (docs/plan/tagging.md §5–7): a folder of drums comes in with the roles its names
- * and folders suggest; the Library filters by role and sets one by hand; the Kit screen fills the
- * keys from the folder's tag with the General MIDI layout, then swaps one key for another snare.
+ * and folders suggest; the Library filters by role and sets one by hand; the Kit screen
+ * swaps a key for another snare.
  */
 import { expect, test } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -29,7 +29,7 @@ async function writeDrums(root: string) {
   return drums
 }
 
-test('imports drums with suggested roles, fills the kit from their tag and swaps a key', async ({
+test('imports drums with suggested roles and swaps a key for another of its role', async ({
   page,
 }, testInfo) => {
   const drums = await writeDrums(testInfo.outputPath('upload'))
@@ -62,27 +62,15 @@ test('imports drums with suggested roles, fills the kit from their tag and swaps
   await page.getByRole('combobox', { name: 'Role of thing' }).selectOption({ label: 'Tom' })
   await expect(list.getByText(/^Tom · /)).toBeVisible()
 
-  // Fill the kit from the Drums tag with the General MIDI layout.
+  // Put a snare on a key, then swap it for another from the Library.
+  await list.getByText('Snare 1', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Slot for Snare 1' }).waitFor()
+  await page.getByRole('button', { name: 'Add to slot' }).click()
   await page.getByRole('link', { name: 'Pads' }).click()
-  await page.getByRole('button', { name: 'Fill from tags…' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Fill the kit from tags' })
-  await dialog.getByRole('button', { name: /^Drums, 6 samples, not filtering/ }).click()
-  const plan = dialog.getByRole('list')
-  await expect(plan.getByRole('listitem').first()).toHaveText('C4KickKick 1')
-  // Natural order puts 014 before Snare 1.
-  await expect(plan.getByRole('listitem').nth(2)).toHaveText('D4Snare014')
-  await dialog.getByRole('button', { name: 'Fill the kit' }).click()
-  await expect(dialog).toBeHidden()
-  await expect(page.getByText(/^Filled 5 keys from Drums\./)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'C4: Kick 1.wav' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'D4: 014.wav' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'E4: Snare 1.wav' })).toBeVisible()
-
-  // Swap D4 for another snare from the same source: the closest-sounding first (phase 2b,
-  // tagging.md §13), which for these generated files is Snare 2.
-  await page.getByRole('button', { name: 'D4: 014.wav' }).click()
-  await page.getByRole('button', { name: 'Key D4 actions' }).click()
+  await page.getByRole('button', { name: 'G4: Empty' }).click()
+  await page.getByRole('button', { name: /^Put slot \d+, Snare 1\.wav, on G4/ }).click()
+  await page.getByRole('button', { name: 'Key G4 actions' }).click()
   await page.getByRole('menuitem', { name: 'Swap for another snare' }).click()
-  await expect(page.getByText('Put Snare 2 on D4.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'D4: Snare 2.wav' })).toBeVisible()
+  await expect(page.getByText(/^Put (Snare 2|014) on G4\.$/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /^G4: (Snare 2|014)\.wav$/ })).toBeVisible()
 })

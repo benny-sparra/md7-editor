@@ -3,7 +3,7 @@
  * body with its two large discs, the speaker slots at either edge, three AUX buttons between the
  * discs, and the key bed: the accidentals and the colour screen on top, the white keys and the Fn
  * key below. Drawn in CSS from the device's layout. The discs, buttons and Fn key are decoration;
- * the keys come from `renderKey`. `highlight` picks one of the controls out, for the guide.
+ * the keys come from `renderKey`, and `fnKey` puts controls where the Fn key is. `highlight` picks one of the controls out, for the guide.
  */
 import type { ReactNode } from 'react'
 
@@ -23,9 +23,13 @@ interface Md7DeviceProps {
   renderKey: (key: number, black: boolean) => ReactNode
   /** What the colour screen shows. */
   screen?: ReactNode
+  /** Controls in the Fn key's place. */
+  fnKey?: ReactNode
   /** Draw the discs and AUX buttons above the keys. */
   controls?: boolean
   highlight?: Md7Control
+  /** No outlined body, for keys inside a box of their own. */
+  bare?: boolean
   className?: string
 }
 
@@ -34,12 +38,14 @@ export function Md7Device({
   navigable,
   renderKey,
   screen,
+  fnKey,
   controls = true,
   highlight,
+  bare = false,
   className,
 }: Md7DeviceProps) {
   return (
-    <div className={cn('rounded-sm p-3 md7-body sm:p-4', className)}>
+    <div className={cn('rounded-sm p-3 sm:p-4', !bare && 'md7-body', className)}>
       {controls && (
         <div aria-hidden className="relative mb-4 flex items-center justify-between px-[5%]">
           <span className="absolute top-1/2 left-[1.5%] h-[30%] w-[3px] -translate-y-1/2 md7-slot" />
@@ -64,7 +70,12 @@ export function Md7Device({
         navigable={navigable}
         renderKey={renderKey}
         fnKey={
-          <span className={cn('block w-full key-cap-clear', highlight === 'fn' && HIGHLIGHT)} />
+          fnKey ?? (
+            <span
+              aria-hidden
+              className={cn('block w-full key-cap-clear', highlight === 'fn' && HIGHLIGHT)}
+            />
+          )
         }
         screen={
           <div className="flex w-full min-w-0 flex-col justify-center overflow-hidden device-screen px-2 py-1 font-mono text-[11px] leading-tight">

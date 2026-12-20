@@ -36,8 +36,7 @@ test('steps through the patches from the box, then from the editor', async ({ pa
   await page.getByRole('link', { name: 'Synth' }).click()
   const box = (name: string) => page.getByRole('region', { name, exact: true })
   await expect(box('Juno A11 Brass Set 1')).toBeVisible()
-  // The patch changes on a connected MD-7 too, once the keyboard plays there.
-  await page.getByRole('button', { name: 'Keyboard', exact: true }).click()
+  // The patch changes on a connected MD-7 too, once the keys play there.
   await page.getByRole('radio', { name: 'Browser' }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('radio', { name: 'MD-7' })).toBeChecked()
@@ -69,6 +68,7 @@ test('keeps the search in view down the long list, clear of focus, and shows mat
   await page.goto('/?emulator=0')
   await page.getByRole('link', { name: 'Synth' }).click()
   const list = page.getByRole('list', { name: 'Patches' })
+  await expect(list).toBeVisible()
   await page.mouse.move(400, 400)
   await page.mouse.wheel(0, 3000)
   const search = page.getByRole('searchbox', { name: 'Search patches and tags' })

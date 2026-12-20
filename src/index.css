@@ -174,6 +174,20 @@
     }
   }
 
+  /* A struck key or pad sending out its ring, like a groove spreading. It stays inside the key
+     bed's padding, whose scroller would cut it off. */
+  --animate-key-ripple: key-ripple 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+  @keyframes key-ripple {
+    from {
+      opacity: 0.9;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.12);
+    }
+  }
+
   /* A picked row's tick drawing itself in, stroke first and with a slight pop. The dash length
      (24) covers Lucide's check path, which runs about 22.6 units. */
   --animate-tick: tick 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
@@ -591,6 +605,15 @@
   box-shadow: 0 6px 16px rgb(0 0 0 / 0.5);
 }
 
+/* The DX7 algorithms, dropped under their button (the implicit anchor), left edges aligned. */
+@utility algorithm-picker {
+  inset: auto;
+  margin-top: 0.25rem;
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-block, flip-inline;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.5);
+}
+
 /* A RowMenu, dropped under its kebab (the implicit anchor), right edges aligned, flipped when cramped. */
 @utility row-menu {
   inset: auto;
@@ -600,15 +623,7 @@
   box-shadow: 0 6px 16px rgb(0 0 0 / 0.5);
 }
 
-/*
- * The floating keyboard opens at the foot of the window, so focus moving down the page scrolls
- * clear of it (WCAG 2.4.11).
- */
-html:has([data-patch-keyboard]) {
-  scroll-padding-bottom: 20rem;
-}
-
-/* Likewise clear of a panel header that stays at the top of the window. */
+/* Focus moving up the page scrolls clear of a panel header that stays at its top (WCAG 2.4.11). */
 html:has([data-sticky-header]) {
   scroll-padding-top: 5rem;
 }

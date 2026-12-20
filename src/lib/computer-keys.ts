@@ -19,7 +19,7 @@ export const KIT_KEY_CODES = [
   'KeyK',
 ] as const
 
-/** Move the floating keyboard down or up an octave. */
+/** Move the Synth screen's keys down or up an octave. */
 export const OCTAVE_DOWN_CODE = 'KeyZ'
 export const OCTAVE_UP_CODE = 'KeyX'
 

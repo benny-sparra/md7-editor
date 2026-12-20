@@ -43,6 +43,16 @@ Access) are allowed where the feature needs them.
   `MemoryCardStore` with the card fixtures in unit tests, and `seedCard` from `e2e/support/card.ts`
   to give a Playwright page a card behind `showDirectoryPicker`.
 
+## Panels
+
+A `Panel` is for a main object on the screen (your sets, the open card), not for each feature.
+
+- Put new status, problems and actions inside the panel of the thing they're about: a line on its
+  item, a section under an `h3`, or an entry in its menu.
+- No panel, and no strip inside one, exists only to hold an empty state or a button.
+- Panels on Home span the full content width, one under another. Home with no card open is the
+  welcome and Your sets, and nothing else; `sets-screen.test.tsx` checks it.
+
 ## Work packages
 
 Work is split into packages that run in separate sessions (`docs/plan/work-packages.md`, prompts

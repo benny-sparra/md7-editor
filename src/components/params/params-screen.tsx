@@ -372,7 +372,9 @@ export function ParamPanels({
   const compact = group === 'sound'
   // So what stays until something is done about it sits above them instead.
   const noticesAbove = compact && unavailable && status !== 'connecting'
+  // The Sound design window leaves connecting to the header.
   const offerConnect =
+    group === 'settings' &&
     status === 'midi' &&
     monitor.state.error !== 'midi.unsupported' &&
     monitor.state.error !== 'midi.insecure-context'

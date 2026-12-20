@@ -9,9 +9,10 @@ import { useTranslation } from 'react-i18next'
 import { useAudition } from '@/hooks/use-audition'
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
-import type { PatchOutput } from '@/hooks/use-patch-output'
+import type { ChosenPatch, PatchOutput } from '@/hooks/use-patch-output'
 import { usePatchPreview } from '@/hooks/use-patch-preview'
 import { usePatches } from '@/hooks/use-patches'
+import { useSampleNotes } from '@/hooks/use-sample-notes'
 import { useSetSamples } from '@/hooks/use-set-samples'
 import { useSlots } from '@/hooks/use-slots'
 import { dx7FactoryVoice, type Dx7Voice } from '@/lib/patches/dx7'
@@ -35,8 +36,9 @@ import { FactoryPatchRow } from './factory-patch-row'
 import { JunoPanel } from './juno-panel'
 import { Dx7Art, JunoArt, NowPlaying, SampleArt, WaveArt } from './now-playing'
 import { PatchTags } from './patch-tags'
-import type { KeyboardPatch } from './patch-keyboard'
+import type { KeySound } from './patch-keys'
 import { SavePatches } from './save-patches'
+import { SynthKeys } from './synth-keys'
 import { UserPatchRow, type FilledSlotRow } from './user-patch-row'
 
 const BANKS = Object.keys(PATCH_BANK_LABEL_KEYS) as PatchBank[]
@@ -52,17 +54,17 @@ const FIRST_PATCH = FACTORY_PATCHES[0].index
 export function PatchesScreen({
   card,
   set,
-  keyboardPatch,
+  chosenPatch: lastChosen,
   output,
-  onKeyboardPatch,
+  onChoosePatch,
 }: {
   card: CardController
   set: SetController
-  /** What the floating keyboard plays: the patch to show first, if any. */
-  keyboardPatch: KeyboardPatch | null
+  /** The patch chosen on the last visit, to show first. */
+  chosenPatch: ChosenPatch | null
   output: PatchOutput
-  /** Tells the floating keyboard what to play. */
-  onKeyboardPatch: (patch: KeyboardPatch | null) => void
+  /** Says which patch to keep loaded on the MD-7 and show on the next visit. */
+  onChoosePatch: (patch: ChosenPatch) => void
 }) {
   const { t } = useTranslation()
   const { state, actions } = usePatches()
@@ -70,14 +72,16 @@ export function PatchesScreen({
   const slots = useSlots(set)
   const { samples, reload: reloadTags } = useSetSamples(set)
   const audition = useAudition()
+  const sampleNotes = useSampleNotes()
+  const [sampleError, dismissSampleError] = useDismissable(sampleNotes.error)
   // The user patches tab, which isn't a factory bank.
   const [userTab, setUserTab] = useState(false)
   // The open sample editor's close, which asks first about an unsaved edit.
   const closeEditor = useRef<() => void>(null)
   // While another patch is being picked: whether the sample editor has agreed to close.
   const leaving = useRef<'asked' | 'closed' | null>(null)
-  // The patch shown over the list. It differs from the keyboard's when it's a sample slot.
-  const [shown, setShown] = useState(keyboardPatch?.id ?? FIRST_PATCH)
+  // The patch shown over the list. It differs from the chosen one when it's a sample slot.
+  const [shown, setShown] = useState(lastChosen?.id ?? FIRST_PATCH)
   const shownNow = useRef(shown)
   const editButton = useRef<HTMLButtonElement>(null)
   // Whether the shown patch's editor is out.
@@ -85,7 +89,7 @@ export function PatchesScreen({
     id: shown,
     open: false,
   })
-  // The factory patch the keyboard plays: the last one played, opened or changed.
+  // The factory patch to keep loaded on the MD-7: the last one played, opened or changed.
   const [chosen, setChosen] = useState(shown)
   const chosenPatch = FACTORY_PATCHES.find((patch) => patch.index === chosen)
   const chosenSilent = chosenPatch
@@ -168,24 +172,12 @@ export function PatchesScreen({
   const { stop } = preview
   // A phrase ends when Play is about to go somewhere else.
   useEffect(() => stop, [toMd7, stop])
-  const silentNote =
-    chosenPatch && chosenSilent
-      ? t(`patches.silent.${chosenSilent}`, { name: chosenPatch.name })
-      : null
   const { edits } = actions
-  useEffect(() => {
-    onKeyboardPatch(
-      chosenPatch
-        ? {
-            id: chosenPatch.index,
-            name: chosenPatch.name,
-            wire: () => factoryPatchWire(chosenPatch, edits(chosenPatch.index)),
-            silent: silentNote,
-            onPlay: stop,
-          }
-        : null,
-    )
-  }, [chosen, chosenPatch, silentNote, edits, stop, onKeyboardPatch])
+  const isSilent = chosenSilent !== null
+  useEffect(
+    () => onChoosePatch({ id: chosen, silent: isSilent }),
+    [chosen, isSilent, onChoosePatch],
+  )
   /** Every patch with a version of the user's own, for the card. */
   const editedPatches = () =>
     FACTORY_PATCHES.flatMap((patch) => {
@@ -273,11 +265,28 @@ export function PatchesScreen({
   const panelProps = {
     editing,
     onStep: step,
+    stepLabels: { previous: t('patches.now.previous'), next: t('patches.now.next') },
+    noEditLabel: t('patches.now.noSettings'),
     editRef: editButton,
     // A sample's editor asks first about an unsaved edit.
     onEdit: () =>
       editing ? (closeEditor.current ?? closeDetails)() : setDetails({ id: shownId, open: true }),
   }
+  /** The keys under the wave. They play what it shows, ending whatever Play started. */
+  const keysFor = (name: string, sound: KeySound) => (
+    <SynthKeys
+      name={name}
+      output={output}
+      sound={{
+        ...sound,
+        onPlay: () => {
+          preview.stop()
+          audition.actions.stop()
+          sound.onPlay?.()
+        },
+      }}
+    />
+  )
   const numberOf = (index: number) => t('patches.now.number', { number: index })
 
   const nowPlaying = () => {
@@ -292,6 +301,14 @@ export function PatchesScreen({
           silent={null}
           favourite={shownSlot.favourite}
           onFavourite={() => void slots.actions.toggleFavourite(slot)}
+          controls={keysFor(shownSlot.displayName ?? record.file, {
+            silent: null,
+            destination: `slot:${slot}`,
+            // Samples are heard only in the browser, whatever the switch says.
+            to: () => async () =>
+              source && sampleNotes.open(source, record, files[record.file.toLowerCase()]),
+          })}
+          keepInView
           editLabel={t('patches.now.editSample')}
         >
           <TrimEditor
@@ -321,6 +338,7 @@ export function PatchesScreen({
     const dx7 = bank === 'dx7' ? dx7FactoryVoice(index) : null
     const silent = silentPatch(patch, { juno: junoEdit })
     const hasSettings = juno !== null || dx7 !== null
+    const why = silent && t(`patches.silent.${silent}`, { name })
     return (
       <NowPlaying
         {...panelProps}
@@ -343,7 +361,17 @@ export function PatchesScreen({
             onTag={(given, on) => actions.tag(index, given, on)}
           />
         }
-        silent={silent && t(`patches.silent.${silent}`, { name })}
+        silent={why}
+        controls={keysFor(name, {
+          silent: why,
+          destination: `${playOnMd7 ? 'md7' : 'browser'}:${index}`,
+          to: () =>
+            playOnMd7
+              ? () => openMd7(index)
+              : factoryPatchWire(patch, { juno: junoEdit, dx7: dx7Edit }),
+          onPlay: () => setChosen(index),
+        })}
+        keepInView
         favourite={shownFactory.favourite}
         onFavourite={() => void actions.toggleFavourite(index)}
         editLabel={t('patches.now.editSound')}
@@ -404,6 +432,11 @@ export function PatchesScreen({
         <Toast tone="error" onDismiss={dismissSlotError}>
           {slotError.slot !== null && `${t('slots.errorFor', { slot: slotError.slot })} `}
           {errorMessage(t, slotError.code)}
+        </Toast>
+      )}
+      {sampleError && (
+        <Toast tone="error" onDismiss={dismissSampleError}>
+          {errorMessage(t, sampleError)}
         </Toast>
       )}
       <CardError card={card} />

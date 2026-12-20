@@ -14,7 +14,8 @@ async function connect() {
     </DeviceProvider>,
   )
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: 'Connect MD-7 over USB' }))
+  await user.click(await screen.findByRole('button', { name: 'More set and card actions' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Open MD-7’s card over USB' }))
   const trigger = screen.getByRole('button', { name: `Set: ${set.name}` })
   const described = () =>
     document.getElementById(trigger.getAttribute('aria-describedby') ?? '')?.textContent
@@ -38,7 +39,7 @@ describe('drift against the MD-7', { timeout: 20_000 }, () => {
   it('shows an edit made on the unit and takes it into the set from the keyboard', async () => {
     const { device, unit, set, user, described } = await connect()
     const slot = editOnUnit(unit, set)
-    await waitFor(() => expect(described()).toBe('Active on MD-7, changed'), { timeout: 5000 })
+    await waitFor(() => expect(described()).toBe('Active, edited'), { timeout: 5000 })
     expect(screen.getByText(/1 difference\. The MD-7 was changed/)).toBeTruthy()
     expect(screen.getByRole('list', { name: 'Sets on the card' }).textContent).toContain(
       'Active, changed on the MD-7',

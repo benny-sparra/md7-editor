@@ -1,8 +1,9 @@
 /**
- * The chosen patch, over the patch list: its wave on a platter's grooves beside its
+ * The chosen patch or pad, over the list on the Synth and Pads screens: its wave on a platter's grooves beside its
  * name, tags, favourite and the row that slides out its editor
  * beneath, with buttons to step through the list. The wave follows an edit as it's made. It's
- * decoration; the editor says what makes it.
+ * decoration; the editor says what makes it. The pads, or the keys that play a patch, sit between
+ * the two.
  */
 import { ChevronDown, ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import { useId, useMemo, type ReactNode, type Ref } from 'react'
@@ -15,6 +16,8 @@ import type { JunoPatch } from '@/lib/patches/juno'
 import { SINE_WAVE, dx7Waveform, junoWaveform } from '@/lib/patches/waveform'
 import { cn } from '@/lib/utils'
 import { peaksPath } from '@/lib/wav/peaks'
+import { Playhead } from '@/components/samples/playhead'
+import type { AuditionController } from '@/components/samples/types'
 import { Button } from '@/components/ui/controls'
 import { Drawer } from '@/components/ui/drawer'
 import { IconButton } from '@/components/ui/icon-button'
@@ -37,21 +40,50 @@ export function WaveArt() {
 
 const BUCKETS = 160
 
-export function SampleArt({ set, row }: { set: SetController; row: FilledSlotRow }) {
+export function SampleArt({
+  set,
+  row,
+  audition,
+}: {
+  set: SetController
+  row: FilledSlotRow
+  /** What plays the sample, to run a line along its wave as it does. */
+  audition?: AuditionController
+}) {
   const { peaks, failed } = usePeaks(set, row.record, row.wav, BUCKETS)
   return (
-    <svg
-      viewBox={`0 0 ${BUCKETS} 100`}
-      preserveAspectRatio="none"
-      className="absolute inset-0 m-auto h-3/5 w-[min(90%,26rem)] stroke-heading"
-      fill="none"
-    >
-      <path
-        d={peaks && !failed ? peaksPath(peaks) : `M0 50H${BUCKETS}`}
-        strokeWidth={1.5}
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
+    <SampleLine d={peaks && !failed ? peaksPath(peaks) : undefined}>
+      {audition && (
+        <Playhead
+          active={audition.state.playing === `slot:${row.slot}`}
+          position={audition.actions.position}
+          frames={row.record.frames}
+        />
+      )}
+    </SampleLine>
+  )
+}
+
+/** A sample's wave, or a flat line where there's none to draw, with anything laid over it. */
+export function SampleLine({
+  d = `M0 50H${BUCKETS}`,
+  children,
+}: {
+  d?: string | undefined
+  children?: ReactNode
+}) {
+  return (
+    <div className="absolute inset-0 m-auto h-3/5 w-[min(90%,26rem)]">
+      <svg
+        viewBox={`0 0 ${BUCKETS} 100`}
+        preserveAspectRatio="none"
+        className="size-full stroke-heading"
+        fill="none"
+      >
+        <path d={d} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+      </svg>
+      {children}
+    </div>
   )
 }
 
@@ -68,7 +100,11 @@ export function NowPlaying({
   favourite,
   onFavourite,
   onStep,
+  stepLabels,
+  controls,
+  keepInView = false,
   editLabel,
+  noEditLabel,
   editRef,
   editing,
   onEdit,
@@ -82,14 +118,22 @@ export function NowPlaying({
   /** Why it makes no sound, if it doesn't. */
   silent: string | null
   favourite: boolean
-  onFavourite: () => void
-  /** Shows the patch before or after it in the list. */
+  /** Stars it, or null when there's nothing to star. */
+  onFavourite: (() => void) | null
+  /** Shows the one before or after it. */
   onStep: (by: -1 | 1) => void
+  stepLabels: { previous: string; next: string }
+  /** The pads it was chosen from, or the keys that play it. */
+  controls?: ReactNode
+  /** Keeps all this in view over a long editor, where the window has the height for both. */
+  keepInView?: boolean
   editLabel: string
+  /** What the row says when there's nothing to edit. */
+  noEditLabel: string
   editRef: Ref<HTMLButtonElement>
   /** Whether the editor is out, under the rest. */
   editing: boolean
-  /** Opens and shuts the editor, or null when the patch has nothing to edit. */
+  /** Opens and shuts the editor, or null when there's nothing to edit. */
   onEdit: (() => void) | null
   /** The editor. */
   children: ReactNode
@@ -103,12 +147,12 @@ export function NowPlaying({
       variant="secondary"
       size="icon"
       className="size-9"
-      label={t(by < 0 ? 'patches.now.previous' : 'patches.now.next')}
+      label={by < 0 ? stepLabels.previous : stepLabels.next}
       icon={by < 0 ? <ChevronLeft size={18} aria-hidden /> : <ChevronRight size={18} aria-hidden />}
       onClick={() => onStep(by)}
     />
   )
-  const star = (
+  const star = onFavourite && (
     <Button
       variant="quiet"
       aria-pressed={favourite}
@@ -161,13 +205,18 @@ export function NowPlaying({
       aria-labelledby={headingId}
       className="overflow-clip rounded-sm border border-border bg-surface"
     >
-      {/* Stays in view over a long editor, where the window has the height for both. */}
-      <div className="relative z-10 grid bg-surface md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:[@media(min-height:50rem)]:sticky md:[@media(min-height:50rem)]:top-0">
+      <div
+        className={cn(
+          'relative z-10 grid bg-surface md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]',
+          keepInView && 'md:[@media(min-height:60rem)]:sticky md:[@media(min-height:60rem)]:top-0',
+        )}
+      >
         <div aria-hidden className="relative h-28 overflow-hidden md:h-36">
           <span className="absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
           {art}
         </div>
         <div className="flex min-w-0 flex-col justify-center px-6 py-4">{heading}</div>
+        {controls && <div className="min-w-0 md:col-span-2">{controls}</div>}
         {/* The whole row opens and shuts the editor beneath it. */}
         {onEdit ? (
           <button
@@ -192,9 +241,7 @@ export function NowPlaying({
             {editLabel}
           </button>
         ) : (
-          <p className={cn(barClass, 'bg-raised text-muted-foreground')}>
-            {t('patches.now.noSettings')}
-          </p>
+          <p className={cn(barClass, 'bg-raised text-muted-foreground')}>{noEditLabel}</p>
         )}
       </div>
       <Drawer id={editorId} open={editing}>

@@ -1,6 +1,6 @@
 /**
  * A window that floats over the screens and drags by its aluminium title bar, like the virtual
- * MD-7 and the keyboard. The grille in the title bar is a button that moves it with the arrow keys.
+ * MD-7 and Sound design. The grille in the title bar is a button that moves it with the arrow keys.
  * Only the body under the title bar scrolls. The last one touched comes to the front.
  */
 import { X } from 'lucide-react'

@@ -133,6 +133,7 @@ test('opens a broken card, shows its issues, fixes some in its set and applies',
 
   // The card's set has checks of its own that fix the set; the card's catch up once it's applied.
   await page.getByRole('link', { name: 'Home' }).click()
+  await page.getByRole('button', { name: /problems to look at$/ }).click()
   const checks = page.getByRole('region', { name: 'Set checks' })
   await checks.getByRole('button', { name: 'Clear slot 259' }).click()
   await expect(checks.getByRole('button', { name: 'Clear slot 259' })).toBeHidden()

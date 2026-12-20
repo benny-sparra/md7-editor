@@ -6,11 +6,14 @@ type LayoutMap = ReadonlyMap<string, string>
 /** The Keyboard Map API (Chromium); not in TypeScript's DOM types. */
 type WithKeyboard = Navigator & { keyboard?: { getLayoutMap?: () => Promise<LayoutMap> } }
 
-/** Typing here is text or another widget's keys, not playing the kit. */
+/**
+ * Typing here is text or another widget's keys, not playing. Sliders, radio buttons and tick boxes
+ * take no letters, so a sound can be played straight after moving its knob.
+ */
 const OWN_KEYS =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"], [popover], [role="menu"]'
+  'input:not([type="range"], [type="radio"], [type="checkbox"]), textarea, select, [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"], [popover], [role="menu"]'
 
-function ownsKeys(target: EventTarget | null) {
+export function ownsKeys(target: EventTarget | null) {
   return target instanceof Element && target.closest(OWN_KEYS) !== null
 }
 

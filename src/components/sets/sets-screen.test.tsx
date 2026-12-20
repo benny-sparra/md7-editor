@@ -7,7 +7,7 @@ import App from '@/App'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { setFromCard } from '@/hooks/test/set-harness'
 import { DeviceProvider } from '@/lib/device/device-provider'
-import { typicalCard } from '@/test/fixtures/cards'
+import { brokenCard, typicalCard } from '@/test/fixtures/cards'
 import { exportSetZip } from '@/lib/sets/export-zip'
 import { emptySet, SET_FIXTURE_TIME, typicalSet } from '@/test/fixtures/sets'
 
@@ -43,33 +43,70 @@ afterEach(() => {
 })
 
 describe('SetsScreen', () => {
-  it('explains sets under its heading, with the three steps as a list', async () => {
+  it('welcomes you under its heading, with the three steps as a list', async () => {
     await renderSets(await twoSets())
     expect(
       screen.getByRole('heading', { level: 2, name: 'Welcome to the MD-7 Editor' }),
     ).toBeTruthy()
     expect(screen.getByText(/^On the MD-7, a set’s samples and kit are used in /)).toBeTruthy()
-    const steps = screen.getByRole('list', { name: 'How sets work' })
+    const steps = screen.getByRole('list', { name: 'Getting started' })
     expect(
       within(steps)
         .getAllByRole('listitem')
         .map((item) => item.textContent?.match(/[A-Z][a-z]+/)?.[0]),
-    ).toEqual(['Build', 'Apply', 'Import'])
+    ).toEqual(['Learn', 'Build', 'Apply'])
   })
 
-  it('opens the MD-7 Screen window from the drawing, using the keyboard', async () => {
+  it('opens the MD-7 Screen window from the Learn step, using the keyboard', async () => {
     await renderSets(await twoSets())
     const user = userEvent.setup()
     const hero = screen.getByRole('region', { name: 'Welcome to the MD-7 Editor' })
-    const drawing = within(hero).getByRole('button', { name: 'New to the MD-7, click for a guide' })
-    expect(drawing.getAttribute('aria-pressed')).toBeNull()
+    const open = within(hero).getByRole('button', { name: 'Open MD-7 Screen' })
+    expect(open.getAttribute('aria-pressed')).toBeNull()
 
-    drawing.focus()
+    open.focus()
     await user.keyboard('{Enter}')
     await screen.findByRole('complementary', { name: 'MD-7 Screen' })
     // Pressing it again keeps the guide open; the nav's toggle closes it.
-    await user.click(drawing)
+    await user.click(open)
     expect(screen.getByRole('complementary', { name: 'MD-7 Screen' })).toBeTruthy()
+  })
+
+  it('has only Your sets under the welcome with no card open, with the ways to open one in its menu', async () => {
+    const list = await renderSets(await twoSets())
+    expect(
+      within(screen.getByRole('main'))
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['Welcome to the MD-7 Editor', 'Your sets'])
+    expect(list.closest('section')!.lastElementChild).toBe(list)
+    const more = screen.getByRole('button', { name: 'More set and card actions' })
+    await userEvent.setup().click(more)
+    expect(screen.getAllByRole('menuitem').map((item) => item.firstChild?.textContent)).toEqual([
+      'New set from card',
+      'New set from zip',
+      'Open card',
+      'Open MD-7’s card over USB',
+    ])
+  })
+
+  it('shows and hides the active set’s problems in its item, from the keyboard', async () => {
+    const device = fakeDevice()
+    await setFromCard(device, brokenCard())
+    const list = await renderSets(device)
+    const user = userEvent.setup()
+    const problems = await within(list).findByRole('button', { name: /^\d+ problems to look at$/ })
+    expect(problems.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('region', { name: 'Set checks' })).toBeNull()
+
+    problems.focus()
+    await user.keyboard('{Enter}')
+    const checks = within(list).getByRole('region', { name: 'Set checks' })
+    expect(problems.getAttribute('aria-expanded')).toBe('true')
+    expect(problems.getAttribute('aria-controls')).toBe(checks.id)
+
+    await user.keyboard('{Enter}')
+    expect(screen.queryByRole('region', { name: 'Set checks' })).toBeNull()
   })
 
   it('lists each set as an item with its samples, last update, slots and kit keys', async () => {
@@ -182,7 +219,7 @@ describe('SetsScreen', () => {
     const open = vi.spyOn(device, 'openCard')
     await renderSets(device)
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'More ways to make a set' }))
+    await user.click(screen.getByRole('button', { name: 'More set and card actions' }))
     await user.click(screen.getByRole('menuitem', { name: 'New set from card' }))
     // The emulated device opens its own card on start; only that call is allowed.
     const opened = open.mock.calls.length
@@ -222,10 +259,10 @@ describe('SetsScreen', () => {
     const input = screen.getByLabelText<HTMLInputElement>('Zip file to import as a new set')
     expect(input.hidden).toBe(true)
     expect(input.accept).toBe('.zip,application/zip')
-    screen.getByRole('button', { name: 'More ways to make a set' }).focus()
+    screen.getByRole('button', { name: 'More set and card actions' }).focus()
     await user.keyboard('{Enter}')
     screen.getAllByRole('menuitem')[0]!.focus()
-    await user.keyboard('{End}')
+    await user.keyboard('{ArrowDown}')
     expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'New set from zip' }))
     await user.keyboard('{Enter}')
     expect(pick).toHaveBeenCalledTimes(1)
@@ -245,7 +282,7 @@ describe('SetsScreen', () => {
     await renderSets(await twoSets())
     const user = userEvent.setup()
     const main = screen.getByRole('button', { name: 'New set' })
-    const arrow = screen.getByRole('button', { name: 'More ways to make a set' })
+    const arrow = screen.getByRole('button', { name: 'More set and card actions' })
     // The two halves are next to each other in the tab order, the arrow a menu button.
     main.focus()
     await user.tab()
@@ -254,12 +291,12 @@ describe('SetsScreen', () => {
     expect(arrow.getAttribute('aria-expanded')).toBe('false')
     await user.keyboard('{Enter}')
     expect(arrow.getAttribute('aria-expanded')).toBe('true')
-    const menu = screen.getByRole('menu', { name: 'More ways to make a set' })
+    const menu = screen.getByRole('menu', { name: 'More set and card actions' })
     expect(
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['New set from card', 'New set from zip'])
+    ).toEqual(['New set from card', 'New set from zip', 'Open card', 'Open MD-7’s card over USB'])
     // The browser's popover focuses the first item on open; jsdom has no popover.
     within(menu).getAllByRole('menuitem')[0]!.focus()
     await user.keyboard('{Escape}')
@@ -283,7 +320,7 @@ describe('SetsScreen', () => {
     fireEvent.change(screen.getByLabelText('Zip file to import as a new set'), {
       target: { files: [file] },
     })
-    await user.click(screen.getByRole('button', { name: 'More ways to make a set' }))
+    await user.click(screen.getByRole('button', { name: 'More set and card actions' }))
     const fromZip = screen.getByRole('menuitem', { name: 'New set from zip' })
     expect(fromZip.getAttribute('aria-disabled')).toBe('true')
     const why = document.getElementById(fromZip.getAttribute('aria-describedby')!)

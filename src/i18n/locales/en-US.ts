@@ -25,9 +25,7 @@ const enUS = {
     option: { normalise: 'Normalize the peak level' },
   },
   kit: {
-    crate: { favourites: 'Favorites' },
-    favourite: 'Favorite',
-    noFavourites: 'No favorite slots. Star samples on the Samples screen.',
+    noFavourites: 'No favorites here. Star a sample in the list to keep it handy.',
   },
   patches: {
     favouritesOnly: 'Favorites only',

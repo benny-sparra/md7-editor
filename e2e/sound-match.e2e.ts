@@ -64,16 +64,15 @@ test('orders the Library by sound and swaps a key for the closest-sounding hat',
   await page.getByRole('button', { name: 'Back to name order' }).click()
   await expect(ticks.nth(0)).toHaveAccessibleName('Tick Hat 1')
 
-  // Fill from the Drums tag: General MIDI puts Hat 1 on F#4. In name order Swap would bring Hat
-  // 2, an open hat; by sound it brings Hat 3, another take of the same closed hat.
+  // With Hat 1 on a key, in name order Swap would bring Hat 2, an open hat; by sound it brings
+  // Hat 3, another take of the same closed hat.
+  await list.getByText('Hat 1', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Slot for Hat 1' }).waitFor()
+  await page.getByRole('button', { name: 'Add to slot' }).click()
   await page.getByRole('link', { name: 'Pads' }).click()
-  await page.getByRole('button', { name: 'Fill from tags…' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Fill the kit from tags' })
-  await dialog.getByRole('button', { name: /^Drums, 6 samples, not filtering/ }).click()
-  await dialog.getByRole('button', { name: 'Fill the kit' }).click()
-  await expect(dialog).toBeHidden()
-  await page.getByRole('button', { name: 'F♯4: Hat 1.wav' }).click()
-  await page.getByRole('button', { name: 'Key F♯4 actions' }).click()
+  await page.getByRole('button', { name: 'G4: Empty' }).click()
+  await page.getByRole('button', { name: /^Put slot \d+, Hat 1\.wav, on G4/ }).click()
+  await page.getByRole('button', { name: 'Key G4 actions' }).click()
   await page.getByRole('menuitem', { name: 'Swap for another closed hat' }).click()
-  await expect(page.getByText('Put Hat 3 on F♯4.')).toBeVisible()
+  await expect(page.getByText('Put Hat 3 on G4.')).toBeVisible()
 })

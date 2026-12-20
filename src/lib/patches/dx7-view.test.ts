@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import { dx7FactoryVoice } from './dx7'
 import {
+  DX7_LFO_WAVES,
   dx7BreakPointNote,
   dx7EnvelopePath,
   dx7Frequency,
   dx7Panel,
   dx7EnvelopeAt,
   dx7EnvelopePoints,
+  dx7LfoPath,
 } from './dx7-view'
 
 describe('dx7Frequency', () => {
@@ -86,5 +88,27 @@ describe('dx7EnvelopePoints and dx7EnvelopeAt', () => {
   it('keeps a corner dragged far outside the drawing within 0 to 99', () => {
     expect(dx7EnvelopeAt(0, -1000, -1000)).toEqual({ rate: 99, level: 99 })
     expect(dx7EnvelopeAt(3, 1000, 1000, true)).toEqual({ rate: 0, level: 0 })
+  })
+})
+
+describe('dx7LfoPath', () => {
+  const heights = (path: string) => path.match(/[ML] \S+ \S+/g)?.map((p) => Number(p.split(' ')[2]))
+
+  it('draws one turn at speed 0 and six at 99, inside the box', () => {
+    const rises = (speed: number) =>
+      (heights(dx7LfoPath('square', speed)) ?? []).filter((y, i, all) => i > 0 && y < all[i - 1])
+        .length
+    // The last point starts the next turn.
+    expect(rises(0)).toBe(1)
+    expect(rises(99)).toBe(6)
+  })
+
+  it('draws every wave between the top and the bottom', () => {
+    for (const wave of DX7_LFO_WAVES) {
+      const ys = heights(dx7LfoPath(wave, 60)) ?? []
+      expect(ys).toHaveLength(201)
+      expect(Math.min(...ys)).toBeGreaterThanOrEqual(12)
+      expect(Math.max(...ys)).toBeLessThanOrEqual(88)
+    }
   })
 })

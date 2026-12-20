@@ -10,7 +10,7 @@ import { NAV_ROUTES, followLink, routeHref, type Route } from './route'
 /*
  * The screen index: the MD-7's screens as big words across the top, each led by the left disc as a
  * selector knob turned to that screen's detent (Sets at 12 o'clock, then clockwise). A bar slides
- * under the current one, taking that screen's tone so Samples, Pads and Synth tell apart at a
+ * under the current one, taking that screen's tone so Pads, Samples and Synth tell apart at a
  * glance. Effects waits on firmware and has no link here (docs/plan/gated-tabs.md). At the end
  * of the row, outside the index, buttons open the "Sound design" and "MD-7 Screen" windows.
  */
