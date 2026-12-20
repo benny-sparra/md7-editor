@@ -672,6 +672,7 @@ const enGB = {
       activate: 'Couldn’t change the active set on the card.',
       import: 'Couldn’t import the card as a set.',
       remove: 'Couldn’t remove a file from the card.',
+      patches: 'Couldn’t read or save the edited patches on the card.',
     },
     applyStopped: {
       wav: 'The card still has its old manifest, so it plays as it did before.',
@@ -683,7 +684,7 @@ const enGB = {
     insert: {
       title: 'Get your SD card ready',
       usbHint:
-        'With the MD-7 plugged into this computer by USB and USB MIDI switched on, the set can go straight to its card.',
+        'With the MD-7 plugged into this computer by USB and USB MIDI switched on, you can save straight to its card.',
       usb: 'Send over USB',
       steps: 'Before you choose the card',
       off: 'Switch the MD-7 off and take out its SD card.',
@@ -1541,7 +1542,7 @@ const enGB = {
     previewNote:
       'Play and the keyboard sound a patch in your browser, as AMY, the MD-7’s synth engine, plays it. It isn’t a recording of the MD-7.',
     previewNoteMd7:
-      'Play and the keys sound a patch on the MD-7, which needs to be in Free Play. It plays its own version: your edits are heard only in the browser, and so are samples.',
+      'Play and the keys sound a patch on the MD-7, which needs to be in Free Play. It plays the edits saved on its card; newer ones, and samples, are heard only in the browser.',
     synthLoading: 'Loading the synth…',
     /** The chosen patch, over the list. */
     now: {
@@ -1587,10 +1588,34 @@ const enGB = {
     yours: {
       unedited:
         'Changes are saved in this browser as your own version of the patch. Play it in the list, or on the keyboard, to hear them.',
-      edited: 'Your version of this patch, saved in this browser.',
+      edited:
+        'Your version of this patch, saved in this browser. To play it on the MD-7, use Save edits to SD card, above the list.',
       reset: 'Reset to factory',
       resetTitle: 'Reset {{name}}?',
       resetBody: 'This deletes your version of the patch and goes back to the factory settings.',
+    },
+    /** Putting the user's versions on the SD card. */
+    toCard: {
+      button: 'Save edits to SD card',
+      title: 'Save edited patches to {{card}}',
+      save: 'Your versions to save',
+      same_one: '{{count}} more is already on the card.',
+      same_other: '{{count}} more are already on the card.',
+      drop: 'Going back to the factory sound',
+      dropHint:
+        'These are edited on the card but not in this browser. Saving removes them from the card.',
+      foreign: 'The card has a patches.txt that isn’t from this editor. Saving replaces it.',
+      upToDate: 'Nothing to save: the card already has the same edited patches as this browser.',
+      readOnly: 'This card can’t be written to.',
+      hint: 'The MD-7 plays your version wherever it would play the factory patch. Its screen still shows the factory name.',
+      needsFirmware:
+        'This needs MD-7 firmware that reads edited patches. Older firmware plays the factory ones.',
+      oldFirmware:
+        'This MD-7’s firmware doesn’t read edited patches, so it will go on playing the factory ones until it’s updated.',
+      confirm: 'Save to card',
+      saving: 'Saving…',
+      saved: 'Edited patches saved. Eject the card and put it back in the MD-7 to play them.',
+      savedUsb: 'Edited patches saved to the MD-7’s card.',
     },
     dx7: {
       carriersNote: 'Carriers are the operators you hear; modulators shape them.',

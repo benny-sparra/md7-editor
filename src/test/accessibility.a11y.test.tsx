@@ -350,6 +350,21 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations saying what saving edited patches to the card changes', async () => {
+    const device = withCard([...typicalCard().files, ['patches.txt', 'MD7-PATCHES 1\n128 v0a1Z\n']])
+    const juno = junoToHex({ ...junoFactoryPatch(0), vcfFreq: 5 })
+    device.patchMeta.items.set(0, { index: 0, favourite: false, tags: [], juno })
+    await renderApp(device, 'patches')
+    const user = userEvent.setup()
+    await screen.findByText('Edited')
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Save edits to SD card' })
+    // Off while the card is still being read.
+    await waitFor(() => expect(save.disabled).toBe(false), { timeout: 5000 })
+    await user.click(save)
+    await screen.findByRole('region', { name: 'Going back to the factory sound' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations while a patch’s synth loads, plays and fails', async () => {
     const device = withCard()
     device.synth.slow = true

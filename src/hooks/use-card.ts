@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DeviceCardStore, isSyncingStore } from '@/lib/card/adapters/device-card-store'
 import { backupFileName, buildBackupZip } from '@/lib/card/backup-zip'
 import { baseName, CardStoreError, type CardEntry, type CardStore } from '@/lib/card/card-store'
+import { saveManifest } from '@/lib/card/adapters/save-manifest'
 import { emptyLoadInfo, parseLoadInfo } from '@/lib/card/parse'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
 import { MANIFEST_PATH, MANIFEST_TMP_PATH, type Issue, type LoadInfo } from '@/lib/card/types'
@@ -16,6 +17,14 @@ import { validate } from '@/lib/card/validate'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { findMd7Inputs } from '@/lib/midi/detect'
+import {
+  PATCHES_MAX_BYTES,
+  PATCHES_PATH,
+  parseCardPatches,
+  serialiseCardPatches,
+  type CardPatches,
+  type EditedPatch,
+} from '@/lib/patches/card-patches'
 import { shareMd7, type Md7Handle } from '@/lib/sysex/shared'
 import { probeWav } from '@/lib/device/probe-wav'
 import { applyPlan, type ApplyOptions, type ApplyProgress } from '@/lib/sets/apply'
@@ -46,7 +55,16 @@ import type { ImportSource } from './use-import'
 import type { SetsActions } from './use-sets'
 
 export type CardAction =
-  'open' | 'load' | 'probe' | 'backup' | 'plan' | 'apply' | 'activate' | 'import' | 'remove'
+  | 'open'
+  | 'load'
+  | 'probe'
+  | 'backup'
+  | 'plan'
+  | 'apply'
+  | 'activate'
+  | 'import'
+  | 'remove'
+  | 'patches'
 
 interface CardError {
   action: CardAction
@@ -89,6 +107,8 @@ export interface CardState {
   manifestText: string | null
   /** The card is the MD-7's own, reached over USB, not a folder. */
   viaDevice: boolean
+  /** Whether the MD-7 over USB plays edited patches from its card; null for a folder, which can't say. */
+  playsPatches: boolean | null
   /** The sets in the card's `SETS/` folder (docs/plan/sysex-sync.md §5). */
   cardSets: CardSets
   /** Which of `cardSets` the card plays, and whether `load_info.json` has changed since. */
@@ -157,6 +177,13 @@ export interface CardActions {
    * only for that Set. The old contents stay in its versions.
    */
   updateFromCard: (id: SetId) => Promise<ImportedSet | null>
+  /** The edited patches in the card's `patches.txt`. Resolves null on failure. */
+  readPatches: () => Promise<CardPatches | null>
+  /**
+   * Replaces the card's edited patches with `patches`. It touches nothing the session's backup
+   * would hold, so it doesn't take one. Resolves whether it succeeded.
+   */
+  savePatches: (patches: readonly EditedPatch[]) => Promise<boolean>
   /** Deletes a stale `load_info.json.tmp` (ref 06 §8). */
   removeStaleTemp: () => Promise<boolean>
   /**
@@ -883,6 +910,54 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
     [device, fail, refuseBusy, update],
   )
 
+  const readPatches = useCallback(async (): Promise<CardPatches | null> => {
+    const { store, entries } = ref.current
+    if (!store) return null
+    const gen = generation.current
+    try {
+      const size = entries.find((entry) => entry.path.toLowerCase() === PATCHES_PATH)?.size ?? 0
+      // Too big for the MD-7 to read, so not one this app wrote.
+      if (size > PATCHES_MAX_BYTES) return { patches: new Map(), foreign: true }
+      if (!(await store.exists(PATCHES_PATH))) return { patches: new Map(), foreign: false }
+      return parseCardPatches(decoder.decode(await store.read(PATCHES_PATH)))
+    } catch (error) {
+      if (gen === generation.current) fail('patches', error, PATCHES_PATH)
+      return null
+    }
+  }, [fail])
+
+  const savePatches = useCallback(
+    async (patches: readonly EditedPatch[]) => {
+      const { store, busy } = ref.current
+      if (!store) return false
+      if (busy) {
+        refuseBusy('patches')
+        return false
+      }
+      const gen = generation.current
+      update((current) => ({ ...current, busy: 'applying', progress: null, error: null }))
+      const save = () => saveManifest(store, serialiseCardPatches(patches), PATCHES_PATH)
+      try {
+        // One sync over USB, so the MD-7 reloads once, with the finished file.
+        await (isSyncingStore(store) ? store.sync(save) : save())
+      } catch (error) {
+        if (gen === generation.current) {
+          update((current) => ({ ...current, busy: null }))
+          fail('patches', error, PATCHES_PATH)
+        }
+        return false
+      }
+      if (gen !== generation.current) return true
+      try {
+        await load(store)
+      } finally {
+        if (gen === generation.current) update((current) => ({ ...current, busy: null }))
+      }
+      return true
+    },
+    [fail, load, refuseBusy, update],
+  )
+
   const removeStaleTemp = useCallback(async () => {
     const { store } = ref.current
     if (!store) return false
@@ -930,6 +1005,7 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
     status: core.status,
     store: core.store,
     viaDevice: core.store !== null && isSyncingStore(core.store),
+    playsPatches: core.store && isSyncingStore(core.store) ? core.store.playsPatches : null,
     label: core.store?.label ?? null,
     writable: core.store?.writable ?? false,
     entries: core.entries,
@@ -960,6 +1036,8 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       activate,
       importAsSet,
       updateFromCard,
+      readPatches,
+      savePatches,
       removeStaleTemp,
       fileSource,
       clearError,
@@ -976,6 +1054,8 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       activate,
       importAsSet,
       updateFromCard,
+      readPatches,
+      savePatches,
       removeStaleTemp,
       fileSource,
       clearError,

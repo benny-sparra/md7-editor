@@ -551,7 +551,7 @@ describe('PatchesScreen', () => {
     expect(within(env).getByRole<HTMLInputElement>('slider', { name: 'Release' }).value).toBe('127')
     edited.envRelease = 127
     expect(
-      within(panel).getByText('Your version of this patch, saved in this browser.'),
+      within(panel).getByText(/^Your version of this patch, saved in this browser\./),
     ).toBeTruthy()
     expect(screen.getByText('Edited')).toBeTruthy()
 
@@ -1016,7 +1016,7 @@ describe('PatchesScreen', () => {
     }
     await waitFor(() => expect(device.patchMeta.items.get(128)?.dx7).toBe(dx7ToHex(edited)))
     expect(
-      within(panel).getByText('Your version of this patch, saved in this browser.'),
+      within(panel).getByText(/^Your version of this patch, saved in this browser\./),
     ).toBeTruthy()
     expect(screen.getByText('Edited')).toBeTruthy()
 

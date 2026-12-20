@@ -79,6 +79,7 @@ describe('connecting', () => {
         screenState: false,
         screenTiles: false,
         paramPages: false,
+        patchEdits: false,
       },
       maxMessage: 512,
       maxChunk: 384,

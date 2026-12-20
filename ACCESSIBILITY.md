@@ -178,6 +178,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   hidden from assistive technology.
   The list's header, with the search, stays at the top of the window as the page scrolls, and focus
   never lands beneath it.
+  Save edits to SD card, over the list, opens a dialog that lists the patches it will save and any
+  that go back to the factory's before anything is written, with its Close button focused first.
+  When there's nothing to save, the button's description says why it's off.
   The list's patches are list items; each name is a button that shows its patch there and keeps
   focus, marked as the current one, and playing a patch shows it too. Previous and Next step
   through the patches the list shows, round its ends, keep focus, and announce the patch they

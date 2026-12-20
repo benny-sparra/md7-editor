@@ -36,6 +36,7 @@ import { JunoPanel } from './juno-panel'
 import { Dx7Art, JunoArt, NowPlaying, SampleArt, WaveArt } from './now-playing'
 import { PatchTags } from './patch-tags'
 import type { KeyboardPatch } from './patch-keyboard'
+import { SavePatches } from './save-patches'
 import { UserPatchRow, type FilledSlotRow } from './user-patch-row'
 
 const BANKS = Object.keys(PATCH_BANK_LABEL_KEYS) as PatchBank[]
@@ -127,7 +128,8 @@ export function PatchesScreen({
   )
   const { play } = preview
   const { toMd7, open: openMd7 } = output
-  // The MD-7 can't play an edit, so a patch being edited always plays in the browser.
+  // The MD-7 can't play an edit until it's on its card, so a patch being edited always plays in
+  // the browser.
   const shownBank = FACTORY_PATCHES.find((patch) => patch.index === shown)?.bank
   const nothingToEdit = shownBank === 'piano' || shownBank === 'amyboard'
   const playOnMd7 = toMd7 && (!details.open || nothingToEdit)
@@ -184,6 +186,13 @@ export function PatchesScreen({
         : null,
     )
   }, [chosen, chosenPatch, silentNote, edits, stop, onKeyboardPatch])
+  /** Every patch with a version of the user's own, for the card. */
+  const editedPatches = () =>
+    FACTORY_PATCHES.flatMap((patch) => {
+      const own = edits(patch.index)
+      if (!own.juno && !own.dx7) return []
+      return { index: patch.index, name: patch.name, wire: factoryPatchWire(patch, own) }
+    })
   const tabsId = useId()
   const previewNoteId = useId()
   const previewNote = t(playOnMd7 ? 'patches.previewNoteMd7' : 'patches.previewNote')
@@ -397,7 +406,7 @@ export function PatchesScreen({
           {errorMessage(t, slotError.code)}
         </Toast>
       )}
-      {ready && <CardError card={card} />}
+      <CardError card={card} />
       <Panel
         title={t('patches.list')}
         labelledBy={listTitleId}
@@ -471,6 +480,7 @@ export function PatchesScreen({
                 </InfoTip>
               )}
             </div>
+            <SavePatches card={card} edited={editedPatches} disabled={state.loading} />
             <Switch
               label={t('patches.favouritesOnly')}
               checked={state.favouritesOnly}
