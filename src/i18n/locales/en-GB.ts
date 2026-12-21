@@ -620,6 +620,7 @@ const enGB = {
       import: 'Couldn’t import the zip.',
       save: 'Couldn’t save your last edit to the set.',
       versions: 'Couldn’t read the set’s versions.',
+      conflict: 'Your last edit wasn’t applied, but it’s kept in the set’s Versions.',
       samples: 'Couldn’t read the set’s samples.',
       restore: 'Couldn’t restore the version.',
     },
@@ -2132,6 +2133,7 @@ const enGB = {
     },
     workspace: {
       'not-found': 'That sample is no longer in the library.',
+      conflict: 'The set was changed somewhere else, such as in another tab.',
       quota: 'The browser has run out of storage for the library.',
       unavailable: 'Browser storage isn’t available (private browsing may block it).',
       unknown: 'The library couldn’t be read or written.',

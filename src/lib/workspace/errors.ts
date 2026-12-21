@@ -1,5 +1,11 @@
 /** Why a workspace operation failed. Components turn these codes into text. */
-export type WorkspaceErrorCode = 'not-found' | 'quota' | 'unavailable' | 'unknown'
+export type WorkspaceErrorCode =
+  | 'not-found'
+  | 'quota'
+  | 'unavailable'
+  /** The record changed since the copy being saved was read. */
+  | 'conflict'
+  | 'unknown'
 
 export class WorkspaceError extends Error {
   readonly code: WorkspaceErrorCode
