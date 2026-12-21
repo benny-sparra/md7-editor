@@ -13,6 +13,7 @@ const enGB = {
     loadingScreen: 'Loading…',
     deviceToggle: 'Virtual MD-7',
     editorSettings: 'Editor settings',
+    settingsButton: 'Settings',
     dragWindow: 'Drag to move',
     meter: { in: 'In', out: 'Out' },
     moveWindow: 'Move the {{title}} window',
@@ -1123,8 +1124,6 @@ const enGB = {
     skipped_one: 'Left out {{count}} file that isn’t audio.',
     skipped_other: 'Left out {{count}} files that aren’t audio.',
     processingTitle: 'Processing',
-    processingHint:
-      'Applies to files that need converting. WAVs the MD-7 can already play go in unchanged unless you tick the last option.',
     option: {
       keep44100: 'Keep 44.1 kHz files at 44.1 kHz',
       mono: 'Mix to mono',
@@ -1133,6 +1132,11 @@ const enGB = {
       convertPlayable: 'Convert files the MD-7 can already play',
     },
     trayEmpty: 'Here’s how it works:',
+    trayStepTitle: {
+      add: 'Add',
+      check: 'Check',
+      place: 'Place',
+    },
     trayStep: {
       add: 'Pick any processing below, then drop audio on the left or choose files',
       check:

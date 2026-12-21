@@ -239,13 +239,15 @@ export function SettingsMenu({
       <span ref={triggerRef} className="flex">
         <Button
           className="flex-1 justify-center"
+          // The name keeps the word shown, so speech users can say what they see.
           aria-label={t('app.editorSettings')}
-          title={t('app.editorSettings')}
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
           icon={<Cog size={16} aria-hidden />}
           onClick={() => onOpenChange(!open)}
-        />
+        >
+          {t('app.settingsButton')}
+        </Button>
       </span>
       {open && (
         <div

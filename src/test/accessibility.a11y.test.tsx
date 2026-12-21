@@ -161,7 +161,14 @@ describe('accessibility', () => {
     const wav = new File([md7Wav(4800).slice()], 'Groove.wav', { type: 'audio/wav' })
     await user.upload(screen.getByLabelText('Choose files or zips'), wav)
     await screen.findByText('Ready as-is')
-    await user.click(screen.getByRole('button', { name: 'Copy 1 to the card for the Turntable' }))
+    // The card opens alongside the import; until it has, the tray offers to open it instead.
+    await user.click(
+      await screen.findByRole(
+        'button',
+        { name: 'Copy 1 to the card for the Turntable' },
+        { timeout: 10_000 },
+      ),
+    )
     await screen.findByText(/Copied 1 track to the top folder of the card/)
     await expectNoAxeViolations()
   })

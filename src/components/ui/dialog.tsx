@@ -60,6 +60,8 @@ export interface DialogProps extends Omit<
   className?: string
   /** Stays under the body while it scrolls, such as the dialog's action. */
   footer?: ReactNode
+  /** The title bar's fill: the chrome, or (on trial) the accent with dark ink. */
+  tone?: 'chrome' | 'accent'
   children: ReactNode
 }
 
@@ -75,6 +77,7 @@ export function Dialog({
   initialFocus,
   className,
   footer,
+  tone = 'chrome',
   children,
   ...props
 }: DialogProps) {
@@ -150,14 +153,25 @@ export function Dialog({
       )}
     >
       <ToastRegion>
-        <div className="flex items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-4">
-          <h2 id={titleId} className="truncate text-base text-chrome-ink">
+        <div
+          className={cn(
+            'flex items-center gap-2 border-b border-border py-1.5 pr-1.5 pl-4',
+            tone === 'accent' ? 'bg-accent text-on-accent' : 'chrome',
+          )}
+        >
+          <h2
+            id={titleId}
+            className={cn(
+              'truncate text-base',
+              tone === 'accent' ? 'text-on-accent' : 'text-chrome-ink',
+            )}
+          >
             {title}
           </h2>
           {aside}
           <Button
             data-dialog-close
-            variant="quietOnChrome"
+            variant={tone === 'accent' ? 'quietOnAccent' : 'quietOnChrome'}
             className="ml-auto px-1.5"
             aria-label={closeLabel ?? t('common.close')}
             icon={<X size={16} aria-hidden />}

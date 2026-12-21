@@ -6,6 +6,7 @@
  * anywhere on the Samples screen lands here, by way of `incoming`.
  */
 import {
+  AudioWaveform,
   CheckCircle2,
   CircleAlert,
   Copy,
@@ -33,7 +34,11 @@ import { TagsPopover } from './tags-popover'
 const OPTIONS = ['keep44100', 'mono', 'normalise', 'trimSilence', 'convertPlayable'] as const
 type Option = (typeof OPTIONS)[number]
 
-const STEPS = ['add', 'check', 'place'] as const
+const STEPS = [
+  { key: 'add', icon: FileAudio },
+  { key: 'check', icon: AudioWaveform },
+  { key: 'place', icon: ListPlus },
+] as const
 
 const ACCEPT = `${AUDIO_ACCEPT},.zip,application/zip`
 
@@ -203,7 +208,7 @@ export function ImportPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className="grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+      className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
     >
       <h3 id={headingId} className="sr-only">
         {t('import.title')}
@@ -318,7 +323,6 @@ export function ImportPanel({
                 {t(`import.option.${option}`)}
               </label>
             ))}
-            <p className="mt-1 text-xs text-muted-foreground">{t('import.processingHint')}</p>
           </fieldset>
         </div>
       </div>
@@ -349,20 +353,22 @@ export function ImportPanel({
         {total === 0 ? (
           <div className="text-sm text-muted-foreground">
             <p>{t('import.trayEmpty')}</p>
+            {/* Styled as Home's getting-started steps. */}
             <ol className="mt-4 flex flex-col gap-4">
-              {STEPS.map((step, index) => (
-                <li key={step} className="flex items-start gap-3 leading-relaxed">
-                  <span
-                    aria-hidden
-                    className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-accent font-mono text-xs text-heading"
-                  >
-                    {index + 1}
+              {STEPS.map(({ key, icon: Icon }, index) => (
+                <li key={key} className="flex flex-col gap-1 border-t border-border-strong pt-3">
+                  <span className="flex items-center gap-2 font-display text-sm font-bold tracking-[0.06em] text-heading uppercase">
+                    <span aria-hidden className="text-accent tabular-nums">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <Icon size={16} aria-hidden className="text-glow" />
+                    {t(`import.trayStepTitle.${key}`)}
                   </span>
                   <span>
                     {t(
-                      step === 'place' && autoSlot
+                      key === 'place' && autoSlot
                         ? 'import.trayStep.placeAuto'
-                        : `import.trayStep.${step}`,
+                        : `import.trayStep.${key}`,
                     )}
                   </span>
                 </li>
