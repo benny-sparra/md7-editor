@@ -17,12 +17,13 @@ This doc pulls together docs 01–07 to answer one question: what can a browser 
 - **There is little persistent "patch" state to edit.** Most sound edits are runtime-only and
   global, and the device never reads them back (docs 04, 05):
   - Free Play's 12 M1 parameters are sent as raw 0..127 and never saved.
-  - The sequencer and drum-looper patterns are lost on reboot.
   - The FX parameters (`PARAM_FX_*`) are dropped by Board C.
 - **Some state is persistent and an editor could read or write it:**
   - **SD card**: `load_info.json` (13-key kit, user slots 258–359 with file, trim and pitch)
     and the WAVs themselves (doc 06). A browser can edit these today by mounting the card
     and using the File System Access API. No firmware change is needed.
+  - **Sequencer and Drum Looper** (since display `c20616e0`): saved in Board A NVS as
+    `synth/seq1` and `synth/loop1`. No command reads or writes them (doc 05 §4.6, §5.4).
   - **NVS settings**: Board A `synth`/`md7midi`, Board C `md7_midi`/`system`, Board B
     `motor_cal` (docs 05, 06, 07). These are only reachable through the on-device UI.
 - **Two candidate live transports already exist in hardware or software:**
@@ -42,7 +43,7 @@ This doc pulls together docs 01–07 to answer one question: what can a browser 
 
 | Option                            | Transport                 | Firmware work                                                                                                                          | Pros                                                                                                                       | Cons                                                                                     |
 | --------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| A. Board A serial editor protocol | Web Serial, Power-In port | New line or framed commands in `synthesizer_app.c` console task (24-char buffer must grow); expose param get/set and pattern dump/load | Single source of truth (Board A); UI stays in sync; no USB role conflict; works with Chrome/Edge like the existing flasher | Not MIDI; Chromium-only; needs persistence work anyway                                   |
+| A. Board A serial editor protocol | Web Serial, Power-In port | New line or framed commands in `synthesizer_app.c` console task (24-char buffer must grow); expose param get/set and pattern dump/load | Single source of truth (Board A); UI stays in sync; no USB role conflict; works with Chrome/Edge like the existing flasher | Not MIDI; Chromium-only; sound edits still need persistence                              |
 | B. MD-7 SysEx over USB/BLE MIDI   | Web MIDI, Data port / BLE | Board C parses MIDI in, forwards a new C→A "remote param" command so Board A updates its state; define a manufacturer SysEx format     | Standard MIDI; DAWs can use it too; Web MIDI is wider than Web Serial                                                      | Data port is lost in USB-audio mode; two boards to change; BLE path needs writes handled |
 | C. AMY SysEx passthrough          | Web MIDI                  | Minimal: feed MIDI-in into AMY's existing parser and route its replies to USB/BLE                                                      | Very little code; full AMY expressiveness (`v`,`f`,`F`,`R`,`A`,`h`,`k`,`M`,`x`…)                                           | Device UI becomes out of sync; no persistence; easy to break voice/osc budgets           |
 | D. Offline SD editor              | File System Access API    | None                                                                                                                                   | Works today for kits, slot trim/pitch and WAV prep                                                                         | No synth or sequencer data; card must be removed                                         |
@@ -57,8 +58,9 @@ A pragmatic plan: build **D first**, since it needs no firmware. In parallel, pr
    doc 05).
 2. **Effects.** Implement `PARAM_FX_*` on Board C (AMY reverb `h`, chorus `k`, echo `M`, EQ `x`).
    They are silently dropped today.
-3. **Sequencer and looper persistence.** Add save/load for patterns (to SD as JSON or binary).
-   The data model is in doc 05: 4 tracks, up to 891 steps × 13 events.
+3. **Sequencer and looper transfer.** Both are saved to NVS since display `c20616e0`, one of each.
+   Add commands to read and write them, and SD files for keeping more than one. The data model is in
+   doc 05: 4 tracks, up to 891 steps × 13 events. The sequencer's 10 KB save can truncate (§4.6).
 4. **Arp.** `PARAM_ARP_MODE`/`OCTAVES` are never sent. Free Play's arp is only a BPM wheel.
 5. **Knob feel.** Make the detent strength, click amplitude, spring and damping constants
    runtime-settable (doc 07 §8). They are compile-time `#define`s today.

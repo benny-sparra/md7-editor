@@ -4,6 +4,9 @@ Read from the `main` branches of the sound engine and display firmware on 2026-1
 source, not re-tested on a unit. Parameter support over SysEx is still in open pull requests
 (md7_protocol#5, md7_display#6, md7_sound_engine_amy#14) and is marked _pending_.
 
+The clock and transport rows were read again on 2026-12-21, from display `c20616e0`, sound engine
+`b764e83` and protocol `4f00353`.
+
 ## 1. Connections
 
 | Item     | Value                                                                     |
@@ -17,29 +20,46 @@ source, not re-tested on a unit. Parameter support over SysEx is still in open p
 
 `O` yes, `X` no.
 
-| Message                         | Sent | Received | Notes                                  |
-| ------------------------------- | ---- | -------- | -------------------------------------- |
-| Note on / off                   | O    | O        | In: Free Play and Beat & Sampler only  |
-| Velocity                        | O    | O        | Release velocity unused                |
-| Aftertouch (channel, key)       | X    | X        |                                        |
-| Pitch bend                      | X    | O        | Free Play                              |
-| Program change                  | O    | O        | Free Play patch, with CC0              |
-| CC0 Bank Select                 | O    | O        | Patch = bank × 128 + program           |
-| CC1 Mod                         | O    | O        |                                        |
-| CC7 Volume                      | O    | X        | Sent only by the disc "CC7" feature    |
-| CC64 Sustain                    | X    | O        | Free Play                              |
-| CC71–75, 77, 79, 102–104        | O    | O        | Sound settings, below                  |
-| CC105 (velocity mirror)         | O    | X        | Sent with every note on and off        |
-| CC119 (ask for current state)   | X    | O        | The unit answers with patch and CCs    |
-| CC120, 123 All off              | 123  | O        |                                        |
-| CC121 Reset controllers         | X    | O        |                                        |
-| RPN / NRPN                      | X    | X        |                                        |
-| Clock, Start, Continue, Stop    | X    | X        | Real-time bytes are parsed and dropped |
-| Song position, song select, MTC | X    | X        |                                        |
-| Active sensing, System reset    | X    | X        |                                        |
-| System exclusive                | O    | O        | Section 4                              |
+| Message                         | Sent | Received | Notes                                 |
+| ------------------------------- | ---- | -------- | ------------------------------------- |
+| Note on / off                   | O    | O        | In: Free Play and Beat & Sampler only |
+| Velocity                        | O    | O        | Release velocity unused               |
+| Aftertouch (channel, key)       | X    | X        |                                       |
+| Pitch bend                      | X    | O        | Free Play                             |
+| Program change                  | O    | O        | Free Play patch, with CC0             |
+| CC0 Bank Select                 | O    | O        | Patch = bank × 128 + program          |
+| CC1 Mod                         | O    | O        |                                       |
+| CC7 Volume                      | O    | X        | Sent only by the disc "CC7" feature   |
+| CC64 Sustain                    | X    | O        | Free Play                             |
+| CC71–75, 77, 79, 102–104        | O    | O        | Sound settings, below                 |
+| CC105 (velocity mirror)         | O    | X        | Sent with every note on and off       |
+| CC119 (ask for current state)   | X    | O        | The unit answers with patch and CCs   |
+| CC120, 123 All off              | 123  | O        |                                       |
+| CC121 Reset controllers         | X    | O        |                                       |
+| RPN / NRPN                      | X    | X        |                                       |
+| Clock, Start, Stop              | O    | O        | Sent in Send, received in External    |
+| Continue                        | X    | O        | External                              |
+| Song position, song select, MTC | X    | X        |                                       |
+| Active sensing, System reset    | X    | X        |                                       |
+| System exclusive                | O    | O        | Section 4                             |
 
 Sent patch and sound changes are Free Play's, reported while a host is following along.
+
+### Clock and transport
+
+**MIDI Clock** in Settings is Internal (default), Send or External. In Internal the unit sends and
+follows nothing.
+
+- **Send.** Start when the Sequencer or Drum Looper starts playing, on its first step, then Clock at
+  24 per quarter note until Stop (`md7_sound_engine_amy/main/midi_clock.c:139-165`). No Clock goes
+  out while stopped.
+- **External.** Board C's sequencer follows incoming Clock, and Start rewinds it. It locks on the
+  second tick, limits the rate, and after 500 ms without Clock runs on its own at the last tempo,
+  if it had measured one between 20 and 400 BPM (`midi_clock.c:66-137`). Board A's tempo and stop
+  requests don't override a host's clock (`main/comm/uart_slave_c.c:1487-1507`).
+- Start, Continue and Stop act only while the Sequencer or Drum Looper page is showing
+  (`md7_display/main/modes/midi_clock.c:116-132`). The differences between the two are in
+  [05](05-board-a-modes-and-parameters.md) §4.7 and §5.5.
 
 ## 3. Receiving, by mode
 
@@ -47,6 +67,8 @@ Sent patch and sound changes are Free Play's, reported while a host is following
 | -------------- | ------------------------------------------------------------------ |
 | Free Play      | Notes, bend, sustain, patch, sound CCs, CC119, CC120, CC121, CC123 |
 | Beat & Sampler | Notes 60–72 (the 13 pads), all notes off                           |
+| Sequencer      | Start, Continue, Stop (External)                                   |
+| Drum Looper    | Start, Continue, Stop (External)                                   |
 | All others     | Nothing                                                            |
 
 Changing mode releases notes, sustain and bend held over MIDI.
@@ -78,8 +100,8 @@ Ordered by how much they limit playing the MD-7 with other gear.
 
 | #   | Gap                                                                                   | Needs              |
 | --- | ------------------------------------------------------------------------------------- | ------------------ |
-| 1   | No MIDI clock or transport in or out, so loops and the sequencer can't sync           | Display, sound     |
-| 2   | Nothing is received in Sequencer, Drum Looper, Turntable or other modes               | Display            |
+| 1   | No song position or Continue out; in External, sequencer note lengths use its own BPM | Display, sound     |
+| 2   | No notes or controls are received in Sequencer, Drum Looper, Turntable or other modes | Display            |
 | 3   | No pitch bend or sustain pedal output                                                 | Display, sound     |
 | 4   | Volume (CC7), expression (CC11) and pan (CC10) are not received                       | Display, sound     |
 | 5   | Effects: the sound board drops the effect parameters, and no CC or SysEx reaches them | Sound, display     |
