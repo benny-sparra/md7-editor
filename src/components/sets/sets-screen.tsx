@@ -2,12 +2,12 @@
  * Home (docs/plan/sets-build.md §2): a welcome, then every set as one item with its size, how full
  * it is and a menu to apply it to a card, rename, copy, export or delete it; New set from card brings a
  * card in as a new set and New set from zip a shared or exported one, both in New set's menu (docs/plan/set-zip-import.md);
- * the active set's menu also opens its saved versions. Below, the active
- * set's problems and the open card's, when there are any.
+ * the active set's menu also opens its saved versions, and its item its problems. Below, one panel
+ * for the open card, when there is one.
  */
-import { ChevronDown, HardDriveUpload, Import, Plus, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, HardDriveUpload, Monitor, Plus, SlidersHorizontal } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
@@ -18,10 +18,10 @@ import type { SetId, SetRecord } from '@/lib/sets/types'
 import { useDevice } from '@/lib/device/device-provider'
 import { cn } from '@/lib/utils'
 import { useTimeFormat } from '@/components/card/card-backup'
-import { CardExtras } from '@/components/card/card-section'
+import { CardPanel } from '@/components/card/card-section'
 import { SdCardArt } from '@/components/card/sd-card-art'
 import { useSetOnCard } from '@/components/card/set-on-card'
-import { IssueList, setFixes } from '@/components/card/issue-list'
+import { IssueList, SeverityIcon, setFixes } from '@/components/card/issue-list'
 import { errorMessage } from '@/components/messages'
 import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -44,43 +44,30 @@ type Naming =
   { kind: 'create' } | { kind: 'rename'; set: SetRecord } | { kind: 'duplicate'; set: SetRecord }
 
 /**
- * The screen's first panel: the MD-7 drawing on a platter's grooves beside what a Set is and the
- * three things you do with one. The drawing is a button that opens the "MD-7 Screen" window, named
- * by the line of text on it; the drawing itself is decoration.
+ * The screen's first panel: the MD-7 drawing on a platter's grooves, which is decoration, beside
+ * three steps: learn the MD-7 in the "MD-7 Screen" window, build a Set, apply it to a card.
  */
 function SetsHero({ onOpenGuide }: { onOpenGuide: () => void }) {
   const { t } = useTranslation()
   const steps = [
+    { key: 'learn', icon: Monitor },
     { key: 'build', icon: SlidersHorizontal },
     { key: 'apply', icon: HardDriveUpload },
-    { key: 'import', icon: Import },
   ] as const
   return (
     <section
       aria-labelledby="sets-title"
       className="grid overflow-hidden rounded-sm border border-border bg-surface md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
     >
-      {/* The drawing runs to the panel's edges; only the text keeps padding. */}
-      <button
-        type="button"
-        onClick={onOpenGuide}
-        className="group relative h-56 min-w-0 cursor-pointer overflow-hidden text-left focus-visible:-outline-offset-4 sm:h-72 md:h-auto md:min-h-72"
+      {/* The drawing has the whole panel; only the text keeps padding. */}
+      <div
+        aria-hidden
+        className="relative h-56 min-w-0 overflow-hidden sm:h-72 md:h-auto md:min-h-72"
       >
-        <span aria-hidden>
-          <span className="absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
-          {/* Larger than its column, so the model fills it; the far ends of its sway are clipped. */}
-          <Md7Wireframe
-            weight={1.6}
-            className="absolute -top-12 -left-10 h-[calc(100%+6rem)] w-[calc(100%+5rem)]"
-          />
-        </span>
-        <span className="absolute bottom-4 left-4 rounded-xs bg-surface px-1.5 text-sm text-muted-foreground group-hover:text-heading">
-          <Trans
-            i18nKey="sets.hero.guidePrompt"
-            components={{ u: <span className="underline" /> }}
-          />
-        </span>
-      </button>
+        <span className="absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
+        {/* The size of its panel: the camera keeps the whole model in view however it is turned. */}
+        <Md7Wireframe weight={1.6} className="absolute inset-0 size-full" />
+      </div>
       <div className="flex min-w-0 flex-col justify-center gap-5 p-6">
         <div>
           <h2 id="sets-title" className="font-display text-2xl font-bold text-heading sm:text-3xl">
@@ -100,6 +87,11 @@ function SetsHero({ onOpenGuide }: { onOpenGuide: () => void }) {
                 {t(`sets.hero.${key}`)}
               </span>
               <span className="text-sm text-muted-foreground">{t(`sets.hero.${key}Body`)}</span>
+              {key === 'learn' && (
+                <Button size="sm" className="mt-2 self-start" onClick={onOpenGuide}>
+                  {t('sets.hero.openScreen')}
+                </Button>
+              )}
             </li>
           ))}
         </ol>
@@ -134,6 +126,62 @@ function Gauge({ label, value, max }: { label: string; value: number; max: numbe
 }
 
 /**
+ * The foot of the active set's item: its problems, when it has any, behind a button that says how
+ * many, and Apply to card.
+ */
+function ActiveSetFooter({ set, apply }: { set: SetController; apply: (() => void) | null }) {
+  const { t } = useTranslation()
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  const issues = set.state.status === 'ready' ? set.state.issues : []
+  const worst = (['error', 'warning', 'info'] as const).find((severity) =>
+    issues.some((issue) => issue.severity === severity),
+  )
+  return (
+    <>
+      <div className="flex w-full flex-wrap items-center justify-end gap-2">
+        {worst && (
+          <Button
+            icon={<SeverityIcon severity={worst} />}
+            className="mr-auto"
+            aria-expanded={open}
+            aria-controls={open ? `${id}-checks` : undefined}
+            onClick={() => setOpen(!open)}
+          >
+            {t('card.issues.found', { count: issues.length })}
+            <ChevronDown size={16} aria-hidden className={cn(open && 'rotate-180')} />
+          </Button>
+        )}
+        <Button
+          variant="primary"
+          icon={<HardDriveUpload size={16} aria-hidden />}
+          disabled={!apply}
+          aria-describedby={apply ? undefined : `${id}-busy`}
+          onClick={() => apply?.()}
+        >
+          {t('card.apply.button')}
+        </Button>
+        {!apply && (
+          <span id={`${id}-busy`} className="sr-only">
+            {t('errors.card.busy')}
+          </span>
+        )}
+      </div>
+      {open && issues.length > 0 && (
+        <section id={`${id}-checks`} aria-label={t('sets.checks.title')} className="w-full">
+          <IssueList
+            idBase="set-issues"
+            issues={issues}
+            fixFor={setFixes(set)}
+            none={t('sets.checks.none')}
+          />
+        </section>
+      )}
+    </>
+  )
+}
+
+/**
  * Every set as one item: its SD card outline, name, size and last update, how full its slots and
  * kit are, and a menu. The radios are one tab stop that makes a set active with the arrow keys.
  */
@@ -164,7 +212,7 @@ function SetList({
   )
 
   return (
-    <ul aria-label={t('sets.list')} className="grid gap-3 lg:grid-cols-2">
+    <ul aria-label={t('sets.list')} className="grid items-start gap-3 lg:grid-cols-2">
       {items.map((item) => {
         const active = item.id === activeId
         const keys = item.info.kit.filter((value) => value !== KIT_EMPTY).length
@@ -228,24 +276,7 @@ function SetList({
               <Gauge label={t('card.summary.keys')} value={keys} max={KIT_KEYS} />
             </dl>
             <RowMenu label={t('sets.actions', { name: item.name })} items={menuFor(item, active)} />
-            {active && (
-              <div className="flex w-full justify-end">
-                <Button
-                  variant="primary"
-                  icon={<HardDriveUpload size={16} aria-hidden />}
-                  disabled={!apply}
-                  aria-describedby={apply ? undefined : `${group}-busy`}
-                  onClick={() => apply?.()}
-                >
-                  {t('card.apply.button')}
-                </Button>
-                {!apply && (
-                  <span id={`${group}-busy`} className="sr-only">
-                    {t('errors.card.busy')}
-                  </span>
-                )}
-              </div>
-            )}
+            {active && <ActiveSetFooter set={set} apply={apply} />}
           </li>
         )
       })}
@@ -337,7 +368,8 @@ export function SetsScreen({
         title={t('sets.list')}
         labelledBy="sets-heading"
         actions={
-          // A split button: New set, and an attached arrow with the other ways to make one.
+          // A split button: New set, and an attached arrow with the other ways to make one and the ways to
+          // open a card.
           <div className="inline-flex items-stretch">
             <Button
               variant="primary"
@@ -369,6 +401,23 @@ export function SetsScreen({
                   onSelect: () => zipInput.current?.click(),
                   disabled: importingZip,
                   description: importingZip ? t('sets.importZip.busy') : undefined,
+                },
+                // Opening a card shows its sets; it makes none here.
+                {
+                  label: t('card.sets.open'),
+                  onSelect: () => void card.actions.open(),
+                  disabled: !onCard.importCard || !device.cardSupport.picker,
+                  description: !device.cardSupport.picker
+                    ? t('unsupported.title')
+                    : !onCard.importCard
+                      ? t('errors.card.busy')
+                      : undefined,
+                },
+                {
+                  label: t('card.usb.connect'),
+                  onSelect: () => void card.actions.openDevice(),
+                  disabled: !onCard.importCard,
+                  description: onCard.importCard ? undefined : t('errors.card.busy'),
                 },
               ]}
             />
@@ -444,31 +493,17 @@ export function SetsScreen({
         )}
       </Panel>
 
-      {/* What only some Sets and cards need, side by side when both have something. */}
-      <div className="grid items-start gap-4 empty:hidden lg:grid-cols-2">
-        <CardExtras
-          card={card}
-          onDevice={{
-            standings,
-            playing,
-            // Applying writes the selected Set, so only offered when that is the one playing.
-            send: playing?.id === sets.state.activeId ? onCard.apply : null,
-            update: () => (playing ? onCard.updateSet(playing.id) : Promise.resolve(false)),
-            saveAsNew: onCard.saveAsNew,
-          }}
-        />
-
-        {set.state.issues.length > 0 && active && set.state.status === 'ready' && (
-          <Panel title={t('sets.checks.title')} labelledBy="set-checks-heading">
-            <IssueList
-              idBase="set-issues"
-              issues={set.state.issues}
-              fixFor={setFixes(set)}
-              none={t('sets.checks.none')}
-            />
-          </Panel>
-        )}
-      </div>
+      <CardPanel
+        card={card}
+        onDevice={{
+          standings,
+          playing,
+          // Applying writes the selected Set, so only offered when that is the one playing.
+          send: playing?.id === sets.state.activeId ? onCard.apply : null,
+          update: () => (playing ? onCard.updateSet(playing.id) : Promise.resolve(false)),
+          saveAsNew: onCard.saveAsNew,
+        }}
+      />
 
       {onCard.dialog}
       {askingImport && (

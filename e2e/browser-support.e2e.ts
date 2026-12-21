@@ -21,7 +21,7 @@ test(
       await expect(fromCard).toBeEnabled()
     }
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('button', { name: 'More ways to make a set' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'More set and card actions' })).toBeFocused()
     if (browserName === 'firefox') {
       await expect(notice).toContainText(
         'This browser can’t open a folder for writing, so it can’t read or save the MD-7’s SD card. The patch browser and the other screens still work.',

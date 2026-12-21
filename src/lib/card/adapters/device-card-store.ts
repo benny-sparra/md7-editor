@@ -49,6 +49,8 @@ export interface SyncingCardStore extends HashingCardStore {
   readonly viaDevice: true
   /** Free space on the card, in KiB. */
   readonly freeKib: number
+  /** Whether the MD-7's firmware plays the edited patches in `patches.txt`. */
+  readonly playsPatches: boolean
   /** Runs `run` between `SYNC_BEGIN` and `SYNC_END`, so every write inside shares one sync. */
   sync<T>(run: () => Promise<T>, options?: SyncOptions): Promise<T>
 }
@@ -94,6 +96,7 @@ export class DeviceCardStore implements SyncingCardStore {
   readonly label: string
   readonly writable: boolean
   readonly freeKib: number
+  readonly playsPatches: boolean
   private readonly session: Md7Session
   private readonly sha256: NonNullable<DeviceCardStoreOptions['sha256']>
   /** Set while `sync()` holds the device open. */
@@ -111,6 +114,7 @@ export class DeviceCardStore implements SyncingCardStore {
     this.label = info.label
     this.freeKib = info.freeKib
     this.writable = session.device.capabilities.cardWrite
+    this.playsPatches = session.device.capabilities.patchEdits
     this.sha256 = options.sha256 ?? platformSha256
   }
 

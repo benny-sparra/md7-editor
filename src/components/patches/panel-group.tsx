@@ -1,7 +1,8 @@
 /**
  * The pieces of a patch's settings panel: a named section headed like the synth's own panel
  * labels, a setting on a rotary or a fader with its label and value, a switch and a lamp. Inside
- * `data-panel="juno"` labels go over their controls, as on the Juno-106.
+ * `data-panel="juno"` labels go over their controls, as on the Juno-106; inside `data-panel="dx7"`
+ * controls take no more height than they need, and `data-tight` narrows them for a long row.
  */
 import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 
@@ -83,9 +84,9 @@ export function PanelGroup({
 
 /** Rotaries line up at this diameter, and switches stand in a well as tall as the tallest. */
 const KNOB_SIZE = 40
-const controlHeight = 'h-20 in-data-[panel=juno]:h-24'
+const controlHeight = 'h-20 in-data-[panel=dx7]:h-10 in-data-[panel=juno]:h-24'
 const itemClass =
-  'flex w-16 flex-col items-center gap-1 text-center in-data-[panel=juno]:w-14 in-data-[panel=juno]:gap-2'
+  'flex w-16 flex-col items-center gap-1 text-center in-data-tight:w-13.5 in-data-[panel=juno]:w-14 in-data-[panel=juno]:gap-2'
 /** Room for two lines over a fader, so every control in the row starts level. */
 const labelClass =
   'text-xs leading-tight text-heading in-data-[panel=juno]:order-first in-data-[panel=juno]:flex in-data-[panel=juno]:h-7 in-data-[panel=juno]:items-end in-data-[panel=juno]:text-[11px]'
@@ -189,7 +190,7 @@ export function PanelFader({
 /**
  * A switch as a small rocker standing on end: its positions in a well, the selected one on a key
  * cap. They're radio buttons, so the switch is one tab stop moved with the arrow keys; Home and
- * End go to the first and last. Four positions stand two by two, and `grid` lays out many more.
+ * End go to the first and last. Four positions stand two by two.
  */
 export function PanelSwitch({
   control,
@@ -197,7 +198,6 @@ export function PanelSwitch({
   label,
   options,
   position,
-  grid = false,
   onSelect,
 }: {
   /** Marks the item for tests and styling. */
@@ -208,8 +208,6 @@ export function PanelSwitch({
   options: readonly string[]
   /** The selected option. */
   position: number
-  /** Eight to a row with the label hidden, as a picker of numbers whose group is titled. */
-  grid?: boolean
   onSelect: (position: number) => void
 }) {
   const name = useId()
@@ -224,30 +222,24 @@ export function PanelSwitch({
     onSelect(to)
   }
 
-  const Item = grid ? 'div' : 'li'
   return (
-    <Item className={grid ? undefined : itemClass} data-control={control} data-dial={dial}>
+    <li className={itemClass} data-control={control} data-dial={dial}>
       <div
         role="radiogroup"
         aria-labelledby={labelId}
-        className={cn('flex items-center', !grid && controlHeight)}
+        className={cn('flex items-center', controlHeight)}
       >
         <div
           className={cn(
             'rounded-sm border border-field-edge bg-well p-0.5',
-            grid
-              ? 'grid grid-cols-8 gap-0.5'
-              : options.length > 3
-                ? 'grid grid-cols-2'
-                : 'flex flex-col',
+            options.length > 3 ? 'grid grid-cols-2' : 'flex flex-col',
           )}
         >
           {options.map((option, index) => (
             <label
               key={option}
               className={cn(
-                'relative flex h-6 min-w-7 cursor-pointer items-center justify-center rounded-xs font-display text-[10px] leading-tight font-semibold tracking-[0.12em] whitespace-nowrap uppercase has-focus-visible:outline-2 has-focus-visible:outline-glow',
-                grid ? 'px-1' : 'px-2',
+                'relative flex h-6 min-w-7 cursor-pointer items-center justify-center rounded-xs px-2 font-display text-[10px] leading-tight font-semibold tracking-[0.12em] whitespace-nowrap uppercase has-focus-visible:outline-2 has-focus-visible:outline-glow',
                 index === position
                   ? 'bg-key text-key-ink shadow-[inset_0_-2px_0_var(--color-key-edge)] in-data-dial:shadow-[inset_0_0_0_1px_var(--dial)]'
                   : 'text-muted-foreground hover:text-heading',
@@ -269,10 +261,10 @@ export function PanelSwitch({
           ))}
         </div>
       </div>
-      <span id={labelId} className={grid ? 'sr-only' : labelClass}>
+      <span id={labelId} className={labelClass}>
         {label}
       </span>
-    </Item>
+    </li>
   )
 }
 
@@ -294,7 +286,7 @@ export function PanelLamp({
 }) {
   return (
     <li
-      className="flex h-20 items-center in-data-[panel=juno]:h-auto in-data-[panel=juno]:w-14 in-data-[panel=juno]:items-start in-data-[panel=juno]:justify-center"
+      className="flex h-20 items-center in-data-[panel=dx7]:h-auto in-data-[panel=juno]:h-auto in-data-[panel=juno]:w-14 in-data-[panel=juno]:items-start in-data-[panel=juno]:justify-center"
       data-control={control}
     >
       <label className="relative flex min-h-6 min-w-6 cursor-pointer items-center gap-2 in-data-[panel=juno]:flex-col">

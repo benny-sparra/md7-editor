@@ -56,11 +56,6 @@ async function showOnly(query: string) {
   fireEvent.change(search, { target: { value: query } })
 }
 
-async function openKeyboard() {
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Keyboard' }))
-  await screen.findByRole('complementary', { name: 'Keyboard' }, { timeout: 10_000 })
-}
-
 const withCard = (files = typicalCard().files) =>
   fakeDevice({ seedSet: true, card: new MemoryCardStore(files) })
 
@@ -90,14 +85,15 @@ describe('accessibility', () => {
     },
   )
 
-  it('has no axe violations on the Sound design window offering to connect', async () => {
+  it('has no axe violations on the Sound design window without MIDI', async () => {
     await renderApp({ ...withCard(), kind: 'real' }, 'sound')
     const opened = await screen.findByRole(
       'complementary',
       { name: 'Sound design' },
       { timeout: 10_000 },
     )
-    await within(opened).findByRole('button', { name: 'Connect MIDI' })
+    await within(opened).findByText('Connect MIDI to read and change these.')
+    expect(within(opened).queryByRole('button', { name: 'Connect MIDI' })).toBeNull()
     await expectNoAxeViolations()
   })
 
@@ -350,6 +346,21 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations saying what saving edited patches to the card changes', async () => {
+    const device = withCard([...typicalCard().files, ['patches.txt', 'MD7-PATCHES 1\n128 v0a1Z\n']])
+    const juno = junoToHex({ ...junoFactoryPatch(0), vcfFreq: 5 })
+    device.patchMeta.items.set(0, { index: 0, favourite: false, tags: [], juno })
+    await renderApp(device, 'patches')
+    const user = userEvent.setup()
+    await screen.findByText('Edited')
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Save edits to SD card' })
+    // Off while the card is still being read.
+    await waitFor(() => expect(save.disabled).toBe(false), { timeout: 5000 })
+    await user.click(save)
+    await screen.findByRole('region', { name: 'Going back to the factory sound' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations while a patch’s synth loads, plays and fails', async () => {
     const device = withCard()
     device.synth.slow = true
@@ -381,6 +392,13 @@ describe('accessibility', () => {
     // Another operator’s tab.
     await user.click(screen.getByRole('tab', { name: 'Op 2' }))
     await expectNoAxeViolations()
+    for (const name of ['Pitch envelope', 'Not played by the MD-7']) {
+      await user.click(screen.getByRole('tab', { name }))
+      await expectNoAxeViolations()
+    }
+    await user.click(screen.getByRole('button', { name: 'Change algorithm' }))
+    await screen.findByRole('radiogroup', { name: 'Algorithm' })
+    await expectNoAxeViolations()
   })
 
   it('has no axe violations on an edited DX7 patch, and asking before it is reset', async () => {
@@ -397,28 +415,24 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations with the floating keyboard open, idle and with a key held', async () => {
+  it('has no axe violations on the Synth screen’s keys, held, shifted and on the MD-7', async () => {
     await renderApp(withCard(), 'patches')
     const user = userEvent.setup()
     await showOnly('Brass Set 1')
-    await openKeyboard()
-    const keyboard = within(screen.getByRole('complementary', { name: 'Keyboard' }))
-    await expectNoAxeViolations()
-    const key = keyboard.getByRole('button', { name: 'Key C4' })
+    const key = screen.getByRole('button', { name: 'Key C4' })
     key.focus()
     await user.keyboard('{ >}')
     await waitFor(() => expect(key.getAttribute('data-held')).toBe('true'))
     await expectNoAxeViolations()
-    await user.keyboard('{/ }')
-    await user.click(keyboard.getByRole('radio', { name: 'MD-7' }))
+    await user.keyboard('{/ }xx')
+    await user.click(screen.getByRole('radio', { name: 'MD-7' }))
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on a silent patch, with Play and the keyboard off', async () => {
+  it('has no axe violations on a silent patch, with Play and the keys off', async () => {
     await renderApp(withCard(), 'patches')
     await showOnly('Orchestral Pad')
     await openDetails(userEvent.setup(), 'Juno B23 Orchestral Pad')
-    await openKeyboard()
     expect(screen.getByRole('button', { name: 'Key C4' }).getAttribute('aria-disabled')).toBe(
       'true',
     )
@@ -490,21 +504,6 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations filling the kit from tags', async () => {
-    const device = withCard()
-    await device.openCard()
-    for (const sample of await device.library.list()) {
-      if (/KICK|SNARE/.test(sample.name)) {
-        await device.library.update(sample.id, { role: sample.name === 'KICK' ? 'kick' : 'snare' })
-      }
-    }
-    await renderApp(device, 'kit')
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Fill from tags…' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Fill the kit from tags' })
-    await within(dialog).findByRole('list')
-    await expectNoAxeViolations()
-  })
-
   it('has no axe violations on the kit with its crate narrowed to a tag', async () => {
     const device = withCard()
     await device.openCard()
@@ -517,6 +516,19 @@ describe('accessibility', () => {
     const select = await screen.findByRole('combobox', { name: 'Only slots with' })
     await userEvent.setup().selectOptions(select, '808 (2)')
     await screen.findByText('2 of 9 samples match.')
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations editing a pad’s sample, then on an empty pad', async () => {
+    const device = withCard()
+    await device.openCard()
+    await renderApp(device, 'kit')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Edit KICK' }))
+    screen.getByRole('slider', { name: 'Trim start' })
+    await expectNoAxeViolations()
+    await user.click(screen.getByRole('button', { name: 'Previous pad' }))
+    screen.getByText('Click a sample below to put it on C5')
     await expectNoAxeViolations()
   })
 
@@ -591,7 +603,8 @@ describe('accessibility', () => {
     const { device, unit, set } = await deviceWithSetOnUnit()
     await renderApp(device, 'home')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Connect MD-7 over USB' }))
+    await user.click(await screen.findByRole('button', { name: 'More set and card actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Open MD-7’s card over USB' }))
     await screen.findByRole('list', { name: 'Sets on the card' }, { timeout: 5000 })
     editOnUnit(unit, set)
     await user.click(await screen.findByRole('button', { name: 'Update set' }, { timeout: 5000 }))
@@ -611,7 +624,9 @@ describe('accessibility', () => {
     await renderApp(withCard(brokenCard().files), 'home')
     const user = userEvent.setup()
     // A fix saves a second version, so the list has one to restore.
-    await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
+    await user.click(await screen.findByRole('button', { name: /problems to look at$/ }))
+    await user.click(screen.getByRole('button', { name: 'Clear slot 259' }))
+    await expectNoAxeViolations()
     await user.click(screen.getByRole('button', { name: /^Actions for / }))
     await user.click(screen.getByRole('menuitem', { name: 'Versions…' }))
     const versions = await screen.findByRole('dialog', { name: /^Versions of / })
@@ -631,7 +646,7 @@ describe('accessibility', () => {
   it('has no axe violations with the New set from card dialog open', async () => {
     await renderApp(withCard(), 'home')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'More ways to make a set' }))
+    await user.click(await screen.findByRole('button', { name: 'More set and card actions' }))
     const item = screen.getByRole('menuitem', { name: 'New set from card' })
     // It waits while the card opens.
     await waitFor(() => expect(item.getAttribute('aria-disabled')).toBeNull())
@@ -714,7 +729,8 @@ describe('accessibility', () => {
     await device.sets.put(emptySet())
     await renderApp(device, 'home')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Connect MD-7 over USB' }))
+    await user.click(await screen.findByRole('button', { name: 'More set and card actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Open MD-7’s card over USB' }))
     await screen.findByText('Connected to your MD-7 over USB.', {}, { timeout: 5_000 })
     await expectNoAxeViolations()
     await user.click(screen.getByRole('button', { name: 'Actions for Empty' }))

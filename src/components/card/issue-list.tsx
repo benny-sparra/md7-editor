@@ -13,6 +13,12 @@ const SEVERITIES: Severity[] = ['error', 'warning', 'info']
 
 const ICONS = { error: CircleAlert, warning: TriangleAlert, info: Info } as const
 
+/** The icon that marks a severity. */
+export function SeverityIcon({ severity }: { severity: Severity }) {
+  const Icon = ICONS[severity]
+  return <Icon size={16} aria-hidden />
+}
+
 type Fix = {
   label: 'removeTemp' | 'clearSlot' | 'resetTrim' | 'clearKey'
   run: () => void
@@ -75,10 +81,13 @@ export function IssueList({
   fixFor,
   none,
   idBase = 'issues',
+  heading: Heading = 'h3',
 }: {
   issues: readonly Issue[]
   /** Prefix of the severity headings' ids, unique on the page. */
   idBase?: string
+  /** The severity headings' level, one below what the list sits under. */
+  heading?: 'h3' | 'h4'
   fixFor: FixFor
   /** What to say when there are no issues. */
   none: string
@@ -95,15 +104,14 @@ export function IssueList({
       {SEVERITIES.map((severity) => {
         const list = bySeverity(severity)
         if (list.length === 0) return null
-        const Icon = ICONS[severity]
         const headingId = `${idBase}-${severity}`
         return (
           // A group, not a region: the Sets screen shows the Set's list and the card's together.
           <div key={severity} role="group" aria-labelledby={headingId}>
-            <h3 id={headingId} className="mb-2 flex items-center gap-2 text-base">
-              <Icon size={16} aria-hidden />
+            <Heading id={headingId} className="mb-2 flex items-center gap-2 text-sm">
+              <SeverityIcon severity={severity} />
               {t(`card.issues.heading.${severity}`, { count: list.length })}
-            </h3>
+            </Heading>
             <ul className="flex flex-col divide-y divide-border border border-border">
               {list.map((issue, index) => {
                 const fix = fixFor(issue)

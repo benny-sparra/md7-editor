@@ -8,16 +8,16 @@ import { MidiLogDialog } from '@/components/shell/midi-log-dialog'
 import { useRoute } from '@/components/shell/route'
 import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
 import { VirtualMd7Panel } from '@/components/shell/virtual-md7-panel'
+import { ScreenLoading } from '@/components/shell/screen-loading'
 import { ToastRegion } from '@/components/ui/toast'
 import { useCard } from '@/hooks/use-card'
 import { useCardStatus } from '@/hooks/use-card-status'
 import { useSet } from '@/hooks/use-set'
 import { useSets } from '@/hooks/use-sets'
 import { useMonitor } from '@/hooks/use-monitor'
-import { usePatchOutput } from '@/hooks/use-patch-output'
+import { usePatchOutput, type ChosenPatch } from '@/hooks/use-patch-output'
 import { useTurningFavicon } from '@/hooks/use-turning-favicon'
 import { useDevice } from '@/lib/device/device-provider'
-import type { KeyboardPatch } from '@/components/patches/patch-keyboard'
 
 // Each screen is its own chunk, loaded when first visited, so the main chunk stays small.
 const SetsScreen = lazy(() =>
@@ -43,21 +43,9 @@ const ScreenMirrorWindow = lazy(() =>
 const SoundDesignWindow = lazy(() =>
   import('@/components/patches/sound-design').then((m) => ({ default: m.SoundDesignWindow })),
 )
-const PatchKeyboard = lazy(() =>
-  import('@/components/patches/patch-keyboard').then((m) => ({ default: m.PatchKeyboard })),
-)
 const GatedScreen = lazy(() =>
   import('@/components/gated/gated-screen').then((m) => ({ default: m.GatedScreen })),
 )
-
-function ScreenLoading() {
-  const { t } = useTranslation()
-  return (
-    <p role="status" className="text-sm text-muted-foreground">
-      {t('app.loadingScreen')}
-    </p>
-  )
-}
 
 export default function App() {
   const { t } = useTranslation()
@@ -120,20 +108,14 @@ export default function App() {
   // The "MD-7 Screen" window floats too.
   const [screenOpen, setScreenOpen] = useState(false)
 
-  // The keyboard floats over every screen, playing the patch last chosen on Synth.
-  const [keyboardOpen, setKeyboardOpen] = useState(false)
-  const [keyboardPatch, setKeyboardPatch] = useState<KeyboardPatch | null>(null)
-  const keyboardButton = useRef<HTMLButtonElement>(null)
+  // The patch last chosen on Synth and where it plays, kept while other screens are open.
+  const [chosenPatch, setChosenPatch] = useState<ChosenPatch | null>(null)
   const patchOutput = usePatchOutput({
     // Patch 0 until one is chosen.
-    patch: keyboardPatch?.silent ? null : (keyboardPatch?.id ?? 0),
-    switchShown: keyboardOpen,
+    patch: chosenPatch?.silent ? null : (chosenPatch?.id ?? 0),
+    switchShown: route === 'patches',
     monitor,
   })
-  const closeKeyboard = () => {
-    setKeyboardOpen(false)
-    keyboardButton.current?.focus()
-  }
 
   // A new screen starts at the top, as a new page would. Newer Chromium returns a promise from
   // `scrollTo`, which an effect must not return.
@@ -157,9 +139,6 @@ export default function App() {
         </a>
         <AppHeader
           monitor={monitor}
-          keyboardOpen={keyboardOpen}
-          onToggleKeyboard={() => setKeyboardOpen(!keyboardOpen)}
-          keyboardButtonRef={keyboardButton}
           deviceOpen={deviceOpen}
           onToggleDevice={() => setDeviceOpen(!deviceOpen)}
           settingsOpen={settingsOpen}
@@ -210,9 +189,9 @@ export default function App() {
                 <PatchesScreen
                   card={card}
                   set={set}
-                  keyboardPatch={keyboardPatch}
+                  chosenPatch={chosenPatch}
                   output={patchOutput}
-                  onKeyboardPatch={setKeyboardPatch}
+                  onChoosePatch={setChosenPatch}
                 />
               )}
               {route === 'settings' && <ParamsScreen monitor={monitor} />}
@@ -229,11 +208,6 @@ export default function App() {
           }
           onClose={() => setLogOpen(false)}
         />
-        {keyboardOpen && (
-          <Suspense fallback={null}>
-            <PatchKeyboard patch={keyboardPatch} output={patchOutput} onClose={closeKeyboard} />
-          </Suspense>
-        )}
         {soundOpen && (
           <Suspense fallback={null}>
             <SoundDesignWindow monitor={monitor} onClose={closeSound} />

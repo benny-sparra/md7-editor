@@ -176,7 +176,7 @@ describe('App shell', () => {
     const device = { ...fakeDevice(), cardSupport: { picker: false, opfs: true, move: false } }
     await renderApp(device as FakeDevice)
     expect(screen.getByRole('alert').textContent).toMatch(/Use Chrome or Edge/)
-    await userEvent.setup().click(screen.getByRole('button', { name: 'More ways to make a set' }))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'More set and card actions' }))
     const open = screen.getByRole('menuitem', { name: 'New set from card' })
     expect(open.getAttribute('aria-disabled')).toBe('true')
     expect(document.getElementById(open.getAttribute('aria-describedby')!)?.textContent).toBe(
@@ -204,6 +204,7 @@ describe('Card screen', () => {
     // The card's list offers only the card's own fix; the Set's checks fix the Set.
     expect(within(checks).queryByRole('button', { name: 'Clear slot 259' })).toBeNull()
     await user.click(screen.getByRole('link', { name: 'Home' }))
+    await user.click(await screen.findByRole('button', { name: /problems to look at$/ }))
     await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear slot 259' })).toBeNull())
 
@@ -225,6 +226,7 @@ describe('Card screen', () => {
     expect(screen.queryByText('Kept manifests')).toBeNull()
 
     await user.click(screen.getByRole('link', { name: 'Home' }))
+    await user.click(await screen.findByRole('button', { name: /problems to look at$/ }))
     await user.click(await screen.findByRole('button', { name: 'Clear slot 259' }))
     await applyToCard(user)
 
@@ -256,7 +258,7 @@ describe('Card screen', () => {
         .map((item) => item.textContent),
     ).toEqual(['Apply to card', 'Versions…', 'Rename', 'Duplicate', 'Export (.zip)', 'Delete'])
     await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('button', { name: 'More ways to make a set' }))
+    await user.click(screen.getByRole('button', { name: 'More set and card actions' }))
     await user.click(screen.getByRole('menuitem', { name: 'New set from card' }))
     const dialog = screen.getByRole('dialog', { name: 'New set from card' })
     await user.click(within(dialog).getByRole('button', { name: 'Choose card…' }))

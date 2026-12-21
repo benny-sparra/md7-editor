@@ -19,6 +19,7 @@ export function EnvelopeGraph({
   points,
   baseline = 156,
   compact = false,
+  behind = [],
   onDrag,
 }: {
   /** The line, in a 400 × 180 view box. */
@@ -29,6 +30,8 @@ export function EnvelopeGraph({
   baseline?: number
   /** Lower, for a small window. */
   compact?: boolean
+  /** Other envelopes' lines, drawn faintly behind to compare with. */
+  behind?: readonly string[]
   /** A corner dragged to a new place. */
   onDrag: (point: number, x: number, y: number) => void
 }) {
@@ -67,6 +70,16 @@ export function EnvelopeGraph({
             stroke="var(--color-border-strong)"
             vectorEffect="non-scaling-stroke"
           />
+          {behind.map((line, index) => (
+            <path
+              key={index}
+              d={line}
+              fill="none"
+              stroke="var(--color-muted-foreground)"
+              strokeOpacity={0.4}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
           <path
             d={`${path} L ${end?.x ?? WIDTH} ${baseline} L 8 ${baseline} Z`}
             fill="var(--color-glow)"

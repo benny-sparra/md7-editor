@@ -167,6 +167,15 @@ export function useSets(): { state: SetsState; actions: SetsActions } {
     [save],
   )
 
+  // The starter's samples load slowly, and the screen may be gone by the time they have.
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
   const createStarter = useCallback(
     async (name: string) => {
       let content: Pick<SetRecord, 'info' | 'files'> | undefined
@@ -176,6 +185,7 @@ export function useSets(): { state: SetsState; actions: SetsActions } {
       } catch {
         // The examples are a nicety: without them the visit still starts with a Set.
       }
+      if (!mounted.current) return null
       return create(name, content)
     },
     [create, library],

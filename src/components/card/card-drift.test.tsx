@@ -14,7 +14,8 @@ async function connect() {
     </DeviceProvider>,
   )
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: 'Connect MD-7 over USB' }))
+  await user.click(await screen.findByRole('button', { name: 'More set and card actions' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Open MD-7’s card over USB' }))
   const trigger = screen.getByRole('button', { name: `Set: ${set.name}` })
   const described = () =>
     document.getElementById(trigger.getAttribute('aria-describedby') ?? '')?.textContent
@@ -33,12 +34,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// The unit's card is read over fake MIDI, a chunk at a time.
-describe('drift against the MD-7', { timeout: 20_000 }, () => {
+// The unit's card is read over fake MIDI, a chunk at a time: on a busy CI runner keeping it as a
+// new set alone has taken 19 s.
+describe('drift against the MD-7', { timeout: 45_000 }, () => {
   it('shows an edit made on the unit and takes it into the set from the keyboard', async () => {
     const { device, unit, set, user, described } = await connect()
     const slot = editOnUnit(unit, set)
-    await waitFor(() => expect(described()).toBe('Active on MD-7, changed'), { timeout: 5000 })
+    await waitFor(() => expect(described()).toBe('Active, edited'), { timeout: 5000 })
     expect(screen.getByText(/1 difference\. The MD-7 was changed/)).toBeTruthy()
     expect(screen.getByRole('list', { name: 'Sets on the card' }).textContent).toContain(
       'Active, changed on the MD-7',
@@ -66,7 +68,7 @@ describe('drift against the MD-7', { timeout: 20_000 }, () => {
     await user.click(
       await screen.findByRole('button', { name: 'Save as new set' }, { timeout: 5000 }),
     )
-    await waitFor(async () => expect(await device.sets.list()).toHaveLength(2), { timeout: 15_000 })
+    await waitFor(async () => expect(await device.sets.list()).toHaveLength(2), { timeout: 35_000 })
     expect((await device.sets.get(set.id))?.info).toEqual(set.info)
   })
 })

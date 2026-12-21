@@ -2,6 +2,8 @@
 import { expect, test } from '@playwright/test'
 import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { seedCard } from './support/card.ts'
+import { readCardFile } from './support/opfs.ts'
+import { openDetails } from './support/patches.ts'
 import { openCardAsSet } from './support/sets.ts'
 
 test('lists user patches after the factory ones and edits one under its name', async ({ page }) => {
@@ -34,15 +36,18 @@ test('steps through the patches from the box, then from the editor', async ({ pa
   await page.getByRole('link', { name: 'Synth' }).click()
   const box = (name: string) => page.getByRole('region', { name, exact: true })
   await expect(box('Juno A11 Brass Set 1')).toBeVisible()
-  // The patch changes on a connected MD-7 too, once the keyboard plays there.
-  await page.getByRole('button', { name: 'Keyboard', exact: true }).click()
+  // The patch changes on a connected MD-7 too, once the keys play there.
   await page.getByRole('radio', { name: 'Browser' }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('radio', { name: 'MD-7' })).toBeChecked()
 
   // Side by side, the columns read down one and then the next.
-  const row = async (index: number) =>
-    (await page.getByRole('list', { name: 'Patches' }).locator('> li').nth(index).boundingBox())!
+  // Measured once the list has slid in, or the rows sit part of the way along.
+  const list = page.getByRole('list', { name: 'Patches' })
+  await list.evaluate((element) =>
+    Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  )
+  const row = async (index: number) => (await list.locator('> li').nth(index).boundingBox())!
   const [first, second] = [await row(0), await row(1)]
   expect(second.x).toBe(first.x)
   expect(second.y).toBeGreaterThan(first.y)
@@ -67,6 +72,7 @@ test('keeps the search in view down the long list, clear of focus, and shows mat
   await page.goto('/?emulator=0')
   await page.getByRole('link', { name: 'Synth' }).click()
   const list = page.getByRole('list', { name: 'Patches' })
+  await expect(list).toBeVisible()
   await page.mouse.move(400, 400)
   await page.mouse.wheel(0, 3000)
   const search = page.getByRole('searchbox', { name: 'Search patches and tags' })
@@ -136,4 +142,37 @@ test('tags factory patches with the tag picker, suggests the tags in use and fin
   await page.getByRole('button', { name: 'Take intro off Juno A12 Brass Swell' }).click()
   await page.getByRole('button', { name: 'Take horns off Juno A12 Brass Swell' }).click()
   await expect(page.getByRole('list', { name: 'Tags for Juno A12 Brass Swell' })).toHaveCount(0)
+})
+
+test('saves an edited patch to the card, then takes it off once it’s reset', async ({ page }) => {
+  await seedCard(page, typicalCard())
+  await page.goto('/?emulator=0')
+  await page.getByRole('link', { name: 'Synth' }).click()
+  await openDetails(page, 'Juno A12 Brass Swell')
+  const settings = page.getByRole('region', { name: 'Settings of Juno A12 Brass Swell' })
+  await settings.getByRole('slider').first().press('ArrowUp')
+  await expect(page.getByRole('button', { name: 'Reset to factory' })).toBeVisible()
+
+  const save = page.getByRole('button', { name: 'Save edits to SD card' })
+  await save.click()
+  await page.getByRole('button', { name: 'Choose card…' }).click()
+  const dialog = page.getByRole('dialog', { name: /^Save edited patches to / })
+  await expect(dialog.getByRole('region', { name: 'Your versions to save' })).toContainText(
+    'Juno A12 Brass Swell',
+  )
+  expect(await readCardFile(page, 'typical', 'patches.txt')).toBeNull()
+  await dialog.getByRole('button', { name: 'Save to card' }).click()
+  await expect(page.getByText(/^Edited patches saved\./)).toBeVisible()
+  expect(await readCardFile(page, 'typical', 'patches.txt')).toMatch(/^MD7-PATCHES 1\n1 v1\S+\n$/)
+
+  await page.getByRole('button', { name: 'Reset to factory' }).click()
+  const reset = page.getByRole('dialog', { name: 'Reset Juno A12 Brass Swell?' })
+  await reset.getByRole('button', { name: 'Reset to factory' }).click()
+  await save.click()
+  await expect(
+    dialog.getByRole('region', { name: 'Going back to the factory sound' }),
+  ).toContainText('Juno A12 Brass Swell')
+  await dialog.getByRole('button', { name: 'Save to card' }).click()
+  await expect(dialog).toBeHidden()
+  expect(await readCardFile(page, 'typical', 'patches.txt')).toBe('MD7-PATCHES 1\n')
 })

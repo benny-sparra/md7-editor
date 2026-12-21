@@ -157,7 +157,7 @@ decisions were taken as recommended on 2026-12-04. Phase 1 is built: tags compar
 manager renames, merges and deletes tags and offers likely duplicates, and slices inherit the
 loop's tags. Phase 2 is built too (`tagging.md` §12): roles suggested from names on import,
 role and kind filters in the Library, and Fill from tags on the Kit screen, which fills the 13 keys
-from a tag and a layout, with Swap on each key. Phase 1a is built too (`tagging.md` §4.1): one
+from a tag and a layout (off the screen for now), with Swap on each key. Phase 1a is built too (`tagging.md` §4.1): one
 Tags… picker in each Library row, the detail pane, the ticked bar, the import tray (after the
 import) and the slot and kit key menus, and a line that says what tags are for while there are
 none. Phase 2b is built too (`tagging.md` §13): sound features, Swap by sound and More like

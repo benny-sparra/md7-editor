@@ -148,6 +148,9 @@ const pairings: Pairing[] = [
   ...surfaces.map((background) => ({ foreground: 'accent', background, minimum: NON_TEXT })),
   // The footer meter's lit slots.
   { foreground: 'accent', background: 'chrome', minimum: NON_TEXT },
+  // A loading screen's text and knob, over the platter grooves.
+  { foreground: 'heading', background: 'chrome-groove', minimum: TEXT },
+  { foreground: 'tone-card', background: 'chrome-groove', minimum: NON_TEXT },
 ]
 
 describe('colour contrast', () => {

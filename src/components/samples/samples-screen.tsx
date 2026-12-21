@@ -17,6 +17,7 @@ import { CardError } from '@/components/card/card-gate'
 import { NeedsSet } from '@/components/sets/needs-set'
 import { errorMessage } from '@/components/messages'
 import { navigate } from '@/components/shell/route'
+import { ScreenLoading } from '@/components/shell/screen-loading'
 import { Rocker } from '@/components/ui/rocker'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { ImportPanel } from './import-panel'
@@ -118,10 +119,10 @@ export function SamplesScreen({
           id={`${tabsId}-${tab}-panel`}
           aria-labelledby={`${tabsId}-${tab}`}
           key={tab}
-          className="min-w-0 motion-safe:animate-enter"
+          className="flex min-w-0 flex-col motion-safe:animate-enter"
         >
           {tab === 'slots' && (
-            <div className="flex min-w-0 flex-col gap-4">
+            <div className="flex min-w-0 flex-1 flex-col gap-4">
               {ready ? (
                 <>
                   <CardError card={card} />
@@ -218,9 +219,7 @@ export function SamplesScreen({
                   </ConfirmDialog>
                 </>
               ) : setLoading ? (
-                <p role="status" className="text-sm text-muted-foreground">
-                  {t('app.loadingScreen')}
-                </p>
+                <ScreenLoading />
               ) : (
                 <NeedsSet />
               )}

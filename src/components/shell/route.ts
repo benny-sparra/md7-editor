@@ -22,6 +22,9 @@ export type Route = (typeof ROUTES)[number]
 
 const HOME: Route = 'home'
 
+/** The screens in the nav, in order: each one's place is the detent its knob points at. */
+export const NAV_ROUTES = ['home', 'kit', 'samples', 'patches'] as const satisfies readonly Route[]
+
 /** The screens with a path of their own: all but Home, which is the root. */
 export const SCREEN_PATHS = ROUTES.filter((route) => route !== HOME)
 const BASE = import.meta.env.BASE_URL

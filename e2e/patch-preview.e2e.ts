@@ -102,11 +102,7 @@ test('holds notes on the keyboard for as long as a key or the pointer is down', 
   )
   await page.goto('/?emulator=0')
   await page.getByRole('link', { name: 'Synth' }).click()
-  const toggle = page.getByRole('button', { name: 'Keyboard', exact: true })
-  await toggle.click()
-  const keyboard = page.getByRole('complementary', { name: 'Keyboard' })
-  const key = (note: string) => keyboard.getByRole('button', { name: `Key ${note}`, exact: true })
-  await expect(key('C4')).toBeFocused()
+  const key = (note: string) => page.getByRole('button', { name: `Key ${note}`, exact: true })
   await openDetails(page, 'DX7 TAKE OFF')
   const notes = async () => (await sent(page)).filter((message) => /^i1n\d+l[01]Z$/.test(message))
 
@@ -134,11 +130,11 @@ test('holds notes on the keyboard for as long as a key or the pointer is down', 
   await page.mouse.up()
   await expect.poll(async () => (await notes()).at(-1)).toBe('i1n64l0Z')
 
-  await keyboard.getByRole('button', { name: 'Octave up' }).click()
+  await page.getByRole('button', { name: 'Octave up' }).click()
   await key('C5').focus()
   await page.keyboard.press('Space')
   await expect.poll(async () => (await notes()).slice(-2)).toEqual(['i1n72l1Z', 'i1n72l0Z'])
-  // The computer keys play too, from anywhere in the window; Z moves them down an octave.
+  // The computer keys play too, from anywhere on the screen; Z moves them down an octave.
   await page.keyboard.down('a')
   await expect.poll(async () => (await notes()).at(-1)).toBe('i1n72l1Z')
   await page.keyboard.up('a')
@@ -150,17 +146,6 @@ test('holds notes on the keyboard for as long as a key or the pointer is down', 
   await expect.poll(async () => (await notes()).at(-1)).toBe('i1n61l0Z')
   // The patch was loaded once, for all of those.
   expect(await patches(page)).toHaveLength(1)
-
-  // It floats over the other screens, moves with the arrow keys, and Escape closes it.
-  await page.getByRole('link', { name: 'Home' }).click()
-  await expect(keyboard).toBeVisible()
-  const before = (await keyboard.boundingBox())!
-  await keyboard.getByRole('button', { name: 'Move the Keyboard window' }).focus()
-  await page.keyboard.press('ArrowUp')
-  await expect.poll(async () => (await keyboard.boundingBox())!.y).toBeLessThan(before.y)
-  await page.keyboard.press('Escape')
-  await expect(keyboard).toBeHidden()
-  await expect(toggle).toBeFocused()
 })
 
 test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async ({ page }) => {
@@ -171,26 +156,32 @@ test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async
   await page.getByRole('link', { name: 'Synth' }).click()
   await openDetails(page, 'DX7 BRASS 1')
   const panel = page.getByRole('region', { name: 'Settings of DX7 BRASS 1' })
-  await page.getByRole('button', { name: 'Keyboard', exact: true }).click()
   const key = page.getByRole('button', { name: 'Key C4', exact: true })
   await key.focus()
   await page.keyboard.press('Space')
   await expect.poll(async () => (await patches(page)).length).toBe(1)
 
-  const frequency = panel.getByRole('group', { name: 'Frequency and level' })
-  const coarse = frequency.getByRole('slider', { name: 'Coarse' })
+  const operator = panel.getByRole('tabpanel', { name: 'Op 1' })
+  const coarse = operator.getByRole('slider', { name: 'Coarse' })
   await coarse.focus()
   await page.keyboard.press('ArrowUp')
   await expect(coarse).toHaveValue('1')
-  await expect(frequency.getByText('1.00×')).toBeVisible()
+  await expect(operator.getByText('1.00×')).toBeVisible()
   await key.focus()
   await page.keyboard.press('Space')
   await expect.poll(async () => (await patches(page)).length).toBe(2)
 
   const algorithm = panel.getByRole('radiogroup', { name: 'Algorithm' })
-  await algorithm.getByRole('radio', { name: '22', exact: true }).focus()
+  const change = panel.getByRole('button', { name: 'Change algorithm' })
+  await change.focus()
+  await page.keyboard.press('Enter')
+  await expect(algorithm.getByRole('radio', { name: '22', exact: true })).toBeFocused()
   await page.keyboard.press('Home')
   await expect(algorithm.getByRole('radio', { name: '1', exact: true })).toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(algorithm).toBeHidden()
+  await expect(change).toBeFocused()
+  await expect(panel.getByRole('heading', { name: 'Algorithm 1', exact: true })).toBeVisible()
   await key.focus()
   await page.keyboard.press('Space')
   await expect.poll(async () => (await patches(page)).length).toBe(3)
@@ -200,7 +191,7 @@ test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async
   await page.reload()
   await openDetails(page, 'DX7 BRASS 1')
   await expect(coarse).toHaveValue('1')
-  await expect(algorithm.getByRole('radio', { name: '1', exact: true })).toBeChecked()
+  await expect(panel.getByRole('heading', { name: 'Algorithm 1', exact: true })).toBeVisible()
 
   await panel.getByRole('button', { name: 'Reset to factory' }).click()
   await page
@@ -208,7 +199,7 @@ test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async
     .getByRole('button', { name: 'Reset to factory' })
     .click()
   await expect(coarse).toHaveValue('0')
-  await expect(algorithm.getByRole('radio', { name: '22', exact: true })).toBeChecked()
+  await expect(panel.getByRole('heading', { name: 'Algorithm 22' })).toBeVisible()
   await expect(panel).toBeFocused()
 })
 
@@ -224,19 +215,18 @@ test('starts the real engine on Play', async ({ page }) => {
   await expect(play).toHaveAttribute('aria-pressed', 'false')
 })
 
-test('switches the keyboard between the browser and a connected MD-7', async ({ page }) => {
+test('switches the keys between the browser and a connected MD-7', async ({ page }) => {
   await page.goto('/?emulator=1')
-  await page.getByRole('button', { name: 'Keyboard', exact: true }).click()
-  const keyboard = page.getByRole('complementary', { name: 'Keyboard' })
-  const browser = keyboard.getByRole('radio', { name: 'Browser' })
-  const md7 = keyboard.getByRole('radio', { name: 'MD-7' })
+  await page.getByRole('link', { name: 'Synth' }).click()
+  const browser = page.getByRole('radio', { name: 'Browser' })
+  const md7 = page.getByRole('radio', { name: 'MD-7' })
   await expect(browser).toBeChecked()
 
   await browser.focus()
   await page.keyboard.press('ArrowRight')
   await expect(md7).toBeChecked()
   // The computer keys play with focus on the switch.
-  const key = keyboard.getByRole('button', { name: 'Key C4', exact: true })
+  const key = page.getByRole('button', { name: 'Key C4', exact: true })
   await page.keyboard.down('a')
   await expect(key).toHaveAttribute('data-held', 'true')
   await page.keyboard.up('a')

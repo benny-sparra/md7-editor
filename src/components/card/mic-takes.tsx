@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 import type { CardController } from '@/hooks/use-card'
 import { useImport } from '@/hooks/use-import'
 import { baseName } from '@/lib/card/card-store'
-import { Button, Panel } from '@/components/ui/controls'
+import { Button } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
 
 const MIC_TAKE = /^MIC_TAKE_.*\.wav$/i
@@ -42,7 +42,10 @@ export function MicTakes({ card, takes }: { card: CardController; takes: readonl
   }
 
   return (
-    <Panel title={t('card.micTakes.title')} labelledBy="mic-takes-heading">
+    <section aria-labelledby="mic-takes-heading" className="mt-4 border-t border-border pt-4">
+      <h3 id="mic-takes-heading" className="mb-1 text-base">
+        {t('card.micTakes.title')}
+      </h3>
       <p className="mb-3 text-sm">{t('card.micTakes.body')}</p>
       <ul className="flex flex-col divide-y divide-border border border-border">
         {takes.map((path, index) => {
@@ -93,6 +96,6 @@ export function MicTakes({ card, takes }: { card: CardController; takes: readonl
           )
         })}
       </ul>
-    </Panel>
+    </section>
   )
 }

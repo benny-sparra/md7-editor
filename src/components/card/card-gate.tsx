@@ -16,6 +16,7 @@ const ACTION_KEYS: Record<CardAction, `card.errorAction.${CardAction}`> = {
   activate: 'card.errorAction.activate',
   import: 'card.errorAction.import',
   remove: 'card.errorAction.remove',
+  patches: 'card.errorAction.patches',
 }
 
 /**

@@ -25,8 +25,8 @@ unchanged. A Set zip, a card backup and a zip of a card folder are all "a card i
 ## 2. Entry point
 
 **New set** on Home is a split button (decision 1, changed on review): its main part makes an
-empty Set as before, and the attached arrow, **More ways to make a set**, opens a menu (the
-`RowMenu` popover) with **New set from card** and **New set from zip**. New set from zip opens
+empty Set as before, and the attached arrow, **More set and card actions**, opens a menu (the
+`RowMenu` popover) with **New set from card** and **New set from zip** (and, since, the two ways to open a card). New set from zip opens
 the browser's file picker for one `.zip` straight away, through a hidden `<input type="file">`, as
 the Library's import does. No explaining dialog first: unlike the card, picking a file grants
 nothing and changes nothing.

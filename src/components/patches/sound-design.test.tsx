@@ -70,6 +70,23 @@ describe('SoundDesignWindow', () => {
     expect(document.activeElement).toBe(button())
   })
 
+  it('moves with the arrow keys from its Move button', async () => {
+    await renderPatches({ sysEx: true })
+    const user = userEvent.setup()
+    await user.click(button())
+    const opened = await findWindow()
+    const move = within(opened).getByRole('button', { name: 'Move the Sound design window' })
+    expect(document.getElementById(move.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+      'Drag, or use the arrow keys, to move this window.',
+    )
+    vi.spyOn(opened, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 200, 300, 200))
+    move.focus()
+    await user.keyboard('{ArrowRight}')
+    expect([opened.style.left, opened.style.top]).toEqual(['124px', '200px'])
+    await user.keyboard('{ArrowUp}')
+    expect([opened.style.left, opened.style.top]).toEqual(['100px', '176px'])
+  })
+
   it('leaves the MD-7 on its patch when one is picked in the list', async () => {
     const { unit, sent } = await renderPatches({ sysEx: true })
     const user = userEvent.setup()

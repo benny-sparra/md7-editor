@@ -17,7 +17,6 @@ const enGB = {
     meter: { in: 'In', out: 'Out' },
     moveWindow: 'Move the {{title}} window',
     moveWindowHint: 'Drag, or use the arrow keys, to move this window.',
-    keyboardToggle: 'Keyboard',
     midi: {
       heading: 'MIDI',
       connect: 'Connect',
@@ -529,17 +528,17 @@ const enGB = {
     hero: {
       welcome: 'Welcome to the MD-7 Editor',
       lead: 'Shape the sounds on your Mach Devices MD-7 here, then carry them over on an SD card.',
-      steps: 'How sets work',
+      steps: 'Getting started',
+      learn: 'Learn',
+      learnBody:
+        'See each mode as the MD-7 shows it, even without one connected. Numbered help notes say what things do and how to change them.',
+      openScreen: 'Open MD-7 Screen',
       build: 'Build',
       buildBody:
-        'A set is one load for the MD-7: the samples in its slots and its kit. A card can carry several. Shape the active one on the Samples, Pads and Synth screens.',
+        'A set is one load for the MD-7: its samples and its kit. Start a new one, or bring in a card or a shared zip, then shape it on the Pads, Samples and Synth screens.',
       apply: 'Apply',
       applyBody:
         'Sets save in this browser as you go. When one’s ready, write it to an SD card; nothing reaches a card until you do.',
-      import: 'Import',
-      importBody:
-        'Bring in a card you already have, or a set someone shared as a zip. Keep as many as you like and switch between them from the header.',
-      guidePrompt: 'New to the MD-7, <u>click</u> for a guide',
     },
     list: 'Your sets',
     choose: 'Active set',
@@ -557,7 +556,7 @@ const enGB = {
     actions: 'Actions for {{name}}',
     create: 'New set',
     importCard: 'New set from card',
-    newMenu: 'More ways to make a set',
+    newMenu: 'More set and card actions',
     importDialog: {
       title: 'New set from card',
       intro: 'This makes a new set from an SD card you already have.',
@@ -626,15 +625,15 @@ const enGB = {
     mark: {
       card: {
         on: 'On card',
-        onChanged: 'On card, changed',
+        onChanged: 'On card, edited',
         active: 'Active on card',
-        activeChanged: 'Active on card, changed',
+        activeChanged: 'Active, edited',
       },
       device: {
         on: 'On MD-7',
-        onChanged: 'On MD-7, changed',
+        onChanged: 'On MD-7, edited',
         active: 'Active on MD-7',
-        activeChanged: 'Active on MD-7, changed',
+        activeChanged: 'Active, edited',
       },
     },
     switcher: {
@@ -644,7 +643,7 @@ const enGB = {
       empty: 'No sets yet.',
       manage: 'Manage sets',
       notApplied: 'Not on a card yet',
-      changed: 'Changed since last applied',
+      changed: 'Card out of date',
     },
     needed: 'Choose or make a set to use this screen. A set holds the slots and kit you edit here.',
     goToSets: 'Go to Home',
@@ -672,6 +671,7 @@ const enGB = {
       activate: 'Couldn’t change the active set on the card.',
       import: 'Couldn’t import the card as a set.',
       remove: 'Couldn’t remove a file from the card.',
+      patches: 'Couldn’t read or save the edited patches on the card.',
     },
     applyStopped: {
       wav: 'The card still has its old manifest, so it plays as it did before.',
@@ -683,7 +683,7 @@ const enGB = {
     insert: {
       title: 'Get your SD card ready',
       usbHint:
-        'With the MD-7 plugged into this computer by USB and USB MIDI switched on, the set can go straight to its card.',
+        'With the MD-7 plugged into this computer by USB and USB MIDI switched on, you can save straight to its card.',
       usb: 'Send over USB',
       steps: 'Before you choose the card',
       off: 'Switch the MD-7 off and take out its SD card.',
@@ -693,7 +693,7 @@ const enGB = {
       choose: 'Choose card…',
     },
     usb: {
-      connect: 'Connect MD-7 over USB',
+      connect: 'Open MD-7’s card over USB',
       connected: 'Connected to your MD-7 over USB.',
       disconnect: 'Disconnect',
     },
@@ -812,9 +812,6 @@ const enGB = {
     },
     sets: {
       title: 'Sets on {{card}}',
-      closedTitle: 'Sets on an SD card',
-      closedBody:
-        'A card can carry several sets. Open one to see them and choose which the MD-7 plays.',
       usbBody:
         'Or, with your MD-7 connected by USB and USB MIDI switched on, work with the card that’s in it.',
       open: 'Open card',
@@ -1432,31 +1429,6 @@ const enGB = {
     nameOrder: 'Back to name order',
   },
   kitFill: {
-    open: 'Fill from tags…',
-    title: 'Fill the kit from tags',
-    template: 'Layout',
-    templates: { 'general-midi': 'General MIDI drums', electronic: 'Electronic' },
-    templateHint:
-      'Each key gets a sample with the role the layout names. General MIDI follows the drum map, with the hats on the black keys.',
-    source: 'Take samples tagged',
-    sourceHint: 'With no tag chosen, any sample in the Library can go in.',
-    noTags: 'No sample in the Library has a tag yet, so any sample can go in.',
-    loading: 'Reading the Library…',
-    noRoles:
-      'No sample in the Library has a role yet. Give samples roles on the Samples screen first.',
-    plan: 'What goes on each key',
-    keep: 'Stays as it is: nothing with the role {{role}}',
-    shuffle: 'Shuffle',
-    inOrder: 'In order',
-    shuffled: 'Picked at random.',
-    apply: 'Fill the kit',
-    filling: 'Filling…',
-    nothing: 'Nothing in the source has the roles this layout needs.',
-    filled_one: 'Filled {{count}} key from {{source}}.',
-    filled_other: 'Filled {{count}} keys from {{source}}.',
-    left_one: '{{count}} key had no sample with its role and stayed as it was.',
-    left_other: '{{count}} keys had no sample with their role and stayed as they were.',
-    incomplete: 'Only {{count}} keys were filled before a sample couldn’t be put in a slot.',
     everything: 'the Library',
     notEnoughSlots: 'There aren’t enough free slots for every sample. Clear some slots first.',
     swap: {
@@ -1480,8 +1452,6 @@ const enGB = {
   kit: {
     preview: 'Play slot {{slot}}, {{name}}',
     title: 'Pads',
-    bootNote:
-      'The MD-7 reads the kit when it starts. Save, put the card back in the MD-7 and switch it on for the changes to take effect.',
     pads: 'Pads',
     pad: '{{note}}: {{name}}',
     screenOctave: 'Octave {{octave}}',
@@ -1490,14 +1460,19 @@ const enGB = {
     keyMenu: 'Key {{note}} actions',
     audition: 'Play',
     clear: 'Clear key',
-    soundFrom: 'Sound from',
-    sound: { computer: 'Computer', md7: 'MD-7' },
-    soundFromNote:
-      'Sound from chooses where the pads sound while an MD-7 is plugged in. Computer: clicking a pad plays it here, and so do the keys you play on the MD-7, as the MD-7 plays its card: up to four at once, louder the harder you play, and each one stops when you let go. MD-7: clicking a pad sounds it on the MD-7, and this browser stays quiet when you play it. Put the MD-7 in Beat & Sampler first; its firmware needs to be from 12 December 2026 or later. It plays the kit on its own card, so changes you haven’t saved to the card aren’t heard.',
     crates: 'Slot crates',
-    crate: { all: 'All', favourites: 'Favourites', unused: 'Unused' },
-    steps: 'How to build the kit',
-    step: { key: 'Pick a pad', sample: 'Click a sample to put it there' },
+    crate: { all: 'All', unused: 'Unused' },
+    samples: 'Samples',
+    hint: 'Click one to put it on {{note}}.',
+    /** The chosen pad, over the pads. */
+    now: {
+      pad: 'Pad {{note}}',
+      slot: 'Slot {{slot}}',
+      previous: 'Previous pad',
+      next: 'Next pad',
+      edit: 'Edit {{name}}',
+      nothing: 'Click a sample below to put it on {{note}}',
+    },
     upload: 'Upload sample…',
     uploaded: 'Added the sample. Pick a pad, then click the sample to put it there.',
     alreadyInSet: 'That sample is already in the sample list.',
@@ -1508,10 +1483,9 @@ const enGB = {
     matches_other: '{{count}} of {{total}} samples match.',
     search: 'Search samples',
     noMatch: 'No samples match.',
-    favourite: 'Favourite',
     onKeys: 'On {{keys}}',
     offKeys: 'Not on a key',
-    noFavourites: 'No favourite slots. Star samples on the Samples screen.',
+    noFavourites: 'No favourites here. Star a sample in the list to keep it handy.',
     noUnused: 'Every slot in use is on a key.',
     assignTo: 'Put slot {{slot}}, {{name}}, on {{note}}',
     noSlots: 'No samples in this Set yet. Upload one from your computer to start.',
@@ -1541,7 +1515,7 @@ const enGB = {
     previewNote:
       'Play and the keyboard sound a patch in your browser, as AMY, the MD-7’s synth engine, plays it. It isn’t a recording of the MD-7.',
     previewNoteMd7:
-      'Play and the keys sound a patch on the MD-7, which needs to be in Free Play. It plays its own version: your edits are heard only in the browser, and so are samples.',
+      'Play and the keys sound a patch on the MD-7, which needs to be in Free Play. It plays the edits saved on its card; newer ones, and samples, are heard only in the browser.',
     synthLoading: 'Loading the synth…',
     /** The chosen patch, over the list. */
     now: {
@@ -1564,9 +1538,7 @@ const enGB = {
         '{{name}} is silent: its VCA level is at zero. Raise Level under VCA in its settings.',
     },
     keyboard: {
-      title: 'Keyboard',
       keys: 'Keyboard keys',
-      close: 'Close the keyboard',
       key: 'Key {{note}}',
       octave: 'Octave',
       octaveDown: 'Octave down',
@@ -1576,7 +1548,6 @@ const enGB = {
       highest: 'This is the highest octave.',
       output: 'Play on',
       outputInfo: 'About where patches play',
-      off: 'Why the keys are off',
       outputs: { browser: 'Browser', md7: 'MD-7' },
     },
     edited: 'Edited',
@@ -1587,10 +1558,34 @@ const enGB = {
     yours: {
       unedited:
         'Changes are saved in this browser as your own version of the patch. Play it in the list, or on the keyboard, to hear them.',
-      edited: 'Your version of this patch, saved in this browser.',
+      edited:
+        'Your version of this patch, saved in this browser. To play it on the MD-7, use Save edits to SD card, above the list.',
       reset: 'Reset to factory',
       resetTitle: 'Reset {{name}}?',
       resetBody: 'This deletes your version of the patch and goes back to the factory settings.',
+    },
+    /** Putting the user's versions on the SD card. */
+    toCard: {
+      button: 'Save edits to SD card',
+      title: 'Save edited patches to {{card}}',
+      save: 'Your versions to save',
+      same_one: '{{count}} more is already on the card.',
+      same_other: '{{count}} more are already on the card.',
+      drop: 'Going back to the factory sound',
+      dropHint:
+        'These are edited on the card but not in this browser. Saving removes them from the card.',
+      foreign: 'The card has a patches.txt that isn’t from this editor. Saving replaces it.',
+      upToDate: 'Nothing to save: the card already has the same edited patches as this browser.',
+      readOnly: 'This card can’t be written to.',
+      hint: 'The MD-7 plays your version wherever it would play the factory patch. Its screen still shows the factory name.',
+      needsFirmware:
+        'This needs MD-7 firmware that reads edited patches. Older firmware plays the factory ones.',
+      oldFirmware:
+        'This MD-7’s firmware doesn’t read edited patches, so it will go on playing the factory ones until it’s updated.',
+      confirm: 'Save to card',
+      saving: 'Saving…',
+      saved: 'Edited patches saved. Eject the card and put it back in the MD-7 to play them.',
+      savedUsb: 'Edited patches saved to the MD-7’s card.',
     },
     dx7: {
       carriersNote: 'Carriers are the operators you hear; modulators shape them.',
@@ -1599,13 +1594,14 @@ const enGB = {
       modes: { ratio: 'Ratio', fixed: 'Fixed' },
       coarse: 'Coarse',
       fine: 'Fine',
-      frequencyAndLevel: 'Frequency and level',
       rate: 'Rate {{number}}',
       level: 'Level {{number}}',
-      scaling: 'Keyboard scaling and velocity',
       unusedNote:
         'Saved with your version, but the MD-7’s engine plays without these, so they don’t change what you hear.',
       algorithm: 'Algorithm',
+      algorithmNumber: 'Algorithm {{number}}',
+      change: 'Change',
+      changeAlgorithm: 'Change algorithm',
       feedback: 'Feedback',
       routing: {
         algorithm: 'Algorithm {{number}}.',
@@ -1631,15 +1627,17 @@ const enGB = {
       pitchModSensitivity: 'Pitch mod sensitivity',
       pitchEnvelope: 'Pitch envelope',
       operators: 'Operators',
+      operator: 'Operator {{number}}',
+      levels: 'Operator levels',
+      levelOf: 'Operator {{number}} level',
+      modulation: 'LFO, pitch envelope and unplayed settings',
+      wholePatch: 'Whole patch',
       carrier: 'Carrier',
       modulator: 'Modulator',
       ratio: '{{value}}×',
       col: {
-        output: 'Output',
-        frequency: 'Frequency',
         detune: 'Detune',
         ampMod: 'Amp mod',
-        envelope: 'Envelope',
       },
       unused: {
         title: 'Not played by the MD-7',

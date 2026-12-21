@@ -288,7 +288,8 @@ start, as data in `src/lib/card/kit-templates.ts`:
 | B4  | tom                  | fx                 |
 | C5  | tom                  | bass               |
 
-**Fill from tags.** A dialog on the Kit screen: pick a template and a source (one or more tags,
+**Fill from tags.** (Taken off the Pads screen on 2026-12-20 for the time being; `use-kit-fill.ts` still
+holds the fill.) A dialog on the Kit screen: pick a template and a source (one or more tags,
 with the same chips as §4). For each key, the editor takes the next sample with that key's role
 from the source, not already used in this fill, and places it. A key whose role has no match is
 left as it was, as loop slicing does (`loop-slicing.md` §10.3), and the result lists those keys.

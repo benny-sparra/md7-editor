@@ -34,6 +34,11 @@ test('reads the MD-7 and changes its sound from the keyboard', async ({ page }) 
   await nav.getByRole('link', { name: 'Pads' }).click()
   await expect(page).toHaveURL(/\/kit/)
   await expect(cutoff).toHaveValue('0')
+  // The arrow keys move the window.
+  const before = (await design.boundingBox())!
+  await design.getByRole('button', { name: 'Move the Sound design window' }).focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(async () => (await design.boundingBox())!.x).toBeLessThan(before.x)
   await cutoff.press('Escape')
   await expect(design).toHaveCount(0)
   await expect(open).toBeFocused()

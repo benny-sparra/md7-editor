@@ -63,6 +63,8 @@ export interface DeviceInfo {
     screenTiles: boolean
     /** Parameter pages 2 (MIDI) and 3 (volumes); older firmware answers `not-found`. */
     paramPages: boolean
+    /** Plays the edited patches in the card's `patches.txt`; older firmware ignores the file. */
+    patchEdits: boolean
   }
   maxMessage: number
   /** Raw bytes per chunk that fit both `maxMessage` and the protocol. */
@@ -263,6 +265,7 @@ class Md7Session {
         screenState: bit(3),
         screenTiles: bit(4),
         paramPages: bit(5),
+        patchEdits: bit(6),
       },
       maxMessage,
       maxChunk,

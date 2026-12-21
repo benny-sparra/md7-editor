@@ -14,8 +14,8 @@ async function activeSetMenu(page: Page, item: string): Promise<void> {
 
 /** Opens New set's menu on Home, the other ways to make a set, and returns `item` in it. */
 export async function newSetMenuItem(page: Page, item: string): Promise<Locator> {
-  await page.getByRole('button', { name: 'More ways to make a set' }).click()
-  return page.getByRole('menu', { name: 'More ways to make a set' }).getByRole('menuitem', {
+  await page.getByRole('button', { name: 'More set and card actions' }).click()
+  return page.getByRole('menu', { name: 'More set and card actions' }).getByRole('menuitem', {
     name: item,
   })
 }

@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next'
 
 import type { SetOnCard } from '@/lib/sets/drift'
 
-/** Such as "Active on MD-7, changed". */
+/** Such as "On MD-7, edited". */
 export function cardMark(t: TFunction, onCard: SetOnCard, viaDevice: boolean): string {
   const changed = onCard.drift !== 'none' && onCard.drift !== 'unknown'
   const where = viaDevice ? 'device' : 'card'

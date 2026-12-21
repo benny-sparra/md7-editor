@@ -1,5 +1,5 @@
 import { Keyboard } from 'lucide-react'
-import { useId, type Ref } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
@@ -9,7 +9,6 @@ import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
 import { Button } from '@/components/ui/controls'
 import { HeaderMidiStatus } from '@/components/shell/header-midi-status'
-import { KeysIcon } from '@/components/shell/keys-icon'
 import { Md7Wireframe } from '@/components/shell/md7-wireframe'
 import { MidiMeters } from '@/components/shell/midi-meter'
 import { SettingsMenu } from '@/components/shell/settings-menu'
@@ -31,13 +30,10 @@ function SideSlot() {
 /**
  * The top bar: the name, then on the right a box headed MIDI (the link's state, or a button to
  * connect it, over the in and out meters) beside the active Set's switcher, which sits above the
- * keyboard and virtual MD-7 buttons and the editor settings drop-down.
+ * virtual MD-7's button and the editor settings drop-down.
  */
 export function AppHeader({
   monitor,
-  keyboardOpen,
-  onToggleKeyboard,
-  keyboardButtonRef,
   deviceOpen,
   onToggleDevice,
   settingsOpen,
@@ -48,10 +44,6 @@ export function AppHeader({
   standings,
 }: {
   monitor: { state: MonitorState; actions: MonitorActions }
-  keyboardOpen: boolean
-  onToggleKeyboard: () => void
-  /** Where focus goes back to as the keyboard closes. */
-  keyboardButtonRef: Ref<HTMLButtonElement>
   deviceOpen: boolean
   onToggleDevice: () => void
   settingsOpen: boolean
@@ -119,19 +111,10 @@ export function AppHeader({
           </div>
           <div className="flex gap-2 sm:flex-col">
             {/* A fixed width, so the header doesn't shift as sets with longer names are picked. */}
-            <div className="min-w-0 flex-1 sm:w-60 sm:flex-none">
+            <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
               <SetSwitcher sets={sets} set={set} card={card} standings={standings} />
             </div>
             <div className="grid flex-1 auto-cols-fr grid-flow-col gap-2 sm:flex-none">
-              <Button
-                ref={keyboardButtonRef}
-                className="flex-1 justify-center"
-                aria-pressed={keyboardOpen}
-                aria-label={t('app.keyboardToggle')}
-                title={t('app.keyboardToggle')}
-                icon={<KeysIcon />}
-                onClick={onToggleKeyboard}
-              />
               {device.emulator && (
                 <Button
                   className="flex-1 justify-center"

@@ -1,14 +1,14 @@
 /**
  * The sets on the open SD card and which one the MD-7 plays (docs/plan/sysex-sync.md §5), with a
- * button on each of the others to make it that one. With no card open, the way to open one.
+ * button on each of the others to make it that one. Nothing with no card open: New set's
+ * menu on Home has the ways to open one.
  * Making a set active writes to the card, so it asks first.
  */
-import { Check, FolderOpen, Unplug, Usb } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { Check, Unplug } from 'lucide-react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
-import { useDevice } from '@/lib/device/device-provider'
 import type { CardSet } from '@/lib/sets/card-sets'
 import type { Drift, SetOnCard } from '@/lib/sets/drift'
 import type { SetId, SetRecord } from '@/lib/sets/types'
@@ -31,10 +31,18 @@ export interface OnDevice {
 const differs = (drift: Drift | undefined) =>
   drift === 'card' || drift === 'here' || drift === 'both'
 
-export function CardSetsPanel({ card, onDevice }: { card: CardController; onDevice: OnDevice }) {
+export function CardSetsPanel({
+  card,
+  onDevice,
+  children,
+}: {
+  card: CardController
+  onDevice: OnDevice
+  /** What else there is to say about the card, under its sets. */
+  children?: ReactNode
+}) {
   const { t } = useTranslation()
   const id = useId()
-  const device = useDevice()
   const [asking, setAsking] = useState<CardSet | null>(null)
   const [done, setDone] = useState<{ card: string; text: string } | null>(null)
   const [updating, setUpdating] = useState(false)
@@ -44,31 +52,8 @@ export function CardSetsPanel({ card, onDevice }: { card: CardController; onDevi
     card.state
   const { viaDevice } = card.state
 
-  if (status !== 'ready' || label === null) {
-    return (
-      <Panel title={t('card.sets.closedTitle')} labelledBy="card-sets-heading">
-        <p className="mb-3 text-sm">{t('card.sets.closedBody')}</p>
-        <div className="flex flex-wrap gap-2">
-          {device.cardSupport.picker && (
-            <Button
-              icon={<FolderOpen size={16} aria-hidden />}
-              disabled={status !== 'closed'}
-              onClick={() => void card.actions.open()}
-            >
-              {t('card.sets.open')}
-            </Button>
-          )}
-          <Button
-            icon={<Usb size={16} aria-hidden />}
-            disabled={status !== 'closed'}
-            onClick={() => void card.actions.openDevice()}
-          >
-            {t('card.usb.connect')}
-          </Button>
-        </div>
-      </Panel>
-    )
-  }
+  // Stays mounted with no card open, so what it last said survives the card being read again.
+  if (status !== 'ready' || label === null) return null
 
   const blocked = !writable
     ? t('card.apply.readOnly')
@@ -111,29 +96,18 @@ export function CardSetsPanel({ card, onDevice }: { card: CardController; onDevi
 
   return (
     <Panel title={t('card.sets.title', { card: label })} labelledBy="card-sets-heading">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-        {viaDevice ? (
-          <>
-            <p>{t('card.usb.connected')}</p>
-            <Button
-              icon={<Unplug size={16} aria-hidden />}
-              disabled={busy !== null}
-              onClick={card.actions.close}
-            >
-              {t('card.usb.disconnect')}
-            </Button>
-          </>
-        ) : (
-          // A card folder is open; the cable is the other way to reach the MD-7's card.
+      {viaDevice && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <p>{t('card.usb.connected')}</p>
           <Button
-            icon={<Usb size={16} aria-hidden />}
+            icon={<Unplug size={16} aria-hidden />}
             disabled={busy !== null}
-            onClick={() => void card.actions.openDevice()}
+            onClick={card.actions.close}
           >
-            {t('card.usb.connect')}
+            {t('card.usb.disconnect')}
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       {cardSets.sets.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('card.sets.none')}</p>
       ) : (
@@ -241,6 +215,7 @@ export function CardSetsPanel({ card, onDevice }: { card: CardController; onDevi
       >
         {done?.card === label && done.text}
       </p>
+      {children}
       <ConfirmDialog
         open={asking !== null}
         title={t('card.sets.confirmTitle', { name: asking?.name ?? '', card: label })}

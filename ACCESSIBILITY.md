@@ -16,22 +16,21 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   one tab stop moved with the arrow keys, `Home`, and `End`, and `Delete` clears a pad. On the kit,
   the computer keyboard plays the keys as a DAW's musical typing does: `A` to `K` for C4 to C5
   along the home row, with the row above for the black keys; each key says its letter. With an
-  MD-7 connected, Sound from chooses where the pads sound: with Computer, the MD-7's own keys
-  play the Set too; with MD-7, the pads here sound on the device. Its info tip says how. Samples
-  go on a key by dragging a tile from the kit's crate, or without dragging by choosing the key
-  and then activating a tile, or with the key's slot select. Upload sample, under the keys,
+  MD-7 connected, its own keys play the Set here too. The
+  chosen pad's sample is named over the pads, with its tags, a favourite toggle and buttons to
+  step through the pads; a row under them opens its editor and says whether it's open, or says
+  how to fill an empty pad. Choosing another pad with an unsaved audio edit asks first. Samples
+  go on a key by dragging a tile from the sample list, or without dragging by choosing the key
+  and then activating a tile. Upload sample, over the list,
   opens the file picker for one file, which goes into the Library and the sample list, to be put on
   a key as any sample is; the button says Adding while it works, a toast says it arrived, and a
   failure is an error toast. While the Set has no
-  samples, the search box is disabled and described by the message saying why. Fill from tags, on the Pads screen,
-  opens a dialog with a layout select, the same tag chips as the Library to choose where samples
-  come from, and a list naming the sample each key would get or that it stays as it is; Shuffle
-  and In order change the picks, a status line says when they're random, and the footer holds
-  only Fill the kit, which says why it can't fill while it can't. A key whose sample has a role
+  samples, the search box is disabled and described by the message saying why. A key whose sample has a role
   has Swap for another of that role in its menu, which brings the closest-sounding sample of the
-  role first, and the result is a toast. Under the crate rail, once some slot's sample has a tag
-  or role, a labelled select, the next tab stop after the rail, narrows the crate to one tag or
-  role, with the count of slots for each; the status line above the tiles says how many match.
+  role first, and the result is a toast. Beside the All and Unused tabs, once some slot's sample has a
+  tag or role, a labelled select, the next tab stop after the tabs, narrows the list to one tag or
+  role, with the count of slots for each, and a Favourites only switch narrows it to starred
+  samples; the status line above the tiles says how many match.
   Trim
   markers take the arrow keys for fine steps, `Page Up` and `Page Down` for coarse ones, and
   `Shift` for ten times either. Mode switches are one tab stop moved with the arrow keys. Knobs
@@ -53,7 +52,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
   or the button again closes it and returns focus to the button. When the active set isn't on a card yet, or has
   changed since it was last applied, the button says so in its accessible description as well as
-  in text (windows narrower than 640px keep only the description). The Home screen welcomes you, says what a set is, and lists every set as an item with its sample count, last update, and how many slots and pads it fills (the gauges are a definition list, so each count is read with its name); its radio buttons are one tab stop that picks the active set with the arrow keys. Each item has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete, and for the active set Apply to card and Versions first. The active set also has an Apply to card button. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
+  in text (windows narrower than 640px keep only the description). The Home screen welcomes you, says what a set is, and lists every set as an item with its sample count, last update, and how many slots and pads it fills (the gauges are a definition list, so each count is read with its name); its radio buttons are one tab stop that picks the active set with the arrow keys. Each item has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete, and for the active set Apply to card and Versions first. The active set also has an Apply to card button and, when it has problems, a button giving their number that shows or hides the list and says whether it is expanded. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
   Rename and Duplicate ask for a name in a dialog whose field takes focus, and `Enter` saves.
   Delete asks first, says the set's audio stays in the Library, and focuses the dialog's Close
   button so `Enter` never deletes by accident. Each save keeps a version; Versions opens a dialog
@@ -116,20 +115,19 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   suggests. While the Library is empty it shows only a line saying so and an Import audio button,
   which opens the Import tab and moves focus to that tab.
 - **Sets on a card.** Under the sets, Home lists the sets on the open card with each one's sample
-  count and which is active, in words; with no card open it offers Open card. Each other set has a
+  count and which is active, in words; New set's menu has Open card. Each other set has a
   Make active button named for it, which asks first in a dialog that starts on Close. Once
   written, focus moves to the status line saying which set is active. The header's list of sets and
   Home's also say "On card" or "Active on card" in text, "On MD-7" or "Active on MD-7" over USB,
-  adding "changed" when the two copies differ; the set switcher's button has the same words for the
-  active set as its description.
+  with "On card, edited", "On MD-7, edited" or "Active, edited" when the two copies differ; the set
+  switcher's button has the same words for the active set as its description.
 - **Drift.** When the set the card or MD-7 plays differs from the browser's copy, its row says so
   in words, and a line under the list gives the number of differences and which side changed. Its
   buttons are Update set, Save as new set and Revert, or Apply to card when only the browser's copy
   changed. Update set asks first in a dialog that starts on Close, then moves focus to the status
   line. The line appears without being announced.
-- **The MD-7's card over USB.** Beside the card folder, Home has a Connect MD-7 over USB button
-  (and, with a folder open, the same button in the sets panel; with the MD-7's card open, a
-  Disconnect button). Apply to card's first dialog has a Send over USB button beside Choose card;
+- **The MD-7's card over USB.** After Open card, New set's menu has Open MD-7's card over USB
+  (and, once it's open, its panel has a Disconnect button). Apply to card's first dialog has a Send over USB button beside Choose card;
   focus still starts on Choose card. A missing port, a refused permission, a cable pulled out
   and a sync the MD-7 stopped each show as an alert in words. Over USB the apply dialog says only
   the files that differ are sent, and hides the removal checkbox, saying why. While it sends,
@@ -152,8 +150,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   puts them on the empty pads and opens the Pads screen, with focus on its content. While it writes, progress is
   announced as a status and the dialog can't be closed; a failure is an alert that says what the
   card still holds. New set is a split button: its main part makes an empty set, and the arrow
-  beside it, More ways to make a set, is a menu button whose menu holds New set from card and New
-  set from zip. The menu opens on its first item; the arrow keys, `Home` and `End` move, and `Esc`
+  beside it, More set and card actions, is a menu button whose menu holds New set from card, New
+  set from zip, Open card and Open MD-7's card over USB. The menu opens on its first item; the arrow keys, `Home` and `End` move, and `Esc`
   closes it and returns focus to the arrow. An item that can't run stays in the menu, marked
   unavailable, and says why. New set from card first says in a dialog what will happen (the card's
   folder is asked for, its WAVs are copied into the Library, a set named after the card is made
@@ -178,6 +176,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   hidden from assistive technology.
   The list's header, with the search, stays at the top of the window as the page scrolls, and focus
   never lands beneath it.
+  Save edits to SD card, over the list, opens a dialog that lists the patches it will save and any
+  that go back to the factory's before anything is written, with its Close button focused first.
+  When there's nothing to save, the button's description says why it's off.
   The list's patches are list items; each name is a button that shows its patch there and keeps
   focus, marked as the current one, and playing a patch shows it too. Previous and Next step
   through the patches the list shows, round its ends, keep focus, and announce the patch they
@@ -191,15 +192,17 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   one tab stop moved with the arrow keys, `Home` and `End`. A change is saved as your own version
   of the patch, which the list marks Edited in text; Reset to factory asks first, with the
   dialog's Close button focused, and then returns focus to the settings. A DX7 patch's settings
-  are changed and saved the same way. The algorithm is chosen from a group of 32 radio buttons,
-  one tab stop moved with the arrow keys, `Home` and `End`, beside a diagram that is an image
-  whose name says which operators are heard, which modulate which and where the feedback goes.
-  The six operators are tabs, one tab stop moved the same way, showing one operator's named
-  groups at a time. A knob that sets a frequency is described by the frequency it gives, each
-  envelope graph, whose corners can be dragged, is hidden from assistive technology beside its
-  labelled rate and level knobs, which set the same values (a Juno-106 envelope's graph likewise),
-  and the groups of
-  settings the MD-7 doesn't play are described by a note saying that changing them isn't heard.
+  are changed and saved the same way. Change algorithm opens
+  a popover of 32 radio buttons, one tab stop moved with the arrow keys, `Home` and `End`; Enter or
+  Escape closes it and returns focus to the button. The diagram beside it is an image whose name
+  says which operators are heard, which modulate which and where the feedback goes. Its six boxes
+  are tabs, one tab stop moved the same way, showing one operator's settings at a time, and each
+  operator's level is a slider named with its number. A knob that sets a frequency is described by
+  the frequency it gives. Each envelope graph, whose corners can be dragged, is hidden from
+  assistive technology beside its labelled rates and levels, which set the same values: number
+  fields for a DX7 envelope, faders for a Juno-106 one. The LFO, pitch envelope and the settings
+  the MD-7 doesn't play are three more tabs, and the last are described by a note saying that
+  changing them isn't heard.
   The Sound design window holds the MD-7's sound controls. Over Bluetooth and with older firmware they
   are named groups of knobs and a filter type switch instead, which follow the MD-7 in Free Play and
   may read Not set until they're changed here.
@@ -238,7 +241,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   disabled and say why in their accessible description. Dialogs use the native `<dialog>`
   element and help tips the native popover, so both close with `Esc` and return focus to the
   control that opened them. Progress is announced as a status, and errors as alerts. On Home,
-  Samples, Pads and Synth these show as toasts in the bottom corner, so the page never shifts
+  Pads, Samples and Synth these show as toasts in the bottom corner, so the page never shifts
   under you: errors and warnings stay until dismissed, and results that go by themselves wait while
   the pointer or focus is on them. Inside a dialog, such as the sample editor, they stay in the
   dialog, where they can be reached. Decorative
@@ -246,27 +249,25 @@ third party, so treat that as a goal the checks below enforce, not a certified c
 - **Colour and contrast.** Text meets 4.5:1, and the focus ring, the edges of text fields and
   selects, and selected-state markers meet 3:1, against every surface they sit on.
 - **Motion.** With reduced motion requested, the platter discs and a patch's wave stand still, screens appear
-  without sliding in, and the nav and mode-switch indicators snap into place.
+  without sliding in, struck keys and pads send out no ring, and the nav and mode-switch indicators snap into place.
 - **Language.** Every string comes from the locale files and the page's `lang` attribute follows
   the chosen language. British and American English are available so far.
-- **Keyboard.** The Keyboard button in the header, marked pressed while it's open, opens a
-  window of 13 keys over any screen, with focus on the keys. It plays the patch last played,
-  opened or changed on Synth (the first factory patch until then). A key sounds
+- **Playing patches.** The Synth screen has 13 keys under the shown patch's wave, which play that
+  patch; a user patch's sample plays at each key's pitch. A key sounds
   for as long as it's held: with `Space` or `Enter`, or with a pointer, even one that slides off
   it. A screen reader's activate plays a short note. The computer keyboard plays the keys too,
   `A` to `K` along the home row with the row above for the black keys, and `Z` and `X` move down
   and up an octave; each key and octave button shows its letter. These single-letter shortcuts
-  work only while focus is inside the window, and not with `Ctrl`, `Command` or `Alt`. While an
+  work anywhere on the Synth screen except in text fields, menus and dialogs, as on Pads, and never with `Ctrl`, `Command` or `Alt`. While an
   MD-7 is connected, Play on is a group of two radio buttons, Browser (the default) and MD-7, one
-  tab stop moved with the arrow keys, `Home` and `End`. While the
-  window is open, Play in the Synth screen's list follows the choice too, except in a patch's editor: the
-  MD-7 can't play an edit, so that plays in the browser. The keys are a toolbar with one tab stop
+  tab stop moved with the arrow keys, `Home` and `End`. Play
+  in the Synth screen's list follows the choice too. A patch whose editor is open and a user patch
+  play in the browser whatever the choice. The keys are a toolbar with one tab stop
   moved with the arrow keys, `Home` and `End`, each named by its note; a held key shows a dot as
   well as its octave's colour. On a patch that would be silent the keys are disabled and described
   by the reason. Two buttons move the keys down or up an octave and announce the new range; at
-  either end the button stays focusable and says why it does nothing. `Escape` or the close button
-  shuts the window and returns focus to the header button.
-- **Floating windows.** The keyboard, Sound design, the virtual MD-7 and the MD-7 Screen drag by their title
+  either end the button stays focusable and says why it does nothing.
+- **Floating windows.** Sound design, the virtual MD-7 and the MD-7 Screen drag by their title
   bars with a pointer, or move with the arrow keys from the Move button, the grille at the start
   of the title bar. In these windows and in dialogs, the title bar and any footer stay in place
   while the content between them scrolls.
@@ -289,8 +290,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   name, and the window takes the width of the screen.
 - **MD-7 Screen.** A button at the end of the screen nav opens a window that shows an MD-7 screen,
   with or without a device. On a narrow screen the button shows only its icon and keeps its name.
-  On the home screen the MD-7 drawing is a button that opens it too, named by the line of text on
-  it. With an MD-7 on USB the picture is the device's own screen, live; otherwise it is an example,
+  On the home screen the Learn step's Open MD-7 Screen button opens it too; the MD-7 drawing beside
+  it is decoration. With an MD-7 on USB the picture is the device's own screen, live; otherwise it is an example,
   and a line of text above it says which. The picture is named by the mode and page and described
   by the words on it. While it is live, a change of mode, page or highlighted row is announced
   politely; other changes, such as a value moving, are not, so turning a disc doesn't talk over the
@@ -330,12 +331,12 @@ Every change runs `npm run check`, which includes:
   dialog, the slot editor's Edit audio
   tab with its Effects menu and an effect dialog, a Library sample's editor and its discard
   question, the loop slicer, the Library's role and kind filters with the Role menu open, the
-  Fill from tags dialog, the tag picker from a Library row and from a kit key's menu, the
+  tag picker from a Library row and from a kit key's menu, the
   clear-slot question, the editor settings, the MIDI log, the virtual
   MD-7, the Sound design window offering to connect, that window and the Settings screen reading an MD-7 and after it keeps a value, the USB audio
   question, the Learn the MD-7 guide, a DX7
   patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
-  floating keyboard idle, with a key held and on a silent patch, and a patch preview loading,
+  Synth screen's keys held, shifted and on a silent patch, and a patch preview loading,
   playing and failing
   (`npm run test:a11y`).
 - A contrast test (`src/test/colour-contrast.test.ts`) that resolves every text and non-text

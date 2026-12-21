@@ -127,18 +127,20 @@ describe('CardSetsPanel', () => {
     it('connects to the MD-7’s card from the keyboard and lets go again', async () => {
       renderUsb()
       const user = userEvent.setup()
-      const connect = await screen.findByRole(
+      const more = await screen.findByRole(
         'button',
-        { name: 'Connect MD-7 over USB' },
+        { name: 'More set and card actions' },
         { timeout: 5000 },
       )
-      connect.focus()
+      await user.click(more)
+      screen.getByRole('menuitem', { name: 'Open MD-7’s card over USB' }).focus()
       await user.keyboard('{Enter}')
       expect(
         await screen.findByText('Connected to your MD-7 over USB.', {}, { timeout: 5000 }),
       ).toBeTruthy()
       await user.click(screen.getByRole('button', { name: 'Disconnect' }))
-      await screen.findByRole('button', { name: 'Connect MD-7 over USB' })
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull())
+      expect(screen.queryByText('Connected to your MD-7 over USB.')).toBeNull()
     })
 
     it('says in words when no MD-7 is plugged in', async () => {
@@ -146,8 +148,9 @@ describe('CardSetsPanel', () => {
       device.md7.disconnect()
       const user = userEvent.setup()
       await user.click(
-        await screen.findByRole('button', { name: 'Connect MD-7 over USB' }, { timeout: 5000 }),
+        await screen.findByRole('button', { name: 'More set and card actions' }, { timeout: 5000 }),
       )
+      await user.click(screen.getByRole('menuitem', { name: 'Open MD-7’s card over USB' }))
       expect(await screen.findByText(/No MD-7 was found on USB/)).toBeTruthy()
     })
   })

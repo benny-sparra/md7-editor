@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 
 test('shows the MD-7’s screen with help on it, and switches its mode', async ({ page }) => {
   await page.goto('/kit?emulator=1')
-  await page.getByRole('button', { name: 'MD-7 Screen' }).click()
+  await page.getByRole('button', { name: 'MD-7 Screen', exact: true }).click()
   const window = page.getByRole('complementary', { name: 'MD-7 Screen' })
 
   const picture = window.getByRole('img', { name: 'Your MD-7’s screen: Free Play, main page' })
@@ -33,7 +33,7 @@ test('shows the MD-7’s screen with help on it, and switches its mode', async (
   await page.keyboard.press('Space')
   await expect(window.getByRole('toolbar', { name: 'Notes' })).toHaveCount(0)
   await page.reload()
-  await page.getByRole('button', { name: 'MD-7 Screen' }).click()
+  await page.getByRole('button', { name: 'MD-7 Screen', exact: true }).click()
   await expect(window.getByRole('img', { name: /^Your MD-7’s screen/ })).toBeVisible()
   await expect(help).not.toBeChecked()
 })
