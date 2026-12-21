@@ -79,8 +79,12 @@ test('imports a folder of kits tagged by folder, flags a repeat, and acts on sev
 
   // The tick boxes are one tab stop: tick the first two from the keyboard.
   const first = page.getByRole('checkbox', { name: 'Tick Funky Groove Kick 01' })
+  // The toolbar takes the row the count was in, so ticking doesn't move the list.
+  const before = (await list.boundingBox())?.y
   await first.focus()
   await page.keyboard.press('Space')
+  await expect(page.getByRole('toolbar', { name: /^Actions for the 1 ticked/ })).toBeVisible()
+  expect((await list.boundingBox())?.y).toBe(before)
   await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('checkbox', { name: 'Tick Funky Groove Kick 02' })).toBeFocused()
   await page.keyboard.press('Space')

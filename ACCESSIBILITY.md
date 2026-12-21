@@ -61,8 +61,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   does. Each Library sample has a tick
   box; the tick boxes are one tab stop moved with the arrow keys, `Home` and `End`, and `Space`
   ticks one. Tick all shown reads as mixed when only some are ticked. While something is ticked, a
-  toolbar above the list (one tab stop, moved with the arrow keys, `Home` and `End`) offers Add to
-  slots, Export, Tags…, Role and Remove for just those samples, beside an Untick all button. Remove
+  toolbar in the row above the list (one tab stop, moved with the arrow keys, `Home` and `End`)
+  offers Add to slots, Export, Tags…, Role and Remove for just those samples, beside an Untick all
+  button. The row keeps its height, so ticking never moves the list; where it is too narrow, the
+  toolbar scrolls sideways and the focused button scrolls into view. Remove
   asks first, naming the samples and any a set uses. The same tag picker is everywhere: a popover
   from Tags… beside a Library row, the picked sample, the ticked samples and the import tray; a
   dialog from the chosen sample's Tag button or a kit key's menu. Its New tag field takes focus. The field

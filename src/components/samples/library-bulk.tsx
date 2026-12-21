@@ -1,8 +1,9 @@
 /**
- * The head of the Library list. With nothing ticked it shows how many samples are listed; with
- * some ticked, how many, a button to untick them all, and a toolbar of what can be done to just
- * those: put them in free slots, export them, tag or untag them, set their role, or remove them
- * after asking.
+ * The head of the Library list: one row of a fixed height, so ticking never moves the list. With
+ * nothing ticked it shows how many samples are listed; with some ticked, how many, then a toolbar
+ * of what can be done to just those (put them in free slots, export them, tag or untag them, set
+ * their role, or remove them after asking) and a button to untick them all. Where the row is too
+ * narrow for the toolbar, the toolbar scrolls sideways rather than wrapping.
  */
 import { Download, ListPlus, Shapes, Trash2, X } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
@@ -156,21 +157,100 @@ export function LibraryBulk({
   let item = 0
 
   return (
-    <div className="mb-1 flex flex-col gap-2">
-      <div className={cn('flex flex-col gap-2 rounded-sm p-1', count > 0 && 'bg-raised')}>
-        <div className="flex min-h-7 items-center gap-2">
-          {leading}
-          <span
-            className={cn(
-              'flex-1',
-              count > 0 ? 'text-sm text-heading' : 'text-xs text-muted-foreground',
-            )}
-          >
-            {count > 0
-              ? t('library.tickedCount', { count })
-              : t('library.shownCount', { count: shown })}
-          </span>
-          {count > 0 && (
+    <div className="mb-1">
+      <div className={cn('flex h-10 items-center gap-2 rounded-sm px-1', count > 0 && 'bg-raised')}>
+        {leading}
+        <span
+          className={cn(
+            'whitespace-nowrap',
+            count > 0 ? 'shrink-0 text-sm text-heading' : 'flex-1 text-xs text-muted-foreground',
+          )}
+        >
+          {count > 0
+            ? t('library.tickedCount', { count })
+            : t('library.shownCount', { count: shown })}
+        </span>
+        {count > 0 && (
+          <>
+            {/* Padded, so a focus ring isn't cut off by the sideways scroll. */}
+            <div className="flex min-w-0 flex-1 overflow-x-auto p-1">
+              <div
+                role="toolbar"
+                tabIndex={-1}
+                aria-label={t('library.bulk.toolbar', { count })}
+                onKeyDown={onKeyDown}
+                className="ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap"
+              >
+                {free && (
+                  <Button
+                    icon={
+                      busy === 'add' ? <DiscIcon turning /> : <ListPlus size={14} aria-hidden />
+                    }
+                    aria-disabled={noSlots || undefined}
+                    aria-describedby={noSlots ? `${id}-no-slots` : undefined}
+                    className={cn(noSlots && 'opacity-50')}
+                    onClick={() => void addToSlots()}
+                    {...itemProps(item++)}
+                  >
+                    {t('library.bulk.addToSlots')}
+                  </Button>
+                )}
+                <Button
+                  icon={
+                    busy === 'export' ? <DiscIcon turning /> : <Download size={14} aria-hidden />
+                  }
+                  onClick={() => void exportZip()}
+                  {...itemProps(item++)}
+                >
+                  {busy === 'export' ? t('library.exporting') : t('library.export')}
+                </Button>
+                <TagsPopover
+                  targets={targets}
+                  tags={tags}
+                  busy={busy !== null}
+                  onTag={(tag, on) =>
+                    actions.tagSamples(
+                      targets.map((sample) => sample.id),
+                      tag,
+                      on,
+                    )
+                  }
+                  label={t('library.bulk.tagsTitle', { count })}
+                  triggerProps={itemProps(item++)}
+                />
+                <RowMenu
+                  label={t('library.bulk.roleFor', { count })}
+                  text={t('library.bulk.role')}
+                  icon={busy === 'role' ? <DiscIcon turning /> : <Shapes size={14} aria-hidden />}
+                  variant="secondary"
+                  className=""
+                  triggerProps={itemProps(item++)}
+                  items={[
+                    {
+                      label: t('library.bulk.suggestedRoles'),
+                      onSelect: () => void applySuggested(),
+                    },
+                    { label: t('library.bulk.clearRole'), onSelect: () => void setRole(null) },
+                    ...SAMPLE_ROLES.map((role) => ({
+                      label: t(`roles.${role}`),
+                      onSelect: () => void setRole(role),
+                    })),
+                  ]}
+                />
+                <Button
+                  icon={<Trash2 size={14} aria-hidden />}
+                  onClick={() => {
+                    if (!busy) setConfirming(true)
+                  }}
+                  {...itemProps(item++)}
+                >
+                  {t('library.bulk.remove')}
+                </Button>
+                <span id={`${id}-no-slots`} hidden>
+                  {t('library.noFreeSlot')}
+                </span>
+              </div>
+            </div>
             <IconButton
               variant="quiet"
               size="icon"
@@ -178,80 +258,9 @@ export function LibraryBulk({
               icon={<X size={14} aria-hidden />}
               onClick={() => onUntick(targets.map((sample) => sample.id))}
             />
-          )}
-          {trailing}
-        </div>
-        {count > 0 && (
-          <div
-            role="toolbar"
-            tabIndex={-1}
-            aria-label={t('library.bulk.toolbar', { count })}
-            onKeyDown={onKeyDown}
-            className="flex flex-wrap items-center gap-1.5"
-          >
-            {free && (
-              <Button
-                icon={busy === 'add' ? <DiscIcon turning /> : <ListPlus size={14} aria-hidden />}
-                aria-disabled={noSlots || undefined}
-                aria-describedby={noSlots ? `${id}-no-slots` : undefined}
-                className={cn(noSlots && 'opacity-50')}
-                onClick={() => void addToSlots()}
-                {...itemProps(item++)}
-              >
-                {t('library.bulk.addToSlots')}
-              </Button>
-            )}
-            <Button
-              icon={busy === 'export' ? <DiscIcon turning /> : <Download size={14} aria-hidden />}
-              onClick={() => void exportZip()}
-              {...itemProps(item++)}
-            >
-              {busy === 'export' ? t('library.exporting') : t('library.export')}
-            </Button>
-            <TagsPopover
-              targets={targets}
-              tags={tags}
-              busy={busy !== null}
-              onTag={(tag, on) =>
-                actions.tagSamples(
-                  targets.map((sample) => sample.id),
-                  tag,
-                  on,
-                )
-              }
-              label={t('library.bulk.tagsTitle', { count })}
-              triggerProps={itemProps(item++)}
-            />
-            <RowMenu
-              label={t('library.bulk.roleFor', { count })}
-              text={t('library.bulk.role')}
-              icon={busy === 'role' ? <DiscIcon turning /> : <Shapes size={14} aria-hidden />}
-              variant="secondary"
-              className=""
-              triggerProps={itemProps(item++)}
-              items={[
-                { label: t('library.bulk.suggestedRoles'), onSelect: () => void applySuggested() },
-                { label: t('library.bulk.clearRole'), onSelect: () => void setRole(null) },
-                ...SAMPLE_ROLES.map((role) => ({
-                  label: t(`roles.${role}`),
-                  onSelect: () => void setRole(role),
-                })),
-              ]}
-            />
-            <Button
-              icon={<Trash2 size={14} aria-hidden />}
-              onClick={() => {
-                if (!busy) setConfirming(true)
-              }}
-              {...itemProps(item++)}
-            >
-              {t('library.bulk.remove')}
-            </Button>
-            <span id={`${id}-no-slots`} hidden>
-              {t('library.noFreeSlot')}
-            </span>
-          </div>
+          </>
         )}
+        {trailing}
       </div>
       {error && (
         <Toast tone="error" onDismiss={() => setError(null)}>
