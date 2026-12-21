@@ -37,6 +37,8 @@ test('plays the kit along with the virtual MD-7, cutting each sample at release'
 
   await page.goto('/kit?emulator=1')
   await expect(page.getByText('MD-7 connected')).toBeVisible()
+  // A note that comes before the kit has loaded finds no sample to play.
+  await expect(page.getByRole('button', { name: /^C4: (?!Empty)/ })).toBeVisible()
   await page.getByRole('button', { name: 'Virtual MD-7', exact: true }).click()
   const panel = page.getByRole('complementary', { name: 'Virtual MD-7' })
 

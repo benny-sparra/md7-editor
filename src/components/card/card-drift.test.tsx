@@ -34,8 +34,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// The unit's card is read over fake MIDI, a chunk at a time.
-describe('drift against the MD-7', { timeout: 20_000 }, () => {
+// The unit's card is read over fake MIDI, a chunk at a time: on a busy CI runner keeping it as a
+// new set alone has taken 19 s.
+describe('drift against the MD-7', { timeout: 45_000 }, () => {
   it('shows an edit made on the unit and takes it into the set from the keyboard', async () => {
     const { device, unit, set, user, described } = await connect()
     const slot = editOnUnit(unit, set)
@@ -67,7 +68,7 @@ describe('drift against the MD-7', { timeout: 20_000 }, () => {
     await user.click(
       await screen.findByRole('button', { name: 'Save as new set' }, { timeout: 5000 }),
     )
-    await waitFor(async () => expect(await device.sets.list()).toHaveLength(2), { timeout: 15_000 })
+    await waitFor(async () => expect(await device.sets.list()).toHaveLength(2), { timeout: 35_000 })
     expect((await device.sets.get(set.id))?.info).toEqual(set.info)
   })
 })

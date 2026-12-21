@@ -42,8 +42,12 @@ test('steps through the patches from the box, then from the editor', async ({ pa
   await expect(page.getByRole('radio', { name: 'MD-7' })).toBeChecked()
 
   // Side by side, the columns read down one and then the next.
-  const row = async (index: number) =>
-    (await page.getByRole('list', { name: 'Patches' }).locator('> li').nth(index).boundingBox())!
+  // Measured once the list has slid in, or the rows sit part of the way along.
+  const list = page.getByRole('list', { name: 'Patches' })
+  await list.evaluate((element) =>
+    Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  )
+  const row = async (index: number) => (await list.locator('> li').nth(index).boundingBox())!
   const [first, second] = [await row(0), await row(1)]
   expect(second.x).toBe(first.x)
   expect(second.y).toBeGreaterThan(first.y)
