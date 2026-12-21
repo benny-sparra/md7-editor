@@ -4,10 +4,11 @@
  * back; arrow keys, `Home` and `End` move between Sets and Enter or Space makes one active. The
  * Sets screen, in the nav, manages them.
  */
-import { Check, ChevronDown, Layers } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SdCardArt } from '@/components/card/sd-card-art'
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import type { SetsController } from '@/hooks/use-sets'
@@ -115,7 +116,7 @@ export function SetSwitcher({
         }
         className="flex w-full min-w-0 items-center gap-2 rounded-sm border border-accent bg-well px-3 py-1.5 text-left text-sm text-chrome-ink hover:border-glow sm:min-h-12"
       >
-        <Layers size={16} aria-hidden className="shrink-0 text-accent" />
+        <SdCardArt strokeWidth={4.5} className="h-5 w-4 text-accent" />
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="truncate text-chrome-ink">{name}</span>
           {markText && (
