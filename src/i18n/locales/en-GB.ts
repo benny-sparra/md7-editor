@@ -1121,7 +1121,7 @@ const enGB = {
     dropFormats: 'WAV, AIFF, MP3, FLAC or OGG files, zips of them, or whole folders.',
     choose: 'Choose files or zips',
     chooseFolder: 'Choose a folder',
-    unreadableZip: 'Couldn’t open {{names}}: not a zip this browser can read.',
+    unreadableZip: 'Couldn’t open {{names}}: not a zip this browser can read, or too large.',
     skipped_one: 'Left out {{count}} file that isn’t audio.',
     skipped_other: 'Left out {{count}} files that aren’t audio.',
     processingTitle: 'Processing',
