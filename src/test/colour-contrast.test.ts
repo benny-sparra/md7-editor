@@ -105,8 +105,10 @@ const pairings: Pairing[] = [
       minimum: TEXT,
     })),
   ),
-  // The primary action's label in each of its states, in signal orange and each screen tone.
+  // The primary action's label in each of its states, in signal orange and each screen tone, and an
+  // orange title bar's.
   ...[
+    'signal',
     'accent',
     'accent-hover',
     'accent-active',

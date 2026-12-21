@@ -62,6 +62,7 @@ test('edits a Juno patch and plays the edit, which a reload keeps', async ({ pag
   await page.keyboard.press('End')
   await expect(range.getByRole('radio', { name: '4′' })).toBeChecked()
 
+  await page.keyboard.press('Escape')
   await play.click()
   await expect.poll(async () => (await patches(page)).length).toBe(2)
   expect((await patches(page))[1]).not.toBe(factory)
@@ -71,7 +72,7 @@ test('edits a Juno patch and plays the edit, which a reload keeps', async ({ pag
   await expect(cutoff).toHaveValue('1')
   await expect(range.getByRole('radio', { name: '4′' })).toBeChecked()
 
-  await panel.getByRole('button', { name: 'Reset to factory' }).click()
+  await page.getByRole('button', { name: 'Reset to factory' }).click()
   await page
     .getByRole('dialog', { name: `Reset ${PATCH}?` })
     .getByRole('button', { name: 'Reset to factory' })
@@ -103,7 +104,7 @@ test('holds notes on the keyboard for as long as a key or the pointer is down', 
   await page.goto('/?emulator=0')
   await page.getByRole('link', { name: 'Synth' }).click()
   const key = (note: string) => page.getByRole('button', { name: `Key ${note}`, exact: true })
-  await openDetails(page, 'DX7 TAKE OFF')
+  await page.getByRole('button', { name: 'DX7 TAKE OFF', exact: true }).click()
   const notes = async () => (await sent(page)).filter((message) => /^i1n\d+l[01]Z$/.test(message))
 
   await key('C4').focus()
@@ -156,9 +157,8 @@ test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async
   await page.getByRole('link', { name: 'Synth' }).click()
   await openDetails(page, 'DX7 BRASS 1')
   const panel = page.getByRole('region', { name: 'Settings of DX7 BRASS 1' })
-  const key = page.getByRole('button', { name: 'Key C4', exact: true })
-  await key.focus()
-  await page.keyboard.press('Space')
+  // The computer keys play it, with the screen's own keys behind the dialog.
+  await page.keyboard.press('a')
   await expect.poll(async () => (await patches(page)).length).toBe(1)
 
   const operator = panel.getByRole('tabpanel', { name: 'Op 1' })
@@ -167,8 +167,7 @@ test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async
   await page.keyboard.press('ArrowUp')
   await expect(coarse).toHaveValue('1')
   await expect(operator.getByText('1.00×')).toBeVisible()
-  await key.focus()
-  await page.keyboard.press('Space')
+  await page.keyboard.press('a')
   await expect.poll(async () => (await patches(page)).length).toBe(2)
 
   const algorithm = panel.getByRole('radiogroup', { name: 'Algorithm' })
@@ -182,8 +181,7 @@ test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async
   await expect(algorithm).toBeHidden()
   await expect(change).toBeFocused()
   await expect(panel.getByRole('heading', { name: 'Algorithm 1', exact: true })).toBeVisible()
-  await key.focus()
-  await page.keyboard.press('Space')
+  await page.keyboard.press('a')
   await expect.poll(async () => (await patches(page)).length).toBe(3)
   // Each change reached the engine as a different patch.
   expect(new Set(await patches(page)).size).toBe(3)
@@ -193,7 +191,7 @@ test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async
   await expect(coarse).toHaveValue('1')
   await expect(panel.getByRole('heading', { name: 'Algorithm 1', exact: true })).toBeVisible()
 
-  await panel.getByRole('button', { name: 'Reset to factory' }).click()
+  await page.getByRole('button', { name: 'Reset to factory' }).click()
   await page
     .getByRole('dialog', { name: 'Reset DX7 BRASS 1?' })
     .getByRole('button', { name: 'Reset to factory' })

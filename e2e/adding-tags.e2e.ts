@@ -9,7 +9,7 @@ import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { openCardAsSet } from './support/sets.ts'
-import { closeImport, openImport, settled } from './support/samples.ts'
+import { closeImport, openImport } from './support/samples.ts'
 
 test('tags samples from the Library rows, the import tray, a chosen slot and a kit key’s menu', async ({
   page,
@@ -76,13 +76,13 @@ test('tags samples from the Library rows, the import tray, a chosen slot and a k
   // The slot's edit area has a Tags tab: a New tag field over chips to take a tag off.
   await page.getByRole('button', { name: 'Edit KICK' }).click()
   const area = page.getByRole('region', { name: 'Edit KICK.wav' })
-  await settled(page)
-  const before = (await area.boundingBox())?.height
+  const editor = page.getByRole('dialog', { name: 'KICK' })
+  const before = await editor.boundingBox()
   await area.getByRole('tab', { name: 'Tags' }).click()
   const panel = area.getByRole('tabpanel', { name: 'Tags' })
-  // The Tags tab keeps the height of the tab it came from, so nothing below jumps.
+  // The dialog keeps its size from tab to tab.
   await expect(panel).toBeVisible()
-  expect((await area.boundingBox())?.height).toBe(before)
+  expect(await editor.boundingBox()).toEqual(before)
   const chips = panel.getByRole('list', { name: 'Tags on KICK.wav' })
   await expect(chips).toHaveText('rims')
   // Typing opens a menu of the Library's tags; Down and Enter add one.
@@ -97,6 +97,7 @@ test('tags samples from the Library rows, the import tray, a chosen slot and a k
   await expect(chips.getByRole('button', { name: 'Take rims off KICK.wav' })).toBeFocused()
 
   // So does a kit key's menu, and the Library shows both.
+  await editor.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('link', { name: 'Pads' }).click()
   await page.getByRole('button', { name: 'Key C4 actions' }).click()
   await page.getByRole('menuitem', { name: 'Tags…' }).click()

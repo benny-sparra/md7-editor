@@ -18,8 +18,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   along the home row, with the row above for the black keys; each key says its letter. With an
   MD-7 connected, its own keys play the Set here too. The
   chosen pad's sample is named over the pads, with its tags, a favourite toggle and buttons to
-  step through the pads; a row under them opens its editor and says whether it's open, or says
-  how to fill an empty pad. Choosing another pad with an unsaved audio edit asks first. Samples
+  step through the pads; Edit opens its editor in a dialog, or on an empty pad is disabled and
+  described by how to fill it. The computer keyboard still
+  chooses and plays the pads from the dialog, and leaving a pad with an unsaved audio edit asks first. Samples
   go on a key by dragging a tile from the sample list, or without dragging by choosing the key
   and then activating a tile. Import…, over the list, opens the Import dialog the Samples screen
   uses too, and audio dragged onto the screen opens it as well. On Pads its steps say new samples
@@ -118,10 +119,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
 - **The Samples screen.** Like the Synth screen, the chosen sample is a region over the list,
   headed by its name, with Previous sample and Next sample buttons, its tags, a play button, an
   About button whose tooltip lists its details, its role, and Add to slot or Remove from set…;
-  More like this, Slice into kit… and Remove… are in its actions menu. Under them a full-width
-  Edit button, which says whether it is expanded, slides out the slot's editor, or for a Library
-  sample opens its audio editor in a dialog. Choosing another sample while an audio edit is unsaved
-  asks first. The list is one group of radio buttons, one tab stop moved with the arrow keys; each
+  More like this, Slice into kit… and Remove… are in its actions menu. Edit, beside
+  the name, opens the slot's editor, or a Library sample's audio editor, in a dialog.
+  Closing it with an unsaved audio edit asks first. The list is one group of radio buttons, one tab stop moved with the arrow keys; each
   tile is named for its sample and, in the set, its slot. Above it, the crates In this set,
   Library, Not in a set and Just imported are tabs, one tab stop moved with the arrow keys, `Home`
   and `End`, each named with its count. Search covers every crate. Import… beside the search
@@ -198,10 +198,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   The list's patches are list items; each name is a button that shows its patch there and keeps
   focus, marked as the current one, and playing a patch shows it too. Previous and Next step
   through the patches the list shows, round its ends, keep focus, and announce the patch they
-  reach. Edit sound (Edit sample for a user patch; text says so when a patch has no settings)
-  slides the editor out beneath it, over the list, and says whether
-  it's expanded; with reduced motion it opens and shuts at once. The editor stays open on the next patch picked or stepped to; a sample's
-  asks first about an unsaved audio edit. Edit sound shuts the editor again and keeps focus. Tag, named for the patch, opens the
+  reach. Edit sound (Edit sample for a user patch; disabled and described by the reason when a patch has
+  no settings) opens the editor in a dialog, where the computer keys still play the patch. A sample's asks first
+  about an unsaved audio edit before it closes. Its Close button and `Escape` close it and return focus to Edit sound. Tag, named for the patch, opens the
   Library's tag picker in a dialog; the patch's tags stand beside it as chips. A Juno-106 patch's settings can be changed: each
   panel section is a named group. Its sliders are vertical faders, native sliders, each named by its label
   and giving its value in real units. Each switch is a group of radio buttons named by its label,
@@ -235,7 +234,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   takes it off, one tab stop moved with the arrow keys as in the Library; Tags… in its menu
   opens the Library's tag picker in a dialog, suggesting the tags already on patches. Remove from set… asks first, with the dialog's Close button focused, so Enter never clears by accident. While
   the editor is open, `Space` plays and stops its audio unless focus is on a control that uses
-  `Space` itself. In a slot's Edit audio tab, Select all (or `Ctrl` or `Command` + `A`; `Escape` clears) and the
+  `Space` itself. In a slot's Edit audio tab, Select all (or `Ctrl` or `Command` + `A`; `Escape` clears, and closes the dialog when nothing is selected) and the
   two selection edges replace dragging across the waveform: the edges take the same keys as the
   trim markers, and the selection's start, end and length are shown as text. The edit tools are
   one toolbar tab stop moved with the arrow keys, `Home` and `End`; its Effects button opens a
@@ -274,7 +273,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   it. A screen reader's activate plays a short note. The computer keyboard plays the keys too,
   `A` to `K` along the home row with the row above for the black keys, and `Z` and `X` move down
   and up an octave; each key and octave button shows its letter. These single-letter shortcuts
-  work anywhere on the Synth screen except in text fields, menus and dialogs, as on Pads, and never with `Ctrl`, `Command` or `Alt`. While an
+  work anywhere on the Synth screen and in its editor, except in text fields, menus and other dialogs, as on Pads, and never with `Ctrl`, `Command` or `Alt`. While an
   MD-7 is connected, Play on is a group of two radio buttons, Browser (the default) and MD-7, one
   tab stop moved with the arrow keys, `Home` and `End`. Play
   in the Synth screen's list follows the choice too. A patch whose editor is open and a user patch

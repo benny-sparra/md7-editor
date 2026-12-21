@@ -1,9 +1,9 @@
 /**
- * Edit a Library sample's audio (docs/plan/sample-editing.md §6) in a modal dialog. Saving adds
- * the result to the Library as a new sample made from this one, which stays as it is, so the Sets
- * that use it don't change.
+ * Edit a Library sample's audio (docs/plan/sample-editing.md §6): `LibraryAudio` in a dialog of the
+ * caller's, or `LibrarySampleEditor` in its own. Saving adds the result to the Library as a new
+ * sample made from this one, which stays as it is, so the Sets that use it don't change.
  */
-import { useState } from 'react'
+import { useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useLibrarySampleEdit } from '@/hooks/use-sample-edit'
@@ -17,18 +17,22 @@ import type { AuditionController } from './types'
 interface LibrarySampleEditorProps {
   sample: LibrarySample
   audition: AuditionController
-  /** Called when the dialog closes without saving. */
+  /** Called when the editor closes without saving. */
   onClose: () => void
-  /** Called with the new sample once the edit is saved; the dialog closes. */
+  /** Called with the new sample once the edit is saved; the editor closes. */
   onSaved: (sample: LibrarySample) => void
 }
 
-export function LibrarySampleEditor({
+export function LibraryAudio({
   sample,
   audition,
   onClose,
   onSaved,
-}: LibrarySampleEditorProps) {
+  closeRef,
+}: LibrarySampleEditorProps & {
+  /** Set to this editor's close, which asks first when there are edits to lose. */
+  closeRef: Ref<() => void>
+}) {
   const { t } = useTranslation()
   const edit = useLibrarySampleEdit(sample)
   const [loop, setLoop] = useState(readLoop)
@@ -40,10 +44,10 @@ export function LibrarySampleEditor({
     if (audition.state.playing === playKey) audition.actions.stop()
     onClose()
   }
-  const ask = () => {
+  useImperativeHandle(closeRef, () => () => {
     if (dirty) setConfirming(true)
     else close()
-  }
+  })
 
   const save = async () => {
     const saved = await edit.actions.save()
@@ -55,30 +59,20 @@ export function LibrarySampleEditor({
 
   return (
     <>
-      {/* The close button and Escape ask first when there are edits to lose. */}
-      <Dialog
-        title={t('library.editTitle', { name: sample.name })}
-        onDismiss={ask}
-        onClose={close}
-        className="w-[min(56rem,calc(100vw-1rem))]"
-      >
-        <div className="p-4">
-          <AudioEditor
-            edit={edit}
-            kind="library"
-            playKey={playKey}
-            trim={null}
-            onSave={save}
-            audition={audition}
-            loop={loop}
-            onLoopChange={(value) => {
-              setLoop(value)
-              writeLoop(value)
-            }}
-            onDirtyChange={setDirty}
-          />
-        </div>
-      </Dialog>
+      <AudioEditor
+        edit={edit}
+        kind="library"
+        playKey={playKey}
+        trim={null}
+        onSave={save}
+        audition={audition}
+        loop={loop}
+        onLoopChange={(value) => {
+          setLoop(value)
+          writeLoop(value)
+        }}
+        onDirtyChange={setDirty}
+      />
       <ConfirmDialog
         open={confirming}
         title={t('sampleEdit.confirmTitle')}
@@ -93,5 +87,23 @@ export function LibrarySampleEditor({
         {t('sampleEdit.libraryConfirmBody')}
       </ConfirmDialog>
     </>
+  )
+}
+
+export function LibrarySampleEditor(props: LibrarySampleEditorProps) {
+  const { t } = useTranslation()
+  const closeEditor = useRef<() => void>(null)
+  return (
+    // The close button and Escape ask first when there are edits to lose.
+    <Dialog
+      title={t('library.editTitle', { name: props.sample.name })}
+      onDismiss={() => closeEditor.current?.()}
+      onClose={props.onClose}
+      className="w-[min(56rem,calc(100vw-1rem))]"
+    >
+      <div className="p-4">
+        <LibraryAudio {...props} closeRef={closeEditor} />
+      </div>
+    </Dialog>
   )
 }

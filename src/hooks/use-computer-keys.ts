@@ -8,10 +8,11 @@ type WithKeyboard = Navigator & { keyboard?: { getLayoutMap?: () => Promise<Layo
 
 /**
  * Typing here is text or another widget's keys, not playing. Sliders, radio buttons and tick boxes
- * take no letters, so a sound can be played straight after moving its knob.
+ * take no letters, so a sound can be played straight after moving its knob. A dialog marked
+ * `data-plays-keys`, such as a sound's editor, leaves the letters to the keys too.
  */
 const OWN_KEYS =
-  'input:not([type="range"], [type="radio"], [type="checkbox"]), textarea, select, [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"], [popover], [role="menu"]'
+  'input:not([type="range"], [type="radio"], [type="checkbox"]), textarea, select, [contenteditable]:not([contenteditable="false"]), dialog:not([data-plays-keys]), [role="dialog"], [popover], [role="menu"]'
 
 export function ownsKeys(target: EventTarget | null) {
   return target instanceof Element && target.closest(OWN_KEYS) !== null

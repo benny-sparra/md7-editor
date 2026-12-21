@@ -1,6 +1,5 @@
 /** Trim and tune on Samples (docs/v1-spec.md §5.3), on the emulator's demo set. */
 import { expect, test } from '@playwright/test'
-import { settled } from './support/samples.ts'
 
 test('trims a slot with the pointer and the keyboard, plays it and shortens the slot', async ({
   page,
@@ -13,16 +12,14 @@ test('trims a slot with the pointer and the keyboard, plays it and shortens the 
   await expect(tile).toContainText('0.60 s')
 
   await tile.getByText('KICK', { exact: true }).click()
-  const bar = page.getByRole('button', { name: 'Edit KICK' })
-  await bar.click()
+  const edit = page.getByRole('button', { name: 'Edit KICK' })
+  await edit.click()
   const editor = page.getByRole('region', { name: 'Edit KICK.wav' })
   await expect(editor.getByRole('tab', { name: 'Trim and tune' })).toHaveAttribute(
     'aria-selected',
     'true',
   )
   await expect(editor.getByText('Loading waveform…')).toHaveCount(0)
-  // The drawer has finished sliding out, so the markers stay put under the pointer.
-  await settled(page)
   const start = editor.getByRole('slider', { name: 'Trim start' })
   const end = editor.getByRole('slider', { name: 'Trim end' })
   await expect(end).toHaveAttribute('aria-valuetext', 'End of file')
@@ -54,8 +51,8 @@ test('trims a slot with the pointer and the keyboard, plays it and shortens the 
   await editor.getByRole('button', { name: 'Stop' }).click()
   await expect(editor.locator('[data-playhead]')).toHaveCount(0)
 
-  // The row the editor slid out of shuts it.
-  await bar.click()
+  await page.keyboard.press('Escape')
   await expect(editor).toHaveCount(0)
+  await expect(edit).toBeFocused()
   await expect(tile).toContainText(`${((25_920 - startFrame) / 48_000).toFixed(2)} s`)
 })

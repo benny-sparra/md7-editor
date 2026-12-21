@@ -51,7 +51,7 @@ describe('SamplesScreen', () => {
     screen.getByRole('tabpanel', { name: /^Library/ })
   })
 
-  it('steps through the list from the chosen sample, and folds out a slot’s editor', async () => {
+  it('steps through the list from the chosen sample, and opens a slot’s editor', async () => {
     const { user } = await renderSamples(withCard())
     const first = await screen.findByRole('radio', { name: /, slot 258$/ }, { timeout: 10_000 })
     expect((first as HTMLInputElement).checked).toBe(true)
@@ -68,11 +68,9 @@ describe('SamplesScreen', () => {
 
     await openSlot(user, 258)
     screen.getByRole('slider', { name: 'Trim start' })
-    const bar = screen.getByRole('button', { name: 'Edit KICK' })
-    expect(bar.getAttribute('aria-expanded')).toBe('true')
-    await user.click(bar)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('slider', { name: 'Trim start' })).toBeNull()
-    expect(document.activeElement).toBe(bar)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit KICK' }))
   })
 
   it('puts a Library sample no set uses in a free slot from the strip under it', async () => {
@@ -95,8 +93,12 @@ describe('SamplesScreen', () => {
     await screen.findByRole('tab', { name: /^Library\s*10$/ }, { timeout: 10_000 })
     await user.click(screen.getByRole('tab', { name: /^Not in a set/ }))
     await user.click(await screen.findByRole('radio', { name: 'Clap' }))
-    // With no slot, the row under it opens the audio editor in a dialog instead.
-    screen.getByRole('button', { name: 'Edit audio of Clap…' })
+    // With no slot, its editor is the audio editor alone.
+    await user.click(screen.getByRole('button', { name: 'Edit audio of Clap…' }))
+    const editor = screen.getByRole('dialog', { name: 'Clap' })
+    await within(editor).findByRole('group', { name: 'Edit audio' })
+    expect(within(editor).queryByRole('tab')).toBeNull()
+    await user.click(within(editor).getByRole('button', { name: 'Close' }))
     const slot = screen.getByRole('combobox', { name: 'Slot for Clap' }) as HTMLSelectElement
     const free = slot.value
     await user.click(screen.getByRole('button', { name: 'Add to slot' }))

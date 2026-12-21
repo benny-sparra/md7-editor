@@ -219,9 +219,8 @@ describe('SampleEditor', () => {
     const kick = (await device.library.list()).find((sample) => sample.name === 'KICK')!
     await device.library.update(kick.id, { tags: ['boom', 'a very long tag name for a kick drum'] })
     // Shut and opened again, the editor reads the tags afresh.
-    const bar = screen.getByRole('button', { name: 'Edit KICK' })
-    await user.click(bar)
-    await user.click(bar)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Edit KICK' }))
     const area = screen.getByRole('region', { name: 'Edit KICK.wav' })
     await user.click(within(area).getByRole('tab', { name: 'Tags' }))
     const chips = await within(area).findByRole('list', { name: 'Tags on KICK.wav' })
@@ -246,12 +245,13 @@ describe('SampleEditor', () => {
     )
   })
 
-  it('plays the trim from the trim tab’s tool row, with a playhead', async () => {
+  it('plays the trim under the trim tab, with a playhead', async () => {
     const { user, device } = await openEditAudio()
     await user.click(screen.getByRole('tab', { name: 'Trim and tune' }))
     const panel = screen.getByRole('tabpanel', { name: 'Trim and tune' })
-    await user.click(within(panel).getByRole('button', { name: 'Play trimmed' }))
-    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Stop' })).toBeTruthy())
+    await user.click(screen.getByRole('button', { name: 'Play trimmed' }))
+    const editor = within(screen.getByRole('dialog', { name: 'KICK' }))
+    await waitFor(() => expect(editor.getByRole('button', { name: 'Stop' })).toBeTruthy())
     await waitFor(() =>
       expect(panel.querySelector<HTMLElement>('[data-playhead]')?.hidden).toBe(false),
     )
@@ -288,6 +288,7 @@ describe('SampleEditor', () => {
 
   it('asks before taking a slot out of the set, and keeps it on cancel', async () => {
     const { user } = await openEditAudio()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
     await user.click(screen.getByRole('radio', { name: /, slot 259$/ }))
     await user.click(screen.getByRole('button', { name: 'Remove from set…' }))
     const dialog = screen.getByRole('dialog', { name: 'Clear slot 259?' })
@@ -318,40 +319,71 @@ describe('SampleEditor', () => {
         }).textContent,
       ).toMatch(/\(saved\)$/),
     )
+    // It stays on the slot, which now plays another Library sample, and so does the choice after.
+    await screen.findByRole('dialog', { name: 'KICK-edit' })
+    expect(screen.getByText(/^Saved as kits\/808\/KICK-edit\.wav\./)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(
+      (screen.getByRole('radio', { name: 'KICK-edit, slot 258' }) as HTMLInputElement).checked,
+    ).toBe(true)
   })
 
-  it('shuts from the row it slid out of, asking first about unsaved edits', async () => {
+  it('closes from its dialog, asking first about unsaved edits', async () => {
     const { user } = await openEditAudio()
-    const bar = screen.getByRole('button', { name: 'Edit KICK' })
-    expect(bar.getAttribute('aria-expanded')).toBe('true')
     await effect(user, 'Reverse')
-    await user.click(bar)
-    const dialog = screen.getByRole('dialog', { name: 'Discard unsaved edits?' })
-    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }))
+    const editor = screen.getByRole('dialog', { name: 'KICK' })
+    const close = within(editor).getAllByRole('button', { name: 'Close' })[0]!
+    await user.click(close)
+    const question = screen.getByRole('dialog', { name: 'Discard unsaved edits?' })
+    await user.click(within(question).getByRole('button', { name: 'Keep editing' }))
     expect(screen.getByRole('group', { name: 'Edit audio' })).toBeTruthy()
-    await user.click(bar)
-    await user.click(
-      within(screen.getByRole('dialog', { name: 'Discard unsaved edits?' })).getByRole('button', {
-        name: 'Discard and close',
-      }),
-    )
-    expect(screen.queryByRole('group', { name: 'Edit audio' })).toBeNull()
-    expect(bar.getAttribute('aria-expanded')).toBe('false')
-    // With nothing unsaved, the row opens and shuts it at once.
-    await user.click(bar)
-    expect(bar.getAttribute('aria-expanded')).toBe('true')
-    await user.click(bar)
-    expect(bar.getAttribute('aria-expanded')).toBe('false')
+    // Escape asks too.
+    fireEvent(editor, new Event('cancel', { cancelable: true }))
+    await user.click(screen.getByRole('button', { name: 'Discard and close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit KICK' }))
+    // With nothing unsaved, it closes at once.
+    await user.click(screen.getByRole('button', { name: 'Edit KICK' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('asks before choosing another sample with unsaved edits', async () => {
+  it('clears the selection with Escape before the dialog closes', async () => {
+    const { user, editor } = await openEditAudio()
+    await user.click(within(editor).getByRole('button', { name: 'Select all' }))
+    tool('Zoom in').focus()
+    // A prevented key press is what keeps the browser from closing the dialog.
+    expect(fireEvent.keyDown(tool('Zoom in'), { key: 'Escape' })).toBe(false)
+    expect(within(editor).queryByRole('button', { name: 'Clear selection' })).toBeNull()
+    expect(fireEvent.keyDown(tool('Zoom in'), { key: 'Escape' })).toBe(true)
+
+    // As after dragging across the waveform, when focus is on the dialog round the editor.
+    const dialog = screen.getByRole('dialog', { name: 'KICK' })
+    await user.click(within(editor).getByRole('button', { name: 'Select all' }))
+    expect(fireEvent.keyDown(dialog, { key: 'Escape' })).toBe(false)
+    // Not while another tab is in front.
+    await user.click(within(editor).getByRole('button', { name: 'Select all' }))
+    await user.click(screen.getByRole('tab', { name: 'Trim and tune' }))
+    expect(fireEvent.keyDown(dialog, { key: 'Escape' })).toBe(true)
+  })
+
+  it('plays with Space in its dialog, but not behind a question', async () => {
     const { user } = await openEditAudio()
+    await user.click(screen.getByRole('tab', { name: 'Trim and tune' }))
+    const editor = within(screen.getByRole('dialog', { name: 'KICK' }))
+    act(() => (document.activeElement as HTMLElement).blur())
+    await user.keyboard(' ')
+    await editor.findByRole('button', { name: 'Stop' })
+    await user.keyboard(' ')
+    await screen.findByRole('button', { name: 'Play trimmed' })
+
+    await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
     await effect(user, 'Reverse')
-    await user.click(screen.getByRole('radio', { name: /, slot 259$/ }))
-    const dialog = screen.getByRole('dialog', { name: 'Discard unsaved edits?' })
-    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }))
-    expect(screen.getByRole('heading', { level: 2, name: 'KICK' })).toBeTruthy()
-    expect(screen.getByRole('group', { name: 'Edit audio' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    screen.getByRole('dialog', { name: 'Discard unsaved edits?' })
+    act(() => (document.activeElement as HTMLElement).blur())
+    await user.keyboard(' ')
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
   })
 
   it('remembers the zero-crossing snap', async () => {

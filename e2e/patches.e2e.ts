@@ -20,18 +20,15 @@ test('lists user patches after the factory ones and edits one under its name', a
   await panel.getByRole('button', { name: 'KICK.wav', exact: true }).click()
   const shown = page.getByRole('region', { name: 'KICK.wav' })
   await shown.getByRole('button', { name: 'Edit sample' }).click()
-  await expect(shown.getByRole('tab', { name: 'Trim and tune' })).toBeVisible()
-  await expect(shown.getByRole('tab', { name: 'Edit audio' })).toBeVisible()
-  // It slides shut, and is gone once it has.
-  const edit = shown.getByRole('button', { name: 'Edit sample' })
-  await expect(edit).toHaveAttribute('aria-expanded', 'true')
-  await edit.click()
-  await expect(edit).toHaveAttribute('aria-expanded', 'false')
-  await expect(shown.locator('[role="tab"]')).toHaveCount(0)
-  await expect(edit).toBeFocused()
+  const editor = page.getByRole('dialog', { name: 'KICK.wav' })
+  await expect(editor.getByRole('tab', { name: 'Trim and tune' })).toBeVisible()
+  await expect(editor.getByRole('tab', { name: 'Edit audio' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(editor).toHaveCount(0)
+  await expect(shown.getByRole('button', { name: 'Edit sample' })).toBeFocused()
 })
 
-test('steps through the patches from the box, then from the editor', async ({ page }) => {
+test('steps through the patches from the box, before and after editing one', async ({ page }) => {
   await page.goto('/?emulator=1')
   await page.getByRole('link', { name: 'Synth' }).click()
   const box = (name: string) => page.getByRole('region', { name, exact: true })
@@ -59,8 +56,10 @@ test('steps through the patches from the box, then from the editor', async ({ pa
   await expect(next).toBeFocused()
 
   await page.getByRole('button', { name: 'Edit sound' }).click()
+  await expect(page.getByRole('region', { name: 'Settings of Juno A12 Brass Swell' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await next.click()
-  await expect(page.getByRole('region', { name: 'Settings of Juno A13 Trumpet' })).toBeVisible()
   await expect(
     page.getByRole('list', { name: 'Patches' }).locator('[aria-current="true"]'),
   ).toHaveText(/Juno A13 Trumpet/)
@@ -153,6 +152,7 @@ test('saves an edited patch to the card, then takes it off once it’s reset', a
   await settings.getByRole('slider').first().press('ArrowUp')
   await expect(page.getByRole('button', { name: 'Reset to factory' })).toBeVisible()
 
+  await page.keyboard.press('Escape')
   const save = page.getByRole('button', { name: 'Save edits to SD card' })
   await save.click()
   await page.getByRole('button', { name: 'Choose card…' }).click()
@@ -165,9 +165,13 @@ test('saves an edited patch to the card, then takes it off once it’s reset', a
   await expect(page.getByText(/^Edited patches saved\./)).toBeVisible()
   expect(await readCardFile(page, 'typical', 'patches.txt')).toMatch(/^MD7-PATCHES 1\n1 v1\S+\n$/)
 
+  await page.getByRole('button', { name: 'Edit sound' }).click()
   await page.getByRole('button', { name: 'Reset to factory' }).click()
   const reset = page.getByRole('dialog', { name: 'Reset Juno A12 Brass Swell?' })
   await reset.getByRole('button', { name: 'Reset to factory' }).click()
+  // Focus is on the settings again, once the question has gone.
+  await expect(settings).toBeFocused()
+  await page.keyboard.press('Escape')
   await save.click()
   await expect(
     dialog.getByRole('region', { name: 'Going back to the factory sound' }),

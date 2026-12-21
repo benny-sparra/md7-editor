@@ -1,6 +1,6 @@
 /**
  * F3: assign the 13 keys (C4–C5) to slots (docs/v1-spec.md §6), laid out as the Synth screen is:
- * the chosen key's sample over the key bed, with the editor that slides out under them, then the
+ * the chosen key's sample over the key bed, with an editor in a dialog, then the
  * list of slots. Pick a key, then click a tile to put it there, or drag a tile onto any key. An
  * audio file from the computer joins the list, by way of the Library. The tabs, tag select and
  * favourites switch filter the list, and the search narrows it by slot number, name or path.
@@ -44,7 +44,12 @@ import { Switch } from '@/components/ui/switch'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { KeyRipple } from '@/components/device/key-ripple'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
-import { NowPlaying, SampleArt, SampleLine } from '@/components/patches/now-playing'
+import {
+  NowPlaying,
+  SAMPLE_EDITOR_SIZE,
+  SampleArt,
+  SampleLine,
+} from '@/components/patches/now-playing'
 import { TagsDialog } from '@/components/samples/tags-dialog'
 import { TrimEditor } from '@/components/samples/trim-editor'
 import { PadTags } from './pad-tags'
@@ -141,8 +146,6 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
   const closeEditor = useRef<() => void>(null)
   // What to do once the editor has agreed to let its edit go.
   const leaving = useRef<(() => void) | null>(null)
-  // Whether it had an unsaved edit to ask about first.
-  const asked = useRef(false)
   const editButton = useRef<HTMLButtonElement>(null)
   const listTitleId = useId()
   const cratesId = useId()
@@ -210,45 +213,36 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
   // The chosen pad's slot, when something is in it.
   const chosen = used.find((row) => row.slot === pad.slot)
   const chosenSample = chosen && set.state.files[chosen.record.file.toLowerCase()]
-  const editing = editorOpen && chosen !== undefined
-  /**
-   * Does something that may change what the open editor shows. An unsaved edit asks first, and
-   * nothing happens unless it's let go.
-   */
-  const leaveEditor = (then: () => void) => {
-    if (!editing || !closeEditor.current) return then()
-    leaving.current = then
-    asked.current = false
+  /** Closes the editor. An unsaved edit has been let go by now. */
+  const shutEditor = () => {
+    leaving.current = null
+    audition.actions.stop()
+    setEditorOpen(false)
+    editButton.current?.focus()
+  }
+  const select = (key: number) => {
+    if (key === selected) return
+    // An unsaved edit asks first, and the pad stays chosen unless it's let go.
+    if (!editorOpen || !closeEditor.current || pads[key].slot === pad.slot) {
+      setSelected(key)
+      return
+    }
+    leaving.current = () => setSelected(key)
     closeEditor.current()
-    // With nothing to ask about, it has closed already.
-    asked.current = leaving.current !== null
   }
   const onEditorClose = () => {
     const then = leaving.current
     leaving.current = null
-    if (then) {
-      // The editor stays out, on whatever is chosen next, unless an edit was discarded.
-      if (asked.current) setEditorOpen(false)
-      then()
-    } else {
-      setEditorOpen(false)
-      editButton.current?.focus()
-    }
+    if (!then) return shutEditor()
+    // The editor stays open, on the pad chosen instead.
+    audition.actions.stop()
+    then()
   }
-  const select = (key: number) => {
-    if (key === selected) return
-    if (pads[key].slot === pad.slot) setSelected(key)
-    else leaveEditor(() => setSelected(key))
-  }
-  /** Changes what's on a key, which the editor only minds when it's the chosen one. */
-  const change = (key: number, then: () => void) => (key === selected ? leaveEditor(then) : then())
-  const clear = (key: number) => change(key, () => kit.actions.clear(key))
+  const clear = (key: number) => kit.actions.clear(key)
   const assign = (key: number, slot: SlotNumber) => {
     if (pads[key].slot === slot) return
-    change(key, () => {
-      kit.actions.assign(key, slot)
-      setLanded((current) => ({ key, count: (current?.count ?? 0) + 1 }))
-    })
+    kit.actions.assign(key, slot)
+    setLanded((current) => ({ key, count: (current?.count ?? 0) + 1 }))
   }
   const importer = useImporter()
   // Once files go into the import queue, show the whole list, so what arrives isn't filtered out.
@@ -298,14 +292,9 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
     setDragging(false)
     const slot = Number(event.dataTransfer.getData(SLOT_MIME))
     if (used.some((row) => row.slot === slot)) {
-      // One question at most: a drop on another key leaves the chosen one, then fills that.
-      if (key === selected) assign(key, slot)
-      else
-        leaveEditor(() => {
-          kit.actions.assign(key, slot)
-          setLanded((current) => ({ key, count: (current?.count ?? 0) + 1 }))
-          setSelected(key)
-        })
+      kit.actions.assign(key, slot)
+      setLanded((current) => ({ key, count: (current?.count ?? 0) + 1 }))
+      setSelected(key)
     }
   }
 
@@ -344,11 +333,10 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
             ? t('kit.noFavourites')
             : t('kit.noUnused')
 
-  return (
-    <div className="flex flex-1 flex-col gap-4">
-      <h2 className="sr-only">{t('kit.title')}</h2>
+  const notices = (
+    <>
       {/* The open editor says it itself. */}
-      {auditionError && !editing && (
+      {auditionError && !(editorOpen && chosen) && (
         <Toast tone="error" onDismiss={dismissAuditionError}>
           {errorMessage(t, auditionError)}
         </Toast>
@@ -372,6 +360,12 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
           {swapNote.text}
         </Toast>
       )}
+    </>
+  )
+
+  return (
+    <div className="flex flex-1 flex-col gap-4">
+      <h2 className="sr-only">{t('kit.title')}</h2>
       <NowPlaying
         name={withoutWav(selectedName)}
         facts={[
@@ -508,7 +502,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
                               ? [
                                   {
                                     label: t(`kitFill.swap.${fill.roleOf(key)!}`),
-                                    onSelect: () => change(key, () => void swap(key)),
+                                    onSelect: () => void swap(key),
                                   },
                                 ]
                               : []),
@@ -527,16 +521,19 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
         editLabel={t('kit.now.edit', { name: withoutWav(selectedName) })}
         noEditLabel={t('kit.now.nothing', { note: selectedNote })}
         editRef={editButton}
-        editing={editing}
-        onEdit={
-          chosen
-            ? () => {
-                if (!editing) return setEditorOpen(true)
-                leaving.current = null
-                closeEditor.current?.()
-              }
-            : null
-        }
+        editing={editorOpen}
+        onEdit={chosen ? () => setEditorOpen(true) : null}
+        onDismiss={() => {
+          leaving.current = null
+          // An empty pad has no edit to ask about.
+          ;(closeEditor.current ?? shutEditor)()
+        }}
+        onClose={shutEditor}
+        notices={notices}
+        editor={{
+          className: SAMPLE_EDITOR_SIZE,
+          nothing: t('kit.now.nothingToEdit', { note: selectedNote }),
+        }}
       >
         {chosen && (
           <TrimEditor
@@ -552,10 +549,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
               setTagged((count) => count + 1)
             }}
             onClose={onEditorClose}
-            // The row it slides out from shuts it.
-            hideClose
-            // Not while it shuts, when there's nothing left to ask about.
-            closeRef={editing ? closeEditor : undefined}
+            closeRef={closeEditor}
           />
         )}
       </NowPlaying>
