@@ -4,18 +4,14 @@
  * sound, then eases back. With reduced motion it stays still. Decoration: the caller hides it from
  * assistive technology.
  */
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 import { useDevice } from '@/lib/device/device-provider'
-import { SCOPE_INPUT, WAVE_WINDOW, scopeTrace } from '@/lib/patches/waveform'
+import { SCOPE_GAIN, SCOPE_INPUT, WAVE_WINDOW, scopeTrace } from '@/lib/patches/waveform'
+import { WaveGlow } from './wave-glow'
 
 /** How far the resting wave drifts, in samples a second: a turn of the note every six or so. */
 const DRIFT = 20
-/**
- * AMY leaves room for many notes at once, so one alone is drawn larger, and `tanh` rounds off what
- * would then go past the edges.
- */
-const GAIN = 10
 /** Quieter than this is silence. */
 const SILENCE = 0.002
 /** How long silence lasts before the patch's wave comes back, and before the scope stops looking. */
@@ -37,7 +33,7 @@ function wavePath(wave: readonly number[], offset: number, live = 0, sound?: rea
   let path = ''
   for (let i = 0; i < WAVE_WINDOW; i++) {
     const rest = wave[(first + i) % wave.length]
-    const y = sound ? rest + (Math.tanh(sound[i] * GAIN) - rest) * live : rest
+    const y = sound ? rest + (Math.tanh(sound[i] * SCOPE_GAIN) - rest) * live : rest
     path += `${i ? 'L' : 'M'}${(i - shift).toFixed(2)} ${(50 - y * 46).toFixed(1)}`
   }
   return path
@@ -46,13 +42,20 @@ function wavePath(wave: readonly number[], offset: number, live = 0, sound?: rea
 export function PatchScope({ wave }: { wave: readonly number[] }) {
   const { synth } = useDevice()
   const line = useRef<SVGPathElement>(null)
+  const glow = useRef<SVGGElement>(null)
   const shown = useRef(wave)
   const offset = useRef(0)
 
+  /** Draws the line, and the halo along it. */
+  const trace = useCallback((d: string) => {
+    line.current?.setAttribute('d', d)
+    for (const path of glow.current?.children ?? []) path.setAttribute('d', d)
+  }, [])
+
   useEffect(() => {
     shown.current = wave
-    line.current?.setAttribute('d', wavePath(wave, offset.current))
-  }, [wave])
+    trace(wavePath(wave, offset.current))
+  }, [wave, trace])
 
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -81,8 +84,7 @@ export function PatchScope({ wave }: { wave: readonly number[] }) {
         listening = reading && (live > 0 || quiet < STOP_MS)
         if (!listening) live = 0
       }
-      line.current?.setAttribute(
-        'd',
+      trace(
         wavePath(
           shown.current,
           offset.current,
@@ -97,7 +99,7 @@ export function PatchScope({ wave }: { wave: readonly number[] }) {
       if (reduced?.matches) {
         listening = false
         live = 0
-        line.current?.setAttribute('d', wavePath(shown.current, offset.current))
+        trace(wavePath(shown.current, offset.current))
         return
       }
       before = performance.now()
@@ -115,16 +117,17 @@ export function PatchScope({ wave }: { wave: readonly number[] }) {
       reduced?.removeEventListener('change', start)
       cancelAnimationFrame(frame)
     }
-  }, [synth])
+  }, [synth, trace])
 
   return (
     <svg
       viewBox={`0 0 ${WAVE_WINDOW - 1} 100`}
       preserveAspectRatio="none"
-      className="absolute inset-0 m-auto h-3/5 w-[min(90%,26rem)] overflow-visible stroke-heading"
+      className="absolute inset-0 m-auto h-3/5 w-[min(90%,26rem)] overflow-visible stroke-glow"
       fill="none"
     >
       <path ref={line} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <WaveGlow ref={glow} />
     </svg>
   )
 }

@@ -9,6 +9,7 @@ import { KIT_FIRST_NOTE, type SlotRecord } from '@/lib/card/types'
 import { playbackRate, trimSeconds, wavToAudioBuffer } from '@/lib/device/audio'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
+import { speakers } from '@/lib/device/heard'
 import type { AudioContextLike, AudioSourceLike } from '@/lib/device/types'
 import { readWavInfo } from '@/lib/wav/read'
 import type { AudioSource } from './use-set'
@@ -207,7 +208,7 @@ export function useAudition(): { state: AuditionState; actions: AuditionActions 
         KIT_FIRST_NOTE + (options.semitones ?? 0),
         options.cents ?? 0,
       )
-      node.connect(audio.destination)
+      node.connect(speakers(audio))
       node.addEventListener('ended', () => {
         if (source.current !== node) return
         source.current = null
