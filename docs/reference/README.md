@@ -11,6 +11,10 @@ Researched 2026-12-01 from:
 All repos were cloned at their HEAD on 2026-12-01 (shallow). `file:line` citations refer to those
 commits: display `a58eecc`, foc `f144708`, sound engine `a169f97`, protocol `03ad6a7`.
 
+Exception: sections 4 (Sequencer) and 5 (Drum Looper) of doc 05 were updated on 2026-12-21 to
+display `c20616e0` (protocol `4f00353`), with the related NVS keys, editor notes and MIDI clock
+details. Everything else in those docs still describes the older commits unless it says otherwise.
+
 | Doc                                                                      | Contents                                                                                                           |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | [01-product-and-hardware.md](01-product-and-hardware.md)                 | Product, marketing claims, hardware spec, ports, modes and controls, firmware flasher                              |
@@ -30,11 +34,12 @@ commits: display `a58eecc`, foc `f144708`, sound engine `a169f97`, protocol `03a
   notes plus CC1 (velocity mirror), and CC7 is advertised but broken. Upstream work since then
   (CC7 and three other fixes merged; MIDI input in review) is tracked in
   [`../upstream/firmware-progress.md`](../upstream/firmware-progress.md).
+  MIDI clock and transport have since been added: see doc 10.
 - USB-MIDI device: VID `0x303A` PID `0x4D37`, product "MD-7 MIDI + HID". BLE name "MD-7 MIDI".
 - Board A exposes a USB-Serial-JTAG text console (`303A:1001`) on the Power-In port, reachable via Web Serial.
 - 258 factory patches (0–127 Juno-106, 128–255 DX7, 256 piano, 257 amyboard) plus user WAV slots 258–359.
-- Persistent state: SD `load_info.json` (kits/slots), plus a few NVS settings. Sound tweaks and
-  sequencer patterns are not saved.
+- Persistent state: SD `load_info.json` (kits/slots), plus NVS settings and, since display
+  `c20616e0`, the Sequencer and Drum Looper. Free Play sound tweaks are not saved.
 
 Note: docs 04–07 were written by research subagents and spot-checked, not line-by-line verified.
 Where the code and the header comments disagree, the docs follow the code.

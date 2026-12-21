@@ -9,7 +9,7 @@ Source roots. All `file:line` citations are relative to these:
 
 The wire format for each `CMD_*` is in `03-internal-uart-protocol.md`. This page lists only the payload that Board A actually builds (`main/comm/sound_comm.c`, `main/comm/motor_comm.c`).
 
-> **External MIDI is output only.** (Board C → A MIDI input is in review upstream, with a proposed map for what Board A does with it: see [`../upstream/firmware-progress.md`](../upstream/firmware-progress.md).) Board A never parses incoming MIDI or SysEx. Every "editor channel" listed below is an internal UART command or an NVS/SD location. An editor needs new firmware: either a SysEx/USB-CDC handler on Board C that forwards to A, or a handler on A itself.
+> **External MIDI is output only.** (Board C → A MIDI input is in review upstream, with a proposed map for what Board A does with it: see [`../upstream/firmware-progress.md`](../upstream/firmware-progress.md).) Board A never parses incoming MIDI or SysEx. Every "editor channel" listed below is an internal UART command or an NVS/SD location. An editor needs new firmware: either a SysEx/USB-CDC handler on Board C that forwards to A, or a handler on A itself. Newer firmware does follow MIDI clock and transport (§4.7).
 
 ---
 
@@ -239,7 +239,9 @@ The patch is the shared Free Play/SFX patch, sent with `CMD_SET_SOUND_FX` (`:813
 
 Files: `main/modes/mode_sequencer.[ch]`, `main/ui/ui_sequencer_mode.c`.
 
-### 4.1 Data model (`main/modes/mode_sequencer.c:59-106`)
+> Sections 4 and 5 describe display `c20616e0` (protocol `4f00353` for `proto:` lines). The rest of this page still describes display `a58eecc`, unless it says otherwise.
+
+### 4.1 Data model (`main/modes/mode_sequencer.c:61-108`, `mode_sequencer.h:38-42`)
 
 ```c
 #define SEQ_TRACKS 4   SEQ_KEYS 13   SEQ_FX_COUNT 6   SEQ_BARS_MAX 99   SEQ_TS_COUNT 18
@@ -272,81 +274,109 @@ typedef struct {
 } seq_track_t;
 ```
 
-- **Step** = one beat of the time signature (x/2 → half, x/4 → quarter, x/8 → eighth). Loop length = `bars × numerator` steps, capped at 891 (`track_loop`, `:268-274`). Ticks per step = `48·4/den`.
-- **Storage**: `891 × 13 × 6 B ≈ 69.5 KB` per track in PSRAM (`storage_alloc`, `:1813+`). If allocation fails, the fallback is 128 steps per track in internal RAM.
-- **Persist: none.** Patterns, track settings, BPM and time signature are RAM only. They survive mode exits ("patterns kept", `:1999`) but are lost on reboot. There is no NVS or SD save or load.
+- **Step** = one beat of the time signature (x/2 → half, x/4 → quarter, x/8 → eighth). Loop length = `bars × numerator` steps, capped at 891 (`track_loop`, `:276-282`). Ticks per step = `48·4/den`.
+- **Storage**: `891 × 13 × 6 B ≈ 69.5 KB` per track in PSRAM (`storage_alloc`, `:2130-2167`). If allocation fails, the fallback is 128 steps per track in internal RAM.
+- **Persist:** patterns, track settings, BPM and time signature are saved to Board A NVS (§4.6). Nothing goes to the SD card.
 
-### 4.2 Track parameters (Track popup, AUX2 double-tap; `popup_adjust`, `:965-1036`)
+### 4.2 Track parameters (Track popup, AUX2 double-tap; `popup_adjust`, `:968-1087`)
 
-The popup has 5 items for NOTES tracks (TYPE · LOOP BARS · PATCH · OCTAVE · VOLUME) and 4 for SAMPLER tracks (TYPE · LOOP BARS · KEYS · VOLUME) (`:912-920`). M0 selects an item and M1 (101-detent value knob) adjusts it.
+The popup has 5 items for NOTES tracks (TYPE · LOOP BARS · PATCH · OCTAVE · VOLUME) and 4 for SAMPLER tracks (TYPE · LOOP BARS · KEYS · VOLUME) (`:921-931`). M0 selects an item and M1 (101-detent value knob) adjusts it.
 
-| UI row         | Field    | Range                                                                            | Step                       | Default (`defaults_init`, `:1789-1811`) | Display                                 | Wire to Board C                                                                                                                                                                                      |
-| -------------- | -------- | -------------------------------------------------------------------------------- | -------------------------- | --------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TYPE           | `type`   | NOTES / SAMPLER                                                                  | M1 direction (+ = SAMPLER) | NOTES                                   | "NOTES"/"SAMPLER"                       | `CMD_SEQ_TRK_SETUP 0x80 {track, type, patch_lo, patch_hi}` (debounced)                                                                                                                               |
-| LOOP BARS      | `bars`   | 1..99                                                                            | ±1                         | 1                                       | "%u"                                    | none (Board A clock)                                                                                                                                                                                 |
-| PATCH (NOTES)  | `patch`  | 0..257, wraps                                                                    | ±1                         | 0                                       | "#%03u &lt;name&gt;"                    | `CMD_SEQ_TRK_SETUP`                                                                                                                                                                                  |
-| OCTAVE (NOTES) | `octave` | −2..+2                                                                           | ±1                         | 0                                       | "%+d"                                   | none (Board A transposes note numbers)                                                                                                                                                               |
-| VOLUME         | `volume` | 0..127                                                                           | ±2 per detent              | 127                                     | "%u"                                    | `CMD_SEQ_TRK_PARAM 0x83 {track, SEQ_TRK_PARAM_VOL=6, muted?0:vol}`                                                                                                                                   |
-| KEYS (SAMPLER) | `kit[k]` | sound index 0..114: 0 = NONE, 1..12 = drums, 13..114 = WAV slots 258..359, wraps | ±1                         | all NONE                                | "C4: DRUM 35 KICK" / "C4: WAV 270 name" | `CMD_SEQ_TRK_KIT 0x81 {track, 13×{kind, val_lo, val_hi, bank}}`. A WAV key with no loaded bank is sent as NONE (`:417-430`). Banks are loaded with `CMD_SLOT_BANK_LOAD` from pool 2..14 (`:207-210`) |
-| (mute)         | `muted`  | bool                                                                             | AUX1 tap                   | false                                   | grid                                    | sent as VOL = 0                                                                                                                                                                                      |
+| UI row         | Field    | Range                                                                            | Step                       | Default (`defaults_init`, `:1827-1851`) | Display                              | Wire to Board C                                                                                                                                                                                      |
+| -------------- | -------- | -------------------------------------------------------------------------------- | -------------------------- | --------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TYPE           | `type`   | NOTES / SAMPLER                                                                  | M1 direction (+ = SAMPLER) | NOTES                                   | "NOTES"/"SAMPLER"                    | `CMD_SEQ_TRK_SETUP 0x80 {track, type, patch_lo, patch_hi}` (debounced)                                                                                                                               |
+| LOOP BARS      | `bars`   | 1..99                                                                            | ±1                         | 1                                       | "%u"                                 | none (Board A clock)                                                                                                                                                                                 |
+| PATCH (NOTES)  | `patch`  | 0..257, wraps                                                                    | ±1                         | 0                                       | "#%03u &lt;name&gt;"                 | `CMD_SEQ_TRK_SETUP`                                                                                                                                                                                  |
+| OCTAVE (NOTES) | `octave` | −2..+2                                                                           | ±1                         | 0                                       | "%+d"                                | none (Board A transposes note numbers)                                                                                                                                                               |
+| VOLUME         | `volume` | 0..127                                                                           | ±2 per detent              | 127                                     | "%u"                                 | `CMD_SEQ_TRK_PARAM 0x83 {track, SEQ_TRK_PARAM_VOL=6, muted?0:vol}`                                                                                                                                   |
+| KEYS (SAMPLER) | `kit[k]` | sound index 0..114: 0 = NONE, 1..12 = drums, 13..114 = WAV slots 258..359, wraps | ±1                         | all NONE                                | "C4: DRUM 35 KICK" / "C4: #270 name" | `CMD_SEQ_TRK_KIT 0x81 {track, 13×{kind, val_lo, val_hi, bank}}`. A WAV key with no loaded bank is sent as NONE (`:425-438`). Banks are loaded with `CMD_SLOT_BANK_LOAD` from pool 2..14 (`:214-224`) |
+| (mute)         | `muted`  | bool                                                                             | AUX1 tap                   | false                                   | grid                                 | sent as VOL = 0                                                                                                                                                                                      |
 
-Sequencer drum list (`:589-595`): `KICK 35, SNARE 38, CHH 42, OHH 46, HITOM 48, LOTOM 45, CLAP 39, CRASH 49, RIDE 51, COWBELL 56, CONGA 62, CABASA 69`.
+Sequencer drum list (`:598-604`): `KICK 35, SNARE 38, CHH 42, OHH 46, HITOM 48, LOTOM 45, CLAP 39, CRASH 49, RIDE 51, COWBELL 56, CONGA 62, CABASA 69`.
 
-Event note mapping (`event_midi`, `:293-302`): SAMPLER `60+key`. NOTES `60 + key + 12·octave + pitch_semi`, clamped 0..127. Played with `CMD_SEQ_TRK_NOTE 0x82 {track, on, note, vel}`.
+Event note mapping (`event_midi`, `:300-310`): SAMPLER `60+key`. NOTES `60 + key + 12·octave + pitch_semi`, clamped 0..127. Played with `CMD_SEQ_TRK_NOTE 0x82 {track, on, note, vel}`.
 
 ### 4.3 Track FX (FX popup, AUX1 double-tap; or M0 right half)
 
-`SEQ_FX_*` indexes equal `seq_trk_param_t` (`proto:241-249`). FX are sent only after they have been touched (`fx_touched`, `:432-439`).
+`SEQ_FX_*` indexes equal `seq_trk_param_t` (`proto:501-508`). FX are sent only after they have been touched (`fx_touched`, `:440-447`, set at `:984`).
 
 | UI    | Index / param           | Range                  | Step                | Default | Display            | Wire                                                                        |
 | ----- | ----------------------- | ---------------------- | ------------------- | ------- | ------------------ | --------------------------------------------------------------------------- |
 | ATK   | 0 `SEQ_TRK_PARAM_ATK`   | 0..127                 | ±1                  | 0       | "%u"               | `CMD_SEQ_TRK_PARAM {t,0,v}`                                                 |
 | LPF   | 1 `SEQ_TRK_PARAM_LPF`   | 0..127                 | ±1                  | 127     | "%u"               | `{t,1,v}`                                                                   |
 | HPF   | 2 `SEQ_TRK_PARAM_HPF`   | 0..127                 | ±1                  | 0       | "%u"               | `{t,2,v}`                                                                   |
-| PITCH | 3 `SEQ_TRK_PARAM_PITCH` | stored 40..88 (64 = 0) | ±1 (2 units = 1 st) | 64      | "%+d ST", −12..+12 | **not sent**. Board A transposes NOTES tracks (`fx_pitch_semi`, `:283-290`) |
+| PITCH | 3 `SEQ_TRK_PARAM_PITCH` | stored 40..88 (64 = 0) | ±1 (2 units = 1 st) | 64      | "%+d ST", −12..+12 | **not sent**. Board A transposes NOTES tracks (`fx_pitch_semi`, `:291-298`) |
 | REL   | 4 `SEQ_TRK_PARAM_REL`   | 0..127                 | ±1                  | 0       | "%u"               | `{t,4,v}`                                                                   |
 | PAN   | 5 `SEQ_TRK_PARAM_PAN`   | 0..127, 64 = centre    | ±1                  | 64      | "%u"               | `{t,5,v}`                                                                   |
 
-The FX popup hint says "NOTES tracks only" for SAMPLER tracks (`main/ui/ui_sequencer_mode.c:577-579`), but `send_track_fx` sends ATK/LPF/HPF/REL/PAN for both types.
+`send_track_fx` sends ATK/LPF/HPF/REL/PAN for both track types (`:440-447`). PITCH applies to NOTES tracks only.
 
-### 4.4 Master parameters (Master popup, AUX3 double-tap; `:1038-1062`)
+### 4.4 Master parameters (Master popup, AUX3 double-tap; `:1054-1078`)
 
-| UI row           | Var           | Range                                                           | Step         | Default   | Wire                                                                  |
-| ---------------- | ------------- | --------------------------------------------------------------- | ------------ | --------- | --------------------------------------------------------------------- |
-| "BPM (50-180)"   | `s_bpm`       | 50..180                                                         | ±1           | 120       | `CMD_SET_BPM 0x34`, payload **`{lo, hi}`** (`sound_comm.c:1899-1903`) |
-| "TIME SIGNATURE" | `s_ts_idx`    | 18 entries `{1/2,2/2,3/2,1/4..6/4,1/8..9/8}` (`:97-104`), wraps | ±1           | 6 (4/4)   | none (Board A)                                                        |
-| "SAMPLING"       | `s_free_mode` | "QUANTIZED" / "FREE PLAY"                                       | M1 direction | QUANTIZED | none                                                                  |
+| UI row       | Var           | Range                                                            | Step         | Default   | Wire                                                                  |
+| ------------ | ------------- | ---------------------------------------------------------------- | ------------ | --------- | --------------------------------------------------------------------- |
+| "BPM 50-180" | `s_bpm`       | 50..180                                                          | ±1           | 120       | `CMD_SET_BPM 0x34`, payload **`{lo, hi}`** (`sound_comm.c:2107-2111`) |
+| "TIME SIG"   | `s_ts_idx`    | 18 entries `{1/2,2/2,3/2,1/4..6/4,1/8..9/8}` (`:102-108`), wraps | ±1           | 6 (4/4)   | none (Board A)                                                        |
+| "SAMPLING"   | `s_free_mode` | "QUANTIZED" / "FREE PLAY"                                        | M1 direction | QUANTIZED | none                                                                  |
 
-Clock: Board C runs at `CMD_SET_PATTERN_LEN {16, 12}` (16th-note pulses) and returns `CMD_BEAT_PULSE`. Board A fires a step every `16/den` pulses (`:1601,1627`).
+Clock: Board C runs at `CMD_SET_PATTERN_LEN {16, 12}` (16th-note pulses) and returns `CMD_BEAT_PULSE`. Board A fires a step every `16/den` pulses (`:261-262,1644-1677`).
+
+**A time signature change does not move or rescale events** (`:1062-1073`). They stay at their absolute step number, so their bar and beat positions change, and only the four heads are wrapped into the new loop length. Tick offsets and lengths keep their PPQ-48 values, although a step's length in ticks changes with the denominator. Events past the new end of a loop stay in RAM and come back if the loop is made longer, but they are not saved (§4.6). Shortening LOOP BARS behaves the same way.
 
 ### 4.5 Transport / editing
 
-- AUX2 tap toggles PLAY/STOP. AUX3 tap toggles REC, which arms and then starts on the first key press. AUX1 hold clears the selected track. AUX3 hold clears all tracks (`:1708-1746`). Double-tap window 300 ms, hold 600 ms (`:230-231`).
-- In STOP, a key toggles an event at the cursor step (`tick = 0`, `dur = ticks_per_step`, `flags = 1`, `:1100-1127`). REC captures the press offset and length (FREE) or snaps them to the grid (QNT).
-- Mode exit sends `CMD_SEQ_TRK_SETUP {t, SEQ_TRACK_OFF=0xFF, 0, 0}` for every track, plus run off and drums off (`:1984-2000`).
-- AUX2 is play/stop here, so the SFX browser cannot open. The sequencer branch in the AUX2-exit handler (`main/core/synthesizer_app.c:1913-1918`) is dead code.
-- `CMD_SEQ_NOTE 0x7B` and `CMD_SET_DRUM_PATTERN 0x39` wrappers exist (`sound_comm.c:1925-1941`) but have no callers.
+- AUX2 tap toggles PLAY/STOP. AUX3 tap toggles REC, which arms and then starts on the first key press. AUX1 hold clears the selected track. AUX3 hold clears all tracks (`:1744-1819`). Double-tap window 300 ms, hold 600 ms (`:238-239`).
+- In STOP, a key toggles an event at the cursor step (`tick = 0`, `dur = ticks_per_step`, `flags = 1`, `:1111-1156`). REC captures the press offset and length (FREE) or snaps them to the grid (QNT).
+- Mode exit sends `CMD_SEQ_TRK_SETUP {t, SEQ_TRACK_OFF=0xFF, 0, 0}` for every track, plus run off and drums off, then saves if anything changed (`:2318-2334`).
+- AUX2 is play/stop here, so the SFX browser cannot open. The sequencer branch in the AUX2-exit handler (`main/core/synthesizer_app.c:2161-2183`) is dead code.
+- `CMD_SEQ_NOTE 0x7B` and `CMD_SET_DRUM_PATTERN 0x39` wrappers exist (`sound_comm.c:2133-2149`) but have no callers.
+
+### 4.6 Persistence (`mode_sequencer.c:1853-2128`)
+
+One blob, NVS `synth/seq1`, format version 1 (`:1862-1863`). It is separate from `load_info.json`, and no UART or SysEx command reads or writes it.
+
+| Part                    | Fields, in order (16-bit values little-endian)                                                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header (6 B)            | version u8 · selected track u8 · BPM u16 · time signature index u8 · sampling mode u8 (1 = free)                                                               |
+| Each track, 0..3 (68 B) | type u8 · bars u8 · octave i8 · patch u16 · volume u8 · muted u8 · 6 × FX u8 · 13 × {kit kind u8, value u16, bank u8} · steps saved u16 · truncated u8         |
+| Each saved step         | event count u8, then that many × {key u8, tick u8, duration u16, velocity u8, flags u8}. Only steps inside the track's current loop are written (`:1975-1995`) |
+
+- **Budget and truncation.** The blob is at most 10240 B (`SEQ_NVS_MAX`, `:1864`). Tracks are written in order, and a track stops at the first step that doesn't fit (`:1983`). The flag stays set for the tracks after it, and whatever of their settings doesn't fit is silently dropped. On load the missing bytes read as zero (`:1880-1884`), so the first cut-off track can come back with zeros such as volume 0, and any track after it keeps its defaults. The log reports truncation (`:2011-2014,2097-2100`), but nothing on screen does.
+- **NVS space.** The partition is 24 KB (`md7_display/partitions.csv`) and also holds every other key. By our estimate a rewrite of a blob near 10 KB may not fit. Not tested; a failed write is only logged, and the state is not retried until it changes again (`:2006-2014`).
+- **When it saves.** A hash of the state is taken every 250 ms (`:1899-1931,2116-2123`). The blob is written once the hash has been still for 1.5 s (`:2125-2126`), and on leaving the mode if a change is pending (`:2332`). This runs only while the Sequencer is the current mode (`synthesizer_app.c:2970`).
+- **When it restores.** Once per power-up, on the first entry to the Sequencer (`:2258-2265`), which is at boot if it was the last mode. A blob with another version is ignored. BPM, time signature, selected track, bars, octave, volume, patch and event keys are range-checked (`:2036-2089`); FX values and kit values are not.
+- **Not saved:** transport state, heads, popups, `fx_touched`.
+- **Kit kinds and FX after a restart:** see §13.4, items 10 and 15.
+- A restored WAV key carries its old bank number until the slot's bank is loaded again, because the banks are cleared before the blob is read (`:2255-2262`).
+
+### 4.7 MIDI clock and transport
+
+The setting is Settings → **MIDI Clock**: Internal (default), Send or External (`main/modes/mode_settings.c:31-34,242-245`). Board A stores it in NVS `md7midi/clk` and sends it to Board C as `CMD_MIDI_CLOCK_MODE 0xA0` when it changes or Board C restarts (`main/modes/midi_clock.c:53-69,96-106`). Board C runs the clock itself; the bytes on the wire are in [10](10-midi-implementation.md).
+
+- **External.** Start, Continue and Stop from a host act on the page being shown, Sequencer or Drum Looper (`midi_clock.c:116-132`). On the Sequencer, Start plays from step 1, also when already playing. Continue, when stopped, plays on from the heads' positions; as Stop rewinds them, the first step heard is step 2 unless the dial has moved since. All three are ignored while the Fn menu is open (`mode_sequencer.c:1302-1321`).
+- **Tempo shown.** While a clock is locked or lost, the screen shows the followed tempo (`mode_sequencer.c:2464`). The stored BPM is unchanged, and sub-step offsets and note lengths are still timed from it (`:270-274`).
+- **Send.** Starting PLAY or REC sends `CMD_MIDI_TRANSPORT 0xA1` with the step alignment, so Start goes out on the first step (`:1272-1277`). Stopping or leaving the mode sends Stop (`:1254,2320`).
 
 ---
 
 ## 5. Drum Looper
 
-File: `main/modes/mode_drum_looper.[ch]`. 16 steps × 7 voices. 1 step = 1 beat (`CMD_SET_PATTERN_LEN {16, 48}`, `:361-364`).
+File: `main/modes/mode_drum_looper.[ch]`. 16 steps × 7 voices. 1 step = 1 beat (`CMD_SET_PATTERN_LEN {16, 48}`, `:517-519`). Describes display `c20616e0` (see the note in §4).
 
 ### 5.1 Pattern
 
 | Item          | Detail                                                                                                                   |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Storage       | `uint8_t s_pattern[16]`, bit v = voice v on (`:111-112`)                                                                 |
-| Default       | **Reset on every entry** (`looper_mode_enter`, `:323-330`): kick steps 0,4,8,12 · snare 4,12 · CHH every even step       |
-| Edit          | white keys C D E F G A B (60,62,64,65,67,69,71) = voices 0..6 toggle at the current step (`:632-645`)                    |
-| Step velocity | voice 0-1: 100, voices 2-3: 70, voices 4-6: 85, then × `vol/127` (`:216-222,548-555`)                                    |
+| Storage       | `uint8_t s_pattern[16]`, bit v = voice v on (`:119`)                                                                     |
+| Default       | Only when no valid saved state exists (`:477-487`): kick steps 0,4,8,12 · snare 4,12 · CHH every even step               |
+| Edit          | white keys C D E F G A B (60,62,64,65,67,69,71) = voices 0..6 toggle at the current step (`:729-750,803-813`)            |
+| Step velocity | voice 0-1: 100, voices 2-3: 70, voices 4-6: 85, then × `vol/127` (`:248-253,716-720`)                                    |
 | Mode          | `looper_mode_t`: `LOOPER_MODE_EDIT=0, LOOPER_MODE_PLAY=1, LOOPER_MODE_PAUSE=2`. Starts in PAUSE. AUX3 toggles PLAY/PAUSE |
-| Persist       | **none** (the pattern does not survive a mode exit)                                                                      |
+| Persist       | NVS `synth/loop1` (§5.4). It survives mode changes and reboots                                                           |
 
 ### 5.2 Voices / sound menu (AUX1)
 
-Voice bank (`:26-48`, 21 entries; the header's "12 built-in drums" is stale):
+Voice bank (`:27-46`, 21 entries; the "12 built-in drums" in `mode_drum_looper.h:24` is stale):
 
 | Idx | Name    | GM note |     | Idx | Name    | GM note |
 | --: | ------- | ------: | --- | --: | ------- | ------: |
@@ -362,24 +392,36 @@ Voice bank (`:26-48`, 21 entries; the header's "12 built-in drums" is stale):
 |   9 | Cowbell |      56 |     |  20 | Maracas |      70 |
 |  10 | Cabasa  |      69 |     |     |         |         |
 
-| Per-voice param | Var                          | Range                                        | Step                                                                    | Default          | UI                                | Wire                                                                                                                                           | Persist                                       |
-| --------------- | ---------------------------- | -------------------------------------------- | ----------------------------------------------------------------------- | ---------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Source          | `s_src[v]` {kind, val, bank} | DRUM (bank index 0..20) or WAV slot 258..359 | M0 in the sound menu (list = 21 drums + 102 slots); Fn+key cycles drums | voice v = bank v | "D&lt;n&gt;" / slot number + name | DRUM: `CMD_LOOPER_VOICE_NOTE 0x87 {voice, note, vel}`. WAV: `CMD_SEQ_TRK_KIT` on track 3 (`LOOPER_TRK`) + `CMD_SEQ_TRK_NOTE {3, 1, 60+v, vel}` | RAM; kept across visits (`src_defaults_once`) |
-| Volume          | `s_vol[v]`                   | 0..127                                       | ±4 (C#/D# in the menu)                                                  | 100              | "VOL %u"                          | velocity scaling only                                                                                                                          | RAM                                           |
-| Pitch           | `s_pitch[v]`                 | −12..+12 st                                  | M0, 25 cells                                                            | 0                | "PITCH %+d"                       | `CMD_LOOPER_VOICE_FX 0x88 {voice, pan, pitch+24}`                                                                                              | RAM                                           |
-| Pan             | `s_pan[v]`                   | 0..127 in 17 cells (0,8,…,120,127), 64 = C   | M1                                                                      | 64               | "PAN C" / "PAN L%u" / "PAN R%u"   | same frame                                                                                                                                     | RAM                                           |
+| Per-voice param | Var                          | Range                                        | Step                                                                    | Default          | UI                                | Wire                                                                                                                                           | Persist                                 |
+| --------------- | ---------------------------- | -------------------------------------------- | ----------------------------------------------------------------------- | ---------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Source          | `s_src[v]` {kind, val, bank} | DRUM (bank index 0..20) or WAV slot 258..359 | M0 in the sound menu (list = 21 drums + 102 slots); Fn+key cycles drums | voice v = bank v | "D&lt;n&gt;" / slot number + name | DRUM: `CMD_LOOPER_VOICE_NOTE 0x87 {voice, note, vel}`. WAV: `CMD_SEQ_TRK_KIT` on track 3 (`LOOPER_TRK`) + `CMD_SEQ_TRK_NOTE {3, 1, 60+v, vel}` | NVS `synth/loop1`, with the gap in §5.4 |
+| Volume          | `s_vol[v]`                   | 0..127                                       | ±4 (C#/D# in the menu)                                                  | 100              | "VOL %u"                          | velocity scaling only                                                                                                                          | `loop1`                                 |
+| Pitch           | `s_pitch[v]`                 | −12..+12 st                                  | M0, 25 cells                                                            | 0                | "PITCH %+d"                       | `CMD_LOOPER_VOICE_FX 0x88 {voice, pan, pitch+24}`                                                                                              | `loop1`                                 |
+| Pan             | `s_pan[v]`                   | 0..127 in 17 cells (0,8,…,120,127), 64 = C   | M1                                                                      | 64               | "PAN C" / "PAN L%u" / "PAN R%u"   | same frame                                                                                                                                     | `loop1`                                 |
 
-AUX2 inside the menu toggles the SOUND / MIX (pitch/pan) page. AUX3 in the menu restores the built-in drum. Entry sends `CMD_LOOPER_VOICE_FX {0xFF, 1, 24}` ("looper owns track 3") and exit sends `{0xFF, 0, 24}` (`:240,376`).
+AUX2 inside the menu toggles the SOUND / MIX (pitch/pan) page. AUX3 in the menu restores the built-in drum. Entry sends `CMD_LOOPER_VOICE_FX {0xFF, 1, 24}` ("looper owns track 3") and exit sends `{0xFF, 0, 24}` (`:269-273,541`; `sound_comm.c:2196-2199`).
 
 ### 5.3 Tempo
 
-| Param   | Range                                      | Step                          | Default | Control                                                                                                    | Wire                                    |
-| ------- | ------------------------------------------ | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `s_bpm` | 60..400 (`LOOPER_BPM_MIN/MAX`, `:103-108`) | 2 BPM per M0 cell (171 cells) | 120     | AUX2 hold opens the editor. AUX2 tap jumps to the next preset `{60,80,100,120,140,160,180}` (`:1123-1137`) | `CMD_SET_BPM {lo,hi}` (debounced 80 ms) |
+| Param   | Range                                      | Step                          | Default | Control                                                                                                                   | Wire                                                  |
+| ------- | ------------------------------------------ | ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `s_bpm` | 60..400 (`LOOPER_BPM_MIN/MAX`, `:106-111`) | 2 BPM per M0 cell (171 cells) | 120     | AUX2 hold opens the editor. AUX2 tap jumps to the next preset above, every 20 BPM from 60 to 400, wrapping (`:1365-1391`) | `CMD_SET_BPM {lo,hi}` (debounced 80 ms, `:1124-1128`) |
 
-The header comment "BPM editor (M0, 50..180)" (`mode_drum_looper.h:26`) is stale. BPM is RAM only; it is kept across visits but not across reboots.
+The header comment "BPM editor (M0, 50..180)" (`mode_drum_looper.h:26`) is stale. BPM is saved in `loop1`.
 
-Board B cascade: `CMD_LOOPER_CASCADE 0x1B {1}` on entry. M0 (4 detents) is slaved to M1 (16 detents). Board C beat pulses go to Board B as `CMD_BEAT_PULSE {step, vel}` (`:1184-1185`).
+Board B cascade: `CMD_LOOPER_CASCADE 0x1B {1}` on entry. M0 (4 detents) is slaved to M1 (16 detents). Board C beat pulses go to Board B as `CMD_BEAT_PULSE {step, vel}` (`:1427-1436`).
+
+### 5.4 Persistence (`:132-154,354-462`)
+
+One fixed-size blob, NVS `synth/loop1`, version 1. In order: version · `pattern[16]` · BPM u16 · current voice · then per voice (7 of each) drum bank index, volume, pan, pitch, source kind, source value u16, bank.
+
+- **Saves** 1.5 s after a change (`:140,1097-1101`), and on leaving the mode if a change is pending (`:532-534`).
+- **Restores** on every entry to the mode (`:480`). A wrong size, version or BPM range rejects the whole blob (`:430-435`). WAV banks are requested again (`:448-450,510-513`). The current voice is saved but reset to 0 on entry (`:490`).
+- **Gap:** choosing a built-in drum in the sound menu (`:858-873`) or restoring the default with AUX3 (`:331-348`) does not mark the state for saving. Unless a later change saves it, the next entry brings back the old sound.
+
+### 5.5 MIDI clock and transport
+
+The setting is in §4.7. In External, Start and Continue both start a paused looper and Stop pauses it, as AUX3 would; the steps follow the disc, so Start does not return to step 1 of the page (`:1194-1215`). With the sound menu open, AUX3 means "restore the default drum", so a Start from the host does that to the selected voice and closes the menu (`:1008-1013,1217-1223`). In Send, PLAY sends Start on a beat and PAUSE or leaving the mode sends Stop (`:536,1228,1252`).
 
 ---
 
@@ -476,7 +518,7 @@ PC actions are pumped in **every mode** (`main/core/synthesizer_app.c:2652-2653`
 
 Status: `CMD_MIDI_STATUS_REQ 0x7E` every 250 ms, answered by `CMD_MIDI_STATUS 0x7F {ble, usb, adv, conn, mounted, ch, notes(2)}`. Stale after 800 ms.
 
-The keys on this page are page controls and send no notes. The page has no MIDI transport (start/stop/clock) and no program-change settings.
+The keys on this page are page controls and send no notes. The page has no MIDI transport (start/stop/clock) and no program-change settings. Newer firmware has a MIDI Clock row in Settings (§4.7).
 
 ---
 
@@ -508,39 +550,42 @@ Wire: `CMD_DIAG_CODEC 0x84`, `CMD_DIAG_TONE 0x85 {freq_lo, freq_hi, dur_10ms}` (
 
 NVS partition: default. `nvs_flash_init` runs at `main/core/synthesizer_app.c:2963-2975` and erases the partition on `NO_FREE_PAGES` / `NEW_VERSION_FOUND`.
 
-| Namespace | Key                                             | Type       | Meaning / range                                          | Default        | Written by                                                     | Read by                        |
-| --------- | ----------------------------------------------- | ---------- | -------------------------------------------------------- | -------------- | -------------------------------------------------------------- | ------------------------------ |
-| `synth`   | `cur_mode`                                      | u8         | `synth_mode_t` 0..7                                      | (Free Play)    | `synthesizer_app_set_mode` `synthesizer_app.c:2254-2257`       | boot `:2991-3006`              |
-| `synth`   | `sound_fx`                                      | u16        | patch/slot 0..359                                        | 0              | `sfx_save_to_nvs` `mode_sfx.c:469-478` (browser close)         | `sfx_load_from_nvs` `:455-467` |
-| `synth`   | `cur_preset`                                    | u8         | legacy preset 0..7                                       | 0              | `synth_state_save_presets` `synth_state.c:211` (Settings exit) | `:108-111`                     |
-| `synth`   | `volume`                                        | u8         | legacy master vol 0..127 (never applied)                 | 100            | `:212`                                                         | `:113-116`                     |
-| `synth`   | `octave`                                        | i8         | −2..+2 (overridden to 0 at boot)                         | 0              | `:213`                                                         | `:119-122`                     |
-| `synth`   | `muted`                                         | u8         | bool (loaded, never applied)                             | 0              | `:214`                                                         | `:125-128`                     |
-| `synth`   | `led_bright`                                    | u8         | 0..100 %                                                 | 80             | `:217,267`                                                     | `:131-132`                     |
-| `synth`   | `spk_vol`                                       | u8         | 0..100 active-mode mirror                                | 80             | `:218,268`                                                     | `:134-135`                     |
-| `synth`   | `hp_vol`                                        | u8         | 0..100 active-mode mirror                                | 60             | `:219,269`                                                     | `:137-138`                     |
-| `synth`   | `usb_vol`                                       | u8         | 0..100 active-mode mirror                                | 100            | `:220,270`                                                     | `:140-141`                     |
-| `synth`   | `mic_vol`                                       | u8         | 0..100 USB mic gain                                      | 50             | `:221,271`                                                     | `:143-144`                     |
-| `synth`   | `usb_audio`                                     | u8         | bool, Board C USB-audio host role                        | 0              | `:222,272`                                                     | `:146-147`                     |
-| `synth`   | `dual_out`                                      | u8         | bool                                                     | 0              | `:223,273`                                                     | `:149-150`                     |
-| `synth`   | `mode_spk_vol`                                  | blob[8] u8 | per-mode speaker %                                       | 80 each        | `:224,274`                                                     | `:155`                         |
-| `synth`   | `mode_hp_vol`                                   | blob[8] u8 | per-mode headphone %                                     | 60 each        | `:225,275`                                                     | `:160`                         |
-| `synth`   | `mode_usb_vol`                                  | blob[8] u8 | per-mode USB %                                           | 100 each       | `:226,276`                                                     | `:165`                         |
-| `synth`   | `p0_rev`…`p7_rev`                               | u8         | legacy preset reverb 0..127                              | table          | `:232-233`                                                     | `:176-177`                     |
-| `synth`   | `p0_cho`…`p7_cho`                               | u8         | legacy chorus                                            | table          | `:235-236`                                                     | `:179-180`                     |
-| `synth`   | `p0_dly`…`p7_dly`                               | u8         | legacy delay                                             | table          | `:238-239`                                                     | `:182-183`                     |
-| `synth`   | `p0_cut`…`p7_cut`                               | u8         | legacy cutoff                                            | table          | `:241-242`                                                     | `:185-186`                     |
-| `synth`   | `p0_res`…`p7_res`                               | u8         | legacy resonance                                         | table          | `:244-245`                                                     | `:188-189`                     |
-| `synth`   | `kit13`, `kit13b`, `kit13c`, `kit13d`, `kit13e` | blob       | legacy B&S kit (v1..v5); migration read, then **erased** | —              | — (erase only, `mode_beat_sampler.c:228-238`)                  | `:185-226`                     |
-| `md7midi` | `ble`                                           | u8         | 0/1                                                      | 0              | `save_config` `mode_midi.c:141-152`                            | `load_config` `:120-139`       |
-| `md7midi` | `usb`                                           | u8         | 0/1                                                      | 0              | same                                                           | same                           |
-| `md7midi` | `ch`                                            | u8         | 1..16                                                    | 1              | same                                                           | same                           |
-| `md7midi` | `m0m`                                           | u8         | `midi_motor_law_t` 0..4                                  | 0 (DETENT_101) | same                                                           | same                           |
-| `md7midi` | `m0p`                                           | u8         | `midi_pc_action_t` 0..4                                  | 0 (OFF)        | same                                                           | same                           |
-| `md7midi` | `m1m`                                           | u8         | 0..4                                                     | 0              | same                                                           | same                           |
-| `md7midi` | `m1p`                                           | u8         | 0..4                                                     | 0              | same                                                           | same                           |
+| Namespace | Key                                             | Type        | Meaning / range                                          | Default        | Written by                                                     | Read by                        |
+| --------- | ----------------------------------------------- | ----------- | -------------------------------------------------------- | -------------- | -------------------------------------------------------------- | ------------------------------ |
+| `synth`   | `cur_mode`                                      | u8          | `synth_mode_t` 0..7                                      | (Free Play)    | `synthesizer_app_set_mode` `synthesizer_app.c:2254-2257`       | boot `:2991-3006`              |
+| `synth`   | `sound_fx`                                      | u16         | patch/slot 0..359                                        | 0              | `sfx_save_to_nvs` `mode_sfx.c:469-478` (browser close)         | `sfx_load_from_nvs` `:455-467` |
+| `synth`   | `cur_preset`                                    | u8          | legacy preset 0..7                                       | 0              | `synth_state_save_presets` `synth_state.c:211` (Settings exit) | `:108-111`                     |
+| `synth`   | `volume`                                        | u8          | legacy master vol 0..127 (never applied)                 | 100            | `:212`                                                         | `:113-116`                     |
+| `synth`   | `octave`                                        | i8          | −2..+2 (overridden to 0 at boot)                         | 0              | `:213`                                                         | `:119-122`                     |
+| `synth`   | `muted`                                         | u8          | bool (loaded, never applied)                             | 0              | `:214`                                                         | `:125-128`                     |
+| `synth`   | `led_bright`                                    | u8          | 0..100 %                                                 | 80             | `:217,267`                                                     | `:131-132`                     |
+| `synth`   | `spk_vol`                                       | u8          | 0..100 active-mode mirror                                | 80             | `:218,268`                                                     | `:134-135`                     |
+| `synth`   | `hp_vol`                                        | u8          | 0..100 active-mode mirror                                | 60             | `:219,269`                                                     | `:137-138`                     |
+| `synth`   | `usb_vol`                                       | u8          | 0..100 active-mode mirror                                | 100            | `:220,270`                                                     | `:140-141`                     |
+| `synth`   | `mic_vol`                                       | u8          | 0..100 USB mic gain                                      | 50             | `:221,271`                                                     | `:143-144`                     |
+| `synth`   | `usb_audio`                                     | u8          | bool, Board C USB-audio host role                        | 0              | `:222,272`                                                     | `:146-147`                     |
+| `synth`   | `dual_out`                                      | u8          | bool                                                     | 0              | `:223,273`                                                     | `:149-150`                     |
+| `synth`   | `mode_spk_vol`                                  | blob[8] u8  | per-mode speaker %                                       | 80 each        | `:224,274`                                                     | `:155`                         |
+| `synth`   | `mode_hp_vol`                                   | blob[8] u8  | per-mode headphone %                                     | 60 each        | `:225,275`                                                     | `:160`                         |
+| `synth`   | `mode_usb_vol`                                  | blob[8] u8  | per-mode USB %                                           | 100 each       | `:226,276`                                                     | `:165`                         |
+| `synth`   | `p0_rev`…`p7_rev`                               | u8          | legacy preset reverb 0..127                              | table          | `:232-233`                                                     | `:176-177`                     |
+| `synth`   | `p0_cho`…`p7_cho`                               | u8          | legacy chorus                                            | table          | `:235-236`                                                     | `:179-180`                     |
+| `synth`   | `p0_dly`…`p7_dly`                               | u8          | legacy delay                                             | table          | `:238-239`                                                     | `:182-183`                     |
+| `synth`   | `p0_cut`…`p7_cut`                               | u8          | legacy cutoff                                            | table          | `:241-242`                                                     | `:185-186`                     |
+| `synth`   | `p0_res`…`p7_res`                               | u8          | legacy resonance                                         | table          | `:244-245`                                                     | `:188-189`                     |
+| `synth`   | `kit13`, `kit13b`, `kit13c`, `kit13d`, `kit13e` | blob        | legacy B&S kit (v1..v5); migration read, then **erased** | —              | — (erase only, `mode_beat_sampler.c:228-238`)                  | `:185-226`                     |
+| `md7midi` | `ble`                                           | u8          | 0/1                                                      | 0              | `save_config` `mode_midi.c:141-152`                            | `load_config` `:120-139`       |
+| `md7midi` | `usb`                                           | u8          | 0/1                                                      | 0              | same                                                           | same                           |
+| `md7midi` | `ch`                                            | u8          | 1..16                                                    | 1              | same                                                           | same                           |
+| `md7midi` | `m0m`                                           | u8          | `midi_motor_law_t` 0..4                                  | 0 (DETENT_101) | same                                                           | same                           |
+| `md7midi` | `m0p`                                           | u8          | `midi_pc_action_t` 0..4                                  | 0 (OFF)        | same                                                           | same                           |
+| `md7midi` | `m1m`                                           | u8          | 0..4                                                     | 0              | same                                                           | same                           |
+| `md7midi` | `m1p`                                           | u8          | 0..4                                                     | 0              | same                                                           | same                           |
+| `synth`   | `seq1`                                          | blob ≤10 KB | sequencer song, version 1 (§4.6)                         | (none)         | `seq_state_save` `mode_sequencer.c:1942-2015`                  | `seq_state_load` `:2017-2111`  |
+| `synth`   | `loop1`                                         | blob        | drum looper state, version 1 (§5.4)                      | (none)         | `looper_state_save` `mode_drum_looper.c:371-400`               | `looper_state_load` `:422-462` |
+| `md7midi` | `clk`                                           | u8          | 0 Internal, 1 Send, 2 External (§4.7)                    | 0              | `midi_clock_set_mode` `midi_clock.c:53-69`                     | `load` `:34-45`                |
 
-The `synth` namespace has about 60 keys. `synth_state_save_presets` writes all of them (and commits) on every Settings exit.
+The `synth` namespace has about 60 keys. `synth_state_save_presets` writes all of its own (and commits) on every Settings exit. The last three rows above were added from display `c20616e0`; it does not write them.
 
 **State stored on Board C SD (`load_info.json`), owned by Board C, read and written by A over UART:** slot file records (258..359: filename, trim start/end, base semi/cents), the B&S key→slot kit, and mic recordings.
 
@@ -557,16 +602,16 @@ The `synth` namespace has about 60 keys. `synth_state_save_presets` writes all o
 | Beat & Sampler kit (13 × slot)                               | Board C SD           | `CMD_KIT_GET`                        | `CMD_KIT_SET` (+ `CMD_SAMPLER_KIT` for live playback)                                                     |
 | Per-mode volumes (3 × 8), LED, mic gain, USB-audio, dual-out | NVS `synth`          | NVS                                  | `CMD_SET_*_VOL`, `CMD_SET_DUAL_OUT`, `CMD_SET_USB_AUDIO`, `CMD_SET_MIC_VOL`                               |
 | MIDI config (transport, channel, knob laws, PC actions)      | NVS `md7midi`        | NVS / `CMD_MIDI_STATUS`              | `CMD_MIDI_CFG` (Board B law on A only)                                                                    |
+| Sequencer song (§4.6)                                        | NVS `synth/seq1`     | none                                 | none                                                                                                      |
+| Drum Looper state (§5.4)                                     | NVS `synth/loop1`    | none                                 | none                                                                                                      |
 
 ### 13.2 Candidates that need new persistence first (RAM only today)
 
-| State                                                                                              | Why it matters                | What's missing                                                                                                                                                                                                |
-| -------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Free Play sound params (FILT, RES, ENV, KBD, TYPE, MOD, VIB, A/D/S/R)                              | the core "patch edit" surface | No per-patch storage, no readback of AMY patch values, defaults are display only. An editor patch format = {base patch 0..257, 11 × u8 overrides, filter type 0..3}. Board C also needs a "get param" command |
-| Sequencer song (4 tracks × ≤891 steps × 13 events, track settings, BPM 50..180, TS, sampling mode) | biggest user-created artifact | No NVS or SD save. About 70 KB per track at full size, so it belongs on SD (Board C) or must be streamed. The struct layout in §4.1 is a ready serialisation base                                             |
-| Drum Looper pattern (16 × u8), voice sources, vol/pan/pitch, BPM 60..400                           | small, easy                   | The pattern resets on every entry. Everything else is lost on reboot                                                                                                                                          |
-| Free Play disc mode + arp BPM 40..240                                                              | performance prefs             | RAM only                                                                                                                                                                                                      |
-| Turntable pitch, loaded file                                                                       |                               | RAM only                                                                                                                                                                                                      |
+| State                                                                 | Why it matters                | What's missing                                                                                                                                                                                                |
+| --------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Free Play sound params (FILT, RES, ENV, KBD, TYPE, MOD, VIB, A/D/S/R) | the core "patch edit" surface | No per-patch storage, no readback of AMY patch values, defaults are display only. An editor patch format = {base patch 0..257, 11 × u8 overrides, filter type 0..3}. Board C also needs a "get param" command |
+| Free Play disc mode + arp BPM 40..240                                 | performance prefs             | RAM only                                                                                                                                                                                                      |
+| Turntable pitch, loaded file                                          |                               | RAM only                                                                                                                                                                                                      |
 
 ### 13.3 Runtime only (not editor material)
 
@@ -583,11 +628,12 @@ Octave (−2..+2, forced to 0 at boot), BEND, held notes, transport states, trac
 7. **The per-mode volume blob size is tied to `SYNTH_MODE_COUNT`.** Adding a mode makes `len != sizeof` and silently resets every volume (`synth_state.c:154-168`).
 8. **Settings AUX LED hints use stale row numbers.** The code lights AUX1 for cursor 0 or ≥ 2, assuming "Disc Notch Zero 2, Diagnostics 3". The real rows are USB-Audio 0, Dual Out 1, LED 2, Calibration 3, Diagnostics 4. Dual Out (row 1) has an action but stays unlit, and LED Bright (row 2, M1 only) is lit (`synthesizer_app.c:1778-1783`).
 9. **The MIDI PC actions are not loaded at boot.** `load_config()` runs only on `midi_mode_enter`, so `midi_mode_hid_pump` uses the static defaults (Off) in other modes until the MIDI page has been opened once after power-up. `CMD_MIDI_CFG` is also pushed only from that page.
-10. **The sequencer FX hint is wrong.** For SAMPLER tracks it says "NOTES tracks only", yet ATK/LPF/HPF/REL/PAN are sent for SAMPLER tracks too. PITCH really is NOTES-only (Board A transposes).
+10. **Sequencer drum pads are lost on restart** (display `c20616e0`). `seq_state_load` turns any kit kind above `SEQ_KIT_WAV` (1) into NONE (`mode_sequencer.c:2064-2066`), but `SEQ_KIT_DRUM` is 2 (`proto:495-499`). The save writes the kind unchanged (`:1966`), so the blob still holds the pads until the next save overwrites them.
 11. **`synth_state_poll_octave(fwd)` never forwards.** Only Free Play has `track_octave = true`, and Free Play passes `fwd = false`. Beat & Sampler sends its own `CMD_SET_OCTAVE`, so the forward path is dead.
 12. **Dead modules and APIs:** Chord mode (unreachable), Effects/Motor Assign pages, `note_mapper` + `synth_state_note_on/off` (motor torque mapping, no callers), `freeplay_patch_next/prev`, `sound_comm_play_chord*`, `sound_comm_seq_note`, `sound_comm_schedule_drum`, `sound_comm_sd_load`, `sound_comm_set_sustain`, `sound_comm_sd_list_presets`.
 13. **Fixed velocity.** The key scanner always sends velocity 100. Velocity fields in the sequencer events and the protocol carry only 100 (or the strum/arp constants).
 14. **Board C owns no readback for A-side settings.** An editor connected to Board C (USB) cannot read Board A's NVS today. The settings Board C mirrors (volumes, dual-out, usb-audio, MIDI cfg) are the only ones it could report.
+15. **Restored sequencer track FX are shown but not sent** (display `c20616e0`). `fx_touched` is neither saved (`mode_sequencer.c:1964`) nor set on restore (`:2051`), and `send_track_fx` skips untouched parameters (`:444`). ATK, LPF, HPF, REL and PAN therefore stay at Board C's values until each one is changed again (`:982-985`). PITCH is unaffected, as Board A applies it.
 
 ---
 
