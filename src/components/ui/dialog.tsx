@@ -2,8 +2,8 @@
  * The app's modal window: a native modal `<dialog>` with a chrome title bar and a close button, so
  * Escape closes it, the page behind is inert and focus returns to the control that opened it. Every
  * way out (the close button, Escape, a backdrop click with `lightDismiss`, or the owner unmounting
- * it) closes the element, which is what hands focus back. The title bar and the `footer` stay put:
- * only the body between them scrolls. Toasts raised inside it stack over its corner: the page's
+ * it) closes the element, which is what hands focus back. The title bar, the `toolbar` and the
+ * `footer` stay put: only the body between them scrolls. Toasts raised inside it stack over its corner: the page's
  * toast region is behind the backdrop, out of sight and inert.
  */
 import { X } from 'lucide-react'
@@ -58,10 +58,12 @@ export interface DialogProps extends Omit<
   initialFocus?: 'close' | RefObject<HTMLElement | null>
   /** Sets the width, such as `w-[min(30rem,calc(100vw-1rem))]`. */
   className?: string
+  /** Stays under the title bar while the body scrolls, such as buttons that step to another item. */
+  toolbar?: ReactNode
   /** Stays under the body while it scrolls, such as the dialog's action. */
   footer?: ReactNode
-  /** The title bar's fill: the chrome, or (on trial) the accent with dark ink. */
-  tone?: 'chrome' | 'accent'
+  /** The title bar's fill: the chrome, or signal orange with dark ink, whatever the screen's tone. */
+  tone?: 'chrome' | 'signal'
   children: ReactNode
 }
 
@@ -76,6 +78,7 @@ export function Dialog({
   lightDismiss = false,
   initialFocus,
   className,
+  toolbar,
   footer,
   tone = 'chrome',
   children,
@@ -156,14 +159,14 @@ export function Dialog({
         <div
           className={cn(
             'flex items-center gap-2 border-b border-border py-1.5 pr-1.5 pl-4',
-            tone === 'accent' ? 'bg-accent text-on-accent' : 'chrome',
+            tone === 'signal' ? 'bg-signal text-on-accent' : 'chrome',
           )}
         >
           <h2
             id={titleId}
             className={cn(
               'truncate text-base',
-              tone === 'accent' ? 'text-on-accent' : 'text-chrome-ink',
+              tone === 'signal' ? 'text-on-accent' : 'text-chrome-ink',
             )}
           >
             {title}
@@ -171,7 +174,7 @@ export function Dialog({
           {aside}
           <Button
             data-dialog-close
-            variant={tone === 'accent' ? 'quietOnAccent' : 'quietOnChrome'}
+            variant={tone === 'signal' ? 'quietOnAccent' : 'quietOnChrome'}
             className="ml-auto px-1.5"
             aria-label={closeLabel ?? t('common.close')}
             icon={<X size={16} aria-hidden />}
@@ -179,7 +182,8 @@ export function Dialog({
             onClick={dismiss}
           />
         </div>
-        <div className="relative min-h-0 overflow-y-auto">{children}</div>
+        {toolbar}
+        <div className="relative min-h-0 grow overflow-y-auto">{children}</div>
         {footer}
       </ToastRegion>
     </dialog>

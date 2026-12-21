@@ -246,7 +246,8 @@ export function AudioEditor({
 
   const ready = state.status === 'ready'
   useEffect(() => {
-    const element = root.current
+    // Dragging across the waveform leaves focus on the dialog round the editor, not inside this.
+    const element: HTMLElement | null = root.current?.closest('dialog') ?? root.current
     if (!ready || !element) return
     const listener = (event: globalThis.KeyboardEvent) => onUndoKey.current(event)
     element.addEventListener('keydown', listener)
@@ -705,6 +706,9 @@ export function AudioEditor({
   onUndoKey.current = (event: globalThis.KeyboardEvent) => {
     const target = event.target as HTMLElement
     if (target.closest('input, select, textarea')) return
+    // Not in a dialog of the editor's own, or while another tab is in front.
+    if (target.closest('dialog') !== root.current?.closest('dialog')) return
+    if (root.current?.closest('[hidden]')) return
     const command = event.ctrlKey || event.metaKey
     const key = event.key.toLowerCase()
     if (command && key === 'z') {
@@ -714,7 +718,8 @@ export function AudioEditor({
     } else if (command && key === 'a' && !event.shiftKey) {
       event.preventDefault()
       setSelection(whole)
-    } else if (key === 'escape' && selected && !target.closest('[role="menu"], dialog')) {
+    } else if (key === 'escape' && selected && !target.closest('[role="menu"]')) {
+      // Prevented, it doesn't close the dialog as well.
       event.preventDefault()
       setSelection(null)
     }

@@ -1,8 +1,8 @@
 /**
  * F2: the samples (docs/v1-spec.md §5), laid out as the Pads and Synth screens are: the chosen
- * sample over the list, with its actions and the editor that slides out under it. The list holds
- * the active Set's slots and the whole Library, in crates; its Import button slides out the import
- * drawer, and files dropped anywhere on the screen land there too.
+ * sample over the list, with its actions and an editor in a dialog. The list holds
+ * the active Set's slots and the whole Library, in crates; its Import button opens the Import
+ * dialog, and files dropped anywhere on the screen land there too.
  */
 import { Upload, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -34,6 +34,7 @@ import {
   NowPlaying,
   SampleArt,
   SampleLine,
+  SAMPLE_EDITOR_SIZE,
 } from '@/components/patches/now-playing'
 import type { FilledSlotRow } from '@/components/patches/user-patch-row'
 import { ScreenLoading } from '@/components/shell/screen-loading'
@@ -48,7 +49,7 @@ import { AddToSlot } from './add-to-slot'
 import { AuditionButton } from './audition-button'
 import { useImporter } from './import-dialog'
 import { LibraryBulk } from './library-bulk'
-import { LibrarySampleEditor } from './library-sample-editor'
+import { LibraryAudio, LibrarySampleEditor } from './library-sample-editor'
 import { LoopSlicer } from './loop-slicer'
 import { FacetChips, RoleFilter, SampleRolePicker } from './role-filters'
 import { SampleList, itemFormat, withoutWav, type SampleItem } from './sample-list'
@@ -60,7 +61,7 @@ import type { AuditionController } from './types'
 
 /**
  * The list's crates: the active Set's slots, the whole Library, Library samples no Set uses, and
- * the samples the import drawer has brought in.
+ * the samples the Import dialog has brought in.
  */
 const CRATES = ['set', 'library', 'loose', 'imported'] as const
 type Crate = (typeof CRATES)[number]
@@ -174,12 +175,10 @@ export function SamplesView({
   const [showFacets, setShowFacets] = useState(facets.length > 0)
 
   const [editorOpen, setEditorOpen] = useState(false)
+  // The slot the editor is open on, if it's a slot's: saving an edit puts another sample in it.
+  const [editedSlot, setEditedSlot] = useState<number | null>(null)
   // The open editor's close, which asks first about an unsaved edit.
   const closeEditor = useRef<() => void>(null)
-  // What to do once the editor has agreed to let its edit go.
-  const leaving = useRef<(() => void) | null>(null)
-  // Whether it had an unsaved edit to ask about first.
-  const asked = useRef(false)
   const editButton = useRef<HTMLButtonElement>(null)
 
   const [managing, setManaging] = useState(false)
@@ -274,6 +273,7 @@ export function SamplesView({
   const newestImport = library.items.findLast((item) => item.status === 'done')?.sample?.id
   // The chosen sample stays chosen while a filter hides it, so its open editor keeps its edit.
   const chosen =
+    (editorOpen ? everySlot.find(({ row }) => row?.slot === editedSlot) : undefined) ??
     shown.find(({ id }) => id === chosenId) ??
     everySlot.find(({ id }) => id === chosenId) ??
     libraryItems.find(({ id }) => id === chosenId) ??
@@ -284,35 +284,20 @@ export function SamplesView({
   const chosenName = chosen ? withoutWav(chosen.name) : ''
   // What the Tags… beside "No tags yet" tags: the ticked samples, else the chosen one.
   const firstTargets = tickedShown.length > 0 ? tickedShown : chosenSample ? [chosenSample] : []
-  const editing = editorOpen && chosenRow !== undefined
+  const editing = editorOpen && chosen !== undefined
 
-  /**
-   * Does something that may change what the open editor shows. An unsaved edit asks first, and
-   * nothing happens unless it's let go.
-   */
-  const leaveEditor = (then: () => void) => {
-    if (!editing || !closeEditor.current) return then()
-    leaving.current = then
-    asked.current = false
-    closeEditor.current()
-    // With nothing to ask about, it has closed already.
-    asked.current = leaving.current !== null
+  /** Closes the editor. An unsaved edit has been let go by now. */
+  const shutEditor = () => {
+    audition.actions.stop()
+    if (chosen) setChosenId(chosen.id)
+    setEditorOpen(false)
+    editButton.current?.focus()
   }
-  const onEditorClose = () => {
-    const then = leaving.current
-    leaving.current = null
-    if (then) {
-      // The editor stays out, on whatever is chosen next, unless an edit was discarded.
-      if (asked.current) setEditorOpen(false)
-      then()
-    } else {
-      setEditorOpen(false)
-      editButton.current?.focus()
-    }
-  }
-  const choose = (id: string) => {
-    if (id === chosen?.id) return
-    leaveEditor(() => setChosenId(id))
+  const choose = (id: string) => setChosenId(id)
+  /** After a Library sample's edit is saved as a new sample, which is then the one chosen. */
+  const onSampleSaved = (sample: LibrarySample) => {
+    setEdited(sample.name)
+    void libraryActions.refresh().then(() => setChosenId(sample.id))
   }
 
   const play = (item: SampleItem) => {
@@ -471,12 +456,10 @@ export function SamplesView({
             ? t('samples.importing')
             : t('library.noMatch')
 
-  return (
-    <div className="flex flex-1 flex-col gap-4">
-      <h2 className="sr-only">{t('slots.title')}</h2>
-      {card && <CardError card={card} />}
+  const notices = (
+    <>
       {/* The open editor says it itself. */}
-      {auditionError && !editing && (
+      {auditionError && !(editorOpen && chosenRow) && (
         <Toast tone="error" onDismiss={dismissAuditionError}>
           {errorMessage(t, auditionError)}
         </Toast>
@@ -529,7 +512,13 @@ export function SamplesView({
             : t('library.madeIncomplete', { placed: made.result.placed.length, count: made.count })}
         </Toast>
       )}
+    </>
+  )
 
+  return (
+    <div className="flex flex-1 flex-col gap-4">
+      <h2 className="sr-only">{t('slots.title')}</h2>
+      {card && <CardError card={card} />}
       <NowPlaying
         name={chosen ? chosenName : t('samples.now.none')}
         facts={facts}
@@ -652,21 +641,22 @@ export function SamplesView({
         editRef={editButton}
         editing={editing}
         onEdit={
-          chosenRow
+          chosen
             ? () => {
-                if (!editing) return setEditorOpen(true)
-                leaving.current = null
-                closeEditor.current?.()
+                setEdited(null)
+                // Settled on, so an import finishing doesn't change it under the editor.
+                setChosenId(chosen.id)
+                setEditedSlot(chosenRow?.slot ?? null)
+                setEditorOpen(true)
               }
-            : chosenSample
-              ? () => {
-                  setEdited(null)
-                  setEditingSample(chosenSample)
-                }
-              : null
+            : null
         }
+        onDismiss={() => (closeEditor.current ?? shutEditor)()}
+        onClose={shutEditor}
+        notices={notices}
+        editor={{ className: SAMPLE_EDITOR_SIZE }}
       >
-        {chosenRow && (
+        {chosenRow ? (
           <TrimEditor
             key={chosenRow.slot}
             set={set}
@@ -676,12 +666,23 @@ export function SamplesView({
             actions={slots.actions}
             audition={audition}
             onTagged={onTagged}
-            onClose={onEditorClose}
-            // The row it slides out from shuts it.
-            hideClose
-            // Not while it shuts, when there's nothing left to ask about.
-            closeRef={editing ? closeEditor : undefined}
+            onClose={shutEditor}
+            closeRef={closeEditor}
           />
+        ) : (
+          chosenSample && (
+            <LibraryAudio
+              key={chosenSample.id}
+              sample={chosenSample}
+              audition={audition}
+              onClose={shutEditor}
+              onSaved={(sample) => {
+                shutEditor()
+                onSampleSaved(sample)
+              }}
+              closeRef={closeEditor}
+            />
+          )
         )}
       </NowPlaying>
 
@@ -716,13 +717,11 @@ export function SamplesView({
                 label={t('samples.crates')}
                 idBase={cratesId}
                 value={crate}
-                onChange={(next) =>
-                  leaveEditor(() => {
-                    // What's chosen stays chosen, so the stage doesn't change under the list.
-                    setChosenId(chosen?.id ?? null)
-                    setCrateChoice(next)
-                  })
-                }
+                onChange={(next) => {
+                  // What's chosen stays chosen, so the stage doesn't change under the list.
+                  setChosenId(chosen?.id ?? null)
+                  setCrateChoice(next)
+                }}
                 items={offered.map((name) => ({
                   id: name,
                   label: (
@@ -943,8 +942,7 @@ export function SamplesView({
           onClose={() => setEditingSample(null)}
           onSaved={(sample) => {
             setEditingSample(null)
-            setEdited(sample.name)
-            void libraryActions.refresh().then(() => leaveEditor(() => setChosenId(sample.id)))
+            onSampleSaved(sample)
           }}
         />
       )}
@@ -973,8 +971,7 @@ export function SamplesView({
           if (!clearing) return
           const { slot } = clearing
           setClearing(null)
-          // The editor on this slot has nothing left to edit; an unsaved edit asks first.
-          leaveEditor(() => slots.actions.clear(slot))
+          slots.actions.clear(slot)
         }}
       >
         {t('slots.clearBody', { name: clearing?.displayName ?? '' })}

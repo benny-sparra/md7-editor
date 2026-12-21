@@ -34,10 +34,11 @@ import { Toast, useDismissable } from '@/components/ui/toast'
 import { Dx7Editor } from './dx7-editor'
 import { FactoryPatchRow } from './factory-patch-row'
 import { JunoPanel } from './juno-panel'
-import { Dx7Art, JunoArt, NowPlaying, SampleArt, WaveArt } from './now-playing'
+import { Dx7Art, JunoArt, NowPlaying, SAMPLE_EDITOR_SIZE, SampleArt, WaveArt } from './now-playing'
 import { PatchTags } from './patch-tags'
 import type { KeySound } from './patch-keys'
 import { SavePatches } from './save-patches'
+import { PatchReset } from './patch-reset'
 import { SynthKeys } from './synth-keys'
 import { UserPatchRow, type FilledSlotRow } from './user-patch-row'
 
@@ -78,13 +79,12 @@ export function PatchesScreen({
   const [userTab, setUserTab] = useState(false)
   // The open sample editor's close, which asks first about an unsaved edit.
   const closeEditor = useRef<() => void>(null)
-  // While another patch is being picked: whether the sample editor has agreed to close.
-  const leaving = useRef<'asked' | 'closed' | null>(null)
+  // The open settings, which take focus after a reset.
+  const settings = useRef<HTMLElement>(null)
   // The patch shown over the list. It differs from the chosen one when it's a sample slot.
   const [shown, setShown] = useState(lastChosen?.id ?? FIRST_PATCH)
-  const shownNow = useRef(shown)
   const editButton = useRef<HTMLButtonElement>(null)
-  // Whether the shown patch's editor is out.
+  // Whether the shown patch's editor is open.
   const [details, setDetails] = useState({
     id: shown,
     open: false,
@@ -95,31 +95,16 @@ export function PatchesScreen({
   const chosenSilent = chosenPatch
     ? silentPatch(chosenPatch, actions.edits(chosenPatch.index))
     : null
-  /**
-   * Shows a patch over the list. An open editor stays open, on the new patch; a sample's asks
-   * first about an unsaved edit, and the patch then stays until it's closed.
-   */
+  /** Shows a patch over the list. */
   const show = useCallback((id: number) => {
-    const leavingSample = closeEditor.current !== null && shownNow.current !== id
-    if (leavingSample) {
-      leaving.current = 'asked'
-      closeEditor.current?.()
-      const closed = (leaving.current as string) === 'closed'
-      leaving.current = null
-      if (!closed) return false
-    }
-    shownNow.current = id
     setShown(id)
-    setDetails((current) => ({
-      id,
-      open: leavingSample || current.open,
-    }))
-    return true
+    setDetails((current) => ({ id, open: current.open && current.id === id }))
   }, [])
   /** Picked from the list. */
   const pick = useCallback(
     (id: number) => {
-      if (show(id)) setChosen(id)
+      show(id)
+      setChosen(id)
     },
     [show],
   )
@@ -228,7 +213,9 @@ export function PatchesScreen({
   )
   const shownId = shownSlot?.slot ?? shownFactory.patch.index
   const editing = details.open && details.id === shownId
+  /** Closes the editor. An unsaved edit has been let go by now. */
   const closeDetails = () => {
+    audition.actions.stop()
     setDetails({ ...details, open: false })
     editButton.current?.focus()
   }
@@ -244,7 +231,7 @@ export function PatchesScreen({
     const at = rows.findIndex((row) => idOf(row) === shownId)
     const next =
       rows[at < 0 ? (by > 0 ? 0 : rows.length - 1) : (at + by + rows.length) % rows.length]
-    if (!show(idOf(next))) return
+    show(idOf(next))
     const wasPlaying =
       preview.playing !== null || (audition.state.playing?.startsWith('slot:') ?? false)
     preview.stop()
@@ -262,17 +249,43 @@ export function PatchesScreen({
       playPatch(patch.index, factoryPatchWire(patch, own))
     }
   }
+  const notices = (
+    <>
+      {preview.loading && <Toast>{t('patches.synthLoading')}</Toast>}
+      {error && (
+        <Toast tone="error" onDismiss={dismissError}>
+          {errorMessage(t, error)}
+        </Toast>
+      )}
+      {slotError && (
+        <Toast tone="error" onDismiss={dismissSlotError}>
+          {slotError.slot !== null && `${t('slots.errorFor', { slot: slotError.slot })} `}
+          {errorMessage(t, slotError.code)}
+        </Toast>
+      )}
+      {sampleError && (
+        <Toast tone="error" onDismiss={dismissSampleError}>
+          {errorMessage(t, sampleError)}
+        </Toast>
+      )}
+    </>
+  )
   const panelProps = {
     editing,
     onStep: step,
     stepLabels: { previous: t('patches.now.previous'), next: t('patches.now.next') },
     noEditLabel: t('patches.now.noSettings'),
     editRef: editButton,
+    onEdit: () => setDetails({ id: shownId, open: true }),
     // A sample's editor asks first about an unsaved edit.
-    onEdit: () =>
-      editing ? (closeEditor.current ?? closeDetails)() : setDetails({ id: shownId, open: true }),
+    onDismiss: () => (closeEditor.current ?? closeDetails)(),
+    onClose: closeDetails,
+    notices,
   }
-  /** The keys under the wave. They play what it shows, ending whatever Play started. */
+  /**
+   * The keys under the wave. They play what it shows, ending whatever Play started. The computer
+   * keys still play them from its editor.
+   */
   const keysFor = (name: string, sound: KeySound) => (
     <SynthKeys
       name={name}
@@ -292,23 +305,25 @@ export function PatchesScreen({
   const nowPlaying = () => {
     if (shownSlot) {
       const { slot, record } = shownSlot
+      const name = shownSlot.displayName ?? record.file
+      const sound: KeySound = {
+        silent: null,
+        destination: `slot:${slot}`,
+        // Samples are heard only in the browser, whatever the switch says.
+        to: () => async () =>
+          source && sampleNotes.open(source, record, files[record.file.toLowerCase()]),
+      }
       return (
         <NowPlaying
           {...panelProps}
-          name={shownSlot.displayName ?? record.file}
+          name={name}
           facts={[t('patches.bank.user'), numberOf(slot)]}
           art={<SampleArt set={set} row={shownSlot} />}
           silent={null}
           favourite={shownSlot.favourite}
           onFavourite={() => void slots.actions.toggleFavourite(slot)}
-          controls={keysFor(shownSlot.displayName ?? record.file, {
-            silent: null,
-            destination: `slot:${slot}`,
-            // Samples are heard only in the browser, whatever the switch says.
-            to: () => async () =>
-              source && sampleNotes.open(source, record, files[record.file.toLowerCase()]),
-          })}
-          keepInView
+          controls={keysFor(name, sound)}
+          editor={{ className: SAMPLE_EDITOR_SIZE }}
           editLabel={t('patches.now.editSample')}
         >
           <TrimEditor
@@ -320,14 +335,8 @@ export function PatchesScreen({
             actions={slots.actions}
             audition={audition}
             onTagged={reloadTags}
-            onClose={() => {
-              if (leaving.current) leaving.current = 'closed'
-              else closeDetails()
-            }}
-            // The row it slides out from shuts it.
-            hideClose
-            // Not while it shuts, when there's nothing left to ask about.
-            closeRef={editing ? closeEditor : undefined}
+            onClose={closeDetails}
+            closeRef={closeEditor}
           />
         </NowPlaying>
       )
@@ -339,6 +348,22 @@ export function PatchesScreen({
     const silent = silentPatch(patch, { juno: junoEdit })
     const hasSettings = juno !== null || dx7 !== null
     const why = silent && t(`patches.silent.${silent}`, { name })
+    const art = juno ? (
+      <JunoArt patch={juno} />
+    ) : dx7 ? (
+      <Dx7Art voice={dx7Edit ?? dx7} />
+    ) : (
+      <WaveArt />
+    )
+    const sound: KeySound = {
+      silent: why,
+      destination: `${playOnMd7 ? 'md7' : 'browser'}:${index}`,
+      to: () =>
+        playOnMd7
+          ? () => openMd7(index)
+          : factoryPatchWire(patch, { juno: junoEdit, dx7: dx7Edit }),
+      onPlay: () => setChosen(index),
+    }
     return (
       <NowPlaying
         {...panelProps}
@@ -349,9 +374,7 @@ export function PatchesScreen({
           ...(junoEdit || dx7Edit ? [t('patches.edited')] : []),
           ...(silent ? [t('patches.silent.marker')] : []),
         ]}
-        art={
-          juno ? <JunoArt patch={juno} /> : dx7 ? <Dx7Art voice={dx7Edit ?? dx7} /> : <WaveArt />
-        }
+        art={art}
         tags={
           <PatchTags
             key={index}
@@ -362,21 +385,22 @@ export function PatchesScreen({
           />
         }
         silent={why}
-        controls={keysFor(name, {
-          silent: why,
-          destination: `${playOnMd7 ? 'md7' : 'browser'}:${index}`,
-          to: () =>
-            playOnMd7
-              ? () => openMd7(index)
-              : factoryPatchWire(patch, { juno: junoEdit, dx7: dx7Edit }),
-          onPlay: () => setChosen(index),
-        })}
-        keepInView
+        controls={keysFor(name, sound)}
+        editor={{
+          className: 'w-[min(72rem,calc(100vw-1rem))]',
+          art,
+          actions: (
+            <PatchReset
+              name={name}
+              edited={junoEdit !== null || dx7Edit !== null}
+              onReset={() => void (juno ? changeJuno(index, null) : changeDx7(index, null))}
+              panel={settings}
+            />
+          ),
+        }}
         favourite={shownFactory.favourite}
         onFavourite={() => void actions.toggleFavourite(index)}
         editLabel={t('patches.now.editSound')}
-        // The editor stays out, for the next patch that has settings.
-        editing={editing && hasSettings}
         onEdit={hasSettings ? panelProps.onEdit : null}
       >
         {juno ? (
@@ -386,6 +410,7 @@ export function PatchesScreen({
             name={name}
             edit={junoEdit}
             onChange={(next) => void changeJuno(index, next)}
+            ref={settings}
           />
         ) : dx7 ? (
           <Dx7Editor
@@ -394,6 +419,7 @@ export function PatchesScreen({
             name={name}
             edit={dx7Edit}
             onChange={(voice) => void changeDx7(index, voice)}
+            ref={settings}
           />
         ) : null}
       </NowPlaying>
@@ -422,23 +448,6 @@ export function PatchesScreen({
         {steppedTo}
       </span>
       {nowPlaying()}
-      {preview.loading && <Toast>{t('patches.synthLoading')}</Toast>}
-      {error && (
-        <Toast tone="error" onDismiss={dismissError}>
-          {errorMessage(t, error)}
-        </Toast>
-      )}
-      {slotError && (
-        <Toast tone="error" onDismiss={dismissSlotError}>
-          {slotError.slot !== null && `${t('slots.errorFor', { slot: slotError.slot })} `}
-          {errorMessage(t, slotError.code)}
-        </Toast>
-      )}
-      {sampleError && (
-        <Toast tone="error" onDismiss={dismissSampleError}>
-          {errorMessage(t, sampleError)}
-        </Toast>
-      )}
       <CardError card={card} />
       <Panel
         title={t('patches.list')}

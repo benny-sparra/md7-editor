@@ -5,7 +5,7 @@
  * own version of the patch, which Play then plays; the factory patch is kept, and Reset goes back
  * to it.
  */
-import { useMemo, useRef } from 'react'
+import { useMemo, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { junoFactoryPatch, type JunoPatch } from '@/lib/patches/juno'
@@ -20,7 +20,6 @@ import {
   type JunoSliderView,
 } from '@/lib/patches/juno-view'
 import { paramValue, tKey } from '@/components/messages'
-import { EditHeader } from './edit-header'
 import { EnvelopeGraph } from './envelope-graph'
 import {
   PanelFader,
@@ -147,27 +146,27 @@ export function JunoPanel({
   name,
   edit,
   onChange,
+  ref,
 }: {
   index: number
   name: string
   /** The user's version of the patch, or null while it's as the factory made it. */
   edit: JunoPatch | null
-  /** A changed patch to save, or null to go back to the factory's. */
-  onChange: (patch: JunoPatch | null) => void
+  /** A changed patch to save. */
+  onChange: (patch: JunoPatch) => void
+  ref: Ref<HTMLElement>
 }) {
   const { t } = useTranslation()
   const patch = useMemo(() => edit ?? junoFactoryPatch(index), [edit, index])
   const sections = useMemo(() => junoPanel(patch), [patch])
-  const panel = useRef<HTMLElement>(null)
   return (
     <section
-      ref={panel}
+      ref={ref}
       // Focused after a reset, as the button that asked for it is gone.
       tabIndex={-1}
       aria-label={t('patches.settingsOf', { name })}
       className="flex flex-col gap-2"
     >
-      <EditHeader name={name} edited={edit !== null} onReset={() => onChange(null)} panel={panel} />
       <div data-panel="juno" className={panelClass}>
         {[sections.slice(0, FIRST_ROW), sections.slice(FIRST_ROW)].map((row) => (
           <div key={row[0].id} className={panelRowClass}>

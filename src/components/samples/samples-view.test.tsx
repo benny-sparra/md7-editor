@@ -566,7 +566,7 @@ describe('SamplesView Library', () => {
     render(<DeviceProvider device={device}>{view([kick], null, list)}</DeviceProvider>)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Edit audio of Kick…' }))
-    const dialog = screen.getByRole('dialog', { name: 'Edit Kick' })
+    const dialog = screen.getByRole('dialog', { name: 'Kick' })
     const editor = await within(dialog).findByRole('group', { name: 'Edit audio' })
     const save = within(editor).getByRole('button', { name: 'Save' })
     expect(save.getAttribute('aria-disabled')).toBe('true')
@@ -580,11 +580,11 @@ describe('SamplesView Library', () => {
     const confirm = screen.getByRole('dialog', { name: 'Discard unsaved edits?' })
     await user.click(within(confirm).getByRole('button', { name: 'Keep editing' }))
     expect(screen.queryByRole('dialog', { name: 'Discard unsaved edits?' })).toBeNull()
-    expect(screen.getByRole('dialog', { name: 'Edit Kick' })).toBe(dialog)
+    expect(screen.getByRole('dialog', { name: 'Kick' })).toBe(dialog)
 
     await user.click(save)
     await screen.findByText('Saved the edit as Kick-edit.')
-    expect(screen.queryByRole('dialog', { name: 'Edit Kick' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Kick' })).toBeNull()
     expect(list.refresh).toHaveBeenCalled()
     await waitFor(async () =>
       expect((await device.library.list()).map((item) => item.name).sort()).toEqual([
@@ -598,7 +598,7 @@ describe('SamplesView Library', () => {
     renderPanel(samples)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Edit audio of Kick…' }))
-    const dialog = screen.getByRole('dialog', { name: 'Edit Kick' })
+    const dialog = screen.getByRole('dialog', { name: 'Kick' })
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })

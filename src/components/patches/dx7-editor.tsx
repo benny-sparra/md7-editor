@@ -5,7 +5,7 @@
  * user's own version of the patch, which Play and the keyboard then play; the factory voice is
  * kept, and Reset goes back to it.
  */
-import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useId, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Dx7Envelope, Dx7Operator, Dx7Voice } from '@/lib/patches/dx7'
@@ -25,7 +25,6 @@ import { InfoTip } from '@/components/ui/info-tip'
 import { Segmented } from '@/components/ui/segmented'
 import { ViewTabs } from '@/components/ui/view-tabs'
 import { AlgorithmMap, AlgorithmPicker, describeRouting, frequencyText } from './dx7-algorithm'
-import { EditHeader } from './edit-header'
 import { EnvelopeGraph } from './envelope-graph'
 import { PanelKnob, PanelLamp } from './panel-group'
 
@@ -500,14 +499,16 @@ export function Dx7Editor({
   name,
   edit,
   onChange,
+  ref,
 }: {
   /** The factory's voice. */
   original: Dx7Voice
   name: string
   /** The user's version of the voice, or null while it's the factory's. */
   edit: Dx7Voice | null
-  /** A changed voice to save, or null to go back to the original. */
-  onChange: (voice: Dx7Voice | null) => void
+  /** A changed voice to save. */
+  onChange: (voice: Dx7Voice) => void
+  ref: Ref<HTMLElement>
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language
@@ -519,7 +520,6 @@ export function Dx7Editor({
   const operatorsId = useId()
   const stripId = useId()
   const algorithmId = useId()
-  const root = useRef<HTMLElement>(null)
   const set = (changes: Partial<Dx7Voice>) => onChange({ ...voice, ...changes })
   const setOperator = (number: number, changes: Partial<Dx7Operator>) =>
     set({
@@ -555,14 +555,13 @@ export function Dx7Editor({
 
   return (
     <section
-      ref={root}
+      ref={ref}
       // Focused after a reset, as the button that asked for it is gone.
       tabIndex={-1}
       aria-label={t('patches.settingsOf', { name })}
       data-panel="dx7"
       className="flex flex-col gap-2"
     >
-      <EditHeader name={name} edited={edit !== null} onReset={() => onChange(null)} panel={root} />
       <div className="grid gap-2 lg:grid-cols-[20.5rem_minmax(0,1fr)]">
         <div role="group" aria-labelledby={algorithmId} data-dial="vibrato" className={boxClass}>
           <div className={headerClass}>

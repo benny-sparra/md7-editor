@@ -91,24 +91,46 @@ describe('KitScreen', () => {
     within(crate).getByText(/^No favourites here/)
   })
 
-  it('edits the chosen pad’s sample under the pads, and stays out on the next pad', async () => {
+  it('edits the chosen pad’s sample in a dialog, which follows the computer keys', async () => {
     await renderKit()
     const user = userEvent.setup()
     const edit = screen.getByRole('button', { name: 'Edit KICK' })
-    expect(edit.getAttribute('aria-expanded')).toBe('false')
+    expect(edit.getAttribute('aria-haspopup')).toBe('dialog')
     await user.click(edit)
-    screen.getByRole('heading', { name: /KICK\.wav/ })
-    screen.getByRole('slider', { name: 'Trim start' })
-    await user.click(screen.getByRole('button', { name: 'Next pad' }))
-    const snare = screen.getByRole('button', { name: 'Edit SNARE' })
-    expect(snare.getAttribute('aria-expanded')).toBe('true')
-    await user.click(snare)
-    expect(screen.queryByRole('slider', { name: 'Trim start' })).toBeNull()
-    expect(document.activeElement).toBe(snare)
+    const dialog = screen.getByRole('dialog', { name: 'KICK' })
+    within(dialog).getByRole('slider', { name: 'Trim start' })
+    expect(within(dialog).queryByRole('button', { name: 'Next pad' })).toBeNull()
+
+    // They choose and play pads from here too; one with nothing on it says so.
+    await user.keyboard('w')
+    expect(screen.getByRole('dialog', { name: 'SNARE' })).toBe(dialog)
+    within(dialog).getByRole('region', { name: 'Edit SNARE.wav' })
+    await user.keyboard('g')
+    expect(screen.getByRole('dialog', { name: 'Empty' })).toBe(dialog)
+    within(dialog).getByText('There’s no sample on G4 to edit.')
+    await user.keyboard('a')
+    expect(screen.getByRole('dialog', { name: 'KICK' })).toBe(dialog)
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit KICK' }))
   })
 
-  it('asks before another pad or sample loses an unsaved edit', async () => {
-    const crate = await renderKit()
+  it('says why an empty pad has nothing to edit', async () => {
+    await renderKit()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'G4: Empty' }))
+    const edit = screen.getByRole('button', { name: 'Edit' })
+    expect(edit.getAttribute('aria-disabled')).toBe('true')
+    expect(document.getElementById(edit.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+      'Click a sample below to put it on G4',
+    )
+    await user.click(edit)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('asks before another pad loses an unsaved edit', async () => {
+    await renderKit()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Edit KICK' }))
     await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
@@ -116,27 +138,19 @@ describe('KitScreen', () => {
     await user.click(await within(editor).findByRole('button', { name: 'Effects' }))
     await user.click(screen.getByRole('menuitem', { name: 'Reverse' }))
 
-    // Keeping the edit leaves the pad and what's on it alone.
-    await user.click(screen.getByRole('button', { name: 'Next pad' }))
+    // Keeping the edit leaves the pad alone.
+    await user.keyboard('w')
     await user.click(screen.getByRole('button', { name: 'Keep editing' }))
-    screen.getByRole('region', { name: 'KICK' })
-    await user.click(within(crate).getByRole('button', { name: /^Put slot 264/ }))
-    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
-    screen.getByRole('button', { name: 'C4: KICK.wav' })
+    screen.getByRole('dialog', { name: 'KICK' })
+    screen.getByRole('group', { name: 'Edit audio' })
 
-    // Another key's sample can change without a question.
-    await user.click(screen.getByRole('button', { name: 'Key D4 actions' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Clear key' }))
-    screen.getByRole('button', { name: 'D4: Empty' })
-    expect(screen.queryByRole('dialog')).toBeNull()
-
-    // Letting it go does what was asked, and shuts the editor.
-    await user.click(within(crate).getByRole('button', { name: /^Put slot 264/ }))
+    // A browser gives focus back to the editor as the question closes; jsdom leaves it there.
+    within(editor).getByRole('button', { name: 'Effects' }).focus()
+    // Letting it go moves on, with the editor still open.
+    await user.keyboard('w')
     await user.click(screen.getByRole('button', { name: 'Discard and close' }))
-    screen.getByRole('button', { name: 'C4: CONGA_LO.wav' })
-    expect(
-      screen.getByRole('button', { name: 'Edit CONGA_LO' }).getAttribute('aria-expanded'),
-    ).toBe('false')
+    expect(screen.getByRole('dialog', { name: 'SNARE' })).toBeTruthy()
+    expect(screen.getByRole('slider', { name: 'Trim start' })).toBeTruthy()
   })
 
   it('puts a clicked tile on the selected key', async () => {

@@ -1500,6 +1500,7 @@ const enGB = {
       next: 'Next pad',
       edit: 'Edit {{name}}',
       nothing: 'Click a sample below to put it on {{note}}',
+      nothingToEdit: 'There’s no sample on {{note}} to edit.',
     },
     count_one: '{{count}} sample.',
     count_other: '{{count}} samples.',
@@ -1547,6 +1548,7 @@ const enGB = {
       previous: 'Previous patch',
       next: 'Next patch',
       favourite: 'Favourite',
+      edit: 'Edit',
       editSound: 'Edit sound',
       noSettings: 'No settings to edit',
       tag: 'Tag',
@@ -1580,8 +1582,7 @@ const enGB = {
     showSettings: '{{name}}: settings',
     settingsOf: 'Settings of {{name}}',
     yours: {
-      unedited:
-        'Changes are saved in this browser as your own version of the patch. Play it in the list, or on the keyboard, to hear them.',
+      about: 'About your version of {{name}}',
       edited:
         'Your version of this patch, saved in this browser. To play it on the MD-7, use Save edits to SD card, above the list.',
       reset: 'Reset to factory',

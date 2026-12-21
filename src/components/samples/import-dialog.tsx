@@ -109,7 +109,7 @@ export function ImportScope({ card, set, dropHere, autoSlot, children }: ImportS
         <Dialog
           open={open}
           title={t('import.title')}
-          tone="accent"
+          tone="signal"
           onClose={() => {
             setOpen(false)
             setOver(false)

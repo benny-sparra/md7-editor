@@ -166,6 +166,7 @@ describe('PatchesScreen', () => {
 
     // Opening a patch chooses it.
     await openDetails(user, 'DX7 BRASS 1')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(await patchPlayed(keyboard, device)).toBe(factoryWire('DX7 BRASS 1'))
     // So does playing one.
     await user.click(screen.getByRole('button', { name: 'Play dpwe piano' }))
@@ -368,7 +369,6 @@ describe('PatchesScreen', () => {
     await renderPatches({ device })
     const keyboard = await focusKeys()
     const user = userEvent.setup()
-    await openDetails(user, 'DX7 BRASS 1')
     const octave = within(within(keyboard).getByRole('group', { name: 'Octave' }))
     const down = octave.getByRole('button', { name: 'Octave down' })
     const up = octave.getByRole('button', { name: 'Octave up' })
@@ -499,7 +499,7 @@ describe('PatchesScreen', () => {
     const user = userEvent.setup()
     await openDetails(user, 'Juno A11 Brass Set 1')
     const panel = screen.getByRole('region', { name: 'Settings of Juno A11 Brass Set 1' })
-    expect(within(panel).queryByRole('button', { name: 'Reset to factory' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reset to factory' })).toBeNull()
 
     // A slider is a native range input, so the browser gives it the arrow keys, Home and End;
     // jsdom doesn't, so the change they make is sent directly.
@@ -550,9 +550,7 @@ describe('PatchesScreen', () => {
     fireEvent.pointerUp(release, { pointerId: 1 })
     expect(within(env).getByRole<HTMLInputElement>('slider', { name: 'Release' }).value).toBe('127')
     edited.envRelease = 127
-    expect(
-      within(panel).getByText(/^Your version of this patch, saved in this browser\./),
-    ).toBeTruthy()
+    expect(screen.getByText(/^Your version of this patch, saved in this browser\./)).toBeTruthy()
     expect(screen.getByText('Edited')).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: 'Play Juno A11 Brass Set 1' }))
@@ -578,7 +576,7 @@ describe('PatchesScreen', () => {
     })
     expect(cutoff).toHaveProperty('value', '5')
 
-    await user.click(within(panel).getByRole('button', { name: 'Reset to factory' }))
+    await user.click(screen.getByRole('button', { name: 'Reset to factory' }))
     const dialog = screen.getByRole('dialog', { name: 'Reset Juno A11 Brass Set 1?' })
     expect(device.patchMeta.items.get(0)?.juno).toBeDefined()
     await user.click(within(dialog).getByRole('button', { name: 'Reset to factory' }))
@@ -666,57 +664,21 @@ describe('PatchesScreen', () => {
     expect(dx7.getAttribute('aria-selected')).toBe('true')
   })
 
-  it('opens the sample editor on a user patch, from its button or its menu', async () => {
+  it('opens the sample editor on a user patch', async () => {
     await userPatchesLoaded(await renderPatches())
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'KICK.wav' }))
     expect(screen.getByRole('region', { name: 'KICK.wav' })).toBeTruthy()
-    const edit = screen.getByRole('button', { name: 'Edit sample' })
-    expect(edit.getAttribute('aria-expanded')).toBe('false')
-    await user.click(edit)
-    expect(edit.getAttribute('aria-expanded')).toBe('true')
-    const editor = document.getElementById(edit.getAttribute('aria-controls') ?? '')
-    expect(within(editor!).getByRole('tab', { name: 'Trim and tune' })).toBeTruthy()
-    expect(within(editor!).getByRole('tab', { name: 'Edit audio' })).toBeTruthy()
-    await user.click(edit)
-    expect(edit.getAttribute('aria-expanded')).toBe('false')
-
-    await user.click(screen.getByRole('button', { name: 'SNARE.wav' }))
-    await user.click(edit)
-    expect(screen.getByRole('region', { name: 'SNARE.wav' })).toBeTruthy()
-    expect(edit.getAttribute('aria-expanded')).toBe('true')
-    // Picking another keeps the editor open on it, with focus left in the list.
-    const kick = screen.getByRole('button', { name: 'KICK.wav' })
-    await user.click(kick)
-    expect(edit.getAttribute('aria-expanded')).toBe('true')
-    expect(document.activeElement).toBe(kick)
-  })
-
-  it('asks before another pick loses an unsaved sample edit', async () => {
-    await userPatchesLoaded(await renderPatches())
-    const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'KICK.wav' }))
     await user.click(screen.getByRole('button', { name: 'Edit sample' }))
-    await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
-    const editor = await screen.findByRole('group', { name: 'Edit audio' }, { timeout: 10_000 })
-    await user.click(await within(editor).findByRole('button', { name: 'Effects' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Reverse' }))
-
-    const trumpet = screen.getByRole('button', { name: 'Juno A13 Trumpet' })
-    await user.click(trumpet)
-    const dialog = screen.getByRole('dialog', { name: 'Discard unsaved edits?' })
-    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }))
-    expect(screen.getByRole('region', { name: 'KICK.wav' })).toBeTruthy()
-    expect(screen.getByRole('group', { name: 'Edit audio' })).toBeTruthy()
-
-    await user.click(screen.getByRole('button', { name: 'Previous patch' }))
-    await user.click(screen.getByRole('button', { name: 'Discard and close' }))
-    expect(screen.queryByRole('group', { name: 'Edit audio' })).toBeNull()
-    await user.click(trumpet)
-    expect(screen.getByRole('region', { name: 'Juno A13 Trumpet' })).toBeTruthy()
+    const editor = screen.getByRole('dialog', { name: 'KICK.wav' })
+    expect(within(editor).getByRole('tab', { name: 'Trim and tune' })).toBeTruthy()
+    expect(within(editor).getByRole('tab', { name: 'Edit audio' })).toBeTruthy()
+    await user.click(within(editor).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit sample' }))
   })
 
-  it('shows the picked patch over the list, and folds out a Juno patch’s settings', async () => {
+  it('shows the picked patch over the list, and opens a Juno patch’s settings', async () => {
     await renderPatches()
     const user = userEvent.setup()
     // The keyboard's first patch is there until another is picked.
@@ -737,13 +699,13 @@ describe('PatchesScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Juno A11 Brass Set 1' }))
     expect(trumpet.getAttribute('aria-current')).toBeNull()
     const edit = screen.getByRole('button', { name: 'Edit sound' })
-    expect(edit.getAttribute('aria-expanded')).toBe('false')
+    expect(edit.getAttribute('aria-haspopup')).toBe('dialog')
     edit.focus()
     await user.keyboard('{Enter}')
-    expect(edit.getAttribute('aria-expanded')).toBe('true')
-    const panel = screen.getByRole('region', { name: 'Settings of Juno A11 Brass Set 1' })
-    const editor = document.getElementById(edit.getAttribute('aria-controls') ?? '')
-    expect(editor?.contains(panel)).toBe(true)
+    const editor = screen.getByRole('dialog', { name: 'Juno A11 Brass Set 1' })
+    const panel = within(editor).getByRole('region', {
+      name: 'Settings of Juno A11 Brass Set 1',
+    })
     expect(
       within(panel)
         .getAllByRole('group')
@@ -775,33 +737,25 @@ describe('PatchesScreen', () => {
     })
     expect(attack.getAttribute('aria-valuetext')).toBe('30 ms')
 
-    await user.keyboard('{Enter}')
-    expect(edit.getAttribute('aria-expanded')).toBe('false')
+    await user.click(within(editor).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('region', { name: /^Settings of/ })).toBeNull()
-
-    // The row is the one way to shut it, so focus stays there.
     expect(document.activeElement).toBe(edit)
-    await user.click(edit)
-    expect(screen.queryByRole('button', { name: /^Close/ })).toBeNull()
   })
 
-  it('keeps the editor open on the next pick, with no menu on the patches', async () => {
-    await renderPatches()
+  it('plays each typed note once from the editor, which has no keys or steps of its own', async () => {
+    const device = patchesDevice()
+    await renderPatches({ device })
     const user = userEvent.setup()
-    expect(screen.queryByRole('button', { name: /^Actions for / })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Juno A12 Brass Swell' }))
-    await user.click(screen.getByRole('button', { name: 'Edit sound' }))
-    expect(screen.getByRole('region', { name: 'Settings of Juno A12 Brass Swell' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Juno A13 Trumpet' }))
-    expect(
-      screen
-        .getAllByRole('region', { name: /^Settings of/ })
-        .map((r) => r.getAttribute('aria-label')),
-    ).toEqual(['Settings of Juno A13 Trumpet'])
-    const next = screen.getByRole('button', { name: 'Next patch' })
-    await user.click(next)
-    expect(screen.getByRole('region', { name: 'Settings of Juno A14 Flutes' })).toBeTruthy()
-    expect(document.activeElement).toBe(next)
+    await openDetails(user, 'DX7 BRASS 1')
+    const editor = within(screen.getByRole('dialog', { name: 'DX7 BRASS 1' }))
+    expect(editor.queryByRole('toolbar', { name: 'Keyboard keys' })).toBeNull()
+    expect(editor.queryByRole('button', { name: 'Next patch' })).toBeNull()
+
+    const loads = device.synth.patches.length
+    await user.keyboard('{a>}')
+    await waitFor(() => expect([...device.synth.sounding]).toEqual([60]))
+    await user.keyboard('{/a}')
+    expect(device.synth.patches.length).toBe(loads + 1)
   })
 
   it('steps through the listed patches, round the ends, saying which it reached', async () => {
@@ -1070,9 +1024,7 @@ describe('PatchesScreen', () => {
       operators: factory.operators.map((op, i) => (i === 0 ? { ...op, coarse: 3 } : op)),
     }
     await waitFor(() => expect(device.patchMeta.items.get(128)?.dx7).toBe(dx7ToHex(edited)))
-    expect(
-      within(panel).getByText(/^Your version of this patch, saved in this browser\./),
-    ).toBeTruthy()
+    expect(screen.getByText(/^Your version of this patch, saved in this browser\./)).toBeTruthy()
     expect(screen.getByText('Edited')).toBeTruthy()
 
     screen.getByRole('button', { name: 'Key C4' }).focus()
@@ -1123,7 +1075,7 @@ describe('PatchesScreen', () => {
       within(panel).getByRole('group', { name: `Algorithm ${number}` })
     expect(algorithm(5)).toBeTruthy()
 
-    await user.click(within(panel).getByRole('button', { name: 'Reset to factory' }))
+    await user.click(screen.getByRole('button', { name: 'Reset to factory' }))
     const dialog = screen.getByRole('dialog', { name: 'Reset DX7 BRASS 1?' })
     expect(device.patchMeta.items.get(128)?.dx7).toBeDefined()
     await user.click(within(dialog).getByRole('button', { name: 'Reset to factory' }))
@@ -1162,8 +1114,11 @@ describe('PatchesScreen', () => {
     await renderPatches()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'amyboard default' }))
-    expect(screen.queryByRole('button', { name: 'Edit sound' })).toBeNull()
-    expect(screen.getByText('No settings to edit')).toBeTruthy()
+    const edit = screen.getByRole('button', { name: 'Edit' })
+    expect(edit.getAttribute('aria-disabled')).toBe('true')
+    expect(document.getElementById(edit.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+      'No settings to edit',
+    )
     expect(screen.getByRole('button', { name: 'Tag amyboard default' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'dpwe piano' }))
     expect(screen.queryByRole('button', { name: 'Edit sound' })).toBeNull()

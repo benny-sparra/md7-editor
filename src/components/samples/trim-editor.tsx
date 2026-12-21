@@ -2,9 +2,10 @@
  * Edit one slot. Trim and tune (docs/v1-spec.md §5.3): a waveform from `computePeaks` with
  * draggable, keyboard-operable start and end markers, zoom, audition, and transpose. Edit audio
  * (docs/plan/sample-editing.md §6) changes the file itself, in `SampleEditor`. Tags changes the
- * tags of the Library sample in the slot (docs/plan/tagging.md §4.1), in `SlotTags`.
+ * tags of the Library sample in the slot (docs/plan/tagging.md §4.1), in `SlotTags`. The dialog it
+ * sits in has the slot's name and the way out.
  */
-import { Play, Square, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Play, Square, ZoomIn, ZoomOut } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -29,7 +30,6 @@ import { formatNumber, framesToMs } from '@/components/format'
 import { errorMessage } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, Notice, inputClass, labelClass } from '@/components/ui/controls'
-import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Knob } from '@/components/ui/knob'
 import { ViewTabs } from '@/components/ui/view-tabs'
@@ -54,11 +54,9 @@ interface TrimEditorProps {
   actions: SlotsActions
   audition: AuditionController
   onClose: () => void
-  /** For a caller with its own way to shut the editor. */
-  hideClose?: boolean
   /**
-   * Set to this editor's close, which asks first when an audio edit isn't saved: for a control
-   * outside the editor that closes it too, such as the slot's name.
+   * Set to this editor's close, which asks first when an audio edit isn't saved: for the dialog's
+   * ways out, and the buttons that step to another slot.
    */
   closeRef?: Ref<() => void>
   /** Called after the slot's Library sample is tagged here, so the Library can catch up. */
@@ -73,7 +71,6 @@ export function TrimEditor({
   actions,
   audition,
   onClose,
-  hideClose = false,
   closeRef,
   onTagged,
 }: TrimEditorProps) {
@@ -88,11 +85,6 @@ export function TrimEditor({
   // The edit tab loads the audio when first opened, then stays mounted so its draft survives.
   const [editOpened, setEditOpened] = useState(false)
   const [editDirty, setEditDirty] = useState(false)
-  // The Tags tab is short; it keeps the height of the tab it was opened from, so nothing below
-  // the edit area jumps up.
-  const trimPanel = useRef<HTMLDivElement>(null)
-  const editPanel = useRef<HTMLDivElement>(null)
-  const [tagsFloor, setTagsFloor] = useState<number | undefined>(undefined)
   const [confirming, setConfirming] = useState(false)
   const close = () => {
     if (editDirty) setConfirming(true)
@@ -108,6 +100,7 @@ export function TrimEditor({
   // The marker being dragged and where it is, committed on release.
   const [drag, setDrag] = useState<{ marker: Marker; frame: number } | null>(null)
   const track = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLElement>(null)
 
   const end = record.end === 0 ? frames : record.end
   const shownStart = drag?.marker === 'start' ? drag.frame : record.start
@@ -233,9 +226,12 @@ export function TrimEditor({
     const target = event.target as Element
     if (
       target.closest(
-        'button, a, input, select, textarea, summary, [contenteditable], [role="slider"], [role="menu"], [role="tab"], dialog[open]',
+        'button, a, input, select, textarea, summary, [contenteditable], [role="slider"], [role="menu"], [role="tab"]',
       ) ||
-      document.querySelector('dialog[open]')
+      // A question or an effect's settings, over the dialog this is in.
+      [...document.querySelectorAll('dialog[open]')].some(
+        (dialog) => !dialog.contains(root.current),
+      )
     )
       return
     event.preventDefault()
@@ -262,7 +258,7 @@ export function TrimEditor({
     Math.max(-LIMITS.tuneCents, Math.min(LIMITS.tuneCents, Math.round(value)))
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col">
+    <section ref={root} aria-labelledby={headingId} className="flex grow flex-col">
       <header className="mb-3 flex items-center gap-4">
         {/* The tabs say what the area is for; the slot's name is read out with it. */}
         <h2 id={headingId} className="sr-only">
@@ -273,10 +269,6 @@ export function TrimEditor({
           idBase={tabsId}
           value={tab}
           onChange={(next) => {
-            if (next === 'tags' && tab !== 'tags') {
-              const shown = (tab === 'trim' ? trimPanel : editPanel).current
-              setTagsFloor(shown?.offsetHeight || undefined)
-            }
             setTab(next)
             if (next === 'edit') setEditOpened(true)
           }}
@@ -285,16 +277,6 @@ export function TrimEditor({
             label: t(`trim.tab.${item}`),
           }))}
         />
-        {!hideClose && (
-          <IconButton
-            variant="quiet"
-            size="icon"
-            className="ml-auto"
-            label={t('common.close')}
-            icon={<X size={16} aria-hidden />}
-            onClick={close}
-          />
-        )}
       </header>
       {audition.state.error && (
         <Notice tone="error" role="alert" className="mb-2">
@@ -307,7 +289,6 @@ export function TrimEditor({
           id={`${tabsId}-tags-panel`}
           aria-labelledby={`${tabsId}-tags`}
           className="flex flex-col"
-          style={tagsFloor ? { minHeight: tagsFloor } : undefined}
         >
           <SlotTags
             sampleId={set.state.files[record.file.toLowerCase()]}
@@ -318,7 +299,6 @@ export function TrimEditor({
       )}
       {editOpened && (
         <div
-          ref={editPanel}
           role="tabpanel"
           id={`${tabsId}-edit-panel`}
           aria-labelledby={`${tabsId}-edit`}
@@ -337,24 +317,15 @@ export function TrimEditor({
         </div>
       )}
       <div
-        ref={trimPanel}
         role="tabpanel"
         id={`${tabsId}-trim-panel`}
         aria-labelledby={`${tabsId}-trim`}
         hidden={tab !== 'trim'}
       >
         <div className="mb-2 flex min-h-9 items-center gap-1 text-sm">
-          <IconButton
-            variant="quiet"
-            size="icon"
-            label={playing ? t('audition.stop') : t('trim.auditionTrim')}
-            icon={playing ? <Square size={16} aria-hidden /> : <Play size={16} aria-hidden />}
-            onClick={playTrim}
-          />
           <Button
             variant="quiet"
             size="icon"
-            className="ml-3"
             aria-label={t('trim.zoomOut')}
             disabled={zoom === ZOOMS[0]}
             onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])}
@@ -493,6 +464,18 @@ export function TrimEditor({
           </fieldset>
         </div>
       </div>
+      {/* Edit audio has its own Play, for the edit as it stands. */}
+      {tab !== 'edit' && (
+        <div className="sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 border-t border-border bg-surface px-4 py-2">
+          <Button
+            className="min-w-36 justify-center"
+            icon={playing ? <Square size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+            onClick={playTrim}
+          >
+            {playing ? t('audition.stop') : t('trim.auditionTrim')}
+          </Button>
+        </div>
+      )}
       <ConfirmDialog
         open={confirming}
         title={t('sampleEdit.confirmTitle')}

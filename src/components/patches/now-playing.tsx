@@ -1,12 +1,11 @@
 /**
  * The chosen patch, pad or sample, over the list on the Synth, Pads and Samples screens: its wave
- * on a platter's grooves beside its name, tags, favourite and the row that slides out its editor
- * beneath, with buttons to step through the list. The wave follows an edit as it's made. It's
- * decoration; the editor says what makes it. The pads, the keys that play a patch, or a sample's
- * actions sit between the two.
+ * on a platter's grooves beside its name, tags, favourite and Edit, with buttons to step through the
+ * list. The wave is decoration; the editor says what makes it. The pads, the keys that play a patch,
+ * or a sample's actions sit under them. Edit opens the editor in a dialog.
  */
-import { ChevronDown, ChevronLeft, ChevronRight, Star } from 'lucide-react'
-import { useEffect, useId, useMemo, useState, type ReactNode, type Ref } from 'react'
+import { ChevronLeft, ChevronRight, Pencil, Star } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePeaks } from '@/hooks/use-peaks'
@@ -15,13 +14,12 @@ import type { SetController } from '@/hooks/use-set'
 import type { Dx7Voice } from '@/lib/patches/dx7'
 import type { JunoPatch } from '@/lib/patches/juno'
 import { SINE_WAVE, dx7Waveform, junoWaveform } from '@/lib/patches/waveform'
-import { cn } from '@/lib/utils'
 import { computePeaks, peaksPath, type Peaks } from '@/lib/wav/peaks'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { Playhead } from '@/components/samples/playhead'
 import type { AuditionController } from '@/components/samples/types'
 import { Button } from '@/components/ui/controls'
-import { Drawer } from '@/components/ui/drawer'
+import { Dialog } from '@/components/ui/dialog'
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { PatchScope } from './patch-scope'
@@ -104,6 +102,9 @@ export function LibrarySampleArt({
   )
 }
 
+/** The size of the dialog a sample is edited in, on Pads and Samples. */
+export const SAMPLE_EDITOR_SIZE = 'h-[min(34rem,calc(100dvh-2rem))] w-[min(56rem,calc(100vw-1rem))]'
+
 /** A sample's wave, or a flat line where there's none to draw, with anything laid over it. */
 export function SampleLine({
   d = `M0 50H${BUCKETS}`,
@@ -127,10 +128,6 @@ export function SampleLine({
   )
 }
 
-/** The row under the patch, as tall whether it opens an editor or says there's none. */
-const barClass =
-  'flex min-h-8 items-center px-4 font-display text-sm font-bold tracking-[0.03em] uppercase md:col-span-2'
-
 export function NowPlaying({
   name,
   facts,
@@ -142,12 +139,15 @@ export function NowPlaying({
   onStep,
   stepLabels,
   controls,
-  keepInView = false,
+  notices,
   editLabel,
   noEditLabel,
   editRef,
   editing,
   onEdit,
+  onDismiss,
+  onClose,
+  editor,
   children,
 }: {
   name: string
@@ -165,22 +165,38 @@ export function NowPlaying({
   stepLabels: { previous: string; next: string }
   /** The pads it was chosen from, or the keys that play it. */
   controls?: ReactNode
-  /** Keeps all this in view over a long editor, where the window has the height for both. */
-  keepInView?: boolean
+  /** The screen's toasts, which show in the editor while it's open: it covers the page's. */
+  notices?: ReactNode
   editLabel: string
-  /** What the row says when there's nothing to edit. */
+  /** Why there's nothing to edit, when there isn't. */
   noEditLabel: string
   editRef: Ref<HTMLButtonElement>
-  /** Whether the editor is out, under the rest. */
+  /** Whether the editor is open. */
   editing: boolean
-  /** Opens and shuts the editor, or null when there's nothing to edit. */
+  /** Opens the editor, or null when there's nothing to edit. */
   onEdit: (() => void) | null
+  /** Closes the editor, which may ask first. */
+  onDismiss: () => void
+  /** Closes it at once, when the browser has already shut the dialog. */
+  onClose: () => void
+  /** How the editor's dialog differs from screen to screen. */
+  editor: {
+    /** Sets its size. */
+    className: string
+    /** Its wave, where the editor doesn't draw one. */
+    art?: ReactNode
+    /** Buttons beside its facts. */
+    actions?: ReactNode
+    /** What it says on reaching something with nothing to edit; `noEditLabel` by default. */
+    nothing?: string
+  }
   /** The editor. */
   children: ReactNode
 }) {
   const { t } = useTranslation()
   const headingId = useId()
-  const editorId = useId()
+  const whyId = useId()
+  const editorBody = useRef<HTMLDivElement>(null)
 
   const step = (by: -1 | 1) => (
     <IconButton
@@ -208,6 +224,11 @@ export function NowPlaying({
       <span className="max-sm:sr-only">{t('patches.now.favourite')}</span>
     </Button>
   )
+  const why = silent && (
+    <InfoTip hover label={t('patches.silent.why', { name })}>
+      {silent}
+    </InfoTip>
+  )
 
   const heading = (
     <div className="min-w-0 flex-1">
@@ -215,12 +236,13 @@ export function NowPlaying({
       <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1">
         <p className="flex items-center gap-1 text-sm text-muted-foreground">
           {facts.join(' · ')}
-          {silent && (
-            <InfoTip hover label={t('patches.silent.why', { name })}>
-              {silent}
-            </InfoTip>
-          )}
+          {why}
         </p>
+        {!onEdit && (
+          <p id={whyId} className="text-sm text-muted-foreground">
+            {noEditLabel}
+          </p>
+        )}
         {tags}
         <div className="ml-auto">{star}</div>
       </div>
@@ -237,56 +259,73 @@ export function NowPlaying({
         >
           {name}
         </h2>
+        <Button
+          ref={editRef}
+          variant="primary"
+          className="shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+          icon={<Pencil size={16} aria-hidden />}
+          aria-haspopup="dialog"
+          aria-label={onEdit ? editLabel : undefined}
+          aria-disabled={onEdit ? undefined : true}
+          aria-describedby={onEdit ? undefined : whyId}
+          onClick={onEdit ?? undefined}
+        >
+          {t('patches.now.edit')}
+        </Button>
       </div>
     </div>
   )
   return (
-    <section
-      aria-labelledby={headingId}
-      className="overflow-clip rounded-sm border border-border bg-surface"
-    >
-      <div
-        className={cn(
-          'relative z-10 grid bg-surface md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]',
-          keepInView && 'md:[@media(min-height:60rem)]:sticky md:[@media(min-height:60rem)]:top-0',
-        )}
+    <>
+      {!editing && notices}
+      <section
+        aria-labelledby={headingId}
+        className="overflow-clip rounded-sm border border-border bg-surface"
       >
-        <div aria-hidden className="relative h-28 overflow-hidden md:h-36">
-          <span className="absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
-          {art}
+        <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div aria-hidden className="relative h-28 overflow-hidden md:h-36">
+            <span className="absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
+            {art}
+          </div>
+          <div className="flex min-w-0 flex-col justify-center px-6 py-4">{heading}</div>
+          {controls && <div className="min-w-0 md:col-span-2">{controls}</div>}
         </div>
-        <div className="flex min-w-0 flex-col justify-center px-6 py-4">{heading}</div>
-        {controls && <div className="min-w-0 md:col-span-2">{controls}</div>}
-        {/* The whole row opens and shuts the editor beneath it. */}
-        {onEdit ? (
-          <button
-            ref={editRef}
-            type="button"
-            aria-expanded={editing}
-            aria-controls={editorId}
-            onClick={onEdit}
-            className={cn(
-              barClass,
-              'cursor-pointer gap-2 bg-accent/25 text-left text-heading -outline-offset-2 transition-colors hover:bg-accent/40 motion-reduce:transition-none',
-            )}
-          >
-            <ChevronDown
-              size={16}
-              aria-hidden
-              className={cn(
-                'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                !editing && '-rotate-90',
+      </section>
+      {editing && (
+        <Dialog
+          data-plays-keys
+          tone="signal"
+          title={name}
+          onDismiss={onDismiss}
+          onClose={onClose}
+          // Clear of the buttons, so the computer keys and Space play straight away.
+          initialFocus={editorBody}
+          className={editor.className}
+          toolbar={
+            <div className="flex h-13 shrink-0 items-center gap-3 border-b border-border px-4">
+              <p className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+                <span className="truncate">{facts.join(' · ')}</span>
+                {why}
+              </p>
+              {editor.actions}
+              {editor.art && (
+                <div aria-hidden className="relative ml-auto h-full w-56 shrink-0 max-sm:hidden">
+                  {editor.art}
+                </div>
               )}
-            />
-            {editLabel}
-          </button>
-        ) : (
-          <p className={cn(barClass, 'bg-raised text-muted-foreground')}>{noEditLabel}</p>
-        )}
-      </div>
-      <Drawer id={editorId} open={editing}>
-        <div className="border-t border-border p-4">{children}</div>
-      </Drawer>
-    </section>
+            </div>
+          }
+        >
+          {notices}
+          <div ref={editorBody} tabIndex={-1} className="flex min-h-full flex-col p-4 outline-none">
+            {onEdit ? (
+              children
+            ) : (
+              <p className="text-sm text-muted-foreground">{editor.nothing ?? noEditLabel}</p>
+            )}
+          </div>
+        </Dialog>
+      )}
+    </>
   )
 }

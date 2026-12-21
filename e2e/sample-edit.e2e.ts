@@ -55,6 +55,10 @@ test('selects a range, fades it out, undoes, reverses and saves the edit', async
   await expect(editor.getByRole('status')).toContainText('Saved as kits/808/KICK-edit.wav.')
   await expect(page.getByRole('radio', { name: 'KICK-edit, slot 258' })).toBeAttached()
 
+  await page
+    .getByRole('dialog', { name: 'KICK-edit' })
+    .getByRole('button', { name: 'Close' })
+    .click()
   await applyToCard(page)
 
   const manifest = JSON.parse((await readCardFile(page, 'typical', 'load_info.json')) ?? '{}') as {

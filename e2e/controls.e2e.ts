@@ -83,14 +83,16 @@ test('switches the Kit crates with the arrow keys, Home and End', async ({ page 
   await expect(panel.getByRole('button', { name: /^Put slot 258, KICK\.wav/ })).toBeVisible()
 })
 
-test('edits a pad’s sample under the pads, and narrows the list to favourites', async ({
-  page,
-}) => {
+test('edits a pad’s sample in a dialog, and narrows the list to favourites', async ({ page }) => {
   await page.goto('/kit?emulator=1')
   await page.getByRole('button', { name: 'Edit KICK' }).click()
   await expect(page.getByRole('slider', { name: 'Trim start' })).toBeVisible()
-  await page.getByRole('button', { name: 'Next pad' }).click()
-  await page.getByRole('button', { name: 'Edit SNARE' }).click()
+  // The computer keys choose and play the pads from the dialog too.
+  await page.keyboard.press('w')
+  await expect(page.getByRole('dialog', { name: 'SNARE' })).toBeVisible()
+  await page.keyboard.press('a')
+  await expect(page.getByRole('dialog', { name: 'KICK' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('slider', { name: 'Trim start' })).toHaveCount(0)
 
   const samples = page.getByRole('region', { name: 'Samples' })
