@@ -5,7 +5,7 @@
  * drawer, and files dropped anywhere on the screen land there too.
  */
 import { Upload, X } from 'lucide-react'
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
@@ -17,10 +17,7 @@ import { useImport } from '@/hooks/use-import'
 import { useSetSamples } from '@/hooks/use-set-samples'
 import { useSlots } from '@/hooks/use-slots'
 import { useSoundOrder } from '@/hooks/use-sound-features'
-import { useTurntableTracks } from '@/hooks/use-turntable-tracks'
-import { useWorkspace } from '@/hooks/use-workspace'
-import { fillEmptyKeys } from '@/lib/card/model'
-import { KIT_EMPTY, type SlotNumber } from '@/lib/card/types'
+import type { SlotNumber } from '@/lib/card/types'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { matchesEveryWord, searchWords } from '@/lib/text-search'
@@ -28,7 +25,6 @@ import { cn } from '@/lib/utils'
 import { isOneShot } from '@/lib/workspace/facets'
 import { queryAfterTagChange } from '@/lib/workspace/tags'
 import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
-import type { BundleSource } from '@/lib/workspace/sample-bundle'
 import { CardError } from '@/components/card/card-gate'
 import { formatBytes } from '@/components/format'
 import { errorMessage, issueMessage, kitKeyName } from '@/components/messages'
@@ -40,11 +36,9 @@ import {
   SampleLine,
 } from '@/components/patches/now-playing'
 import type { FilledSlotRow } from '@/components/patches/user-patch-row'
-import { navigate } from '@/components/shell/route'
 import { ScreenLoading } from '@/components/shell/screen-loading'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, inputClass, Panel } from '@/components/ui/controls'
-import { Drawer } from '@/components/ui/drawer'
 import { InfoTip } from '@/components/ui/info-tip'
 import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { Rocker } from '@/components/ui/rocker'
@@ -52,8 +46,7 @@ import { RowMenu, type RowMenuItem } from '@/components/ui/row-menu'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { AddToSlot } from './add-to-slot'
 import { AuditionButton } from './audition-button'
-import { carriesFiles, droppedFiles } from './dropped-files'
-import { ImportPanel } from './import-panel'
+import { useImporter } from './import-dialog'
 import { LibraryBulk } from './library-bulk'
 import { LibrarySampleEditor } from './library-sample-editor'
 import { LoopSlicer } from './loop-slicer'
@@ -90,11 +83,9 @@ export function SamplesScreen(props: SamplesScreenProps) {
 
 function Samples({ card, sets, set }: SamplesScreenProps) {
   const slots = useSlots(set)
-  const imports = useImport()
-  const turntable = useTurntableTracks(card)
+  const importer = useImporter()
+  if (!importer) throw new Error('The Samples screen needs the Import dialog around it')
   const audition = useAudition()
-  const workspace = useWorkspace()
-  const askedPersist = useRef(false)
 
   // How many Sets use each Library sample, counting the active Set's edits not saved yet.
   const usedIn = useMemo(() => {
@@ -113,14 +104,10 @@ function Samples({ card, sets, set }: SamplesScreenProps) {
       set={set}
       usedIn={usedIn}
       slots={slots}
-      imports={imports}
+      imports={importer.imports}
       audition={audition}
-      turntable={turntable}
-      onFirstImport={() => {
-        if (askedPersist.current || workspace.state.usage?.persisted) return
-        askedPersist.current = true
-        void workspace.actions.requestPersistence()
-      }}
+      onImport={importer.open}
+      added={importer.added}
     />
   )
 }
@@ -137,9 +124,10 @@ interface SamplesViewProps {
   slots: ReturnType<typeof useSlots>
   imports: ReturnType<typeof useImport>
   audition: AuditionController
-  turntable: ReturnType<typeof useTurntableTracks>
-  /** Called before the first files are added, so the workspace can ask to persist. */
-  onFirstImport: () => void
+  /** Opens the Import dialog. */
+  onImport: () => void
+  /** Goes up each time files go into the import queue, which then shows in Just imported. */
+  added: number
 }
 
 /** The screen, given what it shows, so it can be tried with any. */
@@ -150,8 +138,8 @@ export function SamplesView({
   slots,
   imports,
   audition,
-  turntable,
-  onFirstImport,
+  onImport,
+  added,
 }: SamplesViewProps) {
   const { t, i18n } = useTranslation()
   const device = useDevice()
@@ -185,11 +173,6 @@ export function SamplesView({
   // The kind filters stay folded away until asked for, unless one is already on.
   const [showFacets, setShowFacets] = useState(facets.length > 0)
 
-  const [importOpen, setImportOpen] = useState(false)
-  // Files are being dragged over the screen.
-  const [over, setOver] = useState(false)
-  const [incoming, setIncoming] = useState<{ key: number; sources: BundleSource[] } | null>(null)
-
   const [editorOpen, setEditorOpen] = useState(false)
   // The open editor's close, which asks first about an unsaved edit.
   const closeEditor = useRef<() => void>(null)
@@ -218,7 +201,6 @@ export function SamplesView({
 
   const titleId = useId()
   const cratesId = useId()
-  const importId = useId()
   const radioName = useId()
 
   // The slots in use, each with the Library sample its file is, if it is one.
@@ -379,21 +361,18 @@ export function SamplesView({
 
   const free = ready ? slots.state.rows.filter((row) => !row.record).map((row) => row.slot) : []
 
-  const putOnPads = (filled: number[]) => {
-    set.actions.edit((info) => fillEmptyKeys(info, filled))
-    navigate('kit')
-    // The button goes with this screen, so focus moves to the one it opened.
-    requestAnimationFrame(() => document.getElementById('main')?.focus())
-  }
-
-  /** Once files go into the import queue: show them as they arrive, with nothing filtered out. */
-  const onAdded = () => {
+  // Once files go into the import queue, show them as they arrive, with nothing filtered out.
+  const { setQuery } = importActions
+  const seenAdded = useRef(added)
+  useEffect(() => {
+    if (added === seenAdded.current) return
+    seenAdded.current = added
     setCrateChoice('imported')
     // The newest import takes the stage, unless an editor is out on something else.
     if (!editing) setChosenId(null)
     setLike(null)
-    libraryActions.setQuery({})
-  }
+    setQuery({})
+  }, [added, editing, setQuery])
 
   /** Asks before removing every sample in the library, shown or not, that no Set uses. */
   const askRemoveUnused = async () => {
@@ -493,28 +472,7 @@ export function SamplesView({
             : t('library.noMatch')
 
   return (
-    <div
-      className="flex flex-1 flex-col gap-4"
-      onDragOver={(event) => {
-        if (!carriesFiles(event.dataTransfer)) return
-        event.preventDefault()
-        event.dataTransfer.dropEffect = 'copy'
-        setOver(true)
-        setImportOpen(true)
-      }}
-      onDragLeave={(event) => {
-        // Only on leaving the screen, not on passing from one part of it to another.
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false)
-      }}
-      onDrop={(event) => {
-        if (!carriesFiles(event.dataTransfer)) return
-        event.preventDefault()
-        setOver(false)
-        void droppedFiles(event.dataTransfer).then((sources) =>
-          setIncoming((current) => ({ key: (current?.key ?? 0) + 1, sources })),
-        )
-      }}
-    >
+    <div className="flex flex-1 flex-col gap-4">
       <h2 className="sr-only">{t('slots.title')}</h2>
       {card && <CardError card={card} />}
       {/* The open editor says it itself. */}
@@ -734,10 +692,9 @@ export function SamplesView({
         actions={
           <>
             <Button
-              icon={importOpen ? <X size={14} aria-hidden /> : <Upload size={14} aria-hidden />}
-              aria-expanded={importOpen}
-              aria-controls={importId}
-              onClick={() => setImportOpen(!importOpen)}
+              icon={<Upload size={14} aria-hidden />}
+              aria-haspopup="dialog"
+              onClick={onImport}
             >
               {t('samples.import')}
             </Button>
@@ -752,22 +709,6 @@ export function SamplesView({
           </>
         }
       >
-        <Drawer id={importId} open={importOpen}>
-          <div className="mb-4 border-b border-border pb-4">
-            <ImportPanel
-              state={library}
-              actions={libraryActions}
-              slots={ready ? slots.state.rows : null}
-              slotActions={slots.actions}
-              onPutOnPads={ready && set.state.info.kit.includes(KIT_EMPTY) ? putOnPads : null}
-              onFirstImport={onFirstImport}
-              turntable={turntable}
-              incoming={incoming}
-              over={over}
-              onAdded={onAdded}
-            />
-          </div>
-        </Drawer>
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <div className="flex items-center gap-1">
@@ -931,11 +872,11 @@ export function SamplesView({
           {shown.length === 0 ? (
             <div className="flex flex-col items-start gap-3 py-6">
               <p className="text-sm text-muted-foreground">{emptyText}</p>
-              {crate === 'library' && library.total === 0 && !importOpen && (
+              {crate === 'library' && library.total === 0 && (
                 <Button
                   icon={<Upload size={14} aria-hidden />}
-                  aria-controls={importId}
-                  onClick={() => setImportOpen(true)}
+                  aria-haspopup="dialog"
+                  onClick={onImport}
                 >
                   {t('library.goToImport')}
                 </Button>

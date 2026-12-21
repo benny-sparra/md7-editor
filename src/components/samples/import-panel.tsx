@@ -60,6 +60,10 @@ interface ImportPanelProps {
   over?: boolean
   /** Called once files have gone into the queue. */
   onAdded?: () => void
+  /** Puts each new sample in a free slot as soon as the queue finishes, as on the Pads screen. */
+  autoSlot?: boolean
+  /** Samples the Set already has in a slot, which aren't offered a second one. */
+  inSet?: ReadonlySet<string>
 }
 
 export function ImportPanel({
@@ -73,6 +77,8 @@ export function ImportPanel({
   incoming = null,
   over = false,
   onAdded,
+  autoSlot = false,
+  inSet,
 }: ImportPanelProps) {
   const { t } = useTranslation()
   const inputId = useId()
@@ -97,6 +103,8 @@ export function ImportPanel({
   const [suggestRoles, setSuggestRoles] = useState(true)
   const [placed, setPlaced] = useState<ReadonlySet<string>>(new Set())
   const [placing, setPlacing] = useState(false)
+  // Set at once, so a second render before `placing` lands doesn't place the same batch again.
+  const placingNow = useRef(false)
   // The slots this tray filled, for Put on pads.
   const [filledSlots, setFilledSlots] = useState<number[]>([])
   const [added, setAdded] = useState<{ added: number; left: number } | null>(null)
@@ -135,7 +143,8 @@ export function ImportPanel({
       state.items.flatMap((item) =>
         (item.status === 'done' || item.status === 'duplicate') &&
         item.sample &&
-        !placed.has(item.sample.id)
+        !placed.has(item.sample.id) &&
+        !inSet?.has(item.sample.id)
           ? [item.sample.id]
           : [],
       ),
@@ -164,6 +173,7 @@ export function ImportPanel({
 
   /** Puts the tray's new samples into free slots, in order, until the slots run out. */
   const placeAll = async () => {
+    placingNow.current = true
     setPlacing(true)
     const queue = [...free]
     const done = new Set(placed)
@@ -180,7 +190,15 @@ export function ImportPanel({
     setFilledSlots((current) => [...current, ...used])
     setAdded({ added: used.length, left: ready.length - used.length })
     setPlacing(false)
+    placingNow.current = false
   }
+
+  // On Pads, each batch goes into free slots once the queue has finished with it.
+  useEffect(() => {
+    if (!autoSlot || state.busy || placingNow.current || ready.length === 0) return
+    if (!slots || free.length === 0) return
+    void placeAll()
+  })
 
   return (
     <section
@@ -340,7 +358,13 @@ export function ImportPanel({
                   >
                     {index + 1}
                   </span>
-                  <span>{t(`import.trayStep.${step}`)}</span>
+                  <span>
+                    {t(
+                      step === 'place' && autoSlot
+                        ? 'import.trayStep.placeAuto'
+                        : `import.trayStep.${step}`,
+                    )}
+                  </span>
                 </li>
               ))}
             </ol>

@@ -3,7 +3,8 @@
  * Escape closes it, the page behind is inert and focus returns to the control that opened it. Every
  * way out (the close button, Escape, a backdrop click with `lightDismiss`, or the owner unmounting
  * it) closes the element, which is what hands focus back. The title bar and the `footer` stay put:
- * only the body between them scrolls.
+ * only the body between them scrolls. Toasts raised inside it stack over its corner: the page's
+ * toast region is behind the backdrop, out of sight and inert.
  */
 import { X } from 'lucide-react'
 import {
@@ -18,6 +19,7 @@ import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 import { Button } from './controls'
+import { ToastRegion } from './toast'
 
 // jsdom has no showModal or close.
 function show(element: HTMLDialogElement) {
@@ -147,23 +149,25 @@ export function Dialog({
         className,
       )}
     >
-      <div className="flex items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-4">
-        <h2 id={titleId} className="truncate text-base text-chrome-ink">
-          {title}
-        </h2>
-        {aside}
-        <Button
-          data-dialog-close
-          variant="quietOnChrome"
-          className="ml-auto px-1.5"
-          aria-label={closeLabel ?? t('common.close')}
-          icon={<X size={16} aria-hidden />}
-          disabled={!dismissible}
-          onClick={dismiss}
-        />
-      </div>
-      <div className="relative min-h-0 overflow-y-auto">{children}</div>
-      {footer}
+      <ToastRegion>
+        <div className="flex items-center gap-2 border-b border-border chrome py-1.5 pr-1.5 pl-4">
+          <h2 id={titleId} className="truncate text-base text-chrome-ink">
+            {title}
+          </h2>
+          {aside}
+          <Button
+            data-dialog-close
+            variant="quietOnChrome"
+            className="ml-auto px-1.5"
+            aria-label={closeLabel ?? t('common.close')}
+            icon={<X size={16} aria-hidden />}
+            disabled={!dismissible}
+            onClick={dismiss}
+          />
+        </div>
+        <div className="relative min-h-0 overflow-y-auto">{children}</div>
+        {footer}
+      </ToastRegion>
     </dialog>
   )
 }

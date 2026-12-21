@@ -10,7 +10,7 @@ import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { openCardAsSet } from './support/sets.ts'
-import { openImport } from './support/samples.ts'
+import { closeImport, openImport } from './support/samples.ts'
 
 /** A folder called Pack holding two kits, written where this test keeps its output. */
 async function writePack(root: string) {
@@ -62,6 +62,7 @@ test('imports a folder of kits tagged by folder, flags a repeat, and acts on sev
   // Five samples, though six files: the repeat is the same sample.
   await page.getByRole('button', { name: 'Add 5 to free slots' }).click()
   await expect(page.getByText('Added 5 samples to the set.')).toBeVisible()
+  await closeImport(page)
   await page.getByRole('tab', { name: /^In this set/ }).click()
   // Names cut to what the device shows keep the number that tells them apart.
   for (const n of ['01', '02', '03']) {

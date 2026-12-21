@@ -21,10 +21,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   step through the pads; a row under them opens its editor and says whether it's open, or says
   how to fill an empty pad. Choosing another pad with an unsaved audio edit asks first. Samples
   go on a key by dragging a tile from the sample list, or without dragging by choosing the key
-  and then activating a tile. Upload sample, over the list,
-  opens the file picker for one file, which goes into the Library and the sample list, to be put on
-  a key as any sample is; the button says Adding while it works, a toast says it arrived, and a
-  failure is an error toast. While the Set has no
+  and then activating a tile. Import…, over the list, opens the Import dialog the Samples screen
+  uses too, and audio dragged onto the screen opens it as well. On Pads its steps say new samples
+  go straight into free slots, and they do once each batch finishes, skipping any the Set already
+  has; a toast in the dialog says how many went in. The list then shows every sample, unfiltered. While the Set has no
   samples, the search box is disabled and described by the message saying why. A key whose sample has a role
   has Swap for another of that role in its menu, which brings the closest-sounding sample of the
   role first, and the result is a toast. Beside the All and Unused tabs, once some slot's sample has a
@@ -112,7 +112,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   with a Use button for the role its name suggests while it has none; the ticked samples' toolbar
   has a Role menu, and the list's actions menu gives every sample without a role the one its name
   suggests. While the Library is empty it shows only a line saying so and an Import audio button,
-  which slides out the import drawer.
+  which opens the Import dialog.
 - **The Samples screen.** Like the Synth screen, the chosen sample is a region over the list,
   headed by its name, with Previous sample and Next sample buttons, its tags, a play button, an
   About button whose tooltip lists its details, its role, and Add to slot or Remove from set…;
@@ -122,10 +122,13 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   asks first. The list is one group of radio buttons, one tab stop moved with the arrow keys; each
   tile is named for its sample and, in the set, its slot. Above it, the crates In this set,
   Library, Not in a set and Just imported are tabs, one tab stop moved with the arrow keys, `Home`
-  and `End`, each named with its count. Search covers every crate. The Import button beside the
-  search says whether it is expanded and slides out the import drawer above the crates; dropping
-  audio anywhere on the screen opens it too, and once the files are in, the list turns to Just
-  imported with the newest chosen.
+  and `End`, each named with its count. Search covers every crate. Import… beside the search
+  opens the Import dialog, a modal shared with the Pads screen, and so does audio dragged anywhere
+  onto either screen. Its title bar's Close button and `Escape` close it and return focus to the
+  button that opened it. Toasts raised in a dialog, this one or any other, show over the
+  dialog's corner rather than behind it. It keeps its tray and options while closed, and a queue keeps running, so
+  opening it again from either screen finds them as they were. Once files are in, the list behind
+  it turns to Just imported with the newest chosen.
 - **Sets on a card.** Under the sets, Home lists the sets on the open card with each one's sample
   count and which is active, in words; New set's menu has Open card. Each other set has a
   Make active button named for it, which asks first in a dialog that starts on Close. Once
@@ -158,8 +161,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   no longer used is an unticked checkbox listing those files. If the set has samples but no pad
   has one, the dialog says so and offers Put my samples on the pads; focus moves to the line
   saying how many it placed. Once written, a Next, on your MD-7 dialog lists the steps to take on
-  the device and stays until closed. In the import drawer, once samples are in slots, Put on pads
-  puts them on the empty pads and opens the Pads screen, with focus on its content. While it writes, progress is
+  the device and stays until closed. In the Import dialog, once samples are in slots, Put on pads
+  puts them on the empty pads, closes the dialog and opens the Pads screen, with focus on its
+  content. While it writes, progress is
   announced as a status and the dialog can't be closed; a failure is an alert that says what the
   card still holds. New set is a split button: its main part makes an empty set, and the arrow
   beside it, More set and card actions, is a menu button whose menu holds New set from card, New

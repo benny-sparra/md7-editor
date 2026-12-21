@@ -7,10 +7,8 @@ import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { emptyLoadInfo } from '@/lib/card/parse'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
-import { readWavInfo } from '@/lib/wav/read'
 import { suggestSampleRole } from '@/lib/workspace/roles'
 import { typicalCard } from '@/test/fixtures/cards'
-import { md7Wav } from '@/test/fixtures/wav'
 
 // jsdom has no Web Audio, so conversion is replaced; its own tests live in `src/lib/wav/`.
 const convert = vi.hoisted(() => vi.fn())
@@ -295,57 +293,6 @@ describe('KitScreen', () => {
     expect(within(crate).getByText('No samples match.')).toBeTruthy()
   })
 
-  it('uploads one sample at a time into the sample list, to be put on a pad like any other', async () => {
-    const crate = await renderKit()
-    const user = userEvent.setup()
-    await user.type(within(crate).getByRole('searchbox', { name: 'Search samples' }), 'zzz')
-    within(crate).getByRole('button', { name: 'Upload sample…' })
-    const picker = crate.querySelector<HTMLInputElement>('input[type="file"]')!
-
-    expect(picker.multiple).toBe(false)
-    await user.upload(picker, new File([md7Wav(4800).slice()], 'ZAP.wav', { type: 'audio/wav' }))
-    // The search is cleared so the new sample shows, and no pad has changed.
-    await waitFor(() => expect(within(crate).getByRole('status').textContent).toBe('10 samples.'))
-    expect(screen.getByText(/^Added the sample\./)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /: ZAP\.wav$/ })).toBeNull()
-
-    await user.click(screen.getByRole('button', { name: 'G4: Empty' }))
-    await user.click(within(crate).getByRole('button', { name: /ZAP\.wav, on G4$/ }))
-    await screen.findByRole('button', { name: 'G4: ZAP.wav' })
-
-    // The same file again takes no second slot.
-    await user.upload(picker, new File([md7Wav(4800).slice()], 'ZAP.wav', { type: 'audio/wav' }))
-    await screen.findByText('That sample is already in the sample list.')
-    expect(within(crate).getByRole('status').textContent).toBe('10 samples.')
-  })
-
-  it('converts a file that is not a WAV on its way into the list', async () => {
-    const bytes = md7Wav(2400)
-    const header = readWavInfo(bytes)
-    if (header.status !== 'ok') throw new Error('bad fixture')
-    convert.mockResolvedValue({ status: 'ok', bytes, info: header.info })
-    const crate = await renderKit()
-    const user = userEvent.setup()
-    const picker = crate.querySelector<HTMLInputElement>('input[type="file"]')!
-
-    await user.upload(picker, new File(['ID3'], 'ZAP.mp3', { type: 'audio/mpeg' }))
-    await within(crate).findByRole('button', { name: /ZAP\.wav, on C4$/ })
-    expect(convert).toHaveBeenCalledOnce()
-  })
-
-  it('says so when a file can’t be decoded, and adds nothing', async () => {
-    convert.mockResolvedValue({ status: 'error', code: 'decode-failed' })
-    const crate = await renderKit()
-    const user = userEvent.setup()
-    const picker = crate.querySelector<HTMLInputElement>('input[type="file"]')!
-
-    await user.upload(picker, new File(['not audio'], 'BAD.flac', { type: 'audio/flac' }))
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      'The browser couldn’t decode this file.',
-    )
-    expect(within(crate).getByRole('status').textContent).toBe('9 samples.')
-  })
-
   it('disables the search, and says why, while the Set has no samples', async () => {
     const device = fakeDevice()
     // A first visit's set comes with the example kit, so this one is made empty.
@@ -364,9 +311,8 @@ describe('KitScreen', () => {
     })
     expect(search.disabled).toBe(true)
     expect(document.getElementById(search.getAttribute('aria-describedby')!)?.textContent).toBe(
-      'No samples in this Set yet. Upload one from your computer to start.',
+      'No samples in this Set yet. Import some from your computer to start.',
     )
-    within(crate).getByRole('button', { name: 'Upload sample…' })
   })
 
   it('moves between crates with the arrow keys', async () => {

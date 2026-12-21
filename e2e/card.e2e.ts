@@ -10,7 +10,7 @@ import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { readCardFile } from './support/opfs.ts'
 import { applyToCard, expectUpToDate, openCardAsSet } from './support/sets.ts'
-import { openImport, slotTile } from './support/samples.ts'
+import { closeImport, openImport, slotTile } from './support/samples.ts'
 
 interface SavedSlot {
   slot: number
@@ -37,7 +37,11 @@ test('opens a card as a set, imports a WAV, assigns it to a slot and a key, and 
     mimeType: 'audio/wav',
     buffer: Buffer.from(md7Wav(4800)),
   })
-  // The list turns to what came in, and the one just imported is chosen.
+  await expect(
+    page.getByRole('list', { name: 'Import queue' }).getByText('Ready as-is'),
+  ).toBeVisible()
+  await closeImport(page)
+  // The list has turned to what came in, and the one just imported is chosen.
   const list = page.getByRole('group', { name: 'Samples' })
   await expect(list.getByRole('radio', { name: /^Snare Hit/ })).toBeChecked()
   await expect(page.getByRole('combobox', { name: 'Slot for Snare Hit' })).toHaveValue('267')
@@ -169,18 +173,22 @@ test('imports WAVs and puts them in free slots from the tray', async ({ page }) 
   await expect(tray.getByText('Ready as-is')).toHaveCount(2)
   await page.getByRole('button', { name: 'Add 2 to free slots' }).click()
   await expect(page.getByText('Added 2 samples to the set.')).toBeVisible()
+  await closeImport(page)
 
   await page.getByRole('tab', { name: /^In this set/ }).click()
   await expect(slotTile(page, 267)).toBeAttached()
   await expect(slotTile(page, 268)).toBeAttached()
 
-  // A second batch goes from the tray, still out, straight onto empty pads.
+  // A second batch goes from the tray, kept while the dialog was closed, straight onto empty pads.
+  await openImport(page)
   await page.getByRole('button', { name: 'Clear finished' }).click()
   await page
     .getByLabel('Choose files')
     .setInputFiles([{ name: 'Clap.wav', mimeType: 'audio/wav', buffer: Buffer.from(md7Wav(1200)) }])
   await page.getByRole('button', { name: 'Add 1 to a free slot' }).click()
   await page.getByRole('button', { name: 'Put on pads' }).click()
+  // The dialog closes on the way to the Pads screen.
+  await expect(page.getByRole('dialog', { name: 'Import samples' })).toBeHidden()
   await expect(page.getByRole('main')).toBeFocused()
   await expect(
     page.getByRole('toolbar', { name: 'Pads' }).getByRole('button', { name: /: Clap\.wav$/ }),

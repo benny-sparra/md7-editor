@@ -105,17 +105,24 @@ describe('SamplesScreen', () => {
     // It imports a card and lists the Library twice over.
   }, 15_000)
 
-  it('slides the import drawer out from the list and back', async () => {
+  it('opens the Import dialog from the list, and keeps the tray when it closes', async () => {
     const { user } = await renderSamples()
-    const toggle = await screen.findByRole('button', { name: 'Import' }, { timeout: 10_000 })
-    expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByRole('region', { name: 'Import samples' })).toBeNull()
-    await user.click(toggle)
-    expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    const drawer = screen.getByRole('region', { name: 'Import samples' })
-    within(drawer).getByLabelText('Choose files or zips')
-    await user.click(toggle)
-    expect(screen.queryByRole('region', { name: 'Import samples' })).toBeNull()
+    const open = await screen.findByRole('button', { name: 'Import…' }, { timeout: 10_000 })
+    expect(open.getAttribute('aria-haspopup')).toBe('dialog')
+    expect(screen.queryByRole('dialog', { name: 'Import samples' })).toBeNull()
+    await user.click(open)
+    const dialog = screen.getByRole('dialog', { name: 'Import samples' })
+    const file = new File([md7Wav(4800).slice()], 'Rim.wav', { type: 'audio/wav' })
+    await user.upload(within(dialog).getByLabelText('Choose files or zips'), file)
+    await within(dialog).findByText('Ready as-is')
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog', { name: 'Import samples' })).toBeNull()
+    // Behind it, the list has turned to what came in.
+    expect(screen.getByRole('tab', { name: /^Just imported/ }).getAttribute('aria-selected')).toBe(
+      'true',
+    )
+    await user.click(open)
+    within(screen.getByRole('dialog', { name: 'Import samples' })).getByText('Ready as-is')
   })
 
   it('imports files dropped anywhere on the screen, and shows them as Just imported', async () => {
@@ -124,12 +131,27 @@ describe('SamplesScreen', () => {
     const file = new File([md7Wav(4800).slice()], 'Rim.wav', { type: 'audio/wav' })
     const dataTransfer = { types: ['Files'], items: [], files: [file], dropEffect: 'none' }
     fireEvent.dragOver(list, { dataTransfer })
-    // The drawer opens to show where the files go.
-    const drawer = screen.getByRole('region', { name: 'Import samples' })
+    // The Import dialog opens to show where the files go.
+    const dialog = screen.getByRole('dialog', { name: 'Import samples' })
     fireEvent.drop(list, { dataTransfer })
-    await within(drawer).findByText('Ready as-is')
+    await within(dialog).findByText('Ready as-is')
     const crate = await screen.findByRole('tab', { name: /^Just imported/ })
     expect(crate.getAttribute('aria-selected')).toBe('true')
     await waitFor(() => screen.getByRole('radio', { name: 'Rim' }))
+  })
+
+  it('opens the same Import dialog from the Pads screen, tray and all', async () => {
+    const { user } = await renderSamples()
+    await user.click(await screen.findByRole('button', { name: 'Import…' }, { timeout: 10_000 }))
+    const file = new File([md7Wav(4800).slice()], 'Rim.wav', { type: 'audio/wav' })
+    const dialog = screen.getByRole('dialog', { name: 'Import samples' })
+    await user.upload(within(dialog).getByLabelText('Choose files or zips'), file)
+    await within(dialog).findByText('Ready as-is')
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('link', { name: 'Pads' }))
+    await user.click(await screen.findByRole('button', { name: 'Import…' }, { timeout: 10_000 }))
+    expect(
+      within(screen.getByRole('dialog', { name: 'Import samples' })).getByText('Ready as-is'),
+    ).toBeTruthy()
   })
 })

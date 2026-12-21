@@ -136,15 +136,15 @@ describe('accessibility', () => {
 
   it('has no axe violations on the import tray with processing options', async () => {
     await renderApp(withCard(), 'samples')
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Import' }))
-    screen.getByRole('region', { name: 'Import samples' })
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Import…' }))
+    screen.getByRole('dialog', { name: 'Import samples' })
     await expectNoAxeViolations()
   })
 
   it('has no axe violations on the import tray with tags and a file already in the Library', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Import' }))
+    await user.click(await screen.findByRole('button', { name: 'Import…' }))
     await user.type(screen.getByRole('textbox', { name: 'Tag every file in this import' }), 'drums')
     const wav = () => new File([md7Wav(4800).slice()], 'Kick.wav', { type: 'audio/wav' })
     await user.upload(screen.getByLabelText('Choose files or zips'), wav())
@@ -157,7 +157,7 @@ describe('accessibility', () => {
   it('has no axe violations on the import tray after copying tracks for the Turntable', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Import' }))
+    await user.click(await screen.findByRole('button', { name: 'Import…' }))
     const wav = new File([md7Wav(4800).slice()], 'Groove.wav', { type: 'audio/wav' })
     await user.upload(screen.getByLabelText('Choose files or zips'), wav)
     await screen.findByText('Ready as-is')
@@ -247,12 +247,12 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations with a slot chosen and the import drawer out', async () => {
+  it('has no axe violations with a slot chosen and the Import dialog open', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
     await user.click(await screen.findByRole('radio', { name: /, slot 259$/ }, { timeout: 10_000 }))
-    await user.click(screen.getByRole('button', { name: 'Import' }))
-    screen.getByRole('region', { name: 'Import samples' })
+    await user.click(screen.getByRole('button', { name: 'Import…' }))
+    screen.getByRole('dialog', { name: 'Import samples' })
     await expectNoAxeViolations()
   })
 

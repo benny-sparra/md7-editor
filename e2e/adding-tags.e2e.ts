@@ -9,7 +9,7 @@ import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { openCardAsSet } from './support/sets.ts'
-import { openImport } from './support/samples.ts'
+import { closeImport, openImport, settled } from './support/samples.ts'
 
 test('tags samples from the Library rows, the import tray, a chosen slot and a kit key’s menu', async ({
   page,
@@ -58,6 +58,7 @@ test('tags samples from the Library rows, the import tray, a chosen slot and a k
   await page.getByRole('textbox', { name: 'New tag' }).press('Enter')
   await page.keyboard.press('Escape')
   await expect(tray.getByText('Tags: rims')).toHaveCount(2)
+  await closeImport(page)
 
   // A chosen slot's Tag button, beside its name, tags the Library sample in it.
   await page.getByRole('tab', { name: /^In this set/ }).click()
@@ -75,6 +76,7 @@ test('tags samples from the Library rows, the import tray, a chosen slot and a k
   // The slot's edit area has a Tags tab: a New tag field over chips to take a tag off.
   await page.getByRole('button', { name: 'Edit KICK' }).click()
   const area = page.getByRole('region', { name: 'Edit KICK.wav' })
+  await settled(page)
   const before = (await area.boundingBox())?.height
   await area.getByRole('tab', { name: 'Tags' }).click()
   const panel = area.getByRole('tabpanel', { name: 'Tags' })

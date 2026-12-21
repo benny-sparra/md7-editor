@@ -1,5 +1,6 @@
 /** Trim and tune on Samples (docs/v1-spec.md §5.3), on the emulator's demo set. */
 import { expect, test } from '@playwright/test'
+import { settled } from './support/samples.ts'
 
 test('trims a slot with the pointer and the keyboard, plays it and shortens the slot', async ({
   page,
@@ -21,15 +22,7 @@ test('trims a slot with the pointer and the keyboard, plays it and shortens the 
   )
   await expect(editor.getByText('Loading waveform…')).toHaveCount(0)
   // The drawer has finished sliding out, so the markers stay put under the pointer.
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        (animation) =>
-          animation.playState !== 'running' ||
-          animation.effect?.getComputedTiming().iterations === Infinity,
-      ),
-  )
+  await settled(page)
   const start = editor.getByRole('slider', { name: 'Trim start' })
   const end = editor.getByRole('slider', { name: 'Trim end' })
   await expect(end).toHaveAttribute('aria-valuetext', 'End of file')

@@ -10,7 +10,7 @@ import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { openCardAsSet } from './support/sets.ts'
-import { openImport } from './support/samples.ts'
+import { closeImport, openImport } from './support/samples.ts'
 
 /** A folder called Drums, written to this test's output. */
 async function writeDrums(root: string) {
@@ -51,6 +51,7 @@ test('imports drums with suggested roles and swaps a key for another of its role
   await expect(tray.getByText('Role: Snare')).toHaveCount(3)
   await expect(tray.getByText('Role: Kick')).toHaveCount(1)
   await expect(tray.getByText('Role: Closed hat')).toHaveCount(1)
+  await closeImport(page)
 
   // The Library filters by role, and a sample with no role gets one by hand.
   await page.getByRole('tab', { name: /^Library/ }).click()

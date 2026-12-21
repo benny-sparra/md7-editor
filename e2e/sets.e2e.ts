@@ -8,7 +8,7 @@ import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { readCardFile } from './support/opfs.ts'
 import { applyToCard, expectToWrite, expectUpToDate, openCardAsSet } from './support/sets.ts'
-import { openImport, slotTile } from './support/samples.ts'
+import { closeImport, openImport, slotTile } from './support/samples.ts'
 
 /** Imports a WAV into the Library and puts it in the active Set's first free slot. */
 async function addSample(page: Page, name: string, frames: number) {
@@ -19,6 +19,14 @@ async function addSample(page: Page, name: string, frames: number) {
     mimeType: 'audio/wav',
     buffer: Buffer.from(md7Wav(frames)),
   })
+  await expect(
+    page
+      .getByRole('list', { name: 'Import queue' })
+      .getByRole('listitem')
+      .filter({ hasText: `${name}.wav` })
+      .getByText(/^(Ready as-is|Already in Library)$/),
+  ).toBeVisible()
+  await closeImport(page)
   // The list shows what came in, with the newest chosen.
   await expect(page.getByRole('tab', { name: /^Just imported/ })).toHaveAttribute(
     'aria-selected',

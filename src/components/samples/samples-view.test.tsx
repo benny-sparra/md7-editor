@@ -85,11 +85,6 @@ const activeSet = (ready: boolean) =>
     actions: { edit: vi.fn() },
   }) as unknown as SetController
 
-const turntable = {
-  state: { card: 'closed', busy: false, result: null, error: null },
-  actions: { send: vi.fn(), openCard: vi.fn(), dismiss: vi.fn() },
-} as unknown as Parameters<typeof SamplesView>[0]['turntable']
-
 function view(
   list: LibrarySample[],
   slots: SlotsState['rows'] | null,
@@ -99,11 +94,13 @@ function view(
     query = {},
     usedIn,
     total,
+    onImport = vi.fn(),
   }: {
     items?: ImportState['items']
     query?: SampleQuery
     usedIn?: ReadonlyMap<string, number>
     total?: number
+    onImport?: () => void
   } = {},
 ) {
   return (
@@ -124,8 +121,8 @@ function view(
         actions: library,
       }}
       audition={audition}
-      turntable={turntable}
-      onFirstImport={vi.fn()}
+      onImport={onImport}
+      added={0}
     />
   )
 }
@@ -606,19 +603,23 @@ describe('SamplesView Library', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('offers to import while the library is empty, opening the import drawer', async () => {
-    render(<DeviceProvider device={fakeDevice()}>{view([], null, actions())}</DeviceProvider>)
+  it('offers to import while the library is empty, opening the Import dialog', async () => {
+    const onImport = vi.fn()
+    render(
+      <DeviceProvider device={fakeDevice()}>
+        {view([], null, actions(), { onImport })}
+      </DeviceProvider>,
+    )
     screen.getByText('No samples yet. Drop audio files anywhere on this screen, or import them.')
     expect(screen.queryByRole('group', { name: 'Samples' })).toBeNull()
-    const toggle = screen.getByRole('button', { name: 'Import' })
-    expect(toggle.getAttribute('aria-expanded')).toBe('false')
     const user = userEvent.setup()
-    screen.getByRole('button', { name: 'Import audio' }).focus()
+    const offer = screen.getByRole('button', { name: 'Import audio' })
+    expect(offer.getAttribute('aria-haspopup')).toBe('dialog')
+    offer.focus()
     await user.keyboard('{Enter}')
-    expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    screen.getByRole('region', { name: 'Import samples' })
-    // The offer goes once the drawer is out.
-    expect(screen.queryByRole('button', { name: 'Import audio' })).toBeNull()
+    expect(onImport).toHaveBeenCalledOnce()
+    await user.click(screen.getByRole('button', { name: 'Import…' }))
+    expect(onImport).toHaveBeenCalledTimes(2)
   })
 
   it('keeps the search and filters when a search matches nothing', () => {

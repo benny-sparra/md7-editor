@@ -11,7 +11,7 @@ import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { openCardAsSet } from './support/sets.ts'
-import { openImport } from './support/samples.ts'
+import { closeImport, openImport } from './support/samples.ts'
 
 /** A folder called Drums, with two spellings of one drum machine, written to this test's output. */
 async function writeDrums(root: string) {
@@ -53,6 +53,7 @@ test('filters the Library by tags, adds one from More tags, untags a sample and 
     buffer: Buffer.from(md7Wav(4804)),
   })
   await expect(tray.getByText('Ready as-is')).toHaveCount(6)
+  await closeImport(page)
 
   await page.getByRole('tab', { name: /^Library/ }).click()
   const list = page.getByRole('group', { name: 'Samples' })
