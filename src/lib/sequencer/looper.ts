@@ -28,7 +28,7 @@ export const LOOPER_DRUM_NOTES: readonly number[] = [
   35, 38, 42, 46, 48, 45, 39, 49, 51, 56, 69, 37, 40, 43, 44, 47, 52, 53, 67, 68, 70,
 ]
 
-export type LooperSource =
+type LooperSource =
   { readonly kind: 'wav'; readonly slot: number } | { readonly kind: 'drum'; readonly note: number }
 
 export interface LooperVoice {
@@ -45,7 +45,7 @@ export interface LooperPattern {
   readonly voices: readonly LooperVoice[]
 }
 
-export type LooperErrorCode = 'bad-magic' | 'bad-version' | 'bad-length' | 'bad-value'
+type LooperErrorCode = 'bad-magic' | 'bad-version' | 'bad-length' | 'bad-value'
 
 export type DecodedLooper =
   { ok: true; looper: LooperPattern } | { ok: false; error: LooperErrorCode }

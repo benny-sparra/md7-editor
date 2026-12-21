@@ -97,17 +97,17 @@ Accessibility, per `AGENTS.md`:
 
 ## 9. Order
 
-| Id  | Work                                                                         | Where                 | Needs | Status    |
-| --- | ---------------------------------------------------------------------------- | --------------------- | ----- | --------- |
-| Q1  | Spec: formats, commands, golden vectors. Agreed by the owner before firmware | `docs/upstream/`      | —     | Drafted   |
-| Q2  | Drum Looper read, write and notice                                           | display               | Q1    |           |
-| Q3  | Song read, write, events and notices; parameter page for track settings      | display               | Q1    |           |
-| Q4  | Songs on the card, if wanted (§7)                                            | display, sound engine | Q3    |           |
-| Q5a | Song and looper codecs                                                       | `src/lib/`            | —     | Song done |
-| Q5b | Commands in `src/lib/sysex/` and the fake device; songs saved with sets      | `src/lib/`, sets      | Q1    |           |
-| Q6  | Drum Looper editor                                                           | `src/components/`     | Q2,Q5 |           |
-| Q7a | Tracks and keys, on a song that lives on the screen                          | `src/components/`     | Q5a   | Done      |
-| Q7b | Live edits, undo, track settings, play head; then a link in the header       | `src/components/`     | Q3,Q5 |           |
+| Id  | Work                                                                         | Where                 | Needs | Status  |
+| --- | ---------------------------------------------------------------------------- | --------------------- | ----- | ------- |
+| Q1  | Spec: formats, commands, golden vectors. Agreed by the owner before firmware | `docs/upstream/`      | —     | Drafted |
+| Q2  | Drum Looper read, write and notice                                           | display               | Q1    |         |
+| Q3  | Song read, write, events and notices; parameter page for track settings      | display               | Q1    |         |
+| Q4  | Songs on the card, if wanted (§7)                                            | display, sound engine | Q3    |         |
+| Q5a | Song and looper codecs                                                       | `src/lib/`            | —     | Done    |
+| Q5b | Commands in `src/lib/sysex/` and the fake device; songs saved with sets      | `src/lib/`, sets      | Q1    |         |
+| Q6  | Drum Looper editor                                                           | `src/components/`     | Q2,Q5 |         |
+| Q7a | Tracks and keys, on a song that lives on the screen                          | `src/components/`     | Q5a   | Done    |
+| Q7b | Live edits, undo, track settings, play head; then a link in the header       | `src/components/`     | Q3,Q5 |         |
 
 The firmware pull requests are merged by the repository owner.
 
