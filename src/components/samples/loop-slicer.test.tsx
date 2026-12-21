@@ -22,10 +22,10 @@ async function openSlicer() {
     </DeviceProvider>,
   )
   const user = userEvent.setup()
-  await screen.findByRole('button', { name: 'Slot 258 actions' })
-  await user.click(await screen.findByRole('tab', { name: /^Library/ }))
+  await user.click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
   await user.click(await screen.findByRole('radio', { name: /^BREAK_96/ }))
-  await user.click(screen.getByRole('button', { name: 'Slice BREAK_96 into a kit' }))
+  await user.click(screen.getByRole('button', { name: 'BREAK_96 actions' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Slice into kit…' }))
   const dialog = await screen.findByRole('dialog', { name: 'Slice BREAK_96 into a kit' })
   await within(dialog).findByRole('slider', { name: 'Start of piece 1' })
   return { device, user, dialog }

@@ -18,21 +18,23 @@ test('slices a loop into pieces on consecutive kit keys and applies them to the 
 
   await page.getByRole('link', { name: 'Samples' }).click()
   await page.getByRole('tab', { name: /^Library/ }).click()
-  await page
-    .getByRole('group', { name: 'Library samples' })
-    .getByRole('radio', { name: /^BREAK_96/ })
-    .check()
-  const open = page.getByRole('button', { name: 'Slice BREAK_96 into a kit' })
+  await page.getByRole('group', { name: 'Samples' }).getByText('BREAK_96', { exact: true }).click()
+  // Slicing is in the chosen sample's menu.
+  const menu = page.getByRole('button', { name: 'BREAK_96 actions' })
+  const open = async () => {
+    await menu.click()
+    await page.getByRole('menuitem', { name: 'Slice into kit…' }).click()
+  }
   const dialog = page.getByRole('dialog', { name: 'Slice BREAK_96 into a kit' })
 
-  // Escape closes the dialog and focus goes back to the button that opened it.
-  await open.click()
+  // Escape closes the dialog and focus goes back to the menu it was opened from.
+  await open()
   await expect(dialog.getByRole('slider', { name: 'Start of piece 1' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
-  await expect(open).toBeFocused()
+  await expect(menu).toBeFocused()
 
-  await open.click()
+  await open()
   const status = dialog.getByRole('status')
   await expect(status).toHaveText(
     /^Found \d+ hits\. Kept the 13 strongest\. 13 pieces, on C4–C5\.$/,
@@ -67,9 +69,7 @@ test('slices a loop into pieces on consecutive kit keys and applies them to the 
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Made 12 samples from BREAK_96 and put them on C4–B4.')).toBeVisible()
   await expect(
-    page
-      .getByRole('group', { name: 'Library samples' })
-      .getByRole('radio', { name: /^BREAK_96-12/ }),
+    page.getByRole('group', { name: 'Samples' }).getByRole('radio', { name: /^BREAK_96-12/ }),
   ).toBeVisible()
 
   await page.getByRole('link', { name: 'Pads' }).click()

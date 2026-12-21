@@ -1,7 +1,9 @@
 /**
  * Drag in or pick audio files, zips of them or whole folders; each file is converted to an MD-7 WAV
- * and kept in the library (§5.2). A drop zone on the left, and a tray on the right that shows how
- * each file went, puts the new samples in free slots and copies them to the card for the Turntable.
+ * and kept in the library (§5.2). It opens in a drawer at the head of the sample list: a drop zone
+ * and the options for the next files on the left, and a tray on the right that shows how each file
+ * went, puts the new samples in free slots and copies them to the card for the Turntable. A drop
+ * anywhere on the Samples screen lands here, by way of `incoming`.
  */
 import {
   CheckCircle2,
@@ -13,7 +15,7 @@ import {
   Grid3x3,
   ListPlus,
 } from 'lucide-react'
-import { useId, useState, type DragEvent } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ImportActions, ImportState } from '@/hooks/use-import'
@@ -25,6 +27,7 @@ import { errorMessage } from '@/components/messages'
 import { Badge, Button, inputClass } from '@/components/ui/controls'
 import { DiscIcon, DiscProgress } from '@/components/ui/disc'
 import { Toast } from '@/components/ui/toast'
+import { withPath } from './dropped-files'
 import { TagsPopover } from './tags-popover'
 
 const OPTIONS = ['keep44100', 'mono', 'normalise', 'trimSilence', 'convertPlayable'] as const
@@ -40,46 +43,6 @@ const FOLDER_PICKER = { webkitdirectory: '' } as Record<string, string>
 const pickButton =
   'button-secondary inline-flex cursor-pointer items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium has-focus-visible:outline-2 has-focus-visible:outline-glow'
 
-/** `file`, with where it sat in a picked or dropped folder, so it can be tagged by folder. */
-function withPath(file: File, path: string): BundleSource {
-  if (!path.includes('/')) return file
-  return { name: file.name, type: file.type, path, arrayBuffer: () => file.arrayBuffer() }
-}
-
-/** Every file under a dropped folder, read through the entry API. */
-async function filesIn(entry: FileSystemEntry): Promise<BundleSource[]> {
-  if (entry.isFile) {
-    return new Promise((resolve) =>
-      (entry as FileSystemFileEntry).file(
-        // `fullPath` starts at the drop, with a leading slash: `/Kits/808/kick.wav`.
-        (file) => resolve([withPath(file, entry.fullPath.replace(/^\//, ''))]),
-        () => resolve([]),
-      ),
-    )
-  }
-  if (!entry.isDirectory) return []
-  const reader = (entry as FileSystemDirectoryEntry).createReader()
-  const children: FileSystemEntry[] = []
-  // A directory reader hands entries over in batches until it returns an empty one.
-  for (;;) {
-    const batch = await new Promise<FileSystemEntry[]>((resolve) =>
-      reader.readEntries(resolve, () => resolve([])),
-    )
-    if (batch.length === 0) break
-    children.push(...batch)
-  }
-  return (await Promise.all(children.map(filesIn))).flat()
-}
-
-/** The files in a drop, walking into folders where the browser lets us. */
-async function droppedFiles(transfer: DataTransfer): Promise<BundleSource[]> {
-  const entries = [...transfer.items]
-    .map((item) => item.webkitGetAsEntry?.())
-    .filter((entry): entry is FileSystemEntry => Boolean(entry))
-  if (entries.length === 0) return [...transfer.files]
-  return (await Promise.all(entries.map(filesIn))).flat()
-}
-
 interface ImportPanelProps {
   state: ImportState
   actions: ImportActions
@@ -91,6 +54,12 @@ interface ImportPanelProps {
   /** Called before the first files are added, so the workspace can ask to persist. */
   onFirstImport: () => void
   turntable: { state: TurntableTracksState; actions: TurntableTracksActions }
+  /** Files dropped on the screen, to add once each: a new key is a new drop. */
+  incoming?: { key: number; sources: BundleSource[] } | null
+  /** Whether files are being dragged over the screen, which the drop zone shows. */
+  over?: boolean
+  /** Called once files have gone into the queue. */
+  onAdded?: () => void
 }
 
 export function ImportPanel({
@@ -101,6 +70,9 @@ export function ImportPanel({
   onPutOnPads,
   onFirstImport,
   turntable,
+  incoming = null,
+  over = false,
+  onAdded,
 }: ImportPanelProps) {
   const { t } = useTranslation()
   const inputId = useId()
@@ -110,7 +82,8 @@ export function ImportPanel({
   const tagHintId = useId()
   const turntableHintId = useId()
   const [left, setLeft] = useState<{ unreadable: string[]; skipped: number } | null>(null)
-  const [over, setOver] = useState(false)
+  // The last drop added, so a render doesn't add it again.
+  const taken = useRef<number | null>(null)
   const [options, setOptions] = useState<Record<Option, boolean>>({
     keep44100: false,
     mono: false,
@@ -144,13 +117,14 @@ export function ImportPanel({
       folderTags: tagFolders,
       suggestRoles,
     })
+    onAdded?.()
   }
 
-  const onDrop = (event: DragEvent) => {
-    event.preventDefault()
-    setOver(false)
-    void droppedFiles(event.dataTransfer).then(add)
-  }
+  useEffect(() => {
+    if (!incoming || taken.current === incoming.key) return
+    taken.current = incoming.key
+    void add(incoming.sources)
+  })
 
   const { finished, total } = state.progress
 
@@ -209,30 +183,23 @@ export function ImportPanel({
   }
 
   return (
-    // Fills the tab panel, so both boxes run as far down as the tab rail's divider.
     <section
       aria-labelledby={headingId}
-      className="grid h-full gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+      className="grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
     >
-      <h2 id={headingId} className="sr-only">
+      <h3 id={headingId} className="sr-only">
         {t('import.title')}
-      </h2>
+      </h3>
       <div className="flex flex-col gap-3">
+        {/* The screen takes the drop; this is where it shows. */}
         <div
-          onDragOver={(event) => {
-            if (!event.dataTransfer.types.includes('Files')) return
-            event.preventDefault()
-            setOver(true)
-          }}
-          onDragLeave={() => setOver(false)}
-          onDrop={onDrop}
           className={cn(
-            'flex min-h-64 flex-1 flex-col items-center justify-center gap-3 rounded-sm border-dashed well p-6 text-center text-sm',
+            'flex min-h-48 flex-col items-center justify-center gap-3 rounded-sm border-dashed well p-6 text-center text-sm',
             over && 'outline-2 outline-glow outline-dashed',
           )}
         >
           <DiscIcon
-            size={72}
+            size={56}
             turning={state.busy || over}
             className={over ? 'text-glow' : 'text-muted-foreground'}
           />
@@ -285,6 +252,57 @@ export function ImportPanel({
             {left.skipped > 0 && <p>{t('import.skipped', { count: left.skipped })}</p>}
           </Toast>
         )}
+        {/* For the next files added. */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <fieldset className="flex flex-col gap-2 text-sm">
+            <legend className="mb-2 font-medium text-heading">{t('import.tagsTitle')}</legend>
+            <input
+              type="text"
+              aria-label={t('import.tags')}
+              aria-describedby={tagHintId}
+              className={inputClass}
+              value={tagText}
+              onChange={(event) => setTagText(event.target.value)}
+            />
+            <p id={tagHintId} className="text-xs text-muted-foreground">
+              {t('import.tagsHint')}
+            </p>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="accent-accent"
+                checked={tagFolders}
+                onChange={(event) => setTagFolders(event.target.checked)}
+              />
+              {t('import.tagFolders')}
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="accent-accent"
+                checked={suggestRoles}
+                onChange={(event) => setSuggestRoles(event.target.checked)}
+              />
+              {t('import.suggestRoles')}
+            </label>
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-2 text-sm">
+            <legend className="mb-2 font-medium text-heading">{t('import.processingTitle')}</legend>
+            {OPTIONS.map((option) => (
+              <label key={option} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="accent-accent"
+                  checked={options[option]}
+                  onChange={(event) => setOptions({ ...options, [option]: event.target.checked })}
+                />
+                {t(`import.option.${option}`)}
+              </label>
+            ))}
+            <p className="mt-1 text-xs text-muted-foreground">{t('import.processingHint')}</p>
+          </fieldset>
+        </div>
       </div>
 
       <div className="flex min-w-0 flex-col rounded-sm border border-border bg-surface p-4">
@@ -377,58 +395,6 @@ export function ImportPanel({
           </div>
         )}
 
-        <div className="mt-4 border-t border-border pt-4">
-          <fieldset className="flex flex-col gap-2 text-sm">
-            <legend className="mb-2 font-medium text-heading">{t('import.tagsTitle')}</legend>
-            <input
-              type="text"
-              aria-label={t('import.tags')}
-              aria-describedby={tagHintId}
-              className={inputClass}
-              value={tagText}
-              onChange={(event) => setTagText(event.target.value)}
-            />
-            <p id={tagHintId} className="text-xs text-muted-foreground">
-              {t('import.tagsHint')}
-            </p>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="accent-accent"
-                checked={tagFolders}
-                onChange={(event) => setTagFolders(event.target.checked)}
-              />
-              {t('import.tagFolders')}
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="accent-accent"
-                checked={suggestRoles}
-                onChange={(event) => setSuggestRoles(event.target.checked)}
-              />
-              {t('import.suggestRoles')}
-            </label>
-          </fieldset>
-        </div>
-
-        <div className="mt-4 border-t border-border pt-4">
-          <fieldset className="flex flex-col gap-2 text-sm">
-            <legend className="mb-2 font-medium text-heading">{t('import.processingTitle')}</legend>
-            {OPTIONS.map((option) => (
-              <label key={option} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  className="accent-accent"
-                  checked={options[option]}
-                  onChange={(event) => setOptions({ ...options, [option]: event.target.checked })}
-                />
-                {t(`import.option.${option}`)}
-              </label>
-            ))}
-            <p className="mt-1 text-xs text-muted-foreground">{t('import.processingHint')}</p>
-          </fieldset>
-        </div>
         {added && (
           <Toast onDismiss={() => setAdded(null)} autoDismiss>
             {t('library.addedAll', { count: added.added })}{' '}

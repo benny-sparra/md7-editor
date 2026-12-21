@@ -8,20 +8,25 @@ import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { readCardFile } from './support/opfs.ts'
 import { applyToCard, expectToWrite, expectUpToDate, openCardAsSet } from './support/sets.ts'
+import { openImport, slotTile } from './support/samples.ts'
 
 /** Imports a WAV into the Library and puts it in the active Set's first free slot. */
 async function addSample(page: Page, name: string, frames: number) {
   await page.getByRole('link', { name: 'Samples' }).click()
-  await page.getByRole('tab', { name: 'Import' }).click()
+  await openImport(page)
   await page.getByLabel('Choose files').setInputFiles({
     name: `${name}.wav`,
     mimeType: 'audio/wav',
     buffer: Buffer.from(md7Wav(frames)),
   })
-  await page.getByRole('tab', { name: /^Library/ }).click()
+  // The list shows what came in, with the newest chosen.
+  await expect(page.getByRole('tab', { name: /^Just imported/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
   await expect(
     page
-      .getByRole('group', { name: 'Library samples' })
+      .getByRole('group', { name: 'Samples' })
       .getByRole('radio', { name: new RegExp(`^${name}`) }),
   ).toBeChecked()
   await page.getByRole('button', { name: 'Add to slot' }).click()
@@ -42,8 +47,8 @@ test('creates a set, adds a sample, applies it to a card and finds it up to date
   await expect(page.getByRole('button', { name: 'Set: Snares' })).toBeVisible()
 
   await addSample(page, 'Snare Hit', 4800)
-  await page.getByRole('tab', { name: 'Slots' }).click()
-  await expect(page.getByRole('button', { name: 'Slot 258 actions' })).toBeVisible()
+  await page.getByRole('tab', { name: /^In this set/ }).click()
+  await expect(slotTile(page, 258)).toBeAttached()
 
   // No card is open yet, so applying asks for it first.
   await applyToCard(page, { removeUnused: true })

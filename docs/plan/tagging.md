@@ -112,7 +112,7 @@ sample is shown:
   and each tag's all, some or none) are `tagStates` in `src/lib/workspace/tags.ts`.
 - **As a popover** (a native `popover`, anchored to its button) where the samples are in view:
   each Library row, the detail pane, the bar for ticked samples, and the import tray.
-- **Its own Tags tab** in a slot's edit area on the Slots tab, with a field and chips only.
+- **Its own Tags tab** in a slot's edit area on the Samples screen, with a field and chips only.
 - **As a dialog** (the shared `Dialog`) from a menu: a slot's menu on the Slots tab and a key's
   menu on the Kit screen. It edits the Library sample behind the slot or key, so every Set using it
   sees the change. A slot whose file isn't in the Library (put there from the card, or a Set made

@@ -1,21 +1,23 @@
 /**
- * The chosen patch or pad, over the list on the Synth and Pads screens: its wave on a platter's grooves beside its
- * name, tags, favourite and the row that slides out its editor
+ * The chosen patch, pad or sample, over the list on the Synth, Pads and Samples screens: its wave
+ * on a platter's grooves beside its name, tags, favourite and the row that slides out its editor
  * beneath, with buttons to step through the list. The wave follows an edit as it's made. It's
- * decoration; the editor says what makes it. The pads, or the keys that play a patch, sit between
- * the two.
+ * decoration; the editor says what makes it. The pads, the keys that play a patch, or a sample's
+ * actions sit between the two.
  */
 import { ChevronDown, ChevronLeft, ChevronRight, Star } from 'lucide-react'
-import { useId, useMemo, type ReactNode, type Ref } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePeaks } from '@/hooks/use-peaks'
+import { useDevice } from '@/lib/device/device-provider'
 import type { SetController } from '@/hooks/use-set'
 import type { Dx7Voice } from '@/lib/patches/dx7'
 import type { JunoPatch } from '@/lib/patches/juno'
 import { SINE_WAVE, dx7Waveform, junoWaveform } from '@/lib/patches/waveform'
 import { cn } from '@/lib/utils'
-import { peaksPath } from '@/lib/wav/peaks'
+import { computePeaks, peaksPath, type Peaks } from '@/lib/wav/peaks'
+import type { LibrarySample } from '@/lib/workspace/types'
 import { Playhead } from '@/components/samples/playhead'
 import type { AuditionController } from '@/components/samples/types'
 import { Button } from '@/components/ui/controls'
@@ -60,6 +62,44 @@ export function SampleArt({
           frames={row.record.frames}
         />
       )}
+    </SampleLine>
+  )
+}
+
+/** A Library sample's wave, read from its MD-7 copy, with a line along it as it plays. */
+export function LibrarySampleArt({
+  sample,
+  audition,
+}: {
+  sample: LibrarySample
+  audition: AuditionController
+}) {
+  const { library } = useDevice()
+  const { info } = sample.md7
+  // Kept with the sample it's for, so a new one starts from a flat line.
+  const [read, setRead] = useState<{ id: string; peaks: Peaks } | null>(null)
+
+  useEffect(() => {
+    let live = true
+    library
+      .readMd7(sample.id)
+      .then((bytes) => {
+        if (live) setRead({ id: sample.id, peaks: computePeaks(bytes, info, BUCKETS) })
+      })
+      // A flat line says there's nothing to draw.
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [library, sample.id, info])
+
+  return (
+    <SampleLine d={read?.id === sample.id ? peaksPath(read.peaks) : undefined}>
+      <Playhead
+        active={audition.state.playing === `sample:${sample.id}`}
+        position={audition.actions.position}
+        frames={info.frames}
+      />
     </SampleLine>
   )
 }

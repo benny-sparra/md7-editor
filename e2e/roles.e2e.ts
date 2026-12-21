@@ -10,6 +10,7 @@ import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { openCardAsSet } from './support/sets.ts'
+import { openImport } from './support/samples.ts'
 
 /** A folder called Drums, written to this test's output. */
 async function writeDrums(root: string) {
@@ -38,7 +39,7 @@ test('imports drums with suggested roles and swaps a key for another of its role
   await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Samples' }).click()
-  await page.getByRole('tab', { name: 'Import' }).click()
+  await openImport(page)
   await expect(
     page.getByRole('checkbox', {
       name: 'Give each file the role its name suggests, such as kick or snare',
@@ -53,7 +54,7 @@ test('imports drums with suggested roles and swaps a key for another of its role
 
   // The Library filters by role, and a sample with no role gets one by hand.
   await page.getByRole('tab', { name: /^Library/ }).click()
-  const list = page.getByRole('group', { name: 'Library samples' })
+  const list = page.getByRole('group', { name: 'Samples' })
   const roleFilter = page.getByRole('combobox', { name: 'Filter by role' })
   await roleFilter.selectOption({ label: 'Snare (3)' })
   await expect(list.getByRole('radio')).toHaveCount(3)

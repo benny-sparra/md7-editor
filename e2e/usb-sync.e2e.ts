@@ -97,8 +97,8 @@ test('shows the set drifting from the MD-7 and sends it again from the keyboard'
 
   // Clear a slot here. Following the nav keeps the page, so the cable stays connected.
   await page.getByRole('link', { name: 'Samples' }).click()
-  await page.getByRole('button', { name: 'Slot 258 actions' }).click()
-  await page.getByRole('menuitem', { name: 'Clear slot' }).click()
+  await page.getByRole('group', { name: 'Samples' }).getByText('KICK', { exact: true }).click()
+  await page.getByRole('button', { name: 'Remove from set…' }).click()
   await page
     .getByRole('dialog', { name: 'Clear slot 258?' })
     .getByRole('button', { name: 'Clear slot' })

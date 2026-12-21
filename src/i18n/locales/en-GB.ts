@@ -876,13 +876,36 @@ const enGB = {
       restoreHint: 'Restores to the active set, not the card.',
     },
   },
-  slots: {
-    tabs: 'Samples views',
-    tab: {
-      slots: 'Slots',
-      import: 'Import',
+  /** The Samples screen: the chosen sample over the list of slots and Library samples. */
+  samples: {
+    title: 'Samples',
+    list: 'Samples',
+    import: 'Import',
+    search: 'Search samples',
+    crates: 'Sample crates',
+    crate: {
+      set: 'In this set',
       library: 'Library',
+      loose: 'Not in a set',
+      imported: 'Just imported',
     },
+    empty: 'No samples yet. Drop audio files anywhere on this screen, or import them.',
+    noneInSet: 'No samples in this set yet. Choose one from the Library and add it to a slot.',
+    importing: 'Samples appear here as they’re imported.',
+    chooseSlot: '{{name}}, slot {{slot}}',
+    details: 'About {{name}}',
+    file: 'File on the card',
+    removeFromSet: 'Remove from set…',
+    editLibraryCopy: 'Edit the Library copy…',
+    now: {
+      none: 'No sample chosen',
+      previous: 'Previous sample',
+      next: 'Next sample',
+      editAudio: 'Edit audio of {{name}}…',
+      nothing: 'Choose a sample below',
+    },
+  },
+  slots: {
     title: 'Samples and slots',
     caption: 'User sample slots 258 to 359',
     col: {

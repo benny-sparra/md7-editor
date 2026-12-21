@@ -10,6 +10,7 @@ import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { openCardAsSet } from './support/sets.ts'
+import { openImport } from './support/samples.ts'
 
 /** A folder called Pack holding two kits, written where this test keeps its output. */
 async function writePack(root: string) {
@@ -37,7 +38,7 @@ test('imports a folder of kits tagged by folder, flags a repeat, and acts on sev
   await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Samples' }).click()
-  await page.getByRole('tab', { name: 'Import' }).click()
+  await openImport(page)
   await page.getByRole('textbox', { name: 'Tag every file in this import' }).fill('drums')
   await expect(
     page.getByRole('checkbox', { name: 'Also tag each file with the folders it came from' }),
@@ -61,16 +62,18 @@ test('imports a folder of kits tagged by folder, flags a repeat, and acts on sev
   // Five samples, though six files: the repeat is the same sample.
   await page.getByRole('button', { name: 'Add 5 to free slots' }).click()
   await expect(page.getByText('Added 5 samples to the set.')).toBeVisible()
-  await page.getByRole('tab', { name: 'Slots' }).click()
+  await page.getByRole('tab', { name: /^In this set/ }).click()
   // Names cut to what the device shows keep the number that tells them apart.
   for (const n of ['01', '02', '03']) {
-    await expect(page.getByText(`Funky Groove ${n}.wav`, { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('radio', { name: new RegExp(`^Funky Groove ${n}, slot`) }),
+    ).toBeAttached()
   }
 
   await page.getByRole('tab', { name: /^Library/ }).click()
   const chips = page.getByRole('group', { name: 'Filter by tag' })
   await chips.getByRole('button', { name: /^808,/ }).click()
-  const list = page.getByRole('group', { name: 'Library samples' })
+  const list = page.getByRole('group', { name: 'Samples' })
   await expect(list.getByRole('radio')).toHaveCount(3)
 
   // The tick boxes are one tab stop: tick the first two from the keyboard.
