@@ -824,8 +824,8 @@ describe('accessibility', () => {
 
   it('has no axe violations on the sequencer screen with a note on a step', async () => {
     await renderApp(fakeDevice(), 'sequencer')
-    const key = await screen.findByRole('button', { name: 'E4' })
-    await userEvent.setup().click(key)
+    const note = await screen.findByRole('button', { name: 'Bar 1, step 2, E4' })
+    await userEvent.setup().click(note)
     await expectNoAxeViolations()
   })
 

@@ -4,20 +4,25 @@
  */
 import { expect, test } from '@playwright/test'
 
-test('puts notes on steps from the keyboard, over more than one page', async ({ page }) => {
+test('puts notes on the open track, over more than one page, and opens another', async ({
+  page,
+}) => {
   await page.goto('/sequencer')
   const main = page.getByRole('main')
   await expect(main.getByRole('note').getByText('Needs firmware update')).toBeVisible()
   await main.getByRole('spinbutton', { name: 'Bars' }).fill('5')
 
-  const button = (name: string) => main.getByRole('button', { name, exact: true })
-  await button('Track 1, bar 4, step 4: empty').click()
-  await button('E4').click()
-  await button('Track 1, bar 4, step 4: E4').focus()
+  const note = (name: string) => main.getByRole('button', { name, exact: true })
+  await note('Bar 4, step 4, C4').click()
+  await expect(note('Bar 4, step 4, C4')).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('ArrowRight')
-  await expect(button('Track 1, bar 5, step 1: empty')).toBeFocused()
-  await page.keyboard.press('a')
-  await expect(button('Track 1, bar 5, step 1: C4')).toBeFocused()
-  await button('Earlier bars').click()
-  await expect(button('Track 1, bar 4, step 4: E4')).toBeVisible()
+  await expect(note('Bar 5, step 1, C4')).toBeFocused()
+  await page.keyboard.press('d')
+  await expect(note('Bar 5, step 1, E4')).toHaveAttribute('aria-pressed', 'true')
+
+  await note('Bar 5, step 1, C4').focus()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(main.getByRole('grid', { name: 'Notes on track 2' })).toBeVisible()
+  await expect(note('Bar 1, step 4, C4')).toBeFocused()
 })

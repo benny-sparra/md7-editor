@@ -80,16 +80,17 @@ for playing away from the computer, are a question for the firmware owner (spec 
 | Sets       | Songs listed inside the set they belong to, saved, imported from the device and synced with the rest of the set                                                            |
 | Screen     | A Sequencer screen, gated like Effects until the firmware's capability bit is there: track list with settings, the step grid, master BPM and time signature, the play head |
 
-The screen follows the MD-7's own: four tracks across a wide screen, each a row of steps in the
-track's colour, and the 13 keys below for the notes on the chosen step. Each step also draws its
-notes by pitch, which the device doesn't.
+The screen follows the MD-7's own: four tracks across a wide screen in the track colours. The chosen
+track is open, with a row for each of the 13 keys, and a click on a key's step adds or removes a
+note. The other three are the device's thin rows of steps, and a click opens one.
 
 Accessibility, per `AGENTS.md`:
 
-- The steps are one tab stop. Left and Right move by a step, Up and Down by a track, `Home` and `End`
-  to the ends of a bar, `Page Up` and `Page Down` by a bar. Delete empties a step.
-- The keys are a second tab stop, and the computer keyboard's letters work them from anywhere on the
-  screen. A step's name lists its notes ("Track 2, bar 3, step 1: C4, E4").
+- The tracks are one tab stop, in the open track's notes. Left and Right move by a step, Up and Down
+  by a key, `Home` and `End` to the ends of a bar, `Page Up` and `Page Down` by a bar. Up and Down
+  past the notes reach the other tracks, and Enter opens one.
+- The computer keyboard's letters add and remove notes on the chosen step from anywhere on the
+  screen, and what they change is announced. The piano down the side does the same for the pointer.
 - The play head, once there is one, is decoration (`aria-hidden`) and only animates under
   `motion-safe:`. Transport state is announced through `role="status"`.
 - Steps keep their size whatever their state; on, off and the chosen step differ by more than colour

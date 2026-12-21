@@ -5,12 +5,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setTrack } from '@/lib/sequencer/edit'
 import { emptySong } from '@/lib/sequencer/song'
 import { SequencerScreen } from './sequencer-screen'
-import { TrackStrips } from './track-strips'
+import { TrackScreen } from './track-screen'
 
 afterEach(cleanup)
 
-const button = (name: string) => screen.getByRole('button', { name })
-const keys = (place: string) => screen.getByRole('toolbar', { name: `Notes on ${place}` })
+const note = (name: string) => screen.getByRole('button', { name })
+const isOn = (name: string) => note(name).getAttribute('aria-pressed') === 'true'
+const openTrack = (track: number) =>
+  screen.getByRole('button', { name: new RegExp(`^Open track ${track}`) })
 
 async function setNumber(name: string, value: string) {
   const user = userEvent.setup()
@@ -20,65 +22,80 @@ async function setNumber(name: string, value: string) {
 }
 
 describe('SequencerScreen', () => {
-  it('shows all four tracks, with the steps one tab stop moved by the arrow keys', async () => {
+  it('opens one track with a row for each key, and keeps the other three in view', async () => {
     const user = userEvent.setup()
     render(<SequencerScreen />)
-    const grid = screen.getByRole('grid', { name: 'Tracks and steps' })
-    expect(within(grid).getAllByRole('row')).toHaveLength(4)
-    const stops = within(grid)
+    const grid = screen.getByRole('grid', { name: 'Notes on track 1' })
+    expect(within(grid).getAllByRole('row')).toHaveLength(13)
+    expect(screen.getAllByRole('button', { name: /^Open track/ })).toHaveLength(3)
+
+    await user.click(openTrack(3))
+    expect(screen.getByRole('grid', { name: 'Notes on track 3' })).toBeTruthy()
+    expect(document.activeElement).toBe(note('Bar 1, step 1, C4'))
+    expect(openTrack(1)).toBeTruthy()
+  })
+
+  it('adds and removes a note with one click, on the open track only', async () => {
+    const user = userEvent.setup()
+    render(<SequencerScreen />)
+    await user.click(note('Bar 1, step 2, E4'))
+    expect(isOn('Bar 1, step 2, E4')).toBe(true)
+    await user.click(openTrack(2))
+    expect(isOn('Bar 1, step 2, E4')).toBe(false)
+    await user.click(openTrack(1))
+    await user.click(note('Bar 1, step 2, E4'))
+    expect(isOn('Bar 1, step 2, E4')).toBe(false)
+  })
+
+  it('makes the tracks one tab stop, moved with the arrow keys', async () => {
+    const user = userEvent.setup()
+    render(<SequencerScreen />)
+    const stops = within(screen.getByRole('toolbar', { name: 'Tracks' }))
       .getAllByRole('button')
-      .filter((step) => step.tabIndex === 0)
-    expect(stops).toEqual([button('Track 1, bar 1, step 1: empty')])
+      .filter((button) => button.tabIndex === 0)
+    expect(stops).toEqual([note('Bar 1, step 1, C4')])
 
     stops[0].focus()
-    await user.keyboard('{ArrowRight}{ArrowDown}')
-    expect(document.activeElement).toBe(button('Track 2, bar 1, step 2: empty'))
-    expect(keys('track 2, bar 1, step 2')).toBeTruthy()
-    await user.keyboard('{End}{ArrowRight}')
-    expect(document.activeElement).toBe(button('Track 2, bar 1, step 4: empty'))
-    await user.keyboard('{Home}{ArrowUp}{ArrowUp}')
-    expect(document.activeElement).toBe(button('Track 1, bar 1, step 1: empty'))
+    await user.keyboard('{ArrowUp}{End}{ArrowRight}')
+    expect(document.activeElement).toBe(note('Bar 1, step 4, C♯4'))
+    await user.keyboard('{Home}{ArrowDown}{Enter}')
+    expect(isOn('Bar 1, step 1, C4')).toBe(true)
+
+    // Past the notes, the arrows reach the other tracks, and Enter opens one.
+    await user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(openTrack(2))
+    await user.keyboard('{ArrowUp}')
+    expect(document.activeElement).toBe(note('Bar 1, step 1, C4'))
+    await user.keyboard('{ArrowDown}{ArrowDown}{Enter}')
+    expect(screen.getByRole('grid', { name: 'Notes on track 3' })).toBeTruthy()
+    expect(document.activeElement).toBe(note('Bar 1, step 1, C4'))
   })
 
-  it('puts notes on the chosen step with the keys, and takes them off', async () => {
+  it('plays the keys from the computer keyboard on the chosen step, and says so', async () => {
     const user = userEvent.setup()
     render(<SequencerScreen />)
-    await user.click(button('Track 3, bar 1, step 2: empty'))
-    await user.click(button('G4'))
-    await user.click(button('C4'))
-    expect(button('Track 3, bar 1, step 2: C4, G4')).toBeTruthy()
-    expect(button('G4').getAttribute('aria-pressed')).toBe('true')
-    await user.click(button('G4'))
-    expect(button('Track 3, bar 1, step 2: C4')).toBeTruthy()
-    await user.click(button('Clear'))
-    expect(button('Track 3, bar 1, step 2: empty')).toBeTruthy()
-    expect(button('Clear')).toHaveProperty('disabled', true)
-  })
-
-  it('plays the keys from the computer keyboard, says so, and empties a step with Delete', async () => {
-    const user = userEvent.setup()
-    render(<SequencerScreen />)
-    button('Track 1, bar 1, step 1: empty').focus()
-    await user.keyboard('ad')
-    expect(document.activeElement).toBe(button('Track 1, bar 1, step 1: C4, E4'))
+    note('Bar 1, step 1, C4').focus()
+    await user.keyboard('{ArrowRight}d')
+    expect(isOn('Bar 1, step 2, E4')).toBe(true)
     expect(screen.getByText('E4 added')).toBeTruthy()
-    await user.keyboard('a')
-    expect(screen.getByText('C4 removed')).toBeTruthy()
-    await user.keyboard('{Delete}')
-    expect(document.activeElement).toBe(button('Track 1, bar 1, step 1: empty'))
+    await user.keyboard('d')
+    expect(isOn('Bar 1, step 2, E4')).toBe(false)
+    expect(screen.getByText('E4 removed')).toBeTruthy()
+    // Typing leaves the cursor where it was, so the arrows carry on from the focused note.
+    await user.keyboard('{ArrowUp}')
+    expect(document.activeElement).toBe(note('Bar 1, step 2, C♯4'))
   })
 
-  it('makes the keys one tab stop, moved with the arrow keys', async () => {
+  it('lights the piano keys on the chosen step, and plays them there', async () => {
     const user = userEvent.setup()
     render(<SequencerScreen />)
-    button('C4').focus()
-    await user.keyboard('{ArrowRight}{ArrowRight}{Enter}')
-    expect(document.activeElement).toBe(button('D4'))
-    expect(button('Track 1, bar 1, step 1: D4')).toBeTruthy()
-    const stops = within(keys('track 1, bar 1, step 1'))
-      .getAllByRole('button')
-      .filter((key) => key.hasAttribute('data-key') && key.tabIndex === 0)
-    expect(stops).toEqual([button('D4')])
+    await user.click(note('Bar 1, step 3, G4'))
+    expect(isOn('G4 on the chosen step')).toBe(true)
+    await user.click(note('C♯4 on the chosen step'))
+    expect(isOn('Bar 1, step 3, C♯4')).toBe(true)
+    await user.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(note('Bar 1, step 4, G4'))
+    expect(isOn('G4 on the chosen step')).toBe(false)
   })
 
   it('turns the page past its edge, and with its buttons', async () => {
@@ -86,40 +103,41 @@ describe('SequencerScreen', () => {
     render(<SequencerScreen />)
     await setNumber('Bars', '6')
     expect(screen.getByText('Bars 1–4 of 6')).toBeTruthy()
-    await user.click(button('Track 1, bar 4, step 4: empty'))
+    await user.click(note('Bar 4, step 4, C4'))
     await user.keyboard('{ArrowRight}')
-    expect(document.activeElement).toBe(button('Track 1, bar 5, step 1: empty'))
+    expect(document.activeElement).toBe(note('Bar 5, step 1, C4'))
     expect(screen.getByText('Bars 5–6 of 6')).toBeTruthy()
-    await user.click(button('Earlier bars'))
-    // From a track that stops short, the next page is the longest track's.
-    await user.click(button('Track 2, bar 1, step 1: empty'))
-    await user.click(button('Later bars'))
-    expect(keys('track 1, bar 5, step 1')).toBeTruthy()
+    await user.click(note('Earlier bars'))
+    expect(screen.getByText('Bars 1–4 of 6')).toBeTruthy()
+    await user.click(note('Later bars'))
+    // A shorter track opens at its own last step.
+    await user.click(openTrack(2))
+    expect(screen.getByText('Bar 1 of 1')).toBeTruthy()
   })
 
   it('keeps each track’s settings, and notes past a shortened loop', async () => {
     const user = userEvent.setup()
     render(<SequencerScreen />)
     await setNumber('Bars', '2')
-    await user.click(button('Track 1, bar 2, step 1: empty'))
-    await user.click(button('E4'))
+    await user.click(note('Bar 2, step 1, E4'))
     await setNumber('Bars', '1')
-    expect(keys('track 1, bar 1, step 4')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Bar 2, step 1, E4' })).toBeNull()
     await setNumber('Bars', '2')
-    expect(button('Track 1, bar 2, step 1: E4')).toBeTruthy()
-    await user.click(button('Track 2, bar 1, step 1: empty'))
+    expect(isOn('Bar 2, step 1, E4')).toBe(true)
+    await user.click(openTrack(2))
     expect(screen.getByRole('spinbutton', { name: 'Bars' })).toHaveProperty('value', '1')
     await user.click(screen.getByRole('switch', { name: 'Mute' }))
     expect(screen.getByText('MUTE')).toBeTruthy()
   })
 
-  it('keeps every note when several are pressed in one update', () => {
+  it('keeps every note when several are clicked in one update', () => {
     render(<SequencerScreen />)
     act(() => {
-      button('C4').click()
-      button('E4').click()
+      note('Bar 1, step 1, C4').click()
+      note('Bar 1, step 1, E4').click()
     })
-    expect(button('Track 1, bar 1, step 1: C4, E4')).toBeTruthy()
+    expect(isOn('Bar 1, step 1, C4')).toBe(true)
+    expect(isOn('Bar 1, step 1, E4')).toBe(true)
   })
 
   it('ignores a number out of range and shows the last good one again', async () => {
@@ -134,20 +152,26 @@ describe('SequencerScreen', () => {
     await userEvent
       .setup()
       .selectOptions(screen.getByRole('combobox', { name: 'Time signature' }), '9/8')
-    expect(button('Track 1, bar 1, step 9: empty')).toBeTruthy()
+    expect(note('Bar 1, step 9, C4')).toBeTruthy()
     expect(screen.getByText('120 BPM 9/8 QNT')).toBeTruthy()
   })
 })
 
-describe('TrackStrips', () => {
+describe('TrackScreen', () => {
   it('says how long a note is held', () => {
     const song = setTrack(emptySong(), 0, {
       events: [{ step: 1, key: 4, tick: 0, duration: 96, velocity: 100, quantised: true }],
     })
     render(
-      <TrackStrips song={song} at={{ track: 0, step: 0 }} onMove={vi.fn()} onClear={vi.fn()} />,
+      <TrackScreen
+        song={song}
+        at={{ step: 0, key: 0 }}
+        onMove={vi.fn()}
+        onOpen={vi.fn()}
+        onToggle={vi.fn()}
+      />,
     )
-    expect(button('Track 1, bar 1, step 2: E4 held for 2 steps')).toBeTruthy()
-    expect(button('Track 1, bar 1, step 3: empty')).toBeTruthy()
+    expect(isOn('Bar 1, step 2, E4, held for 2 steps')).toBe(true)
+    expect(isOn('Bar 1, step 3, E4')).toBe(false)
   })
 })

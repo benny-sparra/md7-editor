@@ -143,6 +143,11 @@ const pairings: Pairing[] = [
     minimum: TEXT,
   })),
   { foreground: 'seq-cell-edge', background: 'seq-screen', minimum: NON_TEXT },
+  { foreground: 'seq-cell-edge', background: 'seq-lane', minimum: NON_TEXT },
+  // The piano's key names, at rest and under the pointer.
+  { foreground: 'on-accent', background: 'seq-ink', minimum: TEXT },
+  { foreground: 'on-accent', background: 'seq-ink-muted', minimum: TEXT },
+  { foreground: 'seq-ink', background: 'seq-key-tip', minimum: TEXT },
   // The key cap marking a patch switch's position, in its well.
   { foreground: 'key', background: 'well', minimum: NON_TEXT },
   // A patch's lit lamp: its lens and rim against the panel it sits on.

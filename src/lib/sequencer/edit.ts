@@ -27,13 +27,6 @@ export function toggleEvent(song: Song, track: number, step: number, key: number
   return setTrack(song, track, { events: [...events, added] })
 }
 
-/** Takes every note off a step. */
-export function clearStep(song: Song, track: number, step: number): Song {
-  return setTrack(song, track, {
-    events: song.tracks[track].events.filter((event) => event.step !== step),
-  })
-}
-
 /** How many steps an event is heard over, counting the one it starts on. */
 export function heldSteps(song: Song, event: SeqEvent): number {
   return Math.max(1, Math.ceil((event.tick + event.duration) / ticksPerStep(song)))
