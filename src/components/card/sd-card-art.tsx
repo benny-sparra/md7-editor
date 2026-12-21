@@ -1,14 +1,21 @@
 /** An SD card's outline in a few strokes: clipped corner and three contacts. Decoration only. */
 import { cn } from '@/lib/utils'
 
-export function SdCardArt({ className }: { className?: string }) {
+/** Pass a heavier `strokeWidth` when drawing it at icon size, so the line matches Lucide's. */
+export function SdCardArt({
+  className,
+  strokeWidth = 2.5,
+}: {
+  className?: string
+  strokeWidth?: number
+}) {
   return (
     <svg
       aria-hidden
       viewBox="0 0 52 68"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2.5}
+      strokeWidth={strokeWidth}
       strokeLinejoin="round"
       strokeLinecap="round"
       className={cn('shrink-0', className)}
