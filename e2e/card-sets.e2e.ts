@@ -7,6 +7,7 @@ import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { seedCard } from './support/card.ts'
 import { readCardFile } from './support/opfs.ts'
 import { applyToCard, openCardAsSet } from './support/sets.ts'
+import { slotTile } from './support/samples.ts'
 
 interface Manifest {
   slots: { slot: number; file: string }[]
@@ -31,9 +32,9 @@ test('puts a second set on a card and switches back to the first from the keyboa
     .click()
   await expect(page.getByRole('button', { name: 'Set: typical copy' })).toBeVisible()
   await page.getByRole('link', { name: 'Samples' }).click()
-  await page.getByRole('tab', { name: 'Slots' }).click()
-  await page.getByRole('button', { name: 'Slot 258 actions' }).click()
-  await page.getByRole('menuitem', { name: 'Clear slot' }).click()
+  await page.getByRole('group', { name: 'Samples' }).getByText('KICK', { exact: true }).click()
+  await expect(slotTile(page, 258)).toBeChecked()
+  await page.getByRole('button', { name: 'Remove from set…' }).click()
   await page
     .getByRole('dialog', { name: 'Clear slot 258?' })
     .getByRole('button', { name: 'Clear slot' })

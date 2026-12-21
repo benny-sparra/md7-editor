@@ -18,10 +18,10 @@ test('opens the editor settings, switches to American English and closes', async
   ).toBeVisible()
   await expect(settings.getByRole('region', { name: 'Local storage' })).toContainText(/ of /)
   // The language applies at once, behind the open panel.
-  await expect(page.getByRole('switch', { name: 'Favourites only' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Favourite', exact: true })).toBeVisible()
   const language = settings.getByRole('combobox', { name: 'Language' })
   await language.selectOption('en-US')
-  await expect(page.getByRole('switch', { name: 'Favorites only' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Favorite', exact: true })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
   await expect(language.getByRole('option', { selected: true })).toHaveText('American English')
 
@@ -38,7 +38,7 @@ test('opens the editor settings, switches to American English and closes', async
 
   // The choice is kept for the next visit.
   await page.reload()
-  await expect(page.getByRole('switch', { name: 'Favorites only' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Favorite', exact: true })).toBeVisible()
 })
 
 test('closes the editor settings on a press outside', async ({ page }) => {

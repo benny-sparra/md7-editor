@@ -27,39 +27,38 @@ test('opens an info tip from the keyboard and the pointer', async ({ page }) => 
   await expect(tip).toBeHidden()
 })
 
-test('moves through the Samples views with the arrow keys, Home and End', async ({ page }) => {
+test('moves through the sample crates with the arrow keys, Home and End', async ({ page }) => {
   await page.goto('/samples?emulator=1')
-  const views = page.getByRole('tablist', { name: 'Samples views' })
-  const tab = (name: RegExp) => views.getByRole('tab', { name })
-  await expect(tab(/^Slots/)).toHaveAttribute('aria-selected', 'true')
+  const crates = page.getByRole('tablist', { name: 'Sample crates' })
+  const tab = (name: RegExp) => crates.getByRole('tab', { name })
+  await expect(tab(/^In this set/)).toHaveAttribute('aria-selected', 'true')
   // One tab stop: only the selected tab is in the tab order.
-  await expect(tab(/^Import/)).toHaveAttribute('tabindex', '-1')
   await expect(tab(/^Library/)).toHaveAttribute('tabindex', '-1')
 
-  await tab(/^Slots/).focus()
-  await page.keyboard.press('ArrowDown')
-  await expect(tab(/^Import/)).toBeFocused()
-  await expect(tab(/^Import/)).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('tabpanel', { name: 'Import' })).toBeVisible()
+  await tab(/^In this set/).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(tab(/^Library/)).toBeFocused()
+  await expect(tab(/^Library/)).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tabpanel', { name: /^Library/ })).toBeVisible()
 
   await page.keyboard.press('End')
-  await expect(tab(/^Library/)).toBeFocused()
-  await expect(page.getByRole('tabpanel', { name: /^Library/ })).toBeVisible()
+  const last = crates.getByRole('tab').last()
+  await expect(last).toBeFocused()
 
   // The ends wrap round.
   await page.keyboard.press('ArrowRight')
-  await expect(tab(/^Slots/)).toBeFocused()
+  await expect(tab(/^In this set/)).toBeFocused()
   await page.keyboard.press('ArrowLeft')
-  await expect(tab(/^Library/)).toBeFocused()
+  await expect(last).toBeFocused()
 
   await page.keyboard.press('Home')
-  await expect(tab(/^Slots/)).toBeFocused()
-  await expect(page.getByRole('tabpanel', { name: 'Slots' })).toBeVisible()
-  await expect(tab(/^Import/)).toHaveAttribute('tabindex', '-1')
+  await expect(tab(/^In this set/)).toBeFocused()
+  await expect(page.getByRole('tabpanel', { name: /^In this set/ })).toBeVisible()
+  await expect(tab(/^Library/)).toHaveAttribute('tabindex', '-1')
 
   // Tab leaves the rocker rather than stepping through its tabs.
   await page.keyboard.press('Tab')
-  await expect(views.getByRole('tab').and(page.locator(':focus'))).toHaveCount(0)
+  await expect(crates.getByRole('tab').and(page.locator(':focus'))).toHaveCount(0)
 })
 
 test('switches the Kit crates with the arrow keys, Home and End', async ({ page }) => {

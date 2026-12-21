@@ -21,10 +21,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   step through the pads; a row under them opens its editor and says whether it's open, or says
   how to fill an empty pad. Choosing another pad with an unsaved audio edit asks first. Samples
   go on a key by dragging a tile from the sample list, or without dragging by choosing the key
-  and then activating a tile. Upload sample, over the list,
-  opens the file picker for one file, which goes into the Library and the sample list, to be put on
-  a key as any sample is; the button says Adding while it works, a toast says it arrived, and a
-  failure is an error toast. While the Set has no
+  and then activating a tile. Import…, over the list, opens the Import dialog the Samples screen
+  uses too, and audio dragged onto the screen opens it as well. On Pads its steps say new samples
+  go straight into free slots, and they do once each batch finishes, skipping any the Set already
+  has; a toast in the dialog says how many went in. The list then shows every sample, unfiltered. While the Set has no
   samples, the search box is disabled and described by the message saying why. A key whose sample has a role
   has Swap for another of that role in its menu, which brings the closest-sounding sample of the
   role first, and the result is a toast. Beside the All and Unused tabs, once some slot's sample has a
@@ -61,19 +61,20 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   does. Each Library sample has a tick
   box; the tick boxes are one tab stop moved with the arrow keys, `Home` and `End`, and `Space`
   ticks one. Tick all shown reads as mixed when only some are ticked. While something is ticked, a
-  toolbar above the list (one tab stop, moved with the arrow keys, `Home` and `End`) offers Add to
-  slots, Export, Tags…, Role and Remove for just those samples, beside an Untick all button. Remove
+  toolbar in the row above the list (one tab stop, moved with the arrow keys, `Home` and `End`)
+  offers Add to slots, Export, Tags…, Role and Remove for just those samples, beside an Untick all
+  button. The row keeps its height, so ticking never moves the list; where it is too narrow, the
+  toolbar scrolls sideways and the focused button scrolls into view. Remove
   asks first, naming the samples and any a set uses. The same tag picker is everywhere: a popover
   from Tags… beside a Library row, the picked sample, the ticked samples and the import tray; a
-  dialog from Tags… in a slot's menu or a kit key's menu. Its New tag field takes focus. The field
+  dialog from the chosen sample's Tag button or a kit key's menu. Its New tag field takes focus. The field
   filters the tags as you type and adds a new one with `Enter` or the Add tag button; `Down` moves
   to the tick boxes, one per tag and one tab stop moved with the arrow keys, `Home` and `End`,
   mixed when only some of the samples have the tag. What each change did is a status line, and
   `Escape` closes the picker and returns focus to its button. Each Library row's Tags… button is
   named for its sample; only the picked row's is in the tab order (pick a row, then `Tab`), and
-  the others show on hover. A slot or key whose file isn't in the Library has Tags… disabled,
-  saying why. While the Library has no tags, a line where the tag chips would be says what they
-  are for. The picked sample's tags, and a slot's in the Tags tab of its edit area, are chips,
+  the others show on hover. A key whose file isn't in the Library has Tags… disabled, saying why. While the Library has no tags, a line where the tag chips would be says what they
+  are for. The chosen sample's tags, beside its name, and a slot's in the Tags tab of its edit area, are chips,
   each with a button named for the tag that takes it off (one tab stop, moved with the arrow keys;
   focus moves to the next tag's button after a removal). That Tags tab has a New tag field above
   the chips, a combobox that suggests the Library's tags the sample lacks and adds one on `Enter`
@@ -113,7 +114,23 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   with a Use button for the role its name suggests while it has none; the ticked samples' toolbar
   has a Role menu, and the list's actions menu gives every sample without a role the one its name
   suggests. While the Library is empty it shows only a line saying so and an Import audio button,
-  which opens the Import tab and moves focus to that tab.
+  which opens the Import dialog.
+- **The Samples screen.** Like the Synth screen, the chosen sample is a region over the list,
+  headed by its name, with Previous sample and Next sample buttons, its tags, a play button, an
+  About button whose tooltip lists its details, its role, and Add to slot or Remove from set…;
+  More like this, Slice into kit… and Remove… are in its actions menu. Under them a full-width
+  Edit button, which says whether it is expanded, slides out the slot's editor, or for a Library
+  sample opens its audio editor in a dialog. Choosing another sample while an audio edit is unsaved
+  asks first. The list is one group of radio buttons, one tab stop moved with the arrow keys; each
+  tile is named for its sample and, in the set, its slot. Above it, the crates In this set,
+  Library, Not in a set and Just imported are tabs, one tab stop moved with the arrow keys, `Home`
+  and `End`, each named with its count. Search covers every crate. Import… beside the search
+  opens the Import dialog, a modal shared with the Pads screen, and so does audio dragged anywhere
+  onto either screen. Its title bar's Close button and `Escape` close it and return focus to the
+  button that opened it. Toasts raised in a dialog, this one or any other, show over the
+  dialog's corner rather than behind it. It keeps its tray and options while closed, and a queue keeps running, so
+  opening it again from either screen finds them as they were. Once files are in, the list behind
+  it turns to Just imported with the newest chosen.
 - **Sets on a card.** Under the sets, Home lists the sets on the open card with each one's sample
   count and which is active, in words; New set's menu has Open card. Each other set has a
   Make active button named for it, which asks first in a dialog that starts on Close. Once
@@ -146,8 +163,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   no longer used is an unticked checkbox listing those files. If the set has samples but no pad
   has one, the dialog says so and offers Put my samples on the pads; focus moves to the line
   saying how many it placed. Once written, a Next, on your MD-7 dialog lists the steps to take on
-  the device and stays until closed. On the Import tab, once samples are in slots, Put on pads
-  puts them on the empty pads and opens the Pads screen, with focus on its content. While it writes, progress is
+  the device and stays until closed. In the Import dialog, once samples are in slots, Put on pads
+  puts them on the empty pads, closes the dialog and opens the Pads screen, with focus on its
+  content. While it writes, progress is
   announced as a status and the dialog can't be closed; a failure is an alert that says what the
   card still holds. New set is a split button: its main part makes an empty set, and the arrow
   beside it, More set and card actions, is a menu button whose menu holds New set from card, New
@@ -166,9 +184,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   count of patches in the Synth screen's User bank, opens a tooltip saying which MD-7 modes use
   the sample slots, on hover, keyboard focus, click or tap. `Escape` closes it, and its text is
   also the button's description.
-- **Editing.** A filled slot's name is a button that opens its
-  editor in a row beneath it, like Edit… in its menu, and closes it again, as its Close button
-  does, asking first about an unsaved audio edit; it says whether the editor is expanded. On the
+- **Editing.** On the
   Synth screen, the chosen patch is a region over the list, headed by its name, with Previous
   patch, Next patch, Tag and Favourite buttons and a full-width Edit sound button under them. The wave
   beside the name drifts slowly, moves with the sound the browser plays, stays still with reduced
@@ -217,7 +233,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   and each bank's count becomes its number of matches, so the bank names say where the matches
   are. The shown patch's tags are chips under its name, each with a button named for the tag that
   takes it off, one tab stop moved with the arrow keys as in the Library; Tags… in its menu
-  opens the Library's tag picker in a dialog, suggesting the tags already on patches. Clear slot asks first, with the dialog's Close button focused, so Enter never clears by accident. While
+  opens the Library's tag picker in a dialog, suggesting the tags already on patches. Remove from set… asks first, with the dialog's Close button focused, so Enter never clears by accident. While
   the editor is open, `Space` plays and stops its audio unless focus is on a control that uses
   `Space` itself. In a slot's Edit audio tab, Select all (or `Ctrl` or `Command` + `A`; `Escape` clears) and the
   two selection edges replace dragging across the waveform: the edges take the same keys as the

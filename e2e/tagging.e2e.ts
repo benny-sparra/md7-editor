@@ -11,6 +11,7 @@ import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { openCardAsSet } from './support/sets.ts'
+import { closeImport, openImport } from './support/samples.ts'
 
 /** A folder called Drums, with two spellings of one drum machine, written to this test's output. */
 async function writeDrums(root: string) {
@@ -38,7 +39,7 @@ test('filters the Library by tags, adds one from More tags, untags a sample and 
   await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Samples' }).click()
-  await page.getByRole('tab', { name: 'Import' }).click()
+  await openImport(page)
   await page.getByLabel('Choose a folder').setInputFiles(drums)
   const tray = page.getByRole('list', { name: 'Import queue' })
   await expect(tray.getByText('Ready as-is')).toHaveCount(5)
@@ -52,9 +53,10 @@ test('filters the Library by tags, adds one from More tags, untags a sample and 
     buffer: Buffer.from(md7Wav(4804)),
   })
   await expect(tray.getByText('Ready as-is')).toHaveCount(6)
+  await closeImport(page)
 
   await page.getByRole('tab', { name: /^Library/ }).click()
-  const list = page.getByRole('group', { name: 'Library samples' })
+  const list = page.getByRole('group', { name: 'Samples' })
   const chips = page.getByRole('group', { name: 'Filter by tag' })
   const chip = (name: string | RegExp) => chips.getByRole('button', { name })
 
@@ -89,7 +91,8 @@ test('filters the Library by tags, adds one from More tags, untags a sample and 
   await expect(chip('808, 2 samples, required')).toBeVisible()
 
   // The manager offers the two spellings as a merge, and merges only when asked.
-  await page.getByRole('button', { name: 'Manage tags…' }).click()
+  await page.getByRole('button', { name: 'Library actions' }).click()
+  await page.getByRole('menuitem', { name: 'Manage tags…' }).click()
   const manager = page.getByRole('dialog', { name: 'Tags' })
   const dupes = manager.getByRole('region', { name: 'Likely duplicates' })
   await expect(dupes.getByRole('listitem')).toHaveText(/TR-808 \(1\), tr808 \(1\)/)
@@ -106,18 +109,16 @@ test('filters the Library by tags, adds one from More tags, untags a sample and 
   await expect(chips.getByRole('button', { name: 'More tags…' })).toHaveCount(0)
 
   // A thirteenth tag on one sample: More tags… lists it and adds it as a chip.
-  await page.getByRole('searchbox', { name: 'Search the library' }).fill('Rim')
+  await page.getByRole('searchbox', { name: 'Search samples' }).fill('Rim')
   await expect(list.getByRole('radio')).toHaveCount(1)
   await list.getByRole('radio', { name: /^Rim/ }).check()
-  await page
-    .getByRole('region', { name: 'Rim' })
-    .getByRole('button', { name: 'Tags for Rim' })
-    .click()
+  // The chosen sample's Tag button, beside its name.
+  await page.getByRole('region', { name: 'Rim' }).getByRole('button', { name: 'Tag Rim' }).click()
   await page.getByRole('textbox', { name: 'New tag' }).fill('zzz rim')
   await page.getByRole('textbox', { name: 'New tag' }).press('Enter')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Take zzz rim off Rim' })).toBeVisible()
-  await page.getByRole('searchbox', { name: 'Search the library' }).fill('')
+  await page.getByRole('searchbox', { name: 'Search samples' }).fill('')
   await chips.getByRole('button', { name: 'More tags…' }).click()
   const more = page.getByRole('dialog', { name: '1 more tag' })
   await expect(more.getByRole('searchbox', { name: 'Filter tags' })).toBeFocused()
@@ -130,7 +131,7 @@ test('filters the Library by tags, adds one from More tags, untags a sample and 
   // Take a tag off one sample from its tag chips.
   await page.getByRole('button', { name: 'Clear tag filters' }).click()
   await list.getByRole('radio', { name: /^Ride/ }).check()
-  const rideTags = page.getByRole('list', { name: 'Tags on Ride' })
+  const rideTags = page.getByRole('list', { name: 'Tags for Ride' })
   await rideTags.getByRole('button', { name: 'Take metal off Ride' }).click()
   await expect(rideTags.getByRole('button', { name: 'Take metal off Ride' })).toHaveCount(0)
   await expect(rideTags.getByRole('button', { name: 'Take open off Ride' })).toBeFocused()

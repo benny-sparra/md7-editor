@@ -6,15 +6,7 @@
  * favourites switch filter the list, and the search narrows it by slot number, name or path.
  */
 import { Star, Upload } from 'lucide-react'
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type CSSProperties,
-  type DragEvent,
-} from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
@@ -22,7 +14,6 @@ import type { SetController } from '@/hooks/use-set'
 import { useComputerKeys } from '@/hooks/use-computer-keys'
 import { useKit } from '@/hooks/use-kit'
 import { useKitFill, type FillSource } from '@/hooks/use-kit-fill'
-import { useKitFileImport } from '@/hooks/use-kit-file-import'
 import { useKitPlayer } from '@/hooks/use-kit-player'
 import { useSetSamples } from '@/hooks/use-set-samples'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
@@ -41,13 +32,12 @@ import {
   type TagCrate,
 } from '@/lib/workspace/tag-crates'
 import { cn } from '@/lib/utils'
-import { AUDIO_ACCEPT } from '@/lib/workspace/sample-bundle'
 import { NeedsSet } from '@/components/sets/needs-set'
 import { ScreenLoading } from '@/components/shell/screen-loading'
 import { errorMessage, kitKeyName } from '@/components/messages'
 import { AuditionButton } from '@/components/samples/audition-button'
+import { useImporter } from '@/components/samples/import-dialog'
 import { Button, inputClass, Panel } from '@/components/ui/controls'
-import { DiscIcon } from '@/components/ui/disc'
 import { Rocker } from '@/components/ui/rocker'
 import { RowMenu } from '@/components/ui/row-menu'
 import { Switch } from '@/components/ui/switch'
@@ -157,7 +147,6 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
   const listTitleId = useId()
   const cratesId = useId()
   const emptyId = useId()
-  const fileInput = useRef<HTMLInputElement>(null)
   const { pads } = kit.state
   const pad = pads[selected]
   const store = set.state.source
@@ -261,18 +250,18 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
       setLanded((current) => ({ key, count: (current?.count ?? 0) + 1 }))
     })
   }
-  // Null until an upload finishes; then how many new samples it brought.
-  const [uploaded, setUploaded] = useState<number | null>(null)
-  const onUploaded = useCallback((count: number) => {
-    setUploaded(count)
-    // Show the whole list, so what arrived isn't hidden by a filter.
+  const importer = useImporter()
+  // Once files go into the import queue, show the whole list, so what arrives isn't filtered out.
+  const added = importer?.added ?? 0
+  const seenAdded = useRef(added)
+  useEffect(() => {
+    if (added === seenAdded.current) return
+    seenAdded.current = added
     setCrate('all')
     setFavouritesOnly(false)
     setTagCrateValue('')
     setQuery('')
-  }, [])
-  const fileImport = useKitFileImport(set, slots.actions, onUploaded)
-  const [importError, dismissImportError] = useDismissable(fileImport.error)
+  }, [added])
   // The computer keyboard plays a key as clicking it does: it picks the key and plays it.
   const typing = useComputerKeys((key) => {
     select(key)
@@ -372,18 +361,6 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
       {slotError && (
         <Toast tone="error" onDismiss={dismissSlotError}>
           {errorMessage(t, slotError.code)}
-        </Toast>
-      )}
-      {importError && (
-        <Toast tone="error" onDismiss={dismissImportError}>
-          {importError === 'kit.not-enough-slots'
-            ? t('kitFill.notEnoughSlots')
-            : errorMessage(t, importError)}
-        </Toast>
-      )}
-      {uploaded !== null && (
-        <Toast onDismiss={() => setUploaded(null)} autoDismiss>
-          {uploaded === 0 ? t('kit.alreadyInSet') : t('kit.uploaded')}
         </Toast>
       )}
       {swapNote && (
@@ -588,24 +565,15 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
         stickyHeader
         actions={
           <>
-            <Button
-              icon={fileImport.busy ? <DiscIcon turning muted /> : <Upload size={14} aria-hidden />}
-              disabled={fileImport.busy}
-              onClick={() => fileInput.current?.click()}
-            >
-              {fileImport.busy ? t('kit.addingFile') : t('kit.upload')}
-            </Button>
-            <input
-              ref={fileInput}
-              type="file"
-              hidden
-              accept={AUDIO_ACCEPT}
-              onChange={(event) => {
-                setUploaded(null)
-                fileImport.add([...(event.target.files ?? [])])
-                event.target.value = ''
-              }}
-            />
+            {importer && (
+              <Button
+                icon={<Upload size={14} aria-hidden />}
+                aria-haspopup="dialog"
+                onClick={importer.open}
+              >
+                {t('samples.import')}
+              </Button>
+            )}
             <input
               type="search"
               aria-label={t('kit.search')}

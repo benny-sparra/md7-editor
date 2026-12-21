@@ -133,6 +133,67 @@ describe('ImportPanel', () => {
     expect(screen.queryByRole('button', { name: /to free slots?$/ })).toBeNull()
   })
 
+  it('on Pads, says new samples go straight into free slots', () => {
+    render(
+      <ImportPanel
+        state={state([])}
+        actions={actions()}
+        slots={rows([260])}
+        slotActions={slotActions()}
+        onPutOnPads={null}
+        onFirstImport={() => {}}
+        turntable={turntable()}
+        autoSlot
+      />,
+    )
+    expect(
+      screen.getByText('They go straight into free slots in this set, ready to put on a pad'),
+    ).toBeTruthy()
+  })
+
+  it('on Pads, puts each finished batch in free slots by itself, skipping what the set has', async () => {
+    const slots = slotActions()
+    render(
+      <ImportPanel
+        state={state([
+          ...done,
+          { id: 3, fileName: 'hat.wav', status: 'duplicate', tags: [], sample: sample('c') },
+        ])}
+        actions={actions()}
+        slots={rows([260, 261])}
+        slotActions={slots}
+        onPutOnPads={null}
+        onFirstImport={() => {}}
+        turntable={turntable()}
+        autoSlot
+        inSet={new Set(['c'])}
+      />,
+    )
+    await screen.findByText(/Added 2 samples to the set/)
+    expect(slots.assignSample).toHaveBeenCalledWith(260, 'a')
+    expect(slots.assignSample).toHaveBeenCalledWith(261, 'b')
+    // The hat already has a slot, so it isn't given a second.
+    expect(slots.assignSample).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('button', { name: /to (a )?free slots?$/ })).toBeNull()
+  })
+
+  it('waits for the queue to finish before placing', () => {
+    const slots = slotActions()
+    render(
+      <ImportPanel
+        state={{ ...state(done), busy: true }}
+        actions={actions()}
+        slots={rows([260, 261])}
+        slotActions={slots}
+        onPutOnPads={null}
+        onFirstImport={() => {}}
+        turntable={turntable()}
+        autoSlot
+      />,
+    )
+    expect(slots.assignSample).not.toHaveBeenCalled()
+  })
+
   it('offers to put the samples it added on the pads', async () => {
     const put = vi.fn()
     render(

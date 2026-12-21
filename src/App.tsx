@@ -43,6 +43,10 @@ const ScreenMirrorWindow = lazy(() =>
 const SoundDesignWindow = lazy(() =>
   import('@/components/patches/sound-design').then((m) => ({ default: m.SoundDesignWindow })),
 )
+// The Import dialog the Samples and Pads screens share, loaded with the first of them visited.
+const ImportScope = lazy(() =>
+  import('@/components/samples/import-dialog').then((m) => ({ default: m.ImportScope })),
+)
 const GatedScreen = lazy(() =>
   import('@/components/gated/gated-screen').then((m) => ({ default: m.GatedScreen })),
 )
@@ -59,6 +63,10 @@ export default function App() {
   const monitor = useMonitor({ autoConnect: device.kind === 'emulated' })
   useTurningFavicon(monitor.state.connection === 'connected')
   const [route, navigate] = useRoute()
+  const importing = route === 'samples' || route === 'kit'
+  // Once wanted, the Import dialog stays mounted, so its queue and tray outlast a change of screen.
+  const [importWanted, setImportWanted] = useState(importing)
+  if (importing && !importWanted) setImportWanted(true)
   const [logOpen, setLogOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
@@ -123,6 +131,45 @@ export default function App() {
     window.scrollTo?.(0, 0)
   }, [route])
 
+  const screen = (
+    <main
+      id="main"
+      tabIndex={-1}
+      // Keyed on the screen so each arrival plays the enter animation.
+      key={route}
+      // Tints the screen's accent to match its bar in the nav (see `data-tone` in index.css).
+      data-tone={route}
+      className="flex min-w-0 flex-1 flex-col pb-(--device-pad,0px) motion-safe:animate-enter"
+    >
+      <Suspense fallback={<ScreenLoading />}>
+        {route === 'home' && (
+          <SetsScreen
+            sets={sets}
+            set={set}
+            card={card}
+            standings={standings}
+            onOpenGuide={() => setScreenOpen(true)}
+          />
+        )}
+        {route === 'samples' && <SamplesScreen card={card} sets={sets} set={set} />}
+        {route === 'kit' && (
+          <KitScreen set={set} monitor={monitor.state} subscribeMidi={monitor.actions.subscribe} />
+        )}
+        {route === 'patches' && (
+          <PatchesScreen
+            card={card}
+            set={set}
+            chosenPatch={chosenPatch}
+            output={patchOutput}
+            onChoosePatch={setChosenPatch}
+          />
+        )}
+        {route === 'settings' && <ParamsScreen monitor={monitor} />}
+        {route === 'effects' && <GatedScreen />}
+      </Suspense>
+    </main>
+  )
+
   return (
     <ToastRegion>
       <div className="flex min-h-screen flex-col">
@@ -158,46 +205,15 @@ export default function App() {
         />
         <UnsupportedNotice />
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-10">
-          <main
-            id="main"
-            tabIndex={-1}
-            // Keyed on the screen so each arrival plays the enter animation.
-            key={route}
-            // Tints the screen's accent to match its bar in the nav (see `data-tone` in index.css).
-            data-tone={route}
-            className="flex min-w-0 flex-1 flex-col pb-(--device-pad,0px) motion-safe:animate-enter"
-          >
+          {importWanted ? (
             <Suspense fallback={<ScreenLoading />}>
-              {route === 'home' && (
-                <SetsScreen
-                  sets={sets}
-                  set={set}
-                  card={card}
-                  standings={standings}
-                  onOpenGuide={() => setScreenOpen(true)}
-                />
-              )}
-              {route === 'samples' && <SamplesScreen card={card} sets={sets} set={set} />}
-              {route === 'kit' && (
-                <KitScreen
-                  set={set}
-                  monitor={monitor.state}
-                  subscribeMidi={monitor.actions.subscribe}
-                />
-              )}
-              {route === 'patches' && (
-                <PatchesScreen
-                  card={card}
-                  set={set}
-                  chosenPatch={chosenPatch}
-                  output={patchOutput}
-                  onChoosePatch={setChosenPatch}
-                />
-              )}
-              {route === 'settings' && <ParamsScreen monitor={monitor} />}
-              {route === 'effects' && <GatedScreen />}
+              <ImportScope card={card} set={set} dropHere={importing} autoSlot={route === 'kit'}>
+                {screen}
+              </ImportScope>
             </Suspense>
-          </main>
+          ) : (
+            screen
+          )}
         </div>
         <AppFooter route={route} onOpenLog={() => setLogOpen(true)} />
         <MidiLogDialog

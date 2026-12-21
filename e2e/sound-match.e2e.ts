@@ -10,6 +10,7 @@ import { drum, type DrumVoice } from '../src/test/fixtures/drums.ts'
 import { audioWav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { openCardAsSet } from './support/sets.ts'
+import { closeImport, openImport } from './support/samples.ts'
 
 /** A folder called Drums of generated hits, written to this test's output. */
 async function writeDrums(root: string) {
@@ -40,11 +41,12 @@ test('orders the Library by sound and swaps a key for the closest-sounding hat',
   await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Samples' }).click()
-  await page.getByRole('tab', { name: 'Import' }).click()
+  await openImport(page)
   await page.getByLabel('Choose a folder').setInputFiles(drums)
   const tray = page.getByRole('list', { name: 'Import queue' })
   await expect(tray.getByRole('listitem')).toHaveCount(6)
   await expect(tray.getByText('Ready as-is')).toHaveCount(6)
+  await closeImport(page)
 
   // More like this on Kick A, among the Drums: the other kick comes next, ahead of the hats and
   // the snare.
@@ -53,7 +55,7 @@ test('orders the Library by sound and swaps a key for the closest-sounding hat',
     .getByRole('group', { name: 'Filter by tag' })
     .getByRole('button', { name: /^Drums,/ })
     .click()
-  const list = page.getByRole('group', { name: 'Library samples' })
+  const list = page.getByRole('group', { name: 'Samples' })
   await list.getByText('Kick A', { exact: true }).click()
   await page.getByRole('button', { name: 'Kick A actions' }).click()
   await page.getByRole('menuitem', { name: 'More like this' }).click()

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ImportActions, ImportState } from '@/hooks/use-import'
+import type { SetController } from '@/hooks/use-set'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
@@ -11,7 +12,7 @@ import { countFacets, countRoles, countTags, facetTags } from '@/lib/workspace/t
 import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
 import { drum, type DrumVoice } from '@/test/fixtures/drums'
 import { audioWav, md7Wav } from '@/test/fixtures/wav'
-import { LibraryPanel } from './library-panel'
+import { SamplesView } from './samples-screen'
 import type { AuditionController } from './types'
 
 const sample = (id: string, name: string): LibrarySample => ({
@@ -59,12 +60,72 @@ const actions = (): ImportActions => ({
 })
 
 const audition = {
-  state: { playing: null },
-  actions: { stop: vi.fn(), playSample: vi.fn(async () => {}) },
+  state: { playing: null, error: null },
+  actions: {
+    stop: vi.fn(),
+    playSample: vi.fn(async () => {}),
+    playSlot: vi.fn(async () => {}),
+    position: () => null,
+  },
 } as unknown as AuditionController
 
 const rows = (free: number[]) =>
   free.map((slot) => ({ slot, record: null })) as unknown as SlotsState['rows']
+
+/** An active Set with nothing in its slots, or none at all. */
+const activeSet = (ready: boolean) =>
+  ({
+    state: {
+      status: ready ? 'ready' : 'none',
+      id: ready ? 'set' : null,
+      files: {},
+      source: null,
+      info: { kit: [] },
+    },
+    actions: { edit: vi.fn() },
+  }) as unknown as SetController
+
+function view(
+  list: LibrarySample[],
+  slots: SlotsState['rows'] | null,
+  library: ImportActions,
+  {
+    items = [],
+    query = {},
+    usedIn,
+    total,
+    onImport = vi.fn(),
+  }: {
+    items?: ImportState['items']
+    query?: SampleQuery
+    usedIn?: ReadonlyMap<string, number>
+    total?: number
+    onImport?: () => void
+  } = {},
+) {
+  return (
+    <SamplesView
+      card={null}
+      set={activeSet(slots !== null)}
+      usedIn={usedIn}
+      slots={{
+        state: { rows: slots ?? [], error: null },
+        actions: {
+          assignSample: vi.fn(async () => true),
+          toggleFavourite: vi.fn(async () => true),
+          clear: vi.fn(),
+        } as unknown as SlotsActions,
+      }}
+      imports={{
+        state: { ...state(list, items, query), ...(total === undefined ? {} : { total }) },
+        actions: library,
+      }}
+      audition={audition}
+      onImport={onImport}
+      added={0}
+    />
+  )
+}
 
 function renderPanel(
   list: LibrarySample[],
@@ -73,28 +134,19 @@ function renderPanel(
   query: SampleQuery = {},
   device: FakeDevice = fakeDevice(),
 ) {
-  const remove = actions()
+  const library = actions()
   render(
-    <DeviceProvider device={device}>
-      <LibraryPanel
-        state={state(list, items, query)}
-        actions={remove}
-        slots={slots}
-        slotActions={{ assignSample: vi.fn(async () => true) } as unknown as SlotsActions}
-        audition={audition}
-        onImport={vi.fn()}
-      />
-    </DeviceProvider>,
+    <DeviceProvider device={device}>{view(list, slots, library, { items, query })}</DeviceProvider>,
   )
-  return remove
+  return library
 }
 
-describe('LibraryPanel', () => {
+describe('SamplesView Library', () => {
   afterEach(cleanup)
 
   it('picks the first sample and moves the pick with the arrow keys', async () => {
     renderPanel(samples)
-    screen.getByRole('group', { name: 'Library samples' })
+    screen.getByRole('group', { name: 'Samples' })
     expect(screen.getByRole('heading', { name: 'Kick' })).toBeTruthy()
 
     const user = userEvent.setup()
@@ -141,14 +193,13 @@ describe('LibraryPanel', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('plays the picked sample from the round button beside its waveform', async () => {
+  it('plays the chosen sample from the round button under its wave', async () => {
     renderPanel(samples)
     const buttons = screen.getAllByRole('button', { name: 'Play Kick' })
-    // One in the list, one beside the waveform.
+    // One under the chosen sample's wave, one in the list.
     expect(buttons).toHaveLength(2)
-    await userEvent.setup().click(buttons[1]!)
+    await userEvent.setup().click(buttons[0]!)
     expect(audition.actions.playSample).toHaveBeenCalledWith('a')
-    await screen.findByText('No waveform for this sample.')
   })
 
   it('says what an edited sample was made from', () => {
@@ -230,15 +281,7 @@ describe('LibraryPanel', () => {
     vi.mocked(remove.removeSamples).mockResolvedValue(2)
     render(
       <DeviceProvider device={fakeDevice()}>
-        <LibraryPanel
-          state={state(samples)}
-          actions={remove}
-          slots={rows([267])}
-          slotActions={{ assignSample: vi.fn(async () => true) } as unknown as SlotsActions}
-          audition={audition}
-          onImport={vi.fn()}
-          usedIn={new Map([['c', 1]])}
-        />
+        {view(samples, rows([267]), remove, { usedIn: new Map([['c', 1]]) })}
       </DeviceProvider>,
     )
     const user = userEvent.setup()
@@ -320,39 +363,15 @@ describe('LibraryPanel', () => {
     ])
   })
 
-  it('shows the picked sample’s tags as chips to take off, and adds one', async () => {
-    const tagged = [{ ...sample('a', 'Kick'), tags: ['808', 'Kits'] }, sample('b', 'Snare')]
-    const remove = renderPanel(tagged)
-    const user = userEvent.setup()
-    const chips = screen.getByRole('list', { name: 'Tags on Kick' })
-    expect(
-      within(chips)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual(['808', 'Kits'])
-    const offs = within(chips).getAllByRole('button')
-    expect(offs.map((button) => button.tabIndex)).toEqual([0, -1])
-    offs[0]!.focus()
-    await user.keyboard('{ArrowRight}')
-    expect(document.activeElement).toBe(offs[1])
-    await user.click(screen.getByRole('button', { name: 'Take Kits off Kick' }))
-    expect(remove.tagSamples).toHaveBeenCalledWith(['a'], 'Kits', false)
-    const pane = screen.getByRole('region', { name: 'Kick' })
-    await user.click(within(pane).getByRole('button', { name: 'Tags for Kick' }))
-    await user.keyboard('loops{Enter}')
-    expect(remove.tagSamples).toHaveBeenLastCalledWith(['a'], 'loops', true)
-  })
-
-  it('offers Tags… on each row, a tab stop only on the picked row, with the row’s tags as chips', async () => {
+  it('offers Tags… on each row, a tab stop only on the chosen row', async () => {
     const tagged = [{ ...sample('a', 'Kick'), tags: ['808'] }, sample('b', 'Snare')]
     const remove = renderPanel(tagged)
     const user = userEvent.setup()
-    const list = screen.getByRole('group', { name: 'Library samples' })
+    const list = screen.getByRole('group', { name: 'Samples' })
     const kick = within(list).getByRole('button', { name: 'Tags for Kick' })
     const snare = within(list).getByRole('button', { name: 'Tags for Snare' })
     expect(kick.textContent).toBe('Tags…')
     expect([kick.tabIndex, snare.tabIndex]).toEqual([0, -1])
-    expect(within(list).getByText('808').closest('label')).toBeTruthy()
 
     await user.click(snare)
     const popover = screen.getByRole('dialog', { name: 'Tags for Snare' })
@@ -408,9 +427,8 @@ describe('LibraryPanel', () => {
     expect(excludes[0].getAttribute('aria-pressed')).toBe('false')
 
     const user = userEvent.setup()
-    await user.click(screen.getByRole('searchbox', { name: 'Search the library' }))
-    await user.tab()
-    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Filter by role' }))
+    screen.getByRole('combobox', { name: 'Filter by role' }).focus()
+    // Past Filters and the Library's menu.
     await user.tab()
     await user.tab()
     await user.tab()
@@ -531,7 +549,7 @@ describe('LibraryPanel', () => {
     ).toBeTruthy()
   })
 
-  it('edits the picked sample in a dialog and saves the result as a new sample', async () => {
+  it('edits a Library sample’s audio in a dialog and saves the result as a new sample', async () => {
     const device = fakeDevice()
     const bytes = md7Wav(4800)
     const header = readWavInfo(bytes, bytes.length)
@@ -545,20 +563,9 @@ describe('LibraryPanel', () => {
       md7Info: header.info,
     })
     const list = actions()
-    render(
-      <DeviceProvider device={device}>
-        <LibraryPanel
-          state={state([kick])}
-          actions={list}
-          slots={null}
-          slotActions={{} as SlotsActions}
-          audition={audition}
-          onImport={vi.fn()}
-        />
-      </DeviceProvider>,
-    )
+    render(<DeviceProvider device={device}>{view([kick], null, list)}</DeviceProvider>)
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Edit Kick' }))
+    await user.click(screen.getByRole('button', { name: 'Edit audio of Kick…' }))
     const dialog = screen.getByRole('dialog', { name: 'Edit Kick' })
     const editor = await within(dialog).findByRole('group', { name: 'Edit audio' })
     const save = within(editor).getByRole('button', { name: 'Save' })
@@ -590,59 +597,47 @@ describe('LibraryPanel', () => {
   it('closes the editor straight away when nothing changed', async () => {
     renderPanel(samples)
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Edit Kick' }))
+    await user.click(screen.getByRole('button', { name: 'Edit audio of Kick…' }))
     const dialog = screen.getByRole('dialog', { name: 'Edit Kick' })
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('offers only a link to Import while the library is empty, from the keyboard', async () => {
+  it('offers to import while the library is empty, opening the Import dialog', async () => {
     const onImport = vi.fn()
     render(
       <DeviceProvider device={fakeDevice()}>
-        <LibraryPanel
-          state={state([])}
-          actions={actions()}
-          slots={null}
-          slotActions={{} as SlotsActions}
-          audition={audition}
-          onImport={onImport}
-        />
+        {view([], null, actions(), { onImport })}
       </DeviceProvider>,
     )
-    screen.getByText('No samples yet.')
-    expect(screen.queryByRole('group', { name: 'Library samples' })).toBeNull()
-    expect(screen.queryByRole('searchbox')).toBeNull()
-    expect(screen.queryByRole('combobox')).toBeNull()
-    expect(screen.getAllByRole('button')).toHaveLength(1)
+    screen.getByText('No samples yet. Drop audio files anywhere on this screen, or import them.')
+    expect(screen.queryByRole('group', { name: 'Samples' })).toBeNull()
     const user = userEvent.setup()
-    await user.tab()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Import audio' }))
+    const offer = screen.getByRole('button', { name: 'Import audio' })
+    expect(offer.getAttribute('aria-haspopup')).toBe('dialog')
+    offer.focus()
     await user.keyboard('{Enter}')
     expect(onImport).toHaveBeenCalledOnce()
+    await user.click(screen.getByRole('button', { name: 'Import…' }))
+    expect(onImport).toHaveBeenCalledTimes(2)
   })
 
   it('keeps the search and filters when a search matches nothing', () => {
     render(
       <DeviceProvider device={fakeDevice()}>
-        <LibraryPanel
-          state={{ ...state([], [], { text: 'zzz' }), total: 3 }}
-          actions={actions()}
-          slots={null}
-          slotActions={{} as SlotsActions}
-          audition={audition}
-          onImport={vi.fn()}
-        />
+        {view([], null, actions(), { query: { text: 'zzz' }, total: 3 })}
       </DeviceProvider>,
     )
     screen.getByText('No samples match the search and filters.')
-    screen.getByRole('searchbox', { name: 'Search the library' })
+    expect(
+      (screen.getByRole('searchbox', { name: 'Search samples' }) as HTMLInputElement).value,
+    ).toBe('zzz')
     screen.getByRole('button', { name: 'Filters' })
     expect(screen.queryByRole('button', { name: 'Import audio' })).toBeNull()
   })
 })
 
-describe('LibraryPanel roles and facets', () => {
+describe('SamplesView roles and facets', () => {
   afterEach(cleanup)
 
   it('filters by role and by facets, the facets one tab stop', async () => {
@@ -755,7 +750,7 @@ describe('LibraryPanel roles and facets', () => {
   })
 })
 
-describe('LibraryPanel More like this', () => {
+describe('SamplesView More like this', () => {
   afterEach(cleanup)
 
   /** Adds generated drums to a device's Library, each at `gain`. */

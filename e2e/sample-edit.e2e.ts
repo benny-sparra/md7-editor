@@ -14,8 +14,8 @@ test('selects a range, fades it out, undoes, reverses and saves the edit', async
   await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Samples' }).click()
-  await page.getByRole('button', { name: 'Slot 258 actions' }).click()
-  await page.getByRole('menuitem', { name: 'Edit…' }).click()
+  await page.getByRole('group', { name: 'Samples' }).getByText('KICK', { exact: true }).click()
+  await page.getByRole('button', { name: 'Edit KICK' }).click()
   await page.getByRole('tab', { name: 'Edit audio' }).click()
   const editor = page.getByRole('group', { name: 'Edit audio' })
   const tools = editor.getByRole('toolbar', { name: 'Edit tools' })
@@ -53,7 +53,7 @@ test('selects a range, fades it out, undoes, reverses and saves the edit', async
 
   await editor.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(editor.getByRole('status')).toContainText('Saved as kits/808/KICK-edit.wav.')
-  await expect(page.getByTitle('kits/808/KICK-edit.wav')).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'KICK-edit, slot 258' })).toBeAttached()
 
   await applyToCard(page)
 

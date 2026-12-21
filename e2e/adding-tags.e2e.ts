@@ -1,16 +1,17 @@
 /**
  * Tagging phase 1a (docs/plan/tagging.md §4.1): one Tags… picker wherever a sample shows. The
- * Library says what tags are for while there are none, and the picked row's Tags… adds one from the
- * keyboard; the import tray tags what it brought in; a slot's menu, its edit area's Tags tab and a
- * kit key's menu tag the Library sample behind them.
+ * Library says what tags are for while there are none, and the chosen row's Tags… adds one from the
+ * keyboard; the import tray tags what it brought in; a chosen slot's Tag button, its edit area's
+ * Tags tab and a kit key's menu tag the Library sample behind them.
  */
 import { expect, test } from '@playwright/test'
 import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { openCardAsSet } from './support/sets.ts'
+import { closeImport, openImport, settled } from './support/samples.ts'
 
-test('tags samples from the Library rows, the import tray, a slot’s menu and a kit key’s menu', async ({
+test('tags samples from the Library rows, the import tray, a chosen slot and a kit key’s menu', async ({
   page,
 }) => {
   await seedCard(page, typicalCard())
@@ -21,7 +22,7 @@ test('tags samples from the Library rows, the import tray, a slot’s menu and a
   // No tags yet: the Library says what they're for. The picked row's Tags… is its one tab stop.
   await page.getByRole('tab', { name: /^Library/ }).click()
   await expect(page.getByText(/^No tags yet\. Tag samples to find them/)).toBeVisible()
-  const list = page.getByRole('group', { name: 'Library samples' })
+  const list = page.getByRole('group', { name: 'Samples' })
   await list.getByText('CHH', { exact: true }).click()
   await page.keyboard.press('Tab')
   const chhTags = list.getByRole('button', { name: 'Tags for CHH' })
@@ -36,8 +37,8 @@ test('tags samples from the Library rows, the import tray, a slot’s menu and a
   await page.keyboard.press('Escape')
   await expect(field).toBeHidden()
   await expect(chhTags).toBeFocused()
-  // The row shows its tag, and the tag filter has a chip for it.
-  await expect(list.getByTitle('hats', { exact: true })).toBeVisible()
+  // The chosen sample shows its tag beside its name, and the tag filter has a chip for it.
+  await expect(page.getByRole('list', { name: 'Tags for CHH' })).toHaveText('hats')
   await expect(
     page
       .getByRole('group', { name: 'Filter by tag' })
@@ -45,7 +46,7 @@ test('tags samples from the Library rows, the import tray, a slot’s menu and a
   ).toBeVisible()
 
   // The import tray tags everything it brought in, after the import.
-  await page.getByRole('tab', { name: 'Import' }).click()
+  await openImport(page)
   await page.getByLabel('Choose files or zips').setInputFiles([
     { name: 'Rim 1.wav', mimeType: 'audio/wav', buffer: Buffer.from(md7Wav(4900)) },
     { name: 'Rim 2.wav', mimeType: 'audio/wav', buffer: Buffer.from(md7Wav(4901)) },
@@ -57,22 +58,25 @@ test('tags samples from the Library rows, the import tray, a slot’s menu and a
   await page.getByRole('textbox', { name: 'New tag' }).press('Enter')
   await page.keyboard.press('Escape')
   await expect(tray.getByText('Tags: rims')).toHaveCount(2)
+  await closeImport(page)
 
-  // A slot's menu tags the Library sample in it.
-  await page.getByRole('tab', { name: 'Slots' }).click()
-  await page.getByRole('button', { name: 'Slot 258 actions' }).click()
-  await page.getByRole('menuitem', { name: 'Tags…' }).click()
-  const slotDialog = page.getByRole('dialog', { name: 'Tags for KICK.wav' })
+  // A chosen slot's Tag button, beside its name, tags the Library sample in it.
+  await page.getByRole('tab', { name: /^In this set/ }).click()
+  await list.getByText('KICK', { exact: true }).click()
+  await page.getByRole('button', { name: 'Tag KICK' }).click()
+  const slotDialog = page.getByRole('dialog', { name: 'Tags for KICK' })
   await expect(slotDialog.getByRole('textbox', { name: 'New tag' })).toBeFocused()
   await slotDialog.getByRole('checkbox', { name: 'rims' }).click()
+  // The picker stays open while the chosen sample's tags change.
   await expect(slotDialog.getByRole('checkbox', { name: 'rims' })).toBeChecked()
-  await expect(slotDialog.getByText('Tagged 1 sample rims.')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(slotDialog).toBeHidden()
+  await expect(page.getByRole('list', { name: 'Tags for KICK' })).toHaveText('rims')
 
   // The slot's edit area has a Tags tab: a New tag field over chips to take a tag off.
-  await page.getByRole('button', { name: 'KICK.wav: edit slot 258' }).click()
+  await page.getByRole('button', { name: 'Edit KICK' }).click()
   const area = page.getByRole('region', { name: 'Edit KICK.wav' })
+  await settled(page)
   const before = (await area.boundingBox())?.height
   await area.getByRole('tab', { name: 'Tags' }).click()
   const panel = area.getByRole('tabpanel', { name: 'Tags' })
@@ -106,5 +110,5 @@ test('tags samples from the Library rows, the import tray, a slot’s menu and a
   await page.getByRole('link', { name: 'Samples' }).click()
   await page.getByRole('tab', { name: /^Library/ }).click()
   await list.getByText('KICK', { exact: true }).click()
-  await expect(page.getByRole('list', { name: 'Tags on KICK' })).toHaveText(/rims\s*boom/)
+  await expect(page.getByRole('list', { name: 'Tags for KICK' })).toHaveText(/rims\s*boom/)
 })

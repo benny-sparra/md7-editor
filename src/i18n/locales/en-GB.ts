@@ -13,6 +13,7 @@ const enGB = {
     loadingScreen: 'Loading…',
     deviceToggle: 'Virtual MD-7',
     editorSettings: 'Editor settings',
+    settingsButton: 'Settings',
     dragWindow: 'Drag to move',
     meter: { in: 'In', out: 'Out' },
     moveWindow: 'Move the {{title}} window',
@@ -876,13 +877,36 @@ const enGB = {
       restoreHint: 'Restores to the active set, not the card.',
     },
   },
-  slots: {
-    tabs: 'Samples views',
-    tab: {
-      slots: 'Slots',
-      import: 'Import',
+  /** The Samples screen: the chosen sample over the list of slots and Library samples. */
+  samples: {
+    title: 'Samples',
+    list: 'Samples',
+    import: 'Import…',
+    search: 'Search samples',
+    crates: 'Sample crates',
+    crate: {
+      set: 'In this set',
       library: 'Library',
+      loose: 'Not in a set',
+      imported: 'Just imported',
     },
+    empty: 'No samples yet. Drop audio files anywhere on this screen, or import them.',
+    noneInSet: 'No samples in this set yet. Choose one from the Library and add it to a slot.',
+    importing: 'Samples appear here as they’re imported.',
+    chooseSlot: '{{name}}, slot {{slot}}',
+    details: 'About {{name}}',
+    file: 'File on the card',
+    removeFromSet: 'Remove from set…',
+    editLibraryCopy: 'Edit the Library copy…',
+    now: {
+      none: 'No sample chosen',
+      previous: 'Previous sample',
+      next: 'Next sample',
+      editAudio: 'Edit audio of {{name}}…',
+      nothing: 'Choose a sample below',
+    },
+  },
+  slots: {
     title: 'Samples and slots',
     caption: 'User sample slots 258 to 359',
     col: {
@@ -1100,8 +1124,6 @@ const enGB = {
     skipped_one: 'Left out {{count}} file that isn’t audio.',
     skipped_other: 'Left out {{count}} files that aren’t audio.',
     processingTitle: 'Processing',
-    processingHint:
-      'Applies to files that need converting. WAVs the MD-7 can already play go in unchanged unless you tick the last option.',
     option: {
       keep44100: 'Keep 44.1 kHz files at 44.1 kHz',
       mono: 'Mix to mono',
@@ -1110,11 +1132,17 @@ const enGB = {
       convertPlayable: 'Convert files the MD-7 can already play',
     },
     trayEmpty: 'Here’s how it works:',
+    trayStepTitle: {
+      add: 'Add',
+      check: 'Check',
+      place: 'Place',
+    },
     trayStep: {
       add: 'Pick any processing below, then drop audio on the left or choose files',
       check:
         'Each file is checked: WAVs the MD-7 can play go in as they are, anything else becomes a 16-bit WAV',
       place: 'Put them in free slots from here, or later from the Library',
+      placeAuto: 'They go straight into free slots in this set, ready to put on a pad',
     },
     progress: '{{finished}} of {{total}} done',
     queue: 'Import queue',
@@ -1473,10 +1501,6 @@ const enGB = {
       edit: 'Edit {{name}}',
       nothing: 'Click a sample below to put it on {{note}}',
     },
-    upload: 'Upload sample…',
-    uploaded: 'Added the sample. Pick a pad, then click the sample to put it there.',
-    alreadyInSet: 'That sample is already in the sample list.',
-    addingFile: 'Adding…',
     count_one: '{{count}} sample.',
     count_other: '{{count}} samples.',
     matches_one: '{{count}} of {{total}} samples matches.',
@@ -1488,7 +1512,7 @@ const enGB = {
     noFavourites: 'No favourites here. Star a sample in the list to keep it handy.',
     noUnused: 'Every slot in use is on a key.',
     assignTo: 'Put slot {{slot}}, {{name}}, on {{note}}',
-    noSlots: 'No samples in this Set yet. Upload one from your computer to start.',
+    noSlots: 'No samples in this Set yet. Import some from your computer to start.',
   },
   tagCrates: {
     label: 'Only slots with',

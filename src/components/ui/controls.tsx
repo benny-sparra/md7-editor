@@ -7,7 +7,8 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Grille } from './grille'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'quietOnChrome' | 'onKey'
+export type ButtonVariant =
+  'primary' | 'secondary' | 'quiet' | 'quietOnChrome' | 'quietOnAccent' | 'onKey'
 export type ButtonSize = 'md' | 'sm' | 'icon'
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
@@ -16,6 +17,9 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   secondary: 'button-secondary',
   quiet: 'border border-transparent bg-transparent text-foreground hover:bg-raised',
   quietOnChrome: 'border border-transparent bg-transparent text-chrome-ink hover:bg-white/6',
+  /** On a signal-orange fill: dark ink, and a dark focus ring, as the orange one wouldn't show. */
+  quietOnAccent:
+    'border border-transparent bg-transparent text-on-accent hover:bg-black/10 focus-visible:outline-on-accent',
   /** On a kit key cap: takes the cap's own ink, so it reads on white, smoked and lit keys. */
   onKey: 'border border-transparent bg-transparent text-current hover:bg-current/15',
 }

@@ -10,6 +10,7 @@ import { md7Wav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { readCardFile } from './support/opfs.ts'
 import { applyToCard, expectUpToDate, openCardAsSet } from './support/sets.ts'
+import { closeImport, openImport, slotTile } from './support/samples.ts'
 
 interface SavedSlot {
   slot: number
@@ -30,22 +31,23 @@ test('opens a card as a set, imports a WAV, assigns it to a slot and a key, and 
   await expect(page.getByRole('region', { name: 'Card checks' })).toBeHidden()
 
   await page.getByRole('link', { name: 'Samples' }).click()
-  await page.getByRole('tab', { name: 'Import' }).click()
+  await openImport(page)
   await page.getByLabel('Choose files').setInputFiles({
     name: 'Snare Hit.wav',
     mimeType: 'audio/wav',
     buffer: Buffer.from(md7Wav(4800)),
   })
-  await page.getByRole('tab', { name: /^Library/ }).click()
-  // The Library also holds the card's own samples; the one just imported is picked.
-  const library = page.getByRole('group', { name: 'Library samples' })
-  await expect(library.getByRole('radio', { name: /^Snare Hit/ })).toBeChecked()
+  await expect(
+    page.getByRole('list', { name: 'Import queue' }).getByText('Ready as-is'),
+  ).toBeVisible()
+  await closeImport(page)
+  // The list has turned to what came in, and the one just imported is chosen.
+  const list = page.getByRole('group', { name: 'Samples' })
+  await expect(list.getByRole('radio', { name: /^Snare Hit/ })).toBeChecked()
   await expect(page.getByRole('combobox', { name: 'Slot for Snare Hit' })).toHaveValue('267')
   await page.getByRole('button', { name: 'Add to slot' }).click()
-  await page.getByRole('tab', { name: 'Slots' }).click()
-  await page.getByRole('button', { name: 'Slot 267 actions' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Clear slot' })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await page.getByRole('tab', { name: /^In this set/ }).click()
+  await expect(slotTile(page, 267)).toBeAttached()
 
   await page.getByRole('link', { name: 'Pads' }).click()
   await page.getByRole('button', { name: 'G4: Empty' }).click()
@@ -160,7 +162,7 @@ test('imports WAVs and puts them in free slots from the tray', async ({ page }) 
   await openCardAsSet(page)
 
   await page.getByRole('link', { name: 'Samples' }).click()
-  await page.getByRole('tab', { name: 'Import' }).click()
+  await openImport(page)
   await page.getByRole('checkbox', { name: 'Trim silence at both ends' }).check()
 
   await page.getByLabel('Choose files').setInputFiles([
@@ -171,23 +173,22 @@ test('imports WAVs and puts them in free slots from the tray', async ({ page }) 
   await expect(tray.getByText('Ready as-is')).toHaveCount(2)
   await page.getByRole('button', { name: 'Add 2 to free slots' }).click()
   await expect(page.getByText('Added 2 samples to the set.')).toBeVisible()
+  await closeImport(page)
 
-  await page.getByRole('tab', { name: 'Slots' }).click()
-  await page.getByRole('button', { name: 'Slot 267 actions' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Clear slot' })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Slot 268 actions' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Clear slot' })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await page.getByRole('tab', { name: /^In this set/ }).click()
+  await expect(slotTile(page, 267)).toBeAttached()
+  await expect(slotTile(page, 268)).toBeAttached()
 
-  // A second batch goes from the tray straight onto empty pads.
-  await page.getByRole('tab', { name: 'Import' }).click()
+  // A second batch goes from the tray, kept while the dialog was closed, straight onto empty pads.
+  await openImport(page)
   await page.getByRole('button', { name: 'Clear finished' }).click()
   await page
     .getByLabel('Choose files')
     .setInputFiles([{ name: 'Clap.wav', mimeType: 'audio/wav', buffer: Buffer.from(md7Wav(1200)) }])
   await page.getByRole('button', { name: 'Add 1 to a free slot' }).click()
   await page.getByRole('button', { name: 'Put on pads' }).click()
+  // The dialog closes on the way to the Pads screen.
+  await expect(page.getByRole('dialog', { name: 'Import samples' })).toBeHidden()
   await expect(page.getByRole('main')).toBeFocused()
   await expect(
     page.getByRole('toolbar', { name: 'Pads' }).getByRole('button', { name: /: Clap\.wav$/ }),
@@ -205,17 +206,19 @@ test('choosing a row menu item hands focus back to its trigger without a page er
   await page.getByRole('link', { name: 'Samples' }).click()
 
   // Hiding the menu returns focus to the kebab while the menu is mid-toggle.
-  const trigger = page.getByRole('button', { name: 'Slot 258 actions' })
+  const trigger = page.getByRole('button', { name: 'KICK actions' })
   await trigger.click()
-  await page.getByRole('menuitem', { name: 'Add to favourites' }).click()
+  await page.getByRole('menuitem', { name: 'More like this' }).click()
   await expect(trigger).toBeFocused()
+  await page.getByRole('button', { name: 'Back to name order' }).click()
 
-  // Edit… leads the menu, so step down to the favourite item.
+  // More like this leads the menu, so step down to Slice into kit.
+  await trigger.focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('menuitem', { name: 'Edit…' })).toBeFocused()
+  await expect(page.getByRole('menuitem', { name: 'More like this' })).toBeFocused()
   await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('menuitem', { name: 'Remove from favourites' })).toBeFocused()
-  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'Slice into kit…' })).toBeFocused()
+  await page.keyboard.press('Escape')
   await expect(trigger).toBeFocused()
   // The kebab has no tooltip of its own, so none is left open over the row.
   await expect(page.locator('.icon-tip:popover-open')).toHaveCount(0)

@@ -1,23 +1,28 @@
 /** Trim and tune on Samples (docs/v1-spec.md §5.3), on the emulator's demo set. */
 import { expect, test } from '@playwright/test'
+import { settled } from './support/samples.ts'
 
 test('trims a slot with the pointer and the keyboard, plays it and shortens the slot', async ({
   page,
 }) => {
   await page.goto('/samples?emulator=1')
-  const row = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '258' }) })
-  // The cells after the slot number: favourite, play, name and file, then length.
-  const length = row.getByRole('cell').nth(3)
-  await expect(length).toHaveText('0.60 s')
-  await expect(row.getByRole('img', { name: 'Trimmed' })).toHaveCount(0)
+  // The tile's line under the name says how long the slot plays.
+  const tile = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('radio', { name: /, slot 258$/ }) })
+  await expect(tile).toContainText('0.60 s')
 
-  await row.getByRole('button', { name: 'KICK.wav: edit slot 258' }).click()
+  await tile.getByText('KICK', { exact: true }).click()
+  const bar = page.getByRole('button', { name: 'Edit KICK' })
+  await bar.click()
   const editor = page.getByRole('region', { name: 'Edit KICK.wav' })
   await expect(editor.getByRole('tab', { name: 'Trim and tune' })).toHaveAttribute(
     'aria-selected',
     'true',
   )
   await expect(editor.getByText('Loading waveform…')).toHaveCount(0)
+  // The drawer has finished sliding out, so the markers stay put under the pointer.
+  await settled(page)
   const start = editor.getByRole('slider', { name: 'Trim start' })
   const end = editor.getByRole('slider', { name: 'Trim end' })
   await expect(end).toHaveAttribute('aria-valuetext', 'End of file')
@@ -49,8 +54,8 @@ test('trims a slot with the pointer and the keyboard, plays it and shortens the 
   await editor.getByRole('button', { name: 'Stop' }).click()
   await expect(editor.locator('[data-playhead]')).toHaveCount(0)
 
-  await editor.getByRole('button', { name: 'Close' }).click()
+  // The row the editor slid out of shuts it.
+  await bar.click()
   await expect(editor).toHaveCount(0)
-  await expect(length).toContainText(`${((25_920 - startFrame) / 48_000).toFixed(2)} s`)
-  await expect(row.getByRole('img', { name: 'Trimmed' })).toBeVisible()
+  await expect(tile).toContainText(`${((25_920 - startFrame) / 48_000).toFixed(2)} s`)
 })

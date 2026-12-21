@@ -20,6 +20,7 @@ import { brokenCard, typicalCard } from '@/test/fixtures/cards'
 import { KIT_EMPTY } from '@/lib/card/types'
 import { emptySet } from '@/test/fixtures/sets'
 import { md7Wav } from '@/test/fixtures/wav'
+import { openSlot } from './open-slot'
 
 /*
  * axe over representative rendered states of every screen and the shell's windows. Colour is
@@ -135,15 +136,15 @@ describe('accessibility', () => {
 
   it('has no axe violations on the import tray with processing options', async () => {
     await renderApp(withCard(), 'samples')
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'Import' }))
-    screen.getByRole('region', { name: 'Import samples' })
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Import…' }))
+    screen.getByRole('dialog', { name: 'Import samples' })
     await expectNoAxeViolations()
   })
 
   it('has no axe violations on the import tray with tags and a file already in the Library', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('tab', { name: 'Import' }))
+    await user.click(await screen.findByRole('button', { name: 'Import…' }))
     await user.type(screen.getByRole('textbox', { name: 'Tag every file in this import' }), 'drums')
     const wav = () => new File([md7Wav(4800).slice()], 'Kick.wav', { type: 'audio/wav' })
     await user.upload(screen.getByLabelText('Choose files or zips'), wav())
@@ -156,11 +157,18 @@ describe('accessibility', () => {
   it('has no axe violations on the import tray after copying tracks for the Turntable', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('tab', { name: 'Import' }))
+    await user.click(await screen.findByRole('button', { name: 'Import…' }))
     const wav = new File([md7Wav(4800).slice()], 'Groove.wav', { type: 'audio/wav' })
     await user.upload(screen.getByLabelText('Choose files or zips'), wav)
     await screen.findByText('Ready as-is')
-    await user.click(screen.getByRole('button', { name: 'Copy 1 to the card for the Turntable' }))
+    // The card opens alongside the import; until it has, the tray offers to open it instead.
+    await user.click(
+      await screen.findByRole(
+        'button',
+        { name: 'Copy 1 to the card for the Turntable' },
+        { timeout: 10_000 },
+      ),
+    )
     await screen.findByText(/Copied 1 track to the top folder of the card/)
     await expectNoAxeViolations()
   })
@@ -183,7 +191,7 @@ describe('accessibility', () => {
     }
     await renderApp(device, 'samples')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await user.click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
     await user.click(await screen.findByRole('checkbox', { name: 'Tick Kick' }))
     await user.click(screen.getByRole('checkbox', { name: 'Tick Snare' }))
     await screen.findByRole('group', { name: 'Filter by tag' })
@@ -219,7 +227,7 @@ describe('accessibility', () => {
     }
     await renderApp(device, 'samples')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await user.click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
     const chips = await screen.findByRole('group', { name: 'Filter by tag' })
     // One chip required, one excluded.
     await user.click(within(chips).getByRole('button', { name: /^808,/ }))
@@ -232,11 +240,12 @@ describe('accessibility', () => {
     await user.click(await screen.findByRole('checkbox', { name: 'Tick Kick' }))
     await user.click(screen.getByRole('checkbox', { name: 'Tick Snare' }))
     await screen.findByRole('toolbar', { name: 'Actions for the 2 ticked samples' })
-    await user.click(screen.getByRole('radio', { name: /^Kick0/ }))
-    await screen.findByRole('button', { name: 'Take 808 off Kick' })
+    await user.click(screen.getByRole('radio', { name: 'Kick' }))
+    await screen.findByRole('heading', { level: 2, name: 'Kick' })
     await expectNoAxeViolations()
 
-    await user.click(screen.getByRole('button', { name: 'Manage tags…' }))
+    await user.click(screen.getByRole('button', { name: 'Library actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Manage tags…' }))
     const manager = screen.getByRole('dialog', { name: 'Tags' })
     within(manager).getByRole('region', { name: 'Likely duplicates' })
     await expectNoAxeViolations()
@@ -245,19 +254,20 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations with the slot picker open', async () => {
+  it('has no axe violations with a slot chosen and the Import dialog open', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Slot 267 actions' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Assign a file…' }))
-    const picker = screen.getByRole('dialog', { name: 'Assign a file to slot 267' })
-    await user.click(within(picker).getAllByRole('radio')[0]!)
+    await user.click(await screen.findByRole('radio', { name: /, slot 259$/ }, { timeout: 10_000 }))
+    await user.click(screen.getByRole('button', { name: 'Import…' }))
+    screen.getByRole('dialog', { name: 'Import samples' })
     await expectNoAxeViolations()
   })
 
   it('has no axe violations on an empty library', async () => {
     await renderApp(fakeDevice(), 'samples')
-    await userEvent.setup().click(screen.getByRole('tab', { name: /^Library/ }))
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
     screen.getByRole('button', { name: 'Import audio' })
     await expectNoAxeViolations()
   })
@@ -276,7 +286,9 @@ describe('accessibility', () => {
       md7Info: info.info,
     })
     await renderApp(device, 'samples')
-    await userEvent.setup().click(screen.getByRole('tab', { name: /^Library/ }))
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
     await screen.findByRole('heading', { name: 'Snare' })
     await expectNoAxeViolations()
   })
@@ -296,7 +308,7 @@ describe('accessibility', () => {
     })
     await renderApp(device, 'samples')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await user.click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
     await user.click(await screen.findByRole('button', { name: 'Snare actions' }))
     await user.click(screen.getByRole('menuitem', { name: 'Remove…' }))
     await screen.findByRole('dialog', { name: 'Remove Snare?' })
@@ -453,8 +465,7 @@ describe('accessibility', () => {
   it('has no axe violations on the Edit audio tab with a selection and the Effects menu open', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Edit…' }))
+    await openSlot(user, 258)
     await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
     await screen.findByRole('toolbar', { name: 'Edit tools' })
     await user.click(screen.getByRole('button', { name: 'Select all' }))
@@ -466,8 +477,7 @@ describe('accessibility', () => {
   it('has no axe violations with an Edit audio effect dialog open', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Edit…' }))
+    await openSlot(user, 258)
     await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
     await user.click(await screen.findByRole('button', { name: 'Effects' }))
     await user.click(screen.getByRole('menuitem', { name: 'Adjustable fade…' }))
@@ -481,9 +491,10 @@ describe('accessibility', () => {
     await device.openCard()
     await renderApp(device, 'samples')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await user.click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
     await user.click(await screen.findByRole('radio', { name: /^BREAK_96/ }))
-    await user.click(screen.getByRole('button', { name: 'Slice BREAK_96 into a kit' }))
+    await user.click(screen.getByRole('button', { name: 'BREAK_96 actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Slice into kit…' }))
     const dialog = await screen.findByRole('dialog', { name: 'Slice BREAK_96 into a kit' })
     await within(dialog).findByRole('slider', { name: 'Start of piece 1' })
     await expectNoAxeViolations()
@@ -494,7 +505,7 @@ describe('accessibility', () => {
     await device.openCard()
     await renderApp(device, 'samples')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await user.click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
     await user.click(await screen.findByRole('radio', { name: /^KICK/ }))
     screen.getByRole('combobox', { name: 'Role of KICK' })
     await user.click(screen.getByRole('button', { name: 'Filters' }))
@@ -551,7 +562,7 @@ describe('accessibility', () => {
     await device.library.update(kick.id, { tags: ['808', 'a very long tag name for a kick'] })
     await renderApp(device, 'samples')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'KICK.wav: edit slot 258' }))
+    await openSlot(user, 258)
     await user.click(screen.getByRole('tab', { name: 'Tags' }))
     const panel = screen.getByRole('tabpanel', { name: 'Tags' })
     await within(panel).findByRole('list', { name: 'Tags on KICK.wav' })
@@ -563,9 +574,9 @@ describe('accessibility', () => {
     await device.openCard()
     await renderApp(device, 'samples')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await user.click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
     await screen.findByText(/^No tags yet\. Tag samples/)
-    const list = screen.getByRole('group', { name: 'Library samples' })
+    const list = screen.getByRole('group', { name: 'Samples' })
     await user.click(within(list).getAllByRole('button', { name: /^Tags for / })[1]!)
     const popover = await screen.findByRole('dialog', { name: /^Tags for / })
     within(popover).getByText('No tags yet. Type one above and press Enter to add it.')
@@ -577,9 +588,11 @@ describe('accessibility', () => {
     await device.openCard()
     await renderApp(device, 'samples')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('tab', { name: /^Library/ }))
+    await user.click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
     await user.click(await screen.findByRole('radio', { name: /^BREAK_96/ }))
-    await user.click(screen.getByRole('button', { name: 'Edit BREAK_96' }))
+    // It's in a slot, so its Library copy is edited from the menu.
+    await user.click(screen.getByRole('button', { name: 'BREAK_96 actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit the Library copy…' }))
     const dialog = await screen.findByRole('dialog', { name: 'Edit BREAK_96' })
     const editor = await within(dialog).findByRole('group', { name: 'Edit audio' })
     await user.click(within(editor).getByRole('button', { name: 'Select all' }))
@@ -593,8 +606,8 @@ describe('accessibility', () => {
   it('has no axe violations asking before a slot is cleared', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Slot 258 actions' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Clear slot' }))
+    await user.click(await screen.findByRole('radio', { name: /, slot 258$/ }, { timeout: 10_000 }))
+    await user.click(screen.getByRole('button', { name: 'Remove from set…' }))
     await screen.findByRole('dialog', { name: 'Clear slot 258?' })
     await expectNoAxeViolations()
   })

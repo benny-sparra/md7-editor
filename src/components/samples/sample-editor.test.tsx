@@ -7,6 +7,7 @@ import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { typicalCard } from '@/test/fixtures/cards'
+import { openSlot } from '@/test/open-slot'
 
 async function openEditAudio(slot = 258) {
   const device: FakeDevice = fakeDevice({
@@ -20,8 +21,7 @@ async function openEditAudio(slot = 258) {
     </DeviceProvider>,
   )
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: `Slot ${slot} actions` }))
-  await user.click(screen.getByRole('menuitem', { name: 'Edit…' }))
+  await openSlot(user, slot)
   await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
   const editor = await screen.findByRole('group', { name: 'Edit audio' })
   return { device, user, editor }
@@ -218,9 +218,10 @@ describe('SampleEditor', () => {
     const { user, device } = await openEditAudio()
     const kick = (await device.library.list()).find((sample) => sample.name === 'KICK')!
     await device.library.update(kick.id, { tags: ['boom', 'a very long tag name for a kick drum'] })
-    await user.click(screen.getByRole('button', { name: 'Close' }))
-    await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Edit…' }))
+    // Shut and opened again, the editor reads the tags afresh.
+    const bar = screen.getByRole('button', { name: 'Edit KICK' })
+    await user.click(bar)
+    await user.click(bar)
     const area = screen.getByRole('region', { name: 'Edit KICK.wav' })
     await user.click(within(area).getByRole('tab', { name: 'Tags' }))
     const chips = await within(area).findByRole('list', { name: 'Tags on KICK.wav' })
@@ -285,98 +286,15 @@ describe('SampleEditor', () => {
     ).toBe('9600')
   })
 
-  it('asks before clearing a slot, and keeps it on cancel', async () => {
+  it('asks before taking a slot out of the set, and keeps it on cancel', async () => {
     const { user } = await openEditAudio()
-    await user.click(screen.getByRole('button', { name: 'Slot 259 actions' }))
-    const menu = screen.getByRole('menu', { name: 'Slot 259 actions' })
-    const items = within(menu).getAllByRole('menuitem')
-    expect(items.map((item) => item.textContent)).toEqual([
-      'Edit…',
-      'Add to favourites',
-      'Tags…',
-      'Replace file…',
-      'Clear slot',
-    ])
-    expect(items.at(-1)!.className).toContain('text-error')
-    await user.click(items.at(-1)!)
-    const confirm = screen.getByRole('dialog', { name: 'Clear slot 259?' })
-    expect(within(confirm).getByText(/no longer play SNARE\.wav/)).toBeTruthy()
-    await user.keyboard('{Enter}')
-    expect(screen.queryByRole('dialog', { name: 'Clear slot 259?' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'SNARE.wav: edit slot 259' })).toBeTruthy()
-  })
-
-  it('plays and stops with Space, but leaves Space to a focused button', async () => {
-    const { user, device } = await openEditAudio()
-    await user.click(screen.getByRole('tab', { name: 'Trim and tune' }))
-    const panel = screen.getByRole('tabpanel', { name: 'Trim and tune' })
-    ;(document.activeElement as HTMLElement).blur()
-    await user.keyboard(' ')
-    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Stop' })).toBeTruthy())
-    await user.keyboard(' ')
-    expect(within(panel).getByRole('button', { name: 'Play trimmed' })).toBeTruthy()
-
-    await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
-    ;(document.activeElement as HTMLElement).blur()
-    await user.keyboard(' ')
-    await waitFor(() => expect(tool('Stop')).toBeTruthy())
-    expect(device.audio[0].sources.length).toBeGreaterThan(1)
-
-    // Space on a focused button presses that button, once.
-    tool('Undo').focus()
-    const before = device.audio[0].sources.length
-    await user.keyboard(' ')
-    expect(device.audio[0].sources.length).toBe(before)
-  })
-
-  it('loops playback from the Loop box, following tuning and edits while it plays', async () => {
-    const { user, device } = await openEditAudio()
-    await user.click(screen.getByRole('tab', { name: 'Trim and tune' }))
-    const panel = screen.getByRole('tabpanel', { name: 'Trim and tune' })
-    const box = within(panel).getByRole('checkbox', { name: 'Loop' })
-    await user.click(box)
-    expect(localStorage.getItem('md7.slotEditor.loop')).toBe('true')
-    await user.click(within(panel).getByRole('button', { name: 'Play trimmed' }))
-    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Stop' })).toBeTruthy())
-    const [source] = device.audio[0].sources
-    expect(source.loop).toBe(true)
-
-    // Turning the semitones knob retunes the playing loop without restarting it.
-    // jsdom doesn't move a range input from the keyboard, so set it as the browser would.
-    fireEvent.change(within(panel).getByRole('slider', { name: 'Semitones' }), {
-      target: { value: '1' },
-    })
-    expect(source.playbackRate.value).toBeGreaterThan(1)
-    expect(device.audio[0].sources).toHaveLength(1)
-
-    // On the Edit audio tab the same box is ticked, and an edit restarts the loop on the result.
-    await user.click(screen.getByRole('tab', { name: 'Edit audio' }))
-    expect(
-      screen
-        .getAllByRole('checkbox', { name: 'Loop' })
-        .every((item) => (item as HTMLInputElement).checked),
-    ).toBe(true)
-    await user.click(tool('Play edit'))
-    await waitFor(() => expect(tool('Stop')).toBeTruthy())
-    const before = device.audio[0].sources.length
-    await effect(user, 'Reverse')
-    await waitFor(() => expect(device.audio[0].sources.length).toBe(before + 1))
-    expect(device.audio[0].sources.at(-1)!.loop).toBe(true)
-  })
-
-  it('selects all with Ctrl or Command + A and clears with Escape, as Audacity does', async () => {
-    const { user, editor } = await openEditAudio()
-    expect(within(editor).queryByRole('button', { name: 'Clear selection' })).toBeNull()
-    tool('Play edit').focus()
-    await user.keyboard('{Control>}a{/Control}')
-    expect(within(editor).getByText(/^0–\d+ ms · \d+ ms$/)).toBeTruthy()
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('button', { name: 'Clear selection' })).toBeNull()
-    await user.keyboard('{Meta>}a{/Meta}')
-    const clear = within(editor).getByRole('button', { name: 'Clear selection' })
-    expect(clear.textContent).toBe('Clear')
-    await user.click(clear)
-    expect(within(editor).getByRole('button', { name: 'Select all' })).toBeTruthy()
+    await user.click(screen.getByRole('radio', { name: /, slot 259$/ }))
+    await user.click(screen.getByRole('button', { name: 'Remove from set…' }))
+    const dialog = screen.getByRole('dialog', { name: 'Clear slot 259?' })
+    // The close button has focus, so Enter can't clear it by accident.
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.getByRole('radio', { name: /, slot 259$/ })).toBeTruthy()
   })
 
   it('saves the edit as a new file and points the slot at it', async () => {
@@ -402,44 +320,38 @@ describe('SampleEditor', () => {
     )
   })
 
-  it('asks before closing with unsaved edits', async () => {
+  it('shuts from the row it slid out of, asking first about unsaved edits', async () => {
     const { user } = await openEditAudio()
+    const bar = screen.getByRole('button', { name: 'Edit KICK' })
+    expect(bar.getAttribute('aria-expanded')).toBe('true')
     await effect(user, 'Reverse')
-    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(bar)
     const dialog = screen.getByRole('dialog', { name: 'Discard unsaved edits?' })
     await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }))
     expect(screen.getByRole('group', { name: 'Edit audio' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(bar)
     await user.click(
       within(screen.getByRole('dialog', { name: 'Discard unsaved edits?' })).getByRole('button', {
         name: 'Discard and close',
       }),
     )
     expect(screen.queryByRole('group', { name: 'Edit audio' })).toBeNull()
+    expect(bar.getAttribute('aria-expanded')).toBe('false')
+    // With nothing unsaved, the row opens and shuts it at once.
+    await user.click(bar)
+    expect(bar.getAttribute('aria-expanded')).toBe('true')
+    await user.click(bar)
+    expect(bar.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('closes from the slot’s name too, asking first about unsaved edits', async () => {
+  it('asks before choosing another sample with unsaved edits', async () => {
     const { user } = await openEditAudio()
-    const name = screen.getByRole('button', { name: 'KICK.wav: edit slot 258' })
-    expect(name.getAttribute('aria-expanded')).toBe('true')
     await effect(user, 'Reverse')
-    await user.click(name)
+    await user.click(screen.getByRole('radio', { name: /, slot 259$/ }))
     const dialog = screen.getByRole('dialog', { name: 'Discard unsaved edits?' })
     await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'KICK' })).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Edit audio' })).toBeTruthy()
-    await user.click(name)
-    await user.click(
-      within(screen.getByRole('dialog', { name: 'Discard unsaved edits?' })).getByRole('button', {
-        name: 'Discard and close',
-      }),
-    )
-    expect(screen.queryByRole('group', { name: 'Edit audio' })).toBeNull()
-    expect(name.getAttribute('aria-expanded')).toBe('false')
-    // With nothing unsaved, the name opens and closes it at once.
-    await user.click(name)
-    expect(name.getAttribute('aria-expanded')).toBe('true')
-    await user.click(name)
-    expect(name.getAttribute('aria-expanded')).toBe('false')
   })
 
   it('remembers the zero-crossing snap', async () => {

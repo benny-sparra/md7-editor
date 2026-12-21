@@ -12,6 +12,7 @@ import { DeviceProvider } from '@/lib/device/device-provider'
 import { brokenCard, typicalCard } from '@/test/fixtures/cards'
 import { emptySet } from '@/test/fixtures/sets'
 import { md7Wav } from '@/test/fixtures/wav'
+import { openSlot } from '@/test/open-slot'
 import App from './App'
 
 /** Waits for the lazily loaded screen to replace its loading status. */
@@ -406,9 +407,8 @@ describe('Samples screen', () => {
     const store = new MemoryCardStore(files)
     const user = userEvent.setup()
     await renderApp(fakeDevice({ seedSet: true, card: store }), 'samples')
-    await waitFor(() => screen.getByRole('button', { name: 'Slot 258 actions' }))
-    await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Clear slot' }))
+    await user.click(await screen.findByRole('radio', { name: /, slot 258$/ }, { timeout: 10_000 }))
+    await user.click(screen.getByRole('button', { name: 'Remove from set…' }))
     const confirm = screen.getByRole('dialog', { name: 'Clear slot 258?' })
     expect(document.activeElement).toBe(within(confirm).getByRole('button', { name: 'Close' }))
     await user.click(within(confirm).getByRole('button', { name: 'Clear slot' }))
@@ -425,8 +425,7 @@ describe('Samples screen', () => {
       'samples',
     )
     await cardOpened()
-    await user.click(screen.getByRole('button', { name: 'Slot 258 actions' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Edit…' }))
+    await openSlot(user, 258)
     const end = screen.getByRole('slider', { name: 'Trim end' })
     expect(end.getAttribute('aria-valuetext')).toBe('End of file')
     const start = screen.getByRole('slider', { name: 'Trim start' })
