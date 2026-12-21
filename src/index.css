@@ -107,6 +107,23 @@
   /* The surface with a trace of the patches tone, behind a patch whose settings are open. */
   --color-tone-patches-wash: #1c1a24;
 
+  /*
+   * The Sequencer, in the colours of the MD-7's own screen (md7_display
+   * `main/modes/mode_sequencer.c:2553`, `main/ui/ui_sequencer_mode.c:87`). Step edges are lighter
+   * than the device's, to reach 3:1.
+   */
+  --color-seq-1: #00ffcc;
+  --color-seq-2: #ff4466;
+  --color-seq-3: #ffd93d;
+  --color-seq-4: #ffaa00;
+  --color-seq-muted: #93a0b8;
+  --color-seq-screen: #060912;
+  --color-seq-ink: #f6faff;
+  --color-seq-ink-muted: #93a0b8;
+  --color-seq-cell-edge: #5a6a88;
+  --color-seq-head: #1e3a2e;
+  --color-seq-bar-line: #cccccc;
+
   /* Issue severities (docs/v1-spec.md §4.2): errors, warnings and notes. */
   --color-error: #ff6b7a;
   --color-warning: #f2d45c;

@@ -50,6 +50,9 @@ const ImportScope = lazy(() =>
 const GatedScreen = lazy(() =>
   import('@/components/gated/gated-screen').then((m) => ({ default: m.GatedScreen })),
 )
+const SequencerScreen = lazy(() =>
+  import('@/components/sequencer/sequencer-screen').then((m) => ({ default: m.SequencerScreen })),
+)
 
 export default function App() {
   const { t } = useTranslation()
@@ -166,6 +169,7 @@ export default function App() {
         )}
         {route === 'settings' && <ParamsScreen monitor={monitor} />}
         {route === 'effects' && <GatedScreen />}
+        {route === 'sequencer' && <SequencerScreen />}
       </Suspense>
     </main>
   )

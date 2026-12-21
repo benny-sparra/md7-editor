@@ -16,6 +16,7 @@ const ROUTES = [
   // The old Sound screen's address, kept so links to it open its window over Synth (`/patches`).
   'sound',
   'effects',
+  'sequencer',
   'settings',
 ] as const
 export type Route = (typeof ROUTES)[number]

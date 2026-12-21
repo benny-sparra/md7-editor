@@ -132,6 +132,17 @@ const pairings: Pairing[] = [
     { foreground: dial, background: 'background', minimum: TEXT },
     { foreground: dial, background: 'well', minimum: TEXT },
   ]),
+  // The sequencer's tracks: their text on its screen, and the notes and key legends on their fill.
+  ...['seq-1', 'seq-2', 'seq-3', 'seq-4', 'seq-muted'].flatMap((track) => [
+    { foreground: track, background: 'seq-screen', minimum: TEXT },
+    { foreground: 'on-accent', background: track, minimum: TEXT },
+  ]),
+  ...['seq-ink', 'seq-ink-muted'].map((foreground) => ({
+    foreground,
+    background: 'seq-screen',
+    minimum: TEXT,
+  })),
+  { foreground: 'seq-cell-edge', background: 'seq-screen', minimum: NON_TEXT },
   // The key cap marking a patch switch's position, in its well.
   { foreground: 'key', background: 'well', minimum: NON_TEXT },
   // A patch's lit lamp: its lens and rim against the panel it sits on.

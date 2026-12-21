@@ -822,6 +822,13 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations on the sequencer screen with a note on a step', async () => {
+    await renderApp(fakeDevice(), 'sequencer')
+    const key = await screen.findByRole('button', { name: 'E4' })
+    await userEvent.setup().click(key)
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations mirroring the MD-7’s screen in the guide', async () => {
     const device = fakeDevice()
     const unit = giveCard(device.md7, { capabilities: 31, screenObjects: true })

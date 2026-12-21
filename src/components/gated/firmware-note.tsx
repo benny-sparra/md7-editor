@@ -8,7 +8,7 @@ import { Notice } from '@/components/ui/controls'
 const FIRMWARE_ISSUE_URL = 'https://github.com/moriarty486/md7_sound_engine_amy/issues/1'
 
 /** "Needs firmware update", linking upstream. Disabled controls point at its `id`. */
-export function FirmwareNote({ id, children }: { id: string; children?: ReactNode }) {
+export function FirmwareNote({ id, children }: { id?: string; children?: ReactNode }) {
   const { t } = useTranslation()
   return (
     <Notice id={id} tone="accent" role="note" icon={<Lock size={16} aria-hidden />}>
