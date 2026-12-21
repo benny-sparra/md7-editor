@@ -335,6 +335,8 @@ describe('PatchesScreen', () => {
     expect(first.getAttribute('aria-hidden')).toBe('true')
     expect(first.className).toContain('key-octave-0')
     // Striking a key already held sends nothing; striking it again starts the ring over.
+    // jsdom has no active pointer for a synthetic event, and capturing one throws.
+    c4.setPointerCapture = vi.fn()
     fireEvent.pointerDown(c4, { button: 0 })
     expect(ring(c4)).toBe(first)
     await user.keyboard('{/a}{a}')
