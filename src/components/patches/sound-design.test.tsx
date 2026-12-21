@@ -57,7 +57,7 @@ describe('SoundDesignWindow', () => {
     button().focus()
     await user.keyboard('{Enter}')
     const opened = await findWindow()
-    expect(opened.contains(document.activeElement)).toBe(true)
+    await waitFor(() => expect(opened.contains(document.activeElement)).toBe(true))
     expect(button().getAttribute('aria-pressed')).toBe('true')
 
     await user.click(screen.getByRole('link', { name: 'Pads' }))
