@@ -5,7 +5,6 @@ import {
   initialMd7MonitorState,
   KEY_BED,
   keyForNote,
-  LOG_CAPACITY,
   md7MonitorReducer,
   type Md7MonitorAction,
   type Md7MonitorState,
@@ -36,11 +35,9 @@ describe('md7MonitorReducer', () => {
       channel: 1,
       noteCount: 3,
     })
-    expect(held.log.map((entry) => entry.id)).toEqual([0, 1, 2, 3, 4, 5])
 
     const released = run(flatten(messages.slice(6)), held)
     expect(released).toMatchObject({ heldNotes: [], noteCount: 3, lastVelocity: 80 })
-    expect(released.log).toHaveLength(12)
   })
 
   it('counts fast repeats and keeps the last velocity', () => {
@@ -56,13 +53,12 @@ describe('md7MonitorReducer', () => {
     expect(run(flatten(messages))).toMatchObject({ heldNotes: [], outsideNotes: [] })
   })
 
-  it('clears held notes on disconnect but keeps the log and counters', () => {
+  it('clears held notes on disconnect but keeps the counters', () => {
     const { messages } = fixture('disconnect')
     const held = run(flatten(messages.slice(0, 2)))
     expect(held.heldNotes).toEqual([65])
     const gone = md7MonitorReducer(held, { type: 'disconnected' })
     expect(gone).toMatchObject({ heldNotes: [], noteCount: 1, channel: 3 })
-    expect(gone.log).toHaveLength(2)
     expect(run(flatten(messages.slice(2)), gone)).toMatchObject({ heldNotes: [], noteCount: 2 })
   })
 
@@ -102,18 +98,19 @@ describe('md7MonitorReducer', () => {
     })
   })
 
-  it('logs other messages without touching the channel', () => {
-    const state = run([0xf8, 0xc4, 3])
-    expect(state.channel).toBeNull()
-    expect(state.log).toHaveLength(2)
-  })
-
-  it('keeps only the most recent messages in the log', () => {
-    const bytes = Array.from({ length: LOG_CAPACITY + 50 }, (_, i) => [0xb0, 7, i % 128]).flat()
-    const state = run(bytes)
-    expect(state.log).toHaveLength(LOG_CAPACITY)
-    expect(state.log[0].id).toBe(50)
-    expect(state.log.at(-1)?.id).toBe(LOG_CAPACITY + 49)
+  it('returns the same state for a message that changes nothing it holds', () => {
+    const played = run([0x90, 60, 1, 0x80, 60, 0].flat())
+    // Clock, SysEx, the velocity mirror, a CC, a stray note off and a panic with nothing held.
+    for (const bytes of [
+      [0xf8],
+      [0xf0, 0x7d, 0xf7],
+      [0xb0, 105, 0],
+      [0xb0, 7, 1],
+      [0x80, 62, 0],
+      [0xb0, 123, 0],
+    ])
+      expect(run(bytes, played)).toBe(played)
+    expect(run([0xf8, 0xc4, 3]).channel).toBeNull()
   })
 
   it('resets to the initial state', () => {

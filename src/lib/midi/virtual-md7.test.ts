@@ -180,8 +180,10 @@ describe('play', () => {
       const access = new VirtualMidiAccess([md7])
       const parser = new MidiParser()
       let state = initialMd7MonitorState
+      const received: (readonly number[])[] = []
       access.listen(md7.input.id, (bytes) => {
         for (const event of parser.push(bytes)) {
+          received.push(event.bytes)
           state = md7MonitorReducer(state, { type: 'event', event })
         }
       })
@@ -195,8 +197,8 @@ describe('play', () => {
           (acc, event) => md7MonitorReducer(acc, { type: 'event', event }),
           initialMd7MonitorState,
         )
-      expect(state.log.map((entry) => entry.event.bytes)).toEqual(
-        expected.log.map((entry) => entry.event.bytes),
+      expect(received).toEqual(
+        fixture.messages.flatMap((message) => new MidiParser().push(message)).map((e) => e.bytes),
       )
       expect(state.noteCount).toBe(expected.noteCount)
     })

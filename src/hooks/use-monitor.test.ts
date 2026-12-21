@@ -73,11 +73,29 @@ describe('useMonitor', () => {
       noteCount: 2,
     })
     // Note on plus velocity mirror for each key.
-    expect(result.current.state.monitor.log).toHaveLength(4)
+    expect(result.current.log.entries()).toHaveLength(4)
     act(() => device.md7.release(60))
     expect(result.current.state.monitor.heldNotes).toEqual([])
     act(() => result.current.actions.reset())
-    expect(result.current.state.monitor.log).toEqual([])
+    expect(result.current.log.entries()).toEqual([])
+  })
+
+  it('renders nothing for SysEx or clock, and still logs them', async () => {
+    const device = fakeDevice()
+    let renders = 0
+    const { result } = renderHook(
+      () => {
+        renders++
+        return useMonitor()
+      },
+      { wrapper: withDevice(device) },
+    )
+    await waitFor(() => expect(result.current.state.connection).toBe('connected'))
+    renders = 0
+    for (let i = 0; i < 100; i++) act(() => device.md7.emit(0xf0, 0x7d, 0xf7))
+    act(() => device.md7.emit(0xf8))
+    expect(renders).toBe(0)
+    expect(result.current.log.entries()).toHaveLength(101)
   })
 
   it('passes every message to subscribers as it arrives, until they unsubscribe', async () => {

@@ -2,7 +2,7 @@
  * The live monitor (docs/v1-spec.md §8): MIDI inputs, auto-detection of the MD-7 (ref 02 §1–3)
  * and what it is playing, from `md7MonitorReducer`.
  */
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
@@ -10,9 +10,11 @@ import { findMd7Inputs } from '@/lib/midi/detect'
 import {
   initialMd7MonitorState,
   md7MonitorReducer,
+  type Md7MonitorAction,
   type Md7MonitorState,
 } from '@/lib/midi/md7-state'
 import type { MidiAccess, MidiInputInfo } from '@/lib/midi/midi-access'
+import { createMidiLog, type MidiLogStore } from '@/lib/midi/midi-log'
 import { isMidiAllowed } from '@/lib/midi/permission'
 import { MidiParser, type MidiEvent } from '@/lib/midi/parse'
 
@@ -47,6 +49,8 @@ export interface MonitorActions {
 export function useMonitor(options: { autoConnect?: boolean } = {}): {
   state: MonitorState
   actions: MonitorActions
+  /** Every message received, outside `state` so that receiving one renders nothing. */
+  log: MidiLogStore
 } {
   const { autoConnect = true } = options
   const device = useDevice()
@@ -55,8 +59,18 @@ export function useMonitor(options: { autoConnect?: boolean } = {}): {
   const [error, setError] = useState<DeviceErrorCode | null>(null)
   const [inputs, setInputs] = useState<MidiInputInfo[]>([])
   const [manualId, setManualId] = useState<string | null>(null)
-  const [monitor, dispatch] = useReducer(md7MonitorReducer, initialMd7MonitorState)
+  const [monitor, setMonitor] = useState(initialMd7MonitorState)
+  const latest = useRef(initialMd7MonitorState)
+  const [log] = useState(createMidiLog)
   const listeners = useRef(new Set<(event: MidiEvent) => void>())
+
+  // Not `useReducer`: it can render the caller even when the reducer returns the same state.
+  const dispatch = useCallback((action: Md7MonitorAction) => {
+    const next = md7MonitorReducer(latest.current, action)
+    if (next === latest.current) return
+    latest.current = next
+    setMonitor(next)
+  }, [])
 
   const connect = useCallback(async () => {
     setAccess('requesting')
@@ -107,17 +121,21 @@ export function useMonitor(options: { autoConnect?: boolean } = {}): {
     const parser = new MidiParser()
     return midi.listen(selectedId, (bytes, timestamp) => {
       for (const event of parser.push(bytes, timestamp)) {
+        log.append(event)
         dispatch({ type: 'event', event })
         for (const listener of listeners.current) listener(event)
       }
     })
-  }, [midi, selectedId, connected])
+  }, [midi, selectedId, connected, dispatch, log])
 
   const actions = useMemo<MonitorActions>(
     () => ({
       connect,
       select: setManualId,
-      reset: () => dispatch({ type: 'reset' }),
+      reset: () => {
+        log.clear()
+        dispatch({ type: 'reset' })
+      },
       subscribe: (listener) => {
         listeners.current.add(listener)
         return () => {
@@ -125,7 +143,7 @@ export function useMonitor(options: { autoConnect?: boolean } = {}): {
         }
       },
     }),
-    [connect],
+    [connect, dispatch, log],
   )
 
   return {
@@ -139,5 +157,6 @@ export function useMonitor(options: { autoConnect?: boolean } = {}): {
       monitor,
     },
     actions,
+    log,
   }
 }

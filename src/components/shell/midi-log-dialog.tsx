@@ -1,28 +1,38 @@
 /** The MIDI message log, opened from the footer as a modal dialog. */
 import { Download } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
 import { captureFileName, captureJson } from '@/lib/midi/capture'
+import type { MidiLogEntry, MidiLogStore } from '@/lib/midi/midi-log'
 import { MidiLog } from '@/components/monitor/midi-log'
 import { Button } from '@/components/ui/controls'
 import { Dialog } from '@/components/ui/dialog'
 
+// A closed dialog doesn't follow the log.
+const NO_ENTRIES: MidiLogEntry[] = []
+const noEntries = () => NO_ENTRIES
+const noSubscription = () => () => {}
+
 export function MidiLogDialog({
   open,
-  log,
+  log: store,
   input,
   onClose,
 }: {
   open: boolean
-  log: MonitorState['monitor']['log']
+  log: MidiLogStore
   /** The name of the MIDI input the log came from, recorded in a saved capture. */
   input: string
   onClose: () => void
 }) {
   const { t } = useTranslation()
   const device = useDevice()
+  const log = useSyncExternalStore(
+    open ? store.subscribe : noSubscription,
+    open ? store.entries : noEntries,
+  )
 
   return (
     <Dialog
