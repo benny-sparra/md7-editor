@@ -191,6 +191,29 @@ describe('useCard', () => {
   })
 
   describe('applying a Set', () => {
+    it.each([MANIFEST_PATH, 'Load_Info.json'])(
+      'backs up and snapshots a card whose manifest is %s, leaving one manifest',
+      async (name) => {
+        const fixture = typicalCard()
+        const files = fixture.files.map(([path, data]): [string, typeof data] => [
+          path === MANIFEST_PATH ? name : path,
+          data,
+        ])
+        const store = memoryCard({ ...fixture, files }, 'SDCARD')
+        const { result, device } = await openCard(store)
+        expect(result.current.state.info.slots).toHaveLength(9)
+        const set = await storedSet(device, fixture)
+        const { applied } = await planAndApply(result, set)
+
+        expect(applied).toBe(true)
+        expect(device.downloads).toHaveLength(1)
+        expect(Object.keys(unzipSync(device.downloads[0].bytes))).toContain(name)
+        expect(await device.snapshots.list('SDCARD')).toHaveLength(1)
+        const manifests = (await store.list()).filter((entry) => /^load_info/i.test(entry.path))
+        expect(manifests.map((entry) => entry.path)).toEqual([name])
+      },
+    )
+
     it('writes the manifest through the temp file, keeping the old one first', async () => {
       const store = memoryCard(typicalCard(), 'SDCARD')
       const { result, device } = await openCard(store)
