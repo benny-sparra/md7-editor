@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { createMidiLog } from '@/lib/midi/midi-log'
 import { MidiParser } from '@/lib/midi/parse'
 import { MidiLogDialog } from '@/components/shell/midi-log-dialog'
 
@@ -11,8 +12,9 @@ afterEach(cleanup)
 
 function renderLog(bytes: number[][]) {
   const parser = new MidiParser()
-  const log = bytes.flatMap((message, index) =>
-    parser.push(message, 100 + index * 10).map((event) => ({ id: index, event })),
+  const log = createMidiLog()
+  bytes.forEach((message, index) =>
+    parser.push(message, 100 + index * 10).forEach((event) => log.append(event)),
   )
   const device = fakeDevice()
   render(

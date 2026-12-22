@@ -1,5 +1,6 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Profiler } from 'react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { changeLocale } from '@/i18n'
@@ -594,6 +595,51 @@ describe('MD-7 link', () => {
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
     await user.click(toggle)
     expect(screen.getByRole('complementary', { name: 'Virtual MD-7' })).toBeTruthy()
+  })
+})
+
+describe('MIDI traffic', () => {
+  it('commits nothing for SysEx or clock, and the log still has them', async () => {
+    const device = fakeDevice({ seedSet: true, card: new MemoryCardStore(typicalCard().files) })
+    const commits = vi.fn()
+    window.history.replaceState(null, '', '/kit')
+    render(
+      <Profiler id="app" onRender={commits}>
+        <DeviceProvider device={device}>
+          <App />
+        </DeviceProvider>
+      </Profiler>,
+    )
+    await screenLoaded()
+    await cardOpened()
+    await waitFor(() => expect(screen.getByText('MD-7 connected')).toBeTruthy())
+    const user = userEvent.setup()
+    // One act each, as each arrives in its own browser task.
+    const send = (count: number, ...bytes: number[]) => {
+      for (let i = 0; i < count; i++) act(() => device.md7.emit(...bytes))
+    }
+
+    commits.mockClear()
+    send(100, 0xf0, 0x7d, 0x01, 0xf7)
+    send(10, 0xf8)
+    expect(commits).not.toHaveBeenCalled()
+
+    // What arrived while the log was closed is there on opening.
+    await user.click(screen.getByRole('button', { name: /^MIDI log/ }))
+    const log = screen.getByRole('dialog', { name: 'MIDI message log' })
+    expect(within(log).getByText('110 messages')).toBeTruthy()
+    expect(within(log).getAllByText('F0 7D 01 F7').length).toBeGreaterThan(0)
+
+    // And the open log follows.
+    send(1, 0xf0, 0x7d, 0x02, 0xf7)
+    expect(within(log).getByText('F0 7D 02 F7')).toBeTruthy()
+    expect(within(log).getByText('111 messages')).toBeTruthy()
+    await user.click(within(log).getByRole('button', { name: 'Close' }))
+
+    act(() => device.md7.press(64))
+    expect(screen.getByRole('button', { name: /^E4:/ }).className).toContain('key-cap-lit')
+    act(() => device.md7.release(64))
+    expect(screen.getByRole('button', { name: /^E4:/ }).className).not.toContain('key-cap-lit')
   })
 })
 

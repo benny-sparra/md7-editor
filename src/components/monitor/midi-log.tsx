@@ -1,11 +1,11 @@
 /** The MD-7's MIDI messages, newest first (docs/v1-spec.md §8). Shown in the footer's log dialog. */
 import { useTranslation } from 'react-i18next'
 
-import type { MonitorState } from '@/hooks/use-monitor'
+import type { MidiLogEntry } from '@/lib/midi/midi-log'
 import type { MidiEvent } from '@/lib/midi/parse'
 import { noteName } from '@/components/messages'
 
-/** How many log rows to draw; the hook keeps more. */
+/** How many log rows to draw; the store keeps more. */
 const LOG_ROWS = 100
 
 const hex = (bytes: readonly number[]) =>
@@ -29,7 +29,7 @@ function useDescribe() {
   }
 }
 
-export function MidiLog({ log }: { log: MonitorState['monitor']['log'] }) {
+export function MidiLog({ log }: { log: MidiLogEntry[] }) {
   const { t } = useTranslation()
   const describe = useDescribe()
   if (log.length === 0) {

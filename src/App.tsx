@@ -218,7 +218,7 @@ export default function App() {
         <AppFooter route={route} onOpenLog={() => setLogOpen(true)} />
         <MidiLogDialog
           open={logOpen}
-          log={monitor.state.monitor.log}
+          log={monitor.log}
           input={
             monitor.state.inputs.find((input) => input.id === monitor.state.selectedId)?.name ?? ''
           }
