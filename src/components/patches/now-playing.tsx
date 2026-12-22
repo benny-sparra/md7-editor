@@ -9,11 +9,13 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref }
 import { useTranslation } from 'react-i18next'
 
 import { usePeaks } from '@/hooks/use-peaks'
+import { useSoundLevel } from '@/hooks/use-sound-level'
 import { useDevice } from '@/lib/device/device-provider'
 import type { SetController } from '@/hooks/use-set'
 import type { Dx7Voice } from '@/lib/patches/dx7'
 import type { JunoPatch } from '@/lib/patches/juno'
 import { SINE_WAVE, dx7Waveform, junoWaveform } from '@/lib/patches/waveform'
+import { cn } from '@/lib/utils'
 import { computePeaks, peaksPath, type Peaks } from '@/lib/wav/peaks'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { Playhead } from '@/components/samples/playhead'
@@ -24,6 +26,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { PatchScope } from './patch-scope'
 import type { FilledSlotRow } from './user-patch-row'
+import { WaveGlow } from './wave-glow'
 
 export function JunoArt({ patch }: { patch: JunoPatch }) {
   return <PatchScope wave={useMemo(() => junoWaveform(patch), [patch])} />
@@ -52,15 +55,17 @@ export function SampleArt({
 }) {
   const { peaks, failed } = usePeaks(set, row.record, row.wav, BUCKETS)
   return (
-    <SampleLine d={peaks && !failed ? peaksPath(peaks) : undefined}>
-      {audition && (
-        <Playhead
-          active={audition.state.playing === `slot:${row.slot}`}
-          position={audition.actions.position}
-          frames={row.record.frames}
-        />
-      )}
-    </SampleLine>
+    <SampleLine
+      d={peaks && !failed ? peaksPath(peaks) : undefined}
+      playback={
+        audition && {
+          active: audition.state.playing === `slot:${row.slot}`,
+          position: audition.actions.position,
+          frames: row.record.frames,
+          start: row.record.start,
+        }
+      }
+    />
   )
 }
 
@@ -92,41 +97,80 @@ export function LibrarySampleArt({
   }, [library, sample.id, info])
 
   return (
-    <SampleLine d={read?.id === sample.id ? peaksPath(read.peaks) : undefined}>
-      <Playhead
-        active={audition.state.playing === `sample:${sample.id}`}
-        position={audition.actions.position}
-        frames={info.frames}
-      />
-    </SampleLine>
+    <SampleLine
+      d={read?.id === sample.id ? peaksPath(read.peaks) : undefined}
+      playback={{
+        active: audition.state.playing === `sample:${sample.id}`,
+        position: audition.actions.position,
+        frames: info.frames,
+      }}
+    />
   )
 }
 
 /** The size of the dialog a sample is edited in, on Pads and Samples. */
 export const SAMPLE_EDITOR_SIZE = 'h-[min(34rem,calc(100dvh-2rem))] w-[min(56rem,calc(100vw-1rem))]'
 
-/** A sample's wave, or a flat line where there's none to draw, with anything laid over it. */
+/**
+ * A sample's wave, or a flat line where there's none to draw. While it plays, the part still to come
+ * is dimmed and a line runs along it.
+ */
 export function SampleLine({
   d = `M0 50H${BUCKETS}`,
-  children,
+  playback,
 }: {
   d?: string | undefined
-  children?: ReactNode
+  playback?:
+    { active: boolean; position: () => number | null; frames: number; start?: number } | undefined
 }) {
+  const played = useRef<HTMLDivElement>(null)
+  const wave = <path d={d} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+  const svg = {
+    viewBox: `0 0 ${BUCKETS} 100`,
+    preserveAspectRatio: 'none',
+    fill: 'none',
+  }
   return (
     <div className="absolute inset-0 m-auto h-3/5 w-[min(90%,26rem)]">
       <svg
-        viewBox={`0 0 ${BUCKETS} 100`}
-        preserveAspectRatio="none"
-        className="size-full stroke-heading"
-        fill="none"
+        {...svg}
+        className={cn('size-full stroke-glow', playback?.active ? 'opacity-40' : 'opacity-100')}
       >
-        <path d={d} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+        {wave}
       </svg>
+      <div ref={played} className="absolute inset-0">
+        <svg {...svg} className="size-full overflow-visible stroke-glow">
+          {wave}
+          <WaveGlow d={d} />
+        </svg>
+      </div>
+      {playback && <Playhead {...playback} played={played} />}
+    </div>
+  )
+}
+
+/**
+ * The platter's grooves behind a wave. They light in the screen's colour with the sound the browser
+ * plays, spreading out from the middle. Decoration.
+ */
+function WaveStage({ children }: { children: ReactNode }) {
+  const stage = useRef<HTMLDivElement>(null)
+  useSoundLevel(stage)
+  return (
+    <div ref={stage} aria-hidden data-wave-stage className="relative h-28 overflow-hidden md:h-36">
+      <span className={cn(GROOVES, 'motion-safe:animate-groove-pulse')} />
+      <span className={cn(GROOVES, 'opacity-[calc(var(--heard,0)*0.6)] groove-lit-inner')} />
+      <span
+        className={cn(GROOVES, 'opacity-[calc(var(--heard-later,0)*0.465)] groove-lit-middle')}
+      />
+      <span className={cn(GROOVES, 'opacity-[calc(var(--heard-last,0)*0.345)] groove-lit-outer')} />
       {children}
     </div>
   )
 }
+
+const GROOVES =
+  'absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves'
 
 export function NowPlaying({
   name,
@@ -283,10 +327,7 @@ export function NowPlaying({
         className="overflow-clip rounded-sm border border-border bg-surface"
       >
         <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-          <div aria-hidden className="relative h-28 overflow-hidden md:h-36">
-            <span className="absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
-            {art}
-          </div>
+          <WaveStage>{art}</WaveStage>
           <div className="flex min-w-0 flex-col justify-center px-6 py-4">{heading}</div>
           {controls && <div className="min-w-0 md:col-span-2">{controls}</div>}
         </div>

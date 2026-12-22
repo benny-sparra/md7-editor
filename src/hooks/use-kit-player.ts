@@ -10,6 +10,7 @@ import type { SlotRecord } from '@/lib/card/types'
 import { playbackRate, trimSeconds, wavToAudioBuffer } from '@/lib/device/audio'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
+import { speakers } from '@/lib/device/heard'
 import { KIT_VOICES, KitVoices } from '@/lib/device/kit-voices'
 import type { AudioContextLike, AudioSourceLike } from '@/lib/device/types'
 import { readWavInfo } from '@/lib/wav/read'
@@ -139,7 +140,7 @@ export function useKitPlayer(
         const gain = target.createGain()
         gain.gain.value = velocity / 127
         node.connect(gain)
-        gain.connect(target.destination)
+        gain.connect(speakers(target))
         node.start(0, offset, duration)
         nodes.current[index] = node
         setError(null)

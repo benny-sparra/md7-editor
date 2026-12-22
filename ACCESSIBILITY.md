@@ -189,7 +189,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   patch, Next patch, Tag and Favourite buttons and a full-width Edit sound button under them. The wave
   beside the name drifts slowly, moves with the sound the browser plays, stays still with reduced
   motion, and is
-  hidden from assistive technology.
+  hidden from assistive technology. On Pads, Samples and Synth, the wave and the grooves behind it
+  brighten with the sound the browser plays and dim slowly, so fast playing doesn't flash. The part
+  of a sample still to play is dimmed. None of this carries anything the controls don't say.
   The list's header, with the search, stays at the top of the window as the page scrolls, and focus
   never lands beneath it.
   Save edits to SD card, over the list, opens a dialog that lists the patches it will save and any
@@ -263,7 +265,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   discs and the MD-7 wireframe are hidden from assistive technology.
 - **Colour and contrast.** Text meets 4.5:1, and the focus ring, the edges of text fields and
   selects, and selected-state markers meet 3:1, against every surface they sit on.
-- **Motion.** With reduced motion requested, the platter discs and a patch's wave stand still, screens appear
+- **Motion.** With reduced motion requested, the platter discs and a patch's wave stand still, the wave and its grooves don't light with the sound, screens appear
   without sliding in, struck keys and pads send out no ring, and the nav and mode-switch indicators snap into place.
 - **Language.** Every string comes from the locale files and the page's `lang` attribute follows
   the chosen language. British and American English are available so far.
