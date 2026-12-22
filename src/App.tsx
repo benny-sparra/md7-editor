@@ -9,7 +9,8 @@ import { useRoute } from '@/components/shell/route'
 import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
 import { VirtualMd7Panel } from '@/components/shell/virtual-md7-panel'
 import { ScreenLoading } from '@/components/shell/screen-loading'
-import { ToastRegion } from '@/components/ui/toast'
+import { errorMessage } from '@/components/messages'
+import { Toast, ToastRegion } from '@/components/ui/toast'
 import { useCard } from '@/hooks/use-card'
 import { useCardStatus } from '@/hooks/use-card-status'
 import { useSet } from '@/hooks/use-set'
@@ -172,6 +173,12 @@ export default function App() {
 
   return (
     <ToastRegion>
+      {/* Home shows every Set error; an edit not applied is also said wherever it was made. */}
+      {route !== 'home' && set.state.error?.action === 'conflict' && (
+        <Toast tone="error" onDismiss={set.actions.clearError}>
+          {t('sets.errorAction.conflict')} {errorMessage(t, set.state.error.code)}
+        </Toast>
+      )}
       <div className="flex min-h-screen flex-col">
         <a
           href="#main"

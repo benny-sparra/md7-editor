@@ -4,6 +4,9 @@
  *
  * Edits go into a pending copy layered over the stored Set and are saved after a short pause, when
  * another Set is selected, when the page is hidden for good (`pagehide`) and on unmount.
+ *
+ * If the stored Set changed after the edits were begun (another tab saved it), they don't replace
+ * it: they are kept as a version and reported as a `conflict`.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -15,7 +18,7 @@ import { validate } from '@/lib/card/validate'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { manifestPaths } from '@/lib/sets/plan-apply'
-import type { SetId, SetRecord, SetVersion } from '@/lib/sets/types'
+import type { SetId, SetRecord, SetStore, SetVersion } from '@/lib/sets/types'
 import type { WavInfo } from '@/lib/wav/types'
 import { WorkspaceError } from '@/lib/workspace/errors'
 import type { LibrarySample } from '@/lib/workspace/types'
@@ -29,7 +32,7 @@ export interface AudioSource {
   read(path: string): Promise<Uint8Array>
 }
 
-type SetAction = 'save' | 'versions' | 'samples' | 'restore'
+type SetAction = 'save' | 'conflict' | 'versions' | 'samples' | 'restore'
 
 export interface SetState {
   /**
@@ -85,6 +88,8 @@ interface Pending {
   id: SetId
   info: LoadInfo
   files: Record<string, string>
+  /** `content()` of the Set the edits were begun on. */
+  from: string
   /** Saved to the store, but the stored Set the hook has may not show it yet. */
   saved: boolean
   /** `updatedAt` it was saved with. */
@@ -96,6 +101,22 @@ const content = (info: LoadInfo, files: Readonly<Record<string, string>>) =>
     serialiseLoadInfo(info),
     Object.entries(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
   ])
+
+const isConflict = (failure: unknown) =>
+  failure instanceof WorkspaceError && failure.code === 'conflict'
+
+/** Puts `theirs` back on top of the just saved `mine`, which stays in the versions. */
+async function keepNewer(store: SetStore, mine: SetRecord, theirs: SetRecord) {
+  const written = await store.get(mine.id)
+  // Written again since: that write stands, and both of these are in the versions.
+  if (!written || content(written.info, written.files) !== content(mine.info, mine.files)) return
+  const updatedAt = written.updatedAt + 1
+  try {
+    await store.put({ ...written, info: theirs.info, files: theirs.files, updatedAt })
+  } catch (failure) {
+    if (!isConflict(failure)) throw failure
+  }
+}
 
 /** `files` without paths the manifest no longer uses. */
 function usedFiles(info: LoadInfo, files: Readonly<Record<string, string>>) {
@@ -145,20 +166,42 @@ export function useSet(
     if (!edits || edits.saved) return true
     setSaving(true)
     try {
-      const stored = await store.get(edits.id)
-      // The Set was deleted: its edits have nowhere to go.
-      if (!stored) {
-        if (pendingRef.current === edits) setPending(null)
-        return false
+      for (let attempt = 1; ; attempt++) {
+        try {
+          const stored = await store.get(edits.id)
+          // The Set was deleted: its edits have nowhere to go.
+          if (!stored) {
+            if (pendingRef.current === edits) setPending(null)
+            return false
+          }
+          const files = usedFiles(edits.info, edits.files)
+          const saved = content(edits.info, files)
+          const theirs = content(stored.info, stored.files)
+          const outdated = theirs !== edits.from && theirs !== saved
+          const updatedAt = Math.max(Date.now(), stored.updatedAt + 1)
+          // Built on the stored Set, so a rename or an apply recorded meanwhile is kept. The store
+          // refuses it if the Set is written between the read above and this.
+          const mine = { ...stored, info: edits.info, files, updatedAt }
+          await store.put(mine)
+          if (outdated) {
+            await keepNewer(store, mine, stored)
+            if (pendingRef.current === edits) setPending(null)
+            setError({ action: 'conflict', code: 'workspace.conflict' })
+            return false
+          }
+          const later = pendingRef.current
+          if (later === edits) {
+            setPending({ ...edits, files, saved: true, updatedAt })
+          } else if (later?.id === edits.id && later.from === edits.from) {
+            // Edited during the save: those edits now build on what it wrote.
+            setPending({ ...later, from: saved })
+          }
+          return true
+        } catch (failure) {
+          if (attempt < 3 && isConflict(failure)) continue
+          throw failure
+        }
       }
-      const files = usedFiles(edits.info, edits.files)
-      const updatedAt = Math.max(Date.now(), stored.updatedAt)
-      // Built on the stored Set, so a rename or an apply recorded meanwhile is kept.
-      await store.put({ ...stored, info: edits.info, files, updatedAt })
-      if (pendingRef.current === edits) {
-        setPending({ ...edits, files, saved: true, updatedAt })
-      }
-      return true
     } catch (failure) {
       setError({ action: 'save', code: toDeviceErrorCode(failure) })
       return false
@@ -191,15 +234,22 @@ export function useSet(
     }, saveDelayMs)
   }, [flush, saveDelayMs])
 
+  /** What edits made now are begun on: unsaved ones keep theirs. */
+  const basis = useCallback((now: NonNullable<ReturnType<typeof current>>) => {
+    return 'from' in now && !now.saved ? now.from : content(now.info, now.files)
+  }, [])
+
   const change = useCallback(
     (next: (now: { info: LoadInfo; files: Record<string, string> }) => Partial<Pending>) => {
       const now = current()
       if (!now) return
       const files = { ...now.files }
-      setPending({ id: now.id, info: now.info, files, saved: false, ...next({ ...now, files }) })
+      const changed = next({ ...now, files })
+      const from = basis(now)
+      setPending({ id: now.id, info: now.info, files, from, saved: false, ...changed })
       schedule()
     },
-    [current, schedule, setPending],
+    [basis, current, schedule, setPending],
   )
 
   const edit = useCallback<SetActions['edit']>(
@@ -215,8 +265,10 @@ export function useSet(
 
   const restore = useCallback(
     async (version: SetVersion) => {
-      if (version.setId !== baseRef.current?.id) return false
+      const now = current()
+      if (!now || version.setId !== now.id) return false
       setPending({
+        from: basis(now),
         id: version.setId,
         info: structuredClone(version.info),
         files: { ...version.files },
@@ -224,7 +276,7 @@ export function useSet(
       })
       return flush()
     },
-    [flush, setPending],
+    [basis, current, flush, setPending],
   )
 
   // Switching Sets saves the edits of the one being left; they carry their own Set id.

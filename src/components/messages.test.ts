@@ -70,6 +70,7 @@ const WORKSPACE_ERRORS: Record<WorkspaceErrorCode, true> = {
   'not-found': true,
   quota: true,
   unavailable: true,
+  conflict: true,
   unknown: true,
 }
 const MIDI_ERRORS: Record<MidiAccessErrorCode, true> = {

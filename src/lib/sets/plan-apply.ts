@@ -6,6 +6,7 @@
  * against `MemoryCardStore` in tests and against a real folder in the app.
  */
 import { isHashingStore } from '@/lib/card/adapters/device-card-store'
+import { findFile } from '@/lib/card/adapters/save-manifest'
 import { baseName, parentPath, type CardEntry, type CardStore } from '@/lib/card/card-store'
 import { utf8Length } from '@/lib/card/parse'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
@@ -149,11 +150,11 @@ function filesByPath(entries: readonly CardEntry[]): Map<string, CardEntry> {
 export async function readCardState(store: CardStore): Promise<CardState> {
   const entries: CardEntry[] = []
   for await (const entry of store.walk()) entries.push(entry)
-  const manifest = entries.find((entry) => entry.kind === 'file' && entry.path === MANIFEST_PATH)
+  const manifest = findFile(entries, MANIFEST_PATH)
   return {
     cardSets: await readCardSets(store, entries),
     entries,
-    manifestText: manifest && new TextDecoder().decode(await store.read(MANIFEST_PATH)),
+    manifestText: manifest && new TextDecoder().decode(await store.read(manifest.path)),
     // A card on the other end of a cable says what a file holds without sending it.
     hashFile: async (path) =>
       isHashingStore(store) ? store.hash(path) : sha256Hex(await store.read(path)),
@@ -175,7 +176,7 @@ function entriesAfter(
   files: readonly { path: string; bytes: number }[],
 ): CardEntry[] {
   const after = entries
-    .filter((entry) => entry.path !== MANIFEST_TMP_PATH)
+    .filter((entry) => entry.path.toLowerCase() !== MANIFEST_TMP_PATH)
     .map((entry) => ({ ...entry }))
   const byPath = new Map(after.map((entry) => [entry.path.toLowerCase(), entry]))
   const add = (entry: CardEntry) => {
