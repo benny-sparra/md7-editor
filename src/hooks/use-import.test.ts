@@ -31,6 +31,39 @@ function renderImport(device: FakeDevice = fakeDevice()) {
 const settle = (result: { current: ReturnType<typeof useImport> }) =>
   waitFor(() => expect(result.current.state.busy).toBe(false), { timeout: 5000 })
 
+/** Makes `library.list` wait until released, until `pass` lets later calls straight through. */
+function holdList(library: FakeDevice['library']) {
+  const real = library.list.bind(library)
+  const held: { resolve: () => void; reject: (failure: Error) => void }[] = []
+  let holding = true
+  vi.spyOn(library, 'list').mockImplementation(async (query) => {
+    if (holding) {
+      await new Promise<void>((resolve, reject) => held.push({ resolve, reject }))
+    }
+    return real(query)
+  })
+  return {
+    pass: () => void (holding = false),
+    release: (count = held.length) =>
+      act(async () => held.splice(0, count).forEach((gate) => gate.resolve())),
+    fail: (failure: Error) => act(async () => held.forEach((gate) => gate.reject(failure))),
+  }
+}
+
+/** A library holding `kick` and `snare`, listed by the hook. */
+async function renderKit() {
+  const hook = renderImport()
+  act(() =>
+    hook.result.current.actions.add([file('kick.wav', md7Wav(10)), file('snare.wav', md7Wav(20))]),
+  )
+  await settle(hook.result)
+  await waitFor(() => expect(hook.result.current.state.samples).toHaveLength(2))
+  return hook
+}
+
+const names = (result: { current: ReturnType<typeof useImport> }) =>
+  result.current.state.samples.map((sample) => sample.name)
+
 beforeEach(() => {
   convert.mockReset()
   convert.mockResolvedValue({ status: 'ok', bytes: converted, info: convertedInfo })
@@ -417,6 +450,60 @@ describe('useImport', () => {
     })
     expect(count).toBe(1)
     expect(result.current.state.error).toBe('workspace.unavailable')
+  })
+
+  it('keeps the newest search when an older one finishes last', async () => {
+    const { result, device } = await renderKit()
+    const list = holdList(device.library)
+    act(() => result.current.actions.setQuery({ text: 'k' }))
+    list.pass()
+    await act(async () => result.current.actions.setQuery({ text: 'snare' }))
+    await list.release()
+    expect(result.current.state.query).toEqual({ text: 'snare' })
+    expect(names(result)).toEqual(['snare'])
+    expect(result.current.state.total).toBe(2)
+  })
+
+  it('shows no error when an older search fails late', async () => {
+    const { result, device } = await renderKit()
+    const list = holdList(device.library)
+    act(() => result.current.actions.setQuery({ text: 'k' }))
+    list.pass()
+    await act(async () => result.current.actions.setQuery({ text: 'snare' }))
+    await list.fail(new WorkspaceError('unavailable'))
+    expect(result.current.state.error).toBeNull()
+    expect(names(result)).toEqual(['snare'])
+  })
+
+  it('reads the library once for each query change', async () => {
+    const { result, device } = await renderKit()
+    const spy = vi.spyOn(device.library, 'list')
+    await act(async () => result.current.actions.setQuery({ text: 'kick' }))
+    expect(names(result)).toEqual(['kick'])
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+
+  it('resolves a superseded refresh only once the newer one has landed', async () => {
+    const { result, device } = await renderKit()
+    const list = holdList(device.library)
+    let resolved = false
+    act(() => void result.current.actions.refresh().then(() => (resolved = true)))
+    act(() => result.current.actions.setQuery({ text: 'snare' }))
+    await list.release(1)
+    expect(resolved).toBe(false)
+    await list.release()
+    expect(resolved).toBe(true)
+    expect(names(result)).toEqual(['snare'])
+  })
+
+  it('keeps the current search when an action started before it finishes', async () => {
+    const { result } = await renderKit()
+    const { removeSample } = result.current.actions
+    const kick = result.current.state.samples[0]
+    await act(async () => result.current.actions.setQuery({ text: 'kick' }))
+    await act(() => removeSample(kick.id))
+    expect(names(result)).toEqual([])
+    expect(result.current.state.total).toBe(1)
   })
 
   it('ignores an empty drop', () => {
