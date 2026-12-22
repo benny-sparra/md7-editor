@@ -154,7 +154,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
   const pad = pads[selected]
   const store = set.state.source
   const connected = monitor.connection === 'connected'
-  const player = useKitPlayer(store, pads, connected)
+  const player = useKitPlayer(store, pads, connected, set.state.files)
   const [playerError, dismissPlayerError] = useDismissable(player.error)
   const { ripples, strike } = usePadRipples(pads, monitor.monitor.octave, subscribeMidi)
 

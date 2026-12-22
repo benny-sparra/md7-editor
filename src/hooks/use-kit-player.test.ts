@@ -42,7 +42,7 @@ const store = new MemoryCardStore(
 
 function renderPlayer(pads: KitPad[], device: FakeDevice = fakeDevice(), ready = false) {
   const hook = renderHook(
-    (props: { pads: KitPad[]; ready: boolean }) => useKitPlayer(store, props.pads, props.ready),
+    (props: { pads: KitPad[]; ready: boolean }) => useKitPlayer(store, props.pads, props.ready, {}),
     { wrapper: withDevice(device), initialProps: { pads, ready } },
   )
   return { device, ...hook }
@@ -177,5 +177,92 @@ describe('useKitPlayer', () => {
     const { result } = renderPlayer(kit(1), device)
     act(() => result.current.actions.noteOn(0, 100))
     await waitFor(() => expect(result.current.error).toBe('audio.unavailable'))
+  })
+})
+
+describe("useKitPlayer's decoded samples", () => {
+  /** Library samples by id, told apart by their length in frames. */
+  const library: Record<string, Uint8Array> = {
+    kick: md7Wav(100),
+    snare: md7Wav(200),
+    hat: md7Wav(300),
+  }
+
+  /** A player over a Set, which reads a path's audio from the sample `files` binds it to. */
+  function renderSet(initial: Record<string, string>) {
+    let files = initial
+    const reads: string[] = []
+    const source = {
+      read: (path: string) => {
+        const id = files[path.toLowerCase()]
+        reads.push(id)
+        const bytes = library[id]
+        return bytes ? Promise.resolve(bytes) : Promise.reject(new Error('gone'))
+      },
+    }
+    const device = fakeDevice()
+    const current = () => ({ files, pads: kit(Object.keys(files).length) })
+    const hook = renderHook(
+      (props: { files: Record<string, string>; pads: KitPad[] }) =>
+        useKitPlayer(source, props.pads, true, props.files),
+      { wrapper: withDevice(device), initialProps: current() },
+    )
+    /** An edit or a switch of Set: `pads` is always rebuilt, as `useKit` rebuilds it. */
+    const change = async (next: Record<string, string>) => {
+      files = next
+      reads.length = 0
+      await act(async () => hook.rerender(current()))
+    }
+    /** The length of what a key plays. */
+    const heard = async (key: number) => {
+      await press(hook.result, device, [key, 100])
+      return device.audio[0].sources.at(-1)?.buffer?.length
+    }
+    return { ...hook, reads, change, heard }
+  }
+
+  const two = { 'k0.wav': 'kick', 'k1.wav': 'snare' }
+
+  it('reads nothing after an edit that changes no audio', async () => {
+    const { reads, change } = renderSet(two)
+    await waitFor(() => expect(reads).toEqual(['kick', 'snare']))
+    await change({ ...two })
+    expect(reads).toEqual([])
+  })
+
+  it('reads only the sample a pad was given', async () => {
+    const { reads, change } = renderSet(two)
+    await change({ ...two, 'k2.wav': 'hat' })
+    expect(reads).toEqual(['hat'])
+  })
+
+  it('plays the new audio when a path is bound to another sample', async () => {
+    const { change, heard } = renderSet(two)
+    expect(await heard(0)).toBe(100)
+    await change({ ...two, 'k0.wav': 'hat' })
+    expect(await heard(0)).toBe(300)
+  })
+
+  it("plays nothing of the old Set's after switching", async () => {
+    const { reads, change, heard } = renderSet(two)
+    expect(await heard(1)).toBe(200)
+    await change({ 'k0.wav': 'snare', 'k1.wav': 'hat' })
+    expect(reads).toEqual(['hat'])
+    expect(await heard(0)).toBe(200)
+    expect(await heard(1)).toBe(300)
+  })
+
+  it('drops a sample no pad uses', async () => {
+    const { reads, change } = renderSet(two)
+    await change({ 'k0.wav': 'kick' })
+    await change(two)
+    expect(reads).toEqual(['snare'])
+  })
+
+  it('tries a failed load again', async () => {
+    const { result, reads } = renderSet({ 'k0.wav': 'gone' })
+    await waitFor(() => expect(reads).toHaveLength(1))
+    await act(async () => result.current.actions.noteOn(0, 100))
+    await waitFor(() => expect(reads).toHaveLength(2))
   })
 })
