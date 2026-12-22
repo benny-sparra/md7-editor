@@ -256,20 +256,18 @@ function parseSlots(root: Json, issues: Issue[]): SlotRecord[] {
   return [...bySlot.values()].sort((a, b) => a.slot - b.slot)
 }
 
+/** For a manifest of `bytes`, over the limit. */
+export const tooLargeIssue = (bytes: number): Issue => ({
+  code: 'manifest.too-large',
+  severity: 'error',
+  path: MANIFEST_PATH,
+  data: { limit: LIMITS.manifestMaxBytes, actual: bytes },
+})
+
 export function parseLoadInfo(text: string): { info: LoadInfo; issues: Issue[] } {
   const bytes = utf8Length(text)
   if (bytes > LIMITS.manifestMaxBytes) {
-    return {
-      info: emptyLoadInfo(),
-      issues: [
-        {
-          code: 'manifest.too-large',
-          severity: 'error',
-          path: MANIFEST_PATH,
-          data: { limit: LIMITS.manifestMaxBytes, actual: bytes },
-        },
-      ],
-    }
+    return { info: emptyLoadInfo(), issues: [tooLargeIssue(bytes)] }
   }
 
   // cJSON, not JSON.parse: the firmware accepts trailing text and takes the first of two equal keys.

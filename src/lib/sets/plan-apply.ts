@@ -22,6 +22,7 @@ import {
   activeOnCard,
   pathKey,
   readCardSets,
+  readManifestFile,
   readManifestText,
   serialiseSetFile,
   setFilePath,
@@ -33,7 +34,7 @@ import type { SetRecord } from './types'
 export interface CardState {
   /** Every entry on the card, as `CardStore.walk()` lists them. */
   entries: readonly CardEntry[]
-  /** The card's `load_info.json`, or `undefined` when it has none. */
+  /** The card's `load_info.json`; `undefined` when it has none, `''` when too large to read. */
   manifestText: string | undefined
   /** The sets in the card's `SETS/` folder. */
   cardSets: CardSets
@@ -154,7 +155,7 @@ export async function readCardState(store: CardStore): Promise<CardState> {
   return {
     cardSets: await readCardSets(store, entries),
     entries,
-    manifestText: manifest && new TextDecoder().decode(await store.read(manifest.path)),
+    manifestText: manifest && ((await readManifestFile(store, manifest)) ?? ''),
     // A card on the other end of a cable says what a file holds without sending it.
     hashFile: async (path) =>
       isHashingStore(store) ? store.hash(path) : sha256Hex(await store.read(path)),

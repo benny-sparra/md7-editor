@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { utf8Length } from '@/lib/card/parse'
@@ -126,6 +126,17 @@ describe('planApply', () => {
     )
     // The new files count as present when validating the card as it will be.
     expect(plan.issues.filter((issue) => issue.code === 'slot.file-missing')).toEqual([])
+  })
+
+  it('never reads an oversized manifest, but still treats the card as having one', async () => {
+    const { set, library } = await typicalSet()
+    const store = new MemoryCardStore([[MANIFEST_PATH, ' '.repeat(65_537)]])
+    const reads = [vi.spyOn(store, 'read'), vi.spyOn(store, 'readRange')]
+    const card = await readCardState(store)
+    for (const read of reads) expect(read).not.toHaveBeenCalled()
+    expect(card.manifestText).toBe('')
+    const plan = await planApply(set, card, library)
+    expect(plan).toMatchObject({ optional: true, manifest: 'changed', removalBlocked: true })
   })
 
   // The MD-7 lists 32 entries of a folder (ref 06 §3): every set's samples, anything else in
