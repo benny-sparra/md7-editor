@@ -1,6 +1,7 @@
 /** Reads a slot's audio from the Library sample the Set binds it to, as a waveform overview. */
 import { useEffect, useMemo, useState } from 'react'
 
+import { ownValue } from '@/lib/own-value'
 import type { SlotRecord } from '@/lib/card/types'
 import { computePeaks } from '@/lib/wav/peaks'
 import type { WavInfo } from '@/lib/wav/types'
@@ -21,7 +22,7 @@ export function usePeaks(
   const { source, files } = set.state
   const path = record.file
   // Read again only when the sample behind the path changes.
-  const sampleId = files[path.toLowerCase()] as string | undefined
+  const sampleId = ownValue(files, path.toLowerCase())
 
   useEffect(() => {
     let live = true

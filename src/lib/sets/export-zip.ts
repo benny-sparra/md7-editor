@@ -5,6 +5,7 @@
  */
 import { zipSync, type Zippable } from 'fflate'
 
+import { ownValue } from '@/lib/own-value'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
 import { MANIFEST_PATH } from '@/lib/card/types'
 import type { SampleLibrary } from '@/lib/workspace/types'
@@ -19,7 +20,7 @@ export async function exportSetZip(set: SetRecord, library: SampleLibrary): Prom
     [MANIFEST_PATH]: [new TextEncoder().encode(serialiseLoadInfo(set.info)), { level: 6 }],
   }
   for (const path of manifestPaths(set.info)) {
-    const sampleId = set.files[path.toLowerCase()] as string | undefined
+    const sampleId = ownValue(set.files, path.toLowerCase())
     if (sampleId === undefined) throw new SetSyncError('sample-missing', 'export', path)
     try {
       // WAVs barely compress; storing them keeps the zip quick to build.

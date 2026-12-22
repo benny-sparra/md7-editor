@@ -17,6 +17,7 @@ import { useImport } from '@/hooks/use-import'
 import { useSetSamples } from '@/hooks/use-set-samples'
 import { useSlots } from '@/hooks/use-slots'
 import { useSoundOrder } from '@/hooks/use-sound-features'
+import { ownValue } from '@/lib/own-value'
 import type { SlotNumber } from '@/lib/card/types'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
@@ -208,7 +209,8 @@ export function SamplesView({
   const usedRows = ready
     ? slots.state.rows.filter((row): row is FilledSlotRow => Boolean(row.record))
     : []
-  const sampleIdOf = (row: FilledSlotRow) => set.state.files[row.record.file.toLowerCase()]
+  const sampleIdOf = (row: FilledSlotRow) =>
+    ownValue(set.state.files, row.record.file.toLowerCase())
   const rowOf = new Map<string, FilledSlotRow>()
   for (const row of usedRows) {
     const id = sampleIdOf(row)
