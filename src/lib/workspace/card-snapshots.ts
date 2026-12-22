@@ -2,7 +2,7 @@
  * The manifests seen on each card, for "what changed" and undo. Keyed by card label plus the
  * manifest's hash, so seeing the same manifest again only moves it to the front.
  */
-import { openWorkspaceDb, type WorkspaceDb } from './db'
+import { workspaceDb, type WorkspaceDb } from './db'
 import { toWorkspaceError } from './errors'
 import { sha256Hex } from './samples-shared'
 import type { CardSnapshot, CardSnapshotStore } from './types'
@@ -14,10 +14,9 @@ export class IdbCardSnapshotStore implements CardSnapshotStore {
   readonly #db: () => Promise<WorkspaceDb>
   readonly #listeners = new Set<() => void>()
 
-  /** `db` defaults to `openWorkspaceDb()`. */
+  /** `db` is for tests; see `workspaceDb`. */
   constructor(db?: Promise<WorkspaceDb>) {
-    let opened = db
-    this.#db = () => (opened ??= openWorkspaceDb())
+    this.#db = workspaceDb(db)
   }
 
   /** The most recently taken snapshot of the card. */

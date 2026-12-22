@@ -5,6 +5,8 @@ export type WorkspaceErrorCode =
   | 'unavailable'
   /** The record changed since the copy being saved was read. */
   | 'conflict'
+  /** A newer version of the app has upgraded the database; only a reload helps. */
+  | 'outdated'
   | 'unknown'
 
 export class WorkspaceError extends Error {
@@ -32,6 +34,7 @@ export function toWorkspaceError(error: unknown): WorkspaceError {
     NotAllowedError: 'unavailable',
     SecurityError: 'unavailable',
     InvalidStateError: 'unavailable',
+    VersionError: 'outdated',
   }
   const name = errorName(error)
   const code = (typeof name === 'string' && Object.hasOwn(codes, name) && codes[name]) || 'unknown'

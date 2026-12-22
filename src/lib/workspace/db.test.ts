@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
-import type { IDBPDatabase } from 'idb'
+import { deleteDB, type IDBPDatabase } from 'idb'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   DB_NAME,
@@ -10,6 +10,11 @@ import {
   type Migration,
   type SampleRecord,
 } from './db'
+import { IdbCardSnapshotStore } from './card-snapshots'
+import { IdbPatchMetaStore } from './patch-meta'
+import { IdbSampleFavouriteStore } from './sample-favourites'
+import { OpfsIdbSampleLibrary } from './sample-library'
+import { IdbSetStore } from './set-store'
 import type { PatchMeta } from './types'
 
 beforeEach(() => {
@@ -282,5 +287,70 @@ describe('openWorkspaceDb', () => {
     expect(newer.version).toBe(MIGRATIONS.length + 1)
     newer.close()
     old.close()
+  })
+})
+
+/** One read through each store that opens the database itself. */
+const STORES: [string, () => () => Promise<unknown>][] = [
+  [
+    'IdbSetStore',
+    () =>
+      (
+        (store) => () =>
+          store.list()
+      )(new IdbSetStore()),
+  ],
+  [
+    'IdbCardSnapshotStore',
+    () =>
+      (
+        (store) => () =>
+          store.list('card')
+      )(new IdbCardSnapshotStore()),
+  ],
+  [
+    'IdbPatchMetaStore',
+    () =>
+      (
+        (store) => () =>
+          store.all()
+      )(new IdbPatchMetaStore()),
+  ],
+  [
+    'IdbSampleFavouriteStore',
+    () =>
+      (
+        (store) => () =>
+          store.all()
+      )(new IdbSampleFavouriteStore()),
+  ],
+  [
+    'OpfsIdbSampleLibrary',
+    () =>
+      (
+        (store) => () =>
+          store.list()
+      )(new OpfsIdbSampleLibrary()),
+  ],
+]
+
+const openNewer = () => openWorkspaceDb({ migrations: [...MIGRATIONS, () => undefined] })
+
+describe.each(STORES)('%s connection', (_name, create) => {
+  it('opens again after a failed open', async () => {
+    const newer = await openNewer()
+    newer.close()
+    const read = create()
+    await expect(read()).rejects.toMatchObject({ code: 'outdated' })
+    await deleteDB(DB_NAME)
+    await expect(read()).resolves.toEqual([])
+  })
+
+  it('asks for a reload once a newer version has upgraded the database', async () => {
+    const read = create()
+    await read()
+    const newer = await openNewer()
+    await expect(read()).rejects.toMatchObject({ code: 'outdated' })
+    newer.close()
   })
 })
