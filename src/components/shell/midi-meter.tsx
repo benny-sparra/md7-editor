@@ -1,5 +1,5 @@
 /**
- * The header's two MIDI level meters, in and out, drawn as the MD-7's grille. A meter marks its
+ * The two MIDI level meters at the end of the nav's row, in and out, drawn as the MD-7's grille. A meter marks its
  * slots itself rather than holding state, so a stream of messages never re-renders anything. With
  * reduced motion the marks have no style and it stays at rest.
  */
@@ -12,7 +12,7 @@ import { subscribeSentMidi } from '@/lib/midi/sent'
 import { cn } from '@/lib/utils'
 import { Grille } from '@/components/ui/grille'
 
-const SLOTS = 15
+const SLOTS = 8
 
 /** Both meters, labelled. Decoration: the connection state beside them is what's announced. */
 export function MidiMeters({

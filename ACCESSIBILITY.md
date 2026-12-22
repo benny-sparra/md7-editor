@@ -41,14 +41,14 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
   The card's backups are in the editor settings.
 - **MIDI link.** If the browser already allows MIDI with SysEx, the app connects as it opens, without a
-  prompt. Until access is granted, the header's MIDI group, beside the set switcher, holds a
-  Connect button (named Connect MIDI), described as asking the browser to let the site control MIDI devices; once
+  prompt. Until access is granted, the MIDI connection region at the end of the screen nav holds a
+  Connect MIDI button, described as asking the browser to let the site control MIDI devices; once
   connected, focus moves to the state that replaces it. If permission is refused it becomes MIDI
   blocked, which opens the editor settings, where the reason is given with a button to try again.
   Once access is granted, the settings also hold the choice of MIDI input. While no MD-7 is
-  heard, the header's state is a button that opens them, where numbered steps say how to connect
+  heard, the region's state is a button that opens them, where numbered steps say how to connect
   it. Windows narrower than
-  640px leave the header's group out, and the editor settings hold the Connect MIDI button instead.
+  768px leave the region out, and the editor settings hold the Connect MIDI button instead.
 - **Sets.** The header names the active set on a button that opens a list of every set: the
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
   or the button again closes it and returns focus to the button. When the active set isn't on a card yet, or has
@@ -297,14 +297,16 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   without an announcement, so turning a disc doesn't talk over you. Pitch bend has no spring:
   Centre bend returns it, and so does closing the window. Turning USB audio on asks first, with the
   dialog's close button focused.
-- **Sound design.** A button at the end of the screen nav, beside MD-7 Screen, opens the window over
+- **Sound design.** A button in the header, under the set switcher, opens the window over
   any screen and moves focus into it; it stays open as the screen changes. `Escape`, the close
-  button or the same button shuts it, and focus returns to the button. With no MD-7 connected it
-  says so and offers to connect. Labels cut short to fit, such as LP24 and Arp tempo, keep their
+  button or the same button shuts it, and focus returns to the button. Before MIDI is
+  allowed, its title bar and the MD-7 Screen's say MIDI isn't connected, and the disabled controls
+  are described by the reason. Labels cut short to fit, such as LP24 and Arp tempo, keep their
   whole names for assistive technology, and show them on hover. On a narrow screen the button shows only its icon and keeps its
   name, and the window takes the width of the screen.
-- **MD-7 Screen.** A button at the end of the screen nav opens a window that shows an MD-7 screen,
-  with or without a device. On a narrow screen the button shows only its icon and keeps its name.
+- **MD-7 Screen.** A button in the header opens a window that shows an MD-7 screen,
+  with or without a device. The step grid on the button is decoration, and its playhead moves only
+  while it is hovered or focused, and not with reduced motion. On a narrow screen the button shows only its icon and keeps its name.
   On the home screen the Learn step's Open MD-7 Screen button opens it too; the MD-7 drawing beside
   it is decoration. With an MD-7 on USB the picture is the device's own screen, live; otherwise it is an example,
   and a line of text above it says which. The picture is named by the mode and page and described
@@ -315,8 +317,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   `Home` and `End` move, and Enter or Space chooses. Choosing also switches a connected MD-7, which
   the list's description says, so moving along it alone changes nothing. The list follows the MD-7
   when its mode changes. On firmware that can't be switched from the editor, choosing shows an
-  example instead, says why, and offers Back to live.
-- **Help in the MD-7 Screen.** The Show help switch, remembered in this browser, puts numbered
+  example instead, says why, and offers Back to live. In windows narrower than 768px the tabs give
+  way to a native drop-down list, Mode, which does the same.
+- **Help in the MD-7 Screen.** The Show help switch, off at first and remembered in this browser, puts numbered
   markers over the picture, and buttons below it for the notes that have nothing to mark. They are
   one toolbar and one tab stop, moved with the left and right arrows, `Home` and `End`. Each is
   named by its note and described by the note's whole text: what the thing shows, its range, and

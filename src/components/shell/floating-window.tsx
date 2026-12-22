@@ -34,6 +34,8 @@ let topZ = 30
 
 interface FloatingWindowProps {
   title: string
+  /** A few words on the window's state, at the end of the title bar. */
+  note?: string
   closeLabel: string
   onClose: () => void
   /** Where the window sits until it is dragged, as Tailwind position utilities. */
@@ -51,6 +53,7 @@ interface FloatingWindowProps {
 
 export function FloatingWindow({
   title,
+  note,
   closeLabel,
   onClose,
   placement,
@@ -176,6 +179,7 @@ export function FloatingWindow({
         <h2 className="mr-auto text-sm text-chrome-ink" title={t('app.dragWindow')}>
           {title}
         </h2>
+        {note && <p className="min-w-0 truncate pr-1 text-xs text-chrome-ink-muted">{note}</p>}
         <Button
           variant="quietOnChrome"
           className="px-1.5"

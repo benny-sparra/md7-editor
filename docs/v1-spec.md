@@ -178,7 +178,7 @@ The encoder (`src/lib/wav/`) is pure TypeScript and unit-tested. Decoding uses `
 
 The header doesn't link to these screens for now: they open only by address (`/effects`) or
 from the footer (`/settings`). The sound controls are in the Sound design window, opened
-from its button at the end of the screen nav; `/sound` opens it over Synth. What each one waits for is in [`plan/gated-tabs.md`](plan/gated-tabs.md).
+from its button in the header; `/sound` opens it over Synth. What each one waits for is in [`plan/gated-tabs.md`](plan/gated-tabs.md).
 
 These screens exist in v1 with their controls disabled and a "Needs firmware update" notice
 linking to the upstream issue

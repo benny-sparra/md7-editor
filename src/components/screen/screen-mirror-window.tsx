@@ -36,12 +36,12 @@ import { ScreenView } from './screen-view'
 
 const HELP_KEY = 'md7.screenHelp'
 
-/** On until it is turned off. */
+/** Off until it is turned on. */
 function readHelp(): boolean {
   try {
-    return globalThis.localStorage?.getItem(HELP_KEY) !== 'off'
+    return globalThis.localStorage?.getItem(HELP_KEY) === 'on'
   } catch {
-    return true
+    return false
   }
 }
 
@@ -141,7 +141,8 @@ export function ScreenMirrorWindow({
   const message = () => {
     if (refusal === 'device.unknown-command') return t('screen.live.cantSwitch')
     if (refusal === 'device.busy') return t('screen.live.busy')
-    if (status === 'midi' && monitor.state.error) return errorMessage(t, monitor.state.error)
+    // Before MIDI is asked for, the title bar says so.
+    if (status === 'midi') return monitor.state.error && errorMessage(t, monitor.state.error)
     return status === 'ready' || status === 'failed' ? null : t(`screen.live.status.${status}`)
   }
   const info = message()
@@ -167,6 +168,7 @@ export function ScreenMirrorWindow({
   return (
     <FloatingWindow
       title={t('screen.guide.title')}
+      note={status === 'midi' && !monitor.state.error ? t('app.midi.off') : undefined}
       closeLabel={t('screen.guide.close')}
       onClose={onClose}
       width="w-[min(52rem,calc(100vw-1rem))]"
@@ -199,7 +201,7 @@ export function ScreenMirrorWindow({
           )}
         </div>
         <div className="flex flex-col items-start gap-3 md:flex-row">
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 max-md:w-full">
             <ModeMenu
               value={mode}
               onChange={(page) => void choose(page)}

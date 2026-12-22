@@ -188,6 +188,11 @@ export default function App() {
           monitor={monitor}
           deviceOpen={deviceOpen}
           onToggleDevice={() => setDeviceOpen(!deviceOpen)}
+          screenOpen={screenOpen}
+          onToggleScreen={() => setScreenOpen(!screenOpen)}
+          soundOpen={soundOpen}
+          onToggleSound={() => setSoundOpen(!soundOpen)}
+          soundButtonRef={soundButton}
           settingsOpen={settingsOpen}
           onSettingsOpenChange={setSettingsOpen}
           card={card}
@@ -195,14 +200,7 @@ export default function App() {
           set={set}
           standings={standings}
         />
-        <AppNav
-          route={route}
-          soundOpen={soundOpen}
-          onToggleSound={() => setSoundOpen(!soundOpen)}
-          soundButtonRef={soundButton}
-          learnOpen={screenOpen}
-          onToggleLearn={() => setScreenOpen(!screenOpen)}
-        />
+        <AppNav route={route} monitor={monitor} onShowSettings={() => setSettingsOpen(true)} />
         <UnsupportedNotice />
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-10">
           {importWanted ? (

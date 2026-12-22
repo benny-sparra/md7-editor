@@ -6,6 +6,8 @@ test('learns the Free Play page from its notes', async ({ page }) => {
   await page.getByRole('button', { name: 'MD-7 Screen', exact: true }).click()
   const window = page.getByRole('complementary', { name: 'MD-7 Screen' })
 
+  await window.getByRole('switch', { name: 'Show help' }).click()
+
   const picture = window.getByRole('img', { name: 'Your MD-7’s screen: Free Play, main page' })
   await expect(picture).toBeVisible()
   const marker = window.getByRole('button', { name: '5. Filter' })

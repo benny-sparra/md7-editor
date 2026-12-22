@@ -1,9 +1,10 @@
-import { Monitor, SlidersVertical } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/controls'
+import { HeaderMidiStatus } from '@/components/shell/header-midi-status'
+import { MidiMeters } from '@/components/shell/midi-meter'
 import { DetentKnob } from '@/components/ui/disc'
 import { NAV_ROUTES, followLink, routeHref, type Route } from './route'
 
@@ -12,7 +13,8 @@ import { NAV_ROUTES, followLink, routeHref, type Route } from './route'
  * selector knob turned to that screen's detent (Sets at 12 o'clock, then clockwise). A bar slides
  * under the current one, taking that screen's tone so Pads, Samples and Synth tell apart at a
  * glance. Effects waits on firmware and has no link here (docs/plan/gated-tabs.md). At the end
- * of the row, outside the index, buttons open the "Sound design" and "MD-7 Screen" windows.
+ * of the row, outside the index, is the MIDI link: its state, or a button to connect it, and the in
+ * and out meters.
  */
 
 type Live = (typeof NAV_ROUTES)[number]
@@ -27,19 +29,13 @@ const TONE: Partial<Record<Route, { bar: string; text: string }>> = {
 
 export function AppNav({
   route,
-  soundOpen,
-  onToggleSound,
-  soundButtonRef,
-  learnOpen,
-  onToggleLearn,
+  monitor,
+  onShowSettings,
 }: {
   route: Route
-  soundOpen: boolean
-  onToggleSound: () => void
-  /** Where focus goes back to as the Sound design window closes. */
-  soundButtonRef: Ref<HTMLButtonElement>
-  learnOpen: boolean
-  onToggleLearn: () => void
+  monitor: { state: MonitorState; actions: MonitorActions }
+  /** Opens the editor settings, which explain a missing MIDI link. */
+  onShowSettings: () => void
 }) {
   const { t } = useTranslation()
   const listRef = useRef<HTMLDivElement>(null)
@@ -123,25 +119,21 @@ export function AppNav({
             )}
           </div>
         </nav>
-        <Button
-          ref={soundButtonRef}
-          className="mr-2 shrink-0"
-          aria-pressed={soundOpen}
-          title={t('soundDesign.title')}
-          icon={<SlidersVertical size={16} aria-hidden />}
-          onClick={onToggleSound}
+        {/* Everything about MIDI in one place. A fixed width, so it doesn't shift as the link's
+            state changes. A narrow window has no room for it, so the editor settings offer the connection
+            there instead. A region, so it isn't left outside the page's landmarks. */}
+        <section
+          aria-label={t('app.midi.label')}
+          className="mr-4 hidden h-8.5 shrink-0 items-center gap-2.5 rounded-sm border border-field-edge bg-well px-1 md:flex"
         >
-          <span className="sr-only md:not-sr-only">{t('soundDesign.title')}</span>
-        </Button>
-        <Button
-          className="mr-4 shrink-0"
-          aria-pressed={learnOpen}
-          title={t('screen.guide.title')}
-          icon={<Monitor size={16} aria-hidden />}
-          onClick={onToggleLearn}
-        >
-          <span className="sr-only md:not-sr-only">{t('screen.guide.title')}</span>
-        </Button>
+          <div className="w-38">
+            <HeaderMidiStatus monitor={monitor} onShowSettings={onShowSettings} />
+          </div>
+          <MidiMeters
+            subscribeIn={monitor.actions.subscribe}
+            className="w-24 pr-1.5 max-lg:hidden"
+          />
+        </section>
       </div>
     </div>
   )

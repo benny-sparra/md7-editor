@@ -146,6 +146,14 @@
     }
   }
 
+  /* The playhead on the header's screen tile, stepping over its 16 steps: a bar at 120 BPM. */
+  --animate-playhead: playhead 2s steps(16) infinite;
+  @keyframes playhead {
+    to {
+      transform: translateX(166.4px);
+    }
+  }
+
   /* A screen or tab panel arriving: a short fade with a nudge in from the right. */
   --animate-enter: enter 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
   @keyframes enter {
