@@ -30,7 +30,7 @@ const connectButton = () => screen.getByRole('button', { name: 'Connect MIDI' })
 describe('HeaderMidiStatus', () => {
   it('connects from the keyboard and moves focus to the state', async () => {
     const { user } = renderStatus()
-    expect(connectButton().textContent).toBe('Connect')
+    expect(connectButton().textContent).toBe('Connect MIDI')
     expect(
       document.getElementById(connectButton().getAttribute('aria-describedby') ?? '')?.textContent,
     ).toBe('Your browser will ask to let this site control your MIDI devices.')

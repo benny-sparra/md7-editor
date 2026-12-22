@@ -39,13 +39,13 @@ describe('SettingsMenu MD-7 link', () => {
     const settings = screen.getByRole('dialog', { name: 'Settings' })
     // Before then it shows only where the header has no room for its own Connect button.
     const link = within(settings).getByRole('region', { name: 'MD-7 link' })
-    expect(link.classList).toContain('sm:hidden')
+    expect(link.classList).toContain('md:hidden')
 
     // The header's button comes first.
     await user.click(screen.getAllByRole('button', { name: 'Connect MIDI' })[0]!)
     const alert = await within(link).findByRole('alert')
     expect(alert.textContent).toMatch(/MIDI permission was refused/)
-    expect(link.classList).not.toContain('sm:hidden')
+    expect(link.classList).not.toContain('md:hidden')
 
     device.midiError = null
     within(link).getByRole('button', { name: 'Connect MIDI' }).focus()

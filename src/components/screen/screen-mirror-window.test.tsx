@@ -27,12 +27,15 @@ const monitor = {
   actions: {} as MonitorActions,
 }
 
-const renderWindow = () =>
-  render(
+/** Help is off until it is turned on, so the tests of its notes turn it on first. */
+const renderWindow = ({ help = true } = {}) => {
+  if (help) localStorage.setItem('md7.screenHelp', 'on')
+  return render(
     <DeviceProvider device={fakeDevice()}>
       <ScreenMirrorWindow monitor={monitor} onClose={() => {}} />
     </DeviceProvider>,
   )
+}
 
 /** The titles of the notes not hidden: there should only ever be one. */
 const shownNote = () =>
@@ -91,6 +94,12 @@ describe('ScreenMirrorWindow without an MD-7', () => {
     expect(text(markers[4]!)).toContain('Control: M1 (right disc)')
     expect(text(markers[9]!)).toContain('Turn M0, the left disc.')
     expect(text(markers[9]!)).toContain('Not marked on the screen.')
+  })
+
+  it('says in its title bar that MIDI isn’t connected', () => {
+    renderWindow()
+    const title = screen.getByRole('heading', { level: 2, name: 'MD-7 Screen' })
+    expect(within(title.parentElement!).getByText('MIDI not connected')).toBeTruthy()
   })
 
   it('picks a mode from a menu in the device’s order, from the keyboard', async () => {
@@ -152,6 +161,20 @@ describe('ScreenMirrorWindow without an MD-7', () => {
     expect(screen.getByRole('img', { name: 'Example MD-7 screen: Free Play' })).toBeTruthy()
   })
 
+  it('picks a mode from the narrow window’s drop-down list, which stays in step with the menu', async () => {
+    renderWindow()
+    const user = userEvent.setup()
+    const list = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Mode' })
+    expect(list.value).toBe('free-play')
+    await user.selectOptions(list, 'Sequencer')
+    expect(screen.getByRole('img', { name: 'Example MD-7 screen: Sequencer' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Sequencer' }).getAttribute('aria-selected')).toBe(
+      'true',
+    )
+    await user.click(screen.getByRole('tab', { name: 'Turntable' }))
+    expect(list.value).toBe('turntable')
+  })
+
   it('keeps the last note picked by pointer after the pointer leaves', async () => {
     renderWindow()
     const user = userEvent.setup()
@@ -163,18 +186,25 @@ describe('ScreenMirrorWindow without an MD-7', () => {
     await user.click(screen.getByRole('button', { name: '10. Octave' }))
     expect(shownNote()).toBe('Octave')
   })
-  it('hides the help, and remembers that', async () => {
-    renderWindow()
+
+  it('starts without the help, and remembers the choice either way', async () => {
+    renderWindow({ help: false })
     const user = userEvent.setup()
-    const help = screen.getByRole<HTMLInputElement>('switch', { name: 'Show help' })
-    expect(help.checked).toBe(true)
-    help.focus()
-    await user.keyboard(' ')
-    expect(help.checked).toBe(false)
+    const help = () => screen.getByRole<HTMLInputElement>('switch', { name: 'Show help' })
+    expect(help().checked).toBe(false)
     expect(screen.queryByRole('toolbar', { name: 'Notes' })).toBeNull()
     screen.getByRole('img', { name: 'Example MD-7 screen: Free Play' })
+
+    help().focus()
+    await user.keyboard(' ')
+    expect(screen.getByRole('toolbar', { name: 'Notes' })).toBeTruthy()
     cleanup()
-    renderWindow()
-    expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Show help' }).checked).toBe(false)
+    renderWindow({ help: false })
+    expect(help().checked).toBe(true)
+
+    await user.click(help())
+    cleanup()
+    renderWindow({ help: false })
+    expect(help().checked).toBe(false)
   })
 })

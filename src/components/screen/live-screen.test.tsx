@@ -26,6 +26,8 @@ beforeEach(() => {
     return this.width === SCREEN_WIDTH && this.height === SCREEN_HEIGHT ? mirror : null
   } as never)
   localStorage.clear()
+  // Off by default; these tests look for the notes, or for pages without any.
+  localStorage.setItem('md7.screenHelp', 'on')
 })
 
 afterEach(() => {

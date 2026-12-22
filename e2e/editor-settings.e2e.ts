@@ -50,7 +50,7 @@ test('closes the editor settings on a press outside', async ({ page }) => {
   await expect(settings).toBeHidden()
 })
 
-test('leaves connecting MIDI to the header until it has been asked for', async ({ page }) => {
+test('leaves connecting MIDI to the nav row until it has been asked for', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Connect MIDI' })).toBeVisible()
   await page.getByRole('button', { name: 'Editor settings' }).click()
@@ -58,9 +58,9 @@ test('leaves connecting MIDI to the header until it has been asked for', async (
   await expect(settings.getByRole('region', { name: 'Local storage' })).toBeVisible()
   await expect(settings.getByRole('region', { name: 'MD-7 link' })).toHaveCount(0)
 
-  // A phone-width window has no MIDI box in the header, so the settings offer the connection.
+  // A phone-width window has no MIDI strip in the nav row, so the settings offer the connection.
   await page.setViewportSize({ width: 390, height: 720 })
-  await expect(page.getByRole('group', { name: 'MIDI' })).toBeHidden()
+  await expect(page.getByRole('region', { name: 'MIDI connection' })).toBeHidden()
   await expect(
     settings.getByRole('region', { name: 'MD-7 link' }).getByRole('button', {
       name: 'Connect MIDI',

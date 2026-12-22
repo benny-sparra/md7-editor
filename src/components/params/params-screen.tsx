@@ -370,8 +370,11 @@ export function ParamPanels({
   const unavailable = status !== 'ready'
   // The sound's panels are in a narrow window, where a notice floating over them would hide them.
   const compact = group === 'sound'
+  // Before MIDI is asked for, the window's title bar says so, and the message only describes the
+  // controls it disables.
+  const inTitleBar = compact && status === 'midi' && !monitor.state.error
   // So what stays until something is done about it sits above them instead.
-  const noticesAbove = compact && unavailable && status !== 'connecting'
+  const noticesAbove = compact && unavailable && status !== 'connecting' && !inTitleBar
   // The Sound design window leaves connecting to the header.
   const offerConnect =
     group === 'settings' &&
@@ -432,7 +435,9 @@ export function ParamPanels({
           )}
         >
           <div id={statusId} role="status" className="w-full empty:hidden">
-            {message !== null && !failed ? (
+            {inTitleBar ? (
+              <p className="sr-only">{message}</p>
+            ) : message !== null && !failed ? (
               <Notice tone="info">{message}</Notice>
             ) : (
               olderPages &&
