@@ -2,7 +2,7 @@
  * The sample library: metadata in IndexedDB (`db.ts`), bytes in OPFS (`opfs-blobs.ts`). Samples
  * are keyed by the SHA-256 of the original file, so importing the same file twice reuses it.
  */
-import { openWorkspaceDb, tagKeysOf, type SampleRecord, type WorkspaceDb } from './db'
+import { tagKeysOf, workspaceDb, type SampleRecord, type WorkspaceDb } from './db'
 import { WorkspaceError, toWorkspaceError } from './errors'
 import { OpfsBlobStore, type RootProvider } from './opfs-blobs'
 import {
@@ -30,7 +30,7 @@ import type {
 const MD7_FILE = 'md7.wav'
 
 export interface OpfsIdbSampleLibraryOptions {
-  /** Defaults to `openWorkspaceDb()`. */
+  /** For tests; see `workspaceDb`. */
   db?: Promise<WorkspaceDb>
   /** The OPFS root. Defaults to `navigator.storage.getDirectory()`. */
   root?: RootProvider
@@ -46,22 +46,19 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
   readonly #blobs: OpfsBlobStore
   readonly #storage: StorageManagerLike | undefined
   readonly #now: () => number
-  readonly #dbOption: Promise<WorkspaceDb> | undefined
-  #db: Promise<WorkspaceDb> | undefined
+  readonly #db: () => Promise<WorkspaceDb>
 
   constructor(options: OpfsIdbSampleLibraryOptions = {}) {
-    this.#dbOption = options.db
+    this.#db = workspaceDb(options.db)
     this.#blobs = new OpfsBlobStore(options.root)
     this.#storage = 'storage' in options ? options.storage : defaultStorage()
     this.#now = options.now ?? Date.now
   }
 
   async #open(): Promise<WorkspaceDb> {
-    this.#db ??= this.#dbOption ?? openWorkspaceDb()
     try {
-      return await this.#db
+      return await this.#db()
     } catch (error) {
-      this.#db = undefined
       throw toWorkspaceError(error)
     }
   }

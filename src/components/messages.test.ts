@@ -71,6 +71,7 @@ const WORKSPACE_ERRORS: Record<WorkspaceErrorCode, true> = {
   quota: true,
   unavailable: true,
   conflict: true,
+  outdated: true,
   unknown: true,
 }
 const MIDI_ERRORS: Record<MidiAccessErrorCode, true> = {

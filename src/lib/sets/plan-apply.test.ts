@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { utf8Length } from '@/lib/card/parse'
@@ -14,7 +14,8 @@ import { md7Wav } from '@/test/fixtures/wav'
 
 import { applyPlan } from './apply'
 import { serialiseSetFile } from './card-sets'
-import { planApply, readCardState, type CardState } from './plan-apply'
+import { importCard } from './import-card'
+import { planApply, readCardState, renameSetPaths, type CardState } from './plan-apply'
 import type { SetRecord } from './types'
 
 /** The card's state, recording each file `planApply` hashes. */
@@ -126,6 +127,34 @@ describe('planApply', () => {
     )
     // The new files count as present when validating the card as it will be.
     expect(plan.issues.filter((issue) => issue.code === 'slot.file-missing')).toEqual([])
+  })
+
+  // Names every plain object answers to without holding them.
+  it.each(['constructor', '__proto__'])('handles a slot file named %s', async (name) => {
+    const { set, library } = await typicalSet()
+    const [record] = set.info.slots
+    const named = withSlots(set, [{ ...record, file: name }], {})
+    const plan = await planApply(named, await stateOf(cardStore()), library)
+    expect(plan).toMatchObject({ unresolved: [name], renames: {} })
+    expect(renameSetPaths(named, {}).info.slots[0].file).toBe(name)
+
+    // Imported from a card, it keeps its sample.
+    const store = new MemoryCardStore([[name, md7Wav(10)]])
+    const info = { ...named.info, slots: [{ ...record, file: name }] }
+    const imported = await importCard(store, await store.list(), info, library)
+    expect(Object.keys(imported.set.files)).toEqual([name])
+    expect(Object.keys(renameSetPaths(imported.set, {}).files)).toEqual([name])
+  })
+
+  it('never reads an oversized manifest, but still treats the card as having one', async () => {
+    const { set, library } = await typicalSet()
+    const store = new MemoryCardStore([[MANIFEST_PATH, ' '.repeat(65_537)]])
+    const reads = [vi.spyOn(store, 'read'), vi.spyOn(store, 'readRange')]
+    const card = await readCardState(store)
+    for (const read of reads) expect(read).not.toHaveBeenCalled()
+    expect(card.manifestText).toBe('')
+    const plan = await planApply(set, card, library)
+    expect(plan).toMatchObject({ optional: true, manifest: 'changed', removalBlocked: true })
   })
 
   // The MD-7 lists 32 entries of a folder (ref 06 §3): every set's samples, anything else in

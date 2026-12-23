@@ -7,6 +7,7 @@ import { FakeFileSystem } from '@/lib/card/adapters/test/fake-fs-handle'
 import { CardStoreError, type CardStore } from '@/lib/card/card-store'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { assignSlot, clearKitKey } from '@/lib/card/model'
+import { emptyLoadInfo } from '@/lib/card/parse'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
 import { MANIFEST_PATH, MANIFEST_TMP_PATH, type LoadInfo } from '@/lib/card/types'
 import type { SetRecord } from '@/lib/sets/types'
@@ -213,6 +214,31 @@ describe('useCard', () => {
         expect(manifests.map((entry) => entry.path)).toEqual([name])
       },
     )
+
+    it('backs up an oversized manifest without reading it to open or plan', async () => {
+      const oversized = ' '.repeat(65_537)
+      const store = memoryCard({ name: 'big', files: [[MANIFEST_PATH, oversized]] }, 'SDCARD')
+      const read = vi.spyOn(store, 'read')
+      const { result, device } = await openCard(store)
+      expect(result.current.state.issues).toContainEqual(
+        expect.objectContaining({
+          code: 'manifest.too-large',
+          data: { limit: 65_536, actual: 65_537 },
+        }),
+      )
+      expect(result.current.state.manifestText).toBe('')
+      const set = await storedSet(device, typicalCard(), () => emptyLoadInfo())
+      await act(async () => {
+        await result.current.actions.plan(set)
+      })
+      expect(read).not.toHaveBeenCalledWith(MANIFEST_PATH)
+
+      const { applied } = await planAndApply(result, set)
+      expect(applied).toBe(true)
+      expect(unzipSync(device.downloads[0].bytes)[MANIFEST_PATH]).toHaveLength(65_537)
+      // There is no text to undo to; the zip holds the file.
+      expect(device.snapshots.items).toEqual([])
+    })
 
     it('writes the manifest through the temp file, keeping the old one first', async () => {
       const store = memoryCard(typicalCard(), 'SDCARD')

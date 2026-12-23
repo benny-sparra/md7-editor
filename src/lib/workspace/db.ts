@@ -192,10 +192,11 @@ export const MIGRATIONS: readonly Migration[] = [
 
 /**
  * Opens (creating or upgrading) the workspace database. `migrations` and `name` are for tests;
- * the version is always the number of migrations.
+ * the version is always the number of migrations. `onClose` is told when the connection closes
+ * under its owner.
  */
 export function openWorkspaceDb(
-  options: { name?: string; migrations?: readonly Migration[] } = {},
+  options: { name?: string; migrations?: readonly Migration[]; onClose?: () => void } = {},
 ): Promise<WorkspaceDb> {
   const migrations = options.migrations ?? MIGRATIONS
   return openDB<WorkspaceSchema>(options.name ?? DB_NAME, migrations.length, {
@@ -207,6 +208,29 @@ export function openWorkspaceDb(
     // Another tab wants a newer schema: let it, rather than block it until this tab closes.
     blocking(_currentVersion, _blockedVersion, event) {
       ;(event.target as IDBDatabase).close()
+      options.onClose?.()
+    },
+    // The browser closed it, as when the user clears the site's data.
+    terminated() {
+      options.onClose?.()
     },
   })
+}
+
+/**
+ * How a store reaches the database: opened on first use and kept until it fails or closes, so the
+ * next call opens it again. `db` stands in for it in tests, as it is.
+ */
+export function workspaceDb(db?: Promise<WorkspaceDb>): () => Promise<WorkspaceDb> {
+  if (db) return () => db
+  let opened: Promise<WorkspaceDb> | undefined
+  const open = () => {
+    const forget = () => {
+      if (opened === opening) opened = undefined
+    }
+    const opening: Promise<WorkspaceDb> = openWorkspaceDb({ onClose: forget })
+    void opening.catch(forget)
+    return opening
+  }
+  return () => (opened ??= open())
 }

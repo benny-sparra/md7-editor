@@ -96,6 +96,21 @@ async function readText(store: CardStore, path: string, max: number): Promise<st
   }
 }
 
+/**
+ * `load_info.json`'s text, or `null` for one over the size limit, which isn't read. The card
+ * still has a manifest then: callers must not take it for a card without one.
+ */
+export async function readManifestFile(
+  store: CardStore,
+  { path, size = 0 }: CardEntry,
+): Promise<string | null> {
+  const max = LIMITS.manifestMaxBytes
+  if (size > max) return null
+  // Bounded for a listing that gave no size.
+  const bytes = await store.readRange(path, 0, max + 1)
+  return bytes.byteLength > max ? null : new TextDecoder().decode(bytes)
+}
+
 export async function readCardSets(
   store: CardStore,
   entries: readonly CardEntry[],

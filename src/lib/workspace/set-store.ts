@@ -14,7 +14,7 @@ import {
   type SetStore,
   type SetVersion,
 } from '@/lib/sets/types'
-import { openWorkspaceDb, type SetRow, type WorkspaceDb } from './db'
+import { workspaceDb, type SetRow, type WorkspaceDb } from './db'
 import { toWorkspaceError, WorkspaceError } from './errors'
 
 const CHANNEL = 'md7-editor.sets'
@@ -43,10 +43,9 @@ export class IdbSetStore implements SetStore {
   /** The revision each record handed out was read at, by its `origin`. */
   readonly #read = new WeakMap<SetRecord['origin'], number>()
 
-  /** `db` defaults to `openWorkspaceDb()`. */
+  /** `db` is for tests; see `workspaceDb`. */
   constructor(options: { db?: Promise<WorkspaceDb>; now?: () => number } = {}) {
-    let opened = options.db
-    this.#db = () => (opened ??= openWorkspaceDb())
+    this.#db = workspaceDb(options.db)
     this.#now = options.now ?? Date.now
   }
 

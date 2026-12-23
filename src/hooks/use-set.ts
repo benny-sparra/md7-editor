@@ -10,6 +10,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { ownValue } from '@/lib/own-value'
 import { parentPath, type CardEntry } from '@/lib/card/card-store'
 import { emptyLoadInfo, utf8Length } from '@/lib/card/parse'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
@@ -120,12 +121,13 @@ async function keepNewer(store: SetStore, mine: SetRecord, theirs: SetRecord) {
 
 /** `files` without paths the manifest no longer uses. */
 function usedFiles(info: LoadInfo, files: Readonly<Record<string, string>>) {
-  const used: Record<string, string> = {}
+  const used = new Map<string, string>()
   for (const path of manifestPaths(info)) {
     const key = path.toLowerCase()
-    if (files[key] !== undefined) used[key] = files[key]
+    const id = ownValue(files, key)
+    if (id !== undefined) used.set(key, id)
   }
-  return used
+  return Object.fromEntries(used)
 }
 
 export function useSet(
@@ -366,7 +368,7 @@ export function useSet(
 
   const paths = useMemo(() => (info ? manifestPaths(info) : []), [info])
   const loading = paths.some((path) => {
-    const id = files[path.toLowerCase()]
+    const id = ownValue(files, path.toLowerCase())
     return id !== undefined && !samples.has(id)
   })
   // Once a Set has loaded it stays ready: a sample bound later just shows no header until read.
@@ -383,7 +385,7 @@ export function useSet(
       if (sample !== undefined) result.set(path, sample?.md7.info ?? null)
     }
     for (const path of paths) {
-      if (files[path.toLowerCase()] === undefined) result.set(path.toLowerCase(), null)
+      if (ownValue(files, path.toLowerCase()) === undefined) result.set(path.toLowerCase(), null)
     }
     return result
   }, [files, samples, paths])
@@ -392,7 +394,7 @@ export function useSet(
     const listing: CardEntry[] = []
     const folders = new Set<string>()
     for (const path of paths) {
-      const sample = samples.get(files[path.toLowerCase()] ?? '')
+      const sample = samples.get(ownValue(files, path.toLowerCase()) ?? '')
       if (!sample) continue
       const missing: string[] = []
       for (let dir = parentPath(path); dir !== '' && !folders.has(dir); dir = parentPath(dir)) {
@@ -420,7 +422,7 @@ export function useSet(
   const source = useMemo<AudioSource>(
     () => ({
       read: (path) => {
-        const id = filesRef.current[path.toLowerCase()]
+        const id = ownValue(filesRef.current, path.toLowerCase())
         if (id === undefined) return Promise.reject(new WorkspaceError('not-found'))
         return library.readMd7(id)
       },
