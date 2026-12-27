@@ -31,6 +31,22 @@ test('closes a menu when its button is pressed again', async ({ page }) => {
   await expect(menu).toBeVisible()
 })
 
+test.describe('on a touchscreen', () => {
+  test.use({ hasTouch: true })
+
+  test('closes an info note when its icon is tapped again', async ({ page }) => {
+    await page.goto('/patches?emulator=0')
+    const button = page.getByRole('button', { name: 'About patch previews' })
+    const note = page.locator(`[id="${await button.getAttribute('popovertarget')}"]`)
+    await button.tap()
+    await expect(note).toBeVisible()
+    await button.tap()
+    await expect(note).toBeHidden()
+    await button.tap()
+    await expect(note).toBeVisible()
+  })
+})
+
 test('browses the factory patches', async ({ page }) => {
   await page.goto('/patches?emulator=0')
   // The 258 factory patches, and the nine example drums of a first visit's set.

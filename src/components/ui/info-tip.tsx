@@ -15,7 +15,7 @@ const TONES = {
  * details behind a warning. Uses the native popover, so Escape and clicking elsewhere close it;
  * the invoker is its implicit anchor for `position-area` (see `.info-tip` in `src/index.css`).
  * `hover` makes it a tooltip too: it also opens on mouse hover and focus, stays open while the
- * pointer is over it, and describes the button.
+ * pointer is over it, and describes the button. Touch has no hover, so there a second tap closes it.
  */
 export function InfoTip({
   children,
@@ -36,6 +36,7 @@ export function InfoTip({
   const invoker = useRef<HTMLButtonElement>(null)
   const tip = useRef<HTMLDivElement>(null)
   const hideTimer = useRef<number>(undefined)
+  const openBeforeTap = useRef(false)
 
   // `source` keeps the button as the anchor. jsdom has no popover API.
   const show = () => {
@@ -67,14 +68,25 @@ export function InfoTip({
         popoverTarget={id}
         aria-describedby={hover ? id : undefined}
         {...hovering}
+        // Read before the tap's own focus opens it, so the click knows a second tap from a first.
+        onPointerDown={
+          hover
+            ? (event) => {
+                openBeforeTap.current =
+                  event.pointerType !== 'mouse' && !!tip.current?.matches(':popover-open')
+              }
+            : undefined
+        }
         onFocus={hover ? show : undefined}
         onBlur={hover ? hide : undefined}
-        // Hover or focus has already opened it, so a click must not toggle it shut.
+        // Hover or focus has already opened it, so only a second tap closes it.
         onClick={
           hover
             ? (event) => {
                 event.preventDefault()
-                show()
+                if (openBeforeTap.current) hide()
+                else show()
+                openBeforeTap.current = false
               }
             : undefined
         }
