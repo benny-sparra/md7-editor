@@ -30,7 +30,7 @@ test('plays the first set’s pads from the welcome', async ({ page }) => {
   expect(await sounds()).toBe(0)
 
   // C4, the nearest pad on the left.
-  const drawing = welcome.locator('canvas')
+  const drawing = welcome.locator('canvas[data-pads]')
   const box = (await drawing.boundingBox())!
   await drawing.click({ position: { x: box.width * 0.506, y: box.height * 0.822 } })
   await expect.poll(sounds).toBe(1)

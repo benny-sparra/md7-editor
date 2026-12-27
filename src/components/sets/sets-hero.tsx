@@ -64,7 +64,7 @@ export function SetsHero({ set, onOpenGuide }: { set: SetController; onOpenGuide
           paused={paused}
           onPress={press}
           onRelease={release}
-          className="h-64 w-full md:absolute md:inset-0 md:h-full"
+          className="relative h-64 w-full md:absolute md:inset-0 md:h-full"
         />
         {/* The grooves fade out behind the text. */}
         <div

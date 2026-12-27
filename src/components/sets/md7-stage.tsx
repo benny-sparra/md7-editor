@@ -22,10 +22,11 @@ import {
   wells,
   type Vec2,
 } from '@/lib/md7-wireframe'
-import { cn } from '@/lib/utils'
 
 /** The longest step one frame takes, so a stalled frame doesn't jump the platters round. */
 const LONGEST_STEP_MS = 50
+/** The least time between frames while it only sways, which is too slow to need every one. */
+const SWAY_FRAME_MS = 45
 /** How fast each platter turns, in radians a second. */
 const PLATTER_SPEEDS = [0.48, -0.3] as const
 /** How long a struck pad stays lit, and how long its light takes to cross the grooves. */
@@ -34,6 +35,8 @@ const SPREAD_MS = 2400
 /** How far the light travels in a second, and the width of its front, in the model's units. */
 const SPREAD_SPEED = 1500
 const SPREAD_WIDTH = 230
+/** The floor's grooves, centred on the point the device turns about, so the sway leaves them be. */
+const FLOOR_RADII = Array.from({ length: 38 }, (_, index) => 500 + index * 74)
 /** Each pad's colour when it's struck, from C4 up. */
 const PAD_COLOURS = [
   '--color-tone-card',
@@ -84,6 +87,7 @@ export function Md7Stage({
   className,
 }: Md7StageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const floorRef = useRef<HTMLCanvasElement>(null)
   const latest = useRef({ playable, focused, paused, onPress, onRelease })
   const strikeRef = useRef<(key: number) => void>(() => {})
   const refreshRef = useRef<() => void>(() => {})
@@ -97,7 +101,9 @@ export function Md7Stage({
   useEffect(() => {
     const canvas = canvasRef.current
     const context = canvas?.getContext('2d')
-    if (!canvas || !context) return
+    const floor = floorRef.current
+    const floorContext = floor?.getContext('2d')
+    if (!canvas || !context || !floor || !floorContext) return
 
     const style = getComputedStyle(canvas)
     const token = (name: string) => style.getPropertyValue(name).trim() || '#f4f1ea'
@@ -120,6 +126,8 @@ export function Md7Stage({
     let frame = 0
     let strikes: { key: number; at: number }[] = []
     let stage: Stage = stageAt(0, 1, 1)
+    // Whether the floor was last painted with light on it, which the next painting clears.
+    let floorLit = false
 
     const trace = (points: readonly Vec2[], close = true) => {
       context.beginPath()
@@ -155,18 +163,35 @@ export function Md7Stage({
         const [x2, y2] = top[next(index)]
         return (x2 - x) * (base[index][1] - y) - (y2 - y) * (base[index][0] - x) > 0
       })
+      // The near walls as one shape, then their edges as one line: a platter has dozens.
+      context.beginPath()
       near.forEach((visible, index) => {
         if (!visible) return
-        const wall = [top[index], top[next(index)], base[next(index)], base[index]]
-        fill(wall, palette.surface)
-        stroke(wall, palette.surface, 1)
-        stroke([base[index], base[next(index)]], ink, width, false)
+        context.moveTo(...top[index])
+        context.lineTo(...top[next(index)])
+        context.lineTo(...base[next(index)])
+        context.lineTo(...base[index])
+        context.closePath()
       })
+      context.fillStyle = palette.surface
+      context.fill()
+      context.strokeStyle = palette.surface
+      context.lineWidth = 1
+      context.stroke()
+      context.beginPath()
       near.forEach((visible, index) => {
+        if (visible) {
+          context.moveTo(...base[index])
+          context.lineTo(...base[next(index)])
+        }
         if (visible !== near[(index + near.length - 1) % near.length]) {
-          stroke([top[index], base[index]], ink, width, false)
+          context.moveTo(...top[index])
+          context.lineTo(...base[index])
         }
       })
+      context.strokeStyle = ink
+      context.lineWidth = width
+      context.stroke()
       fill(top, palette.surface)
       stroke(top, ink, width)
       return top
@@ -184,13 +209,61 @@ export function Md7Stage({
       }
       return light * 0.6
     }
-    const groove = (outline: readonly Vec2[], y: number, light: number) => {
-      const points = place(stage, outline, y)
-      stroke(points, palette.groove, 1.1)
-      if (light < 0.02) return
-      context.globalAlpha = light
-      stroke(points, palette.light, 1.2 + light * 0.5)
-      context.globalAlpha = 1
+    /** Rings about a point: all of them in one stroke, then again each one that light falls on. */
+    const grooves = (
+      on: CanvasRenderingContext2D,
+      rings: readonly { outline: readonly Vec2[]; light: number }[],
+      height: number,
+    ) => {
+      const placed = rings.map(({ outline, light }) => ({
+        points: place(stage, outline, height),
+        light,
+      }))
+      const ring = (points: readonly Vec2[]) => {
+        points.forEach(([x, y], index) => (index ? on.lineTo(x, y) : on.moveTo(x, y)))
+        on.closePath()
+      }
+      on.beginPath()
+      for (const { points } of placed) ring(points)
+      on.strokeStyle = palette.groove
+      on.lineWidth = 1.1
+      on.stroke()
+      on.strokeStyle = palette.light
+      for (const { points, light } of placed) {
+        if (light < 0.02) continue
+        on.globalAlpha = light
+        on.lineWidth = 1.2 + light * 0.5
+        on.beginPath()
+        ring(points)
+        on.stroke()
+      }
+      on.globalAlpha = 1
+    }
+
+    /** Matches a canvas to its size on the page. True when it changed, which also clears it. */
+    const fit = (target: HTMLCanvasElement, width: number, height: number, density: number) => {
+      const pixelWidth = Math.round(width * density)
+      const pixelHeight = Math.round(height * density)
+      if (target.width === pixelWidth && target.height === pixelHeight) return false
+      target.width = pixelWidth
+      target.height = pixelHeight
+      return true
+    }
+
+    /** Paints the floor when its size or the light on it changes, not on every frame. */
+    const drawFloor = (now: number, width: number, height: number, density: number) => {
+      const resized = fit(floor, width, height, density)
+      const lit = strikes.length > 0 && !reduced?.matches
+      if (!resized && !lit && !floorLit) return
+      floorLit = lit
+      floorContext.setTransform(density, 0, 0, density, 0, 0)
+      floorContext.clearRect(0, 0, width, height)
+      floorContext.lineJoin = 'round'
+      const rings = FLOOR_RADII.map((radius) => ({
+        outline: circle(1015, 596, radius, 90),
+        light: lightAt(radius - 400, now),
+      }))
+      grooves(floorContext, rings, -bodyThickness)
     }
 
     const pad = (shape: StagePad, key: number | null, now: number) => {
@@ -222,10 +295,7 @@ export function Md7Stage({
       const width = canvas.clientWidth
       const height = canvas.clientHeight
       const density = window.devicePixelRatio || 1
-      const pixelWidth = Math.round(width * density)
-      const pixelHeight = Math.round(height * density)
-      if (canvas.width !== pixelWidth) canvas.width = pixelWidth
-      if (canvas.height !== pixelHeight) canvas.height = pixelHeight
+      fit(canvas, width, height, density)
       context.setTransform(density, 0, 0, density, 0, 0)
       context.clearRect(0, 0, width, height)
       context.lineJoin = 'round'
@@ -233,9 +303,7 @@ export function Md7Stage({
       stage = stageAt(elapsed, width, height)
       strikes = strikes.filter(({ at }) => now - at < SPREAD_MS)
 
-      for (let radius = 500; radius < 3300; radius += 74) {
-        groove(circle(1015, 596, radius, 90), -bodyThickness, lightAt(radius - 400, now))
-      }
+      drawFloor(now, width, height, density)
       solid(stageBody, -bodyThickness, 0, palette.ink)
       for (const slit of slits) stroke(place(stage, roundedRect(slit, 2), 0), palette.ink, 1)
       for (const well of wells) {
@@ -246,9 +314,11 @@ export function Md7Stage({
       platters.forEach(({ x, y, r }, index) => {
         const top = 14
         solid(circle(x, y, r, 64), 0, top, palette.ink)
-        for (let ring = 0.34; ring < 0.97; ring += 0.055) {
-          groove(circle(x, y, r * ring, 64), top, lightAt(ring * 900, now))
-        }
+        const rings = Array.from({ length: 12 }, (_, ring) => {
+          const reach = 0.34 + ring * 0.055
+          return { outline: circle(x, y, r * reach, 64), light: lightAt(reach * 900, now) }
+        })
+        grooves(context, rings, top)
         stroke(place(stage, circle(x, y, r * 0.26, 32), top), palette.ink, 1.2)
         const angle = angles[index]
         const mark = [0.72, 0.93].map((reach) =>
@@ -284,6 +354,10 @@ export function Md7Stage({
 
     const still = () => latest.current.paused || (reduced?.matches ?? false)
     const tick = (now: number) => {
+      if (strikes.length === 0 && last !== 0 && now - last < SWAY_FRAME_MS) {
+        frame = requestAnimationFrame(tick)
+        return
+      }
       const seconds = last === 0 ? 0 : Math.min(now - last, LONGEST_STEP_MS) / 1000
       last = now
       if (!still()) {
@@ -360,10 +434,13 @@ export function Md7Stage({
   }, [])
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className={cn('block touch-manipulation select-none', className)}
-    />
+    <div aria-hidden="true" className={className}>
+      <canvas ref={floorRef} className="absolute inset-0 block size-full" />
+      <canvas
+        ref={canvasRef}
+        data-pads
+        className="absolute inset-0 block size-full touch-manipulation select-none"
+      />
+    </div>
   )
 }
