@@ -53,8 +53,8 @@ will do.
 - Unofficial and independent. The owner chose not to show a not-affiliated line in the footer. It
   never uses the Mach Devices logo, wordmark or product photos, and never presents itself as
   theirs.
-- Footer project links: the GitHub repository (github.com/benny-sparra/md7-editor) and its
-  new-issue page.
+- Footer project links: the GitHub repository (github.com/benny-sparra/md7-editor), its new-issue
+  page and its privacy page.
 
 ## Evidence on Hand
 

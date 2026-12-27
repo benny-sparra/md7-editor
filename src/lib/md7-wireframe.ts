@@ -7,10 +7,10 @@
   case.
 */
 
-type Vec2 = readonly [number, number]
+export type Vec2 = readonly [number, number]
 type Vec3 = readonly [number, number, number]
 /** x, y, width, height, corner radius, in photo pixels. */
-type Rect = readonly [number, number, number, number, number]
+export type Rect = readonly [number, number, number, number, number]
 
 export type WireframeView = {
   /** Tilt of the camera above the panel, in radians. */
@@ -30,23 +30,32 @@ export type WireLine = readonly [
 ]
 
 const centre = { x: 1015, y: 596 }
-const bodyThickness = 70
-const body: Rect = [95, 42, 1840, 1108, 44]
-const platters = [
+export const bodyThickness = 70
+export const body: Rect = [95, 42, 1840, 1108, 44]
+export const platters = [
   { x: 575, y: 395, r: 322 },
   { x: 1456, y: 393, r: 323 },
 ] as const
 const platterTop = 6
-const wells: Rect[] = [
+export const wells: Rect[] = [
   [218, 735, 404, 195, 16],
   [815, 730, 1100, 200, 16],
 ]
-const upperKeys = [323, 520, 916, 1115, 1313]
-const upperKey = { y: 752, w: 172, h: 166, top: 26, base: -3 }
-const screen: Rect = [1462, 760, 415, 137, 8]
-const lowerKey = { first: 227, pitch: 197.5, count: 9, y: 942, w: 186, h: 184, top: 34, base: 0 }
-const buttons = [912, 1017, 1121].map((x) => ({ x, y: 665, r: 27 }))
-const slits: Rect[] = [
+export const upperKeys = [323, 520, 916, 1115, 1313]
+export const upperKey = { y: 752, w: 172, h: 166, top: 26, base: -3 }
+export const screen: Rect = [1462, 760, 415, 137, 8]
+export const lowerKey = {
+  first: 227,
+  pitch: 197.5,
+  count: 9,
+  y: 942,
+  w: 186,
+  h: 184,
+  top: 34,
+  base: 0,
+}
+export const buttons = [912, 1017, 1121].map((x) => ({ x, y: 665, r: 27 }))
+export const slits: Rect[] = [
   [165, 318, 14, 154, 7],
   [1851, 316, 14, 154, 7],
 ]
@@ -86,11 +95,11 @@ type Loop = {
   top: number
 }
 
-function toModel(px: number, py: number): Vec2 {
+export function toModel(px: number, py: number): Vec2 {
   return [px - centre.x, centre.y - py]
 }
 
-function roundedRect([x, y, w, h, r]: Rect, segments: number): Vec2[] {
+export function roundedRect([x, y, w, h, r]: Rect, segments: number): Vec2[] {
   const radius = Math.min(r, w / 2, h / 2)
   const corners: Vec3[] = [
     [x + w - radius, y + radius, -90],
@@ -108,7 +117,7 @@ function roundedRect([x, y, w, h, r]: Rect, segments: number): Vec2[] {
   return points
 }
 
-function circle(x: number, y: number, r: number, count: number): Vec2[] {
+export function circle(x: number, y: number, r: number, count: number): Vec2[] {
   return Array.from({ length: count }, (_, index) => {
     const angle = (index / count) * Math.PI * 2
     return toModel(x + Math.cos(angle) * r, y + Math.sin(angle) * r)
@@ -169,9 +178,9 @@ let cachedLoops: Loop[] | undefined
 const loops = () => (cachedLoops ??= buildLoops())
 
 /** The case turns about its middle, not its top. */
-const lift = bodyThickness / 2
+export const lift = bodyThickness / 2
 
-function rotate([x, y, z]: Vec3, { pitch, yaw }: WireframeView): Vec3 {
+export function rotate([x, y, z]: Vec3, { pitch, yaw }: WireframeView): Vec3 {
   const cosYaw = Math.cos(yaw)
   const sinYaw = Math.sin(yaw)
   const turnedX = x * cosYaw + z * sinYaw
@@ -181,12 +190,12 @@ function rotate([x, y, z]: Vec3, { pitch, yaw }: WireframeView): Vec3 {
   return [turnedX, y * cosPitch + turnedZ * sinPitch, -y * sinPitch + turnedZ * cosPitch]
 }
 
-type Camera = { distance: number; scale: number; x: number; y: number }
+export type Camera = { distance: number; scale: number; x: number; y: number }
 
 const cameraDistance = 4200
 const unitCamera: Camera = { distance: cameraDistance, scale: 1, x: 0, y: 0 }
 
-function project([x, y, z]: Vec3, camera: Camera): Vec2 {
+export function project([x, y, z]: Vec3, camera: Camera): Vec2 {
   const shrink = camera.distance / (camera.distance + z)
   return [camera.x + x * camera.scale * shrink, camera.y - y * camera.scale * shrink]
 }

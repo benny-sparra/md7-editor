@@ -16,9 +16,9 @@ Only the live site and the `main` branch are supported. There are no released ve
 
 ## Scope
 
-The editor runs entirely in the browser. It has no server, no accounts and no analytics, and it
-sends nothing off the device: cards, samples and settings stay in the browser's own storage and in
-the folders you open. Problems worth reporting include:
+The editor runs entirely in the browser. It has no server and no accounts. Cards, samples and
+settings stay in the browser's own storage and in the folders you open; the live site sends only
+anonymous page views, which you can turn off ([PRIVACY.md](PRIVACY.md)). Problems worth reporting include:
 
 - a card folder, `load_info.json`, zip, WAV or AIFF file that makes the editor read or write
   outside the folder you chose, run script, or lose data you didn't ask it to change;

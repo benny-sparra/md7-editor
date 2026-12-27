@@ -499,6 +499,9 @@ const enGB = {
     persisted: 'Kept safe',
     notPersisted: 'May be cleared when the disk is low',
     persist: 'Keep my data',
+    visits: 'Visits',
+    countVisits: 'Count my visits',
+    visitsHelp: 'Anonymous page views show which screens are used. Your files are never sent.',
   },
   footer: {
     local: 'Runs in your browser: your card and samples stay on this computer',
@@ -507,6 +510,7 @@ const enGB = {
     logCount_other: '{{count}} messages',
     github: 'GitHub',
     issue: 'Report an issue',
+    privacy: 'Privacy',
   },
   deviceModes: {
     /** As the MD-7's own screen names them. */
@@ -532,15 +536,17 @@ const enGB = {
       lead: 'Shape the sounds on your Mach Devices MD-7 here, then carry them over on an SD card.',
       steps: 'Getting started',
       learn: 'Learn',
-      learnBody:
-        'See each mode as the MD-7 shows it, even without one connected. Turn on Show help for notes on what things do and how to change them.',
+      learnBody: 'See each mode as the MD-7 shows it, even without one connected.',
       openScreen: 'Open MD-7 Screen',
       build: 'Build',
-      buildBody:
-        'A set is one load for the MD-7: its samples and its kit. Start a new one, or bring in a card or a shared zip, then shape it on the Pads, Samples and Synth screens.',
+      buildBody: 'Put your samples and kit in a set.',
       apply: 'Apply',
-      applyBody:
-        'Sets save in this browser as you go. When one’s ready, write it to an SD card; nothing reaches a card until you do.',
+      applyBody: 'Write the set to an SD card. Nothing reaches a card until you do.',
+      pads: 'Play the active set’s pads',
+      play: 'Play the pads: click them, or press {{first}} to {{last}}.',
+      nothingToPlay: 'Put samples on this set’s pads to play them here.',
+      pause: 'Pause the animation',
+      resume: 'Play the animation',
     },
     list: 'Your sets',
     choose: 'Active set',

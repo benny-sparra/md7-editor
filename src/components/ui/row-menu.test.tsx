@@ -44,6 +44,18 @@ describe('RowMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
+  it('closes, and stays closed, when the trigger is pressed again', async () => {
+    const user = userEvent.setup()
+    const { trigger } = renderMenu()
+    await user.click(trigger)
+    // The browser focuses the first item on opening; jsdom has no popover to do it.
+    screen.getAllByRole('menuitem')[0]!.focus()
+
+    await user.click(trigger)
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  })
+
   it('moves through the items with the arrow keys, Home and End, and Escape returns focus', async () => {
     const user = userEvent.setup()
     const { trigger, clear } = renderMenu()
