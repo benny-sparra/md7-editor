@@ -20,6 +20,7 @@ import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { usePadRipples } from '@/hooks/use-pad-ripples'
 import { usePeaks } from '@/hooks/use-peaks'
 import { useSlots, type SlotsState } from '@/hooks/use-slots'
+import { ownValue } from '@/lib/own-value'
 import { KIT_FIRST_NOTE, KIT_KEYS, type SlotNumber } from '@/lib/card/types'
 import { CC_ALL_NOTES_OFF } from '@/lib/midi/parse'
 import { matchesEveryWord, searchWords } from '@/lib/text-search'
@@ -160,7 +161,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
 
   /** Tags… in a key's menu, which needs the key's file to be a Library sample. */
   const tagsItem = (file: string, name: string | null) => {
-    const sampleId = set.state.files[file.toLowerCase()]
+    const sampleId = ownValue(set.state.files, file.toLowerCase())
     return sampleId
       ? {
           label: t('tagPicker.button'),
@@ -183,7 +184,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
   }
   /** The Library sample behind a slot, if its file is one. */
   const sampleOf = (row: (typeof used)[number]) => {
-    const id = set.state.files[row.record.file.toLowerCase()]
+    const id = ownValue(set.state.files, row.record.file.toLowerCase())
     return id === undefined ? undefined : setSamples.samples.get(id)
   }
   const crateOptions = tagCrates(used.flatMap((row) => sampleOf(row) ?? []))
@@ -212,7 +213,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
   }
   // The chosen pad's slot, when something is in it.
   const chosen = used.find((row) => row.slot === pad.slot)
-  const chosenSample = chosen && set.state.files[chosen.record.file.toLowerCase()]
+  const chosenSample = chosen && ownValue(set.state.files, chosen.record.file.toLowerCase())
   /** Closes the editor. An unsaved edit has been let go by now. */
   const shutEditor = () => {
     leaving.current = null

@@ -2134,6 +2134,7 @@ const enGB = {
     workspace: {
       'not-found': 'That sample is no longer in the library.',
       conflict: 'The set was changed somewhere else, such as in another tab.',
+      outdated: 'A newer version of the app has updated your saved data. Reload the page.',
       quota: 'The browser has run out of storage for the library.',
       unavailable: 'Browser storage isn’t available (private browsing may block it).',
       unknown: 'The library couldn’t be read or written.',

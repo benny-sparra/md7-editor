@@ -1,15 +1,14 @@
 /** Starred card files, in the workspace database's `sampleFavourites` store. */
-import { openWorkspaceDb, type WorkspaceDb } from './db'
+import { workspaceDb, type WorkspaceDb } from './db'
 import { toWorkspaceError } from './errors'
 import type { SampleFavouriteStore } from './types'
 
 export class IdbSampleFavouriteStore implements SampleFavouriteStore {
   readonly #db: () => Promise<WorkspaceDb>
 
-  /** `db` defaults to `openWorkspaceDb()`. */
+  /** `db` is for tests; see `workspaceDb`. */
   constructor(db?: Promise<WorkspaceDb>) {
-    let opened = db
-    this.#db = () => (opened ??= openWorkspaceDb())
+    this.#db = workspaceDb(db)
   }
 
   async all(): Promise<string[]> {
