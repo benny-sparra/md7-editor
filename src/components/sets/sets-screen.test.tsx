@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { zipSync } from 'fflate'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -70,6 +70,63 @@ describe('SetsScreen', () => {
     // Pressing it again keeps the guide open; the nav's toggle closes it.
     await user.click(open)
     expect(screen.getByRole('complementary', { name: 'MD-7 Screen' })).toBeTruthy()
+  })
+
+  it('plays the active set’s pads from the welcome, as one tab stop', async () => {
+    const device = await twoSets()
+    await renderSets(device)
+    const user = userEvent.setup()
+    await waitFor(() => expect(radio('typical').checked).toBe(true))
+    const hero = screen.getByRole('region', { name: 'Welcome to the MD-7 Editor' })
+    const toolbar = within(hero).getByRole('toolbar', { name: 'Play the active set’s pads' })
+    const pads = within(toolbar).getAllByRole('button')
+    expect(pads).toHaveLength(13)
+    expect(pads.filter((pad) => pad.tabIndex === 0)).toHaveLength(1)
+    const full = pads.findIndex((pad) => pad.getAttribute('aria-disabled') === 'false')
+    expect(pads[full]!.textContent).toMatch(/^[A-G]♯?#?\d: .+/)
+
+    act(() => pads[0]!.focus())
+    await user.keyboard('{End}')
+    expect(document.activeElement).toBe(pads[12])
+    await user.keyboard('{Home}{ArrowRight}')
+    expect(document.activeElement).toBe(pads[1])
+
+    act(() => pads[full]!.focus())
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(device.audio[0]?.sources).toHaveLength(1))
+  })
+
+  it('says when the active set has no pads to play', async () => {
+    const device = fakeDevice()
+    await device.sets.put(emptySet())
+    await renderSets(device)
+    const toolbar = await screen.findByRole('toolbar', { name: 'Play the active set’s pads' })
+    expect(screen.getByText('Put samples on this set’s pads to play them here.')).toBeTruthy()
+    const pads = within(toolbar).getAllByRole('button')
+    expect(pads.every((pad) => pad.getAttribute('aria-disabled') === 'true')).toBe(true)
+    expect(pads[0]!.textContent).toBe('C4: Empty')
+  })
+
+  it('pauses the welcome’s animation from the keyboard', async () => {
+    await renderSets(await twoSets())
+    const user = userEvent.setup()
+    act(() => screen.getByRole('button', { name: 'Pause the animation' }).focus())
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('button', { name: 'Play the animation' })).toBe(document.activeElement)
+  })
+
+  it('draws each set’s record with a groove for each sample, hidden from screen readers', async () => {
+    const list = await renderSets(await twoSets())
+    const [typical, empty] = within(list)
+      .getAllByRole('listitem')
+      .map((item) => item.querySelector('[data-set-record]')!)
+    expect(typical!.getAttribute('aria-hidden')).toBe('true')
+    expect(typical!.querySelectorAll('[data-groove]').length).toBeGreaterThan(0)
+    expect(empty!.querySelectorAll('[data-groove]')).toHaveLength(0)
+    // The grooves take the samples' shapes once the Library has been read.
+    const drawn = () => typical!.querySelector('[data-groove]')!.getAttribute('d')
+    const before = drawn()
+    await waitFor(() => expect(drawn()).not.toBe(before))
   })
 
   it('has only Your sets under the welcome with no card open, with the ways to open one in its menu', async () => {

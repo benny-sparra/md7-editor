@@ -118,6 +118,8 @@
   --animate-platter: platter 1.8s linear infinite;
   /* A third of that, so a live link in the header turns calmly rather than looking busy. */
   --animate-platter-slow: platter 5.4s linear infinite;
+  /* A set's record, held still until its item is pointed at. */
+  --animate-record: platter 5.4s linear infinite paused;
   @keyframes platter {
     to {
       transform: rotate(360deg);
