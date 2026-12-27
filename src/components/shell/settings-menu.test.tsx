@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
@@ -11,7 +11,11 @@ import { MidiAccessError } from '@/lib/midi/midi-access'
 import { HeaderMidiStatus } from '@/components/shell/header-midi-status'
 import { SettingsMenu } from '@/components/shell/settings-menu'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllEnvs()
+  localStorage.clear()
+})
 
 const card = { state: { status: 'closed' } } as unknown as CardController
 const set = {} as SetController
@@ -51,5 +55,37 @@ describe('SettingsMenu MD-7 link', () => {
     within(link).getByRole('button', { name: 'Connect MIDI' }).focus()
     await user.keyboard('{Enter}')
     expect(await within(link).findByRole('combobox', { name: 'MIDI input' })).toBeTruthy()
+  })
+})
+
+describe('SettingsMenu visits', () => {
+  const open = () =>
+    render(
+      <DeviceProvider device={fakeDevice()}>
+        <Shell />
+      </DeviceProvider>,
+    )
+
+  it('has a switch, worked from the keyboard, that remembers opting out', async () => {
+    vi.stubEnv('VITE_CF_BEACON_TOKEN', 'test-token')
+    open()
+    const visits = () =>
+      within(screen.getByRole('region', { name: 'Visits' })).getByRole<HTMLInputElement>('switch', {
+        name: 'Count my visits',
+      })
+    expect(visits().checked).toBe(true)
+    visits().focus()
+    await userEvent.setup().keyboard(' ')
+    expect(visits().checked).toBe(false)
+
+    cleanup()
+    open()
+    expect(visits().checked).toBe(false)
+  })
+
+  it('leaves the switch out of a build that counts nothing', () => {
+    vi.stubEnv('VITE_CF_BEACON_TOKEN', '')
+    open()
+    expect(screen.queryByRole('region', { name: 'Visits' })).toBeNull()
   })
 })

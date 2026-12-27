@@ -499,6 +499,9 @@ const enGB = {
     persisted: 'Kept safe',
     notPersisted: 'May be cleared when the disk is low',
     persist: 'Keep my data',
+    visits: 'Visits',
+    countVisits: 'Count my visits',
+    visitsHelp: 'Anonymous page views show which screens are used. Your files are never sent.',
   },
   footer: {
     local: 'Runs in your browser: your card and samples stay on this computer',
@@ -507,6 +510,7 @@ const enGB = {
     logCount_other: '{{count}} messages',
     github: 'GitHub',
     issue: 'Report an issue',
+    privacy: 'Privacy',
   },
   deviceModes: {
     /** As the MD-7's own screen names them. */

@@ -39,7 +39,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   pointer turns them by dragging up or down, with `Shift` for fine steps. Each sample slot's
   actions, and the card's rescan, open and close, sit in a menu behind a ⋮ button: the arrow
   keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
-  The card's backups are in the editor settings.
+  The card's backups are in the editor settings, as is the switch that stops visits being counted.
 - **MIDI link.** If the browser already allows MIDI with SysEx, the app connects as it opens, without a
   prompt. Until access is granted, the MIDI connection region at the end of the screen nav holds a
   Connect MIDI button, described as asking the browser to let the site control MIDI devices; once

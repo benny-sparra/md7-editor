@@ -74,13 +74,17 @@ as the deploy command, and `dist/` is what gets published. There is no Worker co
   request for a chunk an old deployment named never gets the editor back in its place.
 - **Headers:** `public/_headers` sets the security headers, allowing Web MIDI and no other
   permission, and caches the hashed files in `assets/` for a year. Its Content Security Policy
-  keeps scripts, styles, fonts, images and requests on the site's own origin; the fonts are served
-  from `src/assets/fonts`.
+  keeps scripts, styles, fonts, images and requests on the site's own origin, except for Cloudflare
+  Web Analytics; the fonts are served from `src/assets/fonts`.
   `src/test/security-headers.test.ts` holds every value, so a new remote origin means changing
   both files on purpose.
 - **Production branch only:** Workers Builds publishes every build it makes to the live site, so the
   build fails when Cloudflare is building any branch other than `main` (`WORKERS_CI_BRANCH`). Also
   switch off builds for other branches in the Worker's build settings.
+- **Page views:** set the build variable `VITE_CF_BEACON_TOKEN` to the site's token in Cloudflare Web
+  Analytics to count page views. Without it, as in local builds and tests, the page loads nothing
+  from there. Choose the JS snippet installation in Cloudflare, not the automatic setup, which would
+  ignore the visitor's opt-out.
 
 To try the production setup locally:
 
@@ -91,6 +95,12 @@ npm run build
 ```bash
 npx wrangler dev
 ```
+
+## Privacy
+
+The live site counts page views with cookie-free Cloudflare Web Analytics, which you can turn off in
+the editor's settings. Your cards, samples, sets and MIDI are never sent anywhere. See
+[PRIVACY.md](PRIVACY.md).
 
 ## Licence
 
