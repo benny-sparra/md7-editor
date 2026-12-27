@@ -165,7 +165,7 @@ describe('App shell', () => {
     const settings = screen.getByRole('dialog', { name: 'Settings' })
     const language = within(settings).getByRole('combobox', { name: 'Language' })
     expect(language).toHaveProperty('disabled', false)
-    await user.selectOptions(language, 'American English')
+    await user.selectOptions(language, 'English (US)')
 
     // Spellings change; every other string reads from British English.
     expect(await screen.findByRole('switch', { name: 'Favorites only' })).toBeTruthy()

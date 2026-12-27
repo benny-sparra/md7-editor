@@ -19,7 +19,7 @@ import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { changeLocale } from '@/i18n'
-import { supportedLocales, type SupportedLocale } from '@/i18n/locale'
+import { localeNames, supportedLocales, type SupportedLocale } from '@/i18n/locale'
 import { persistStorage, storageStatus, type StorageStatus } from '@/lib/device/browser-status'
 import { canCountPageViews, countsPageViews, setCountsPageViews } from '@/lib/device/page-views'
 import { cn } from '@/lib/utils'
@@ -69,14 +69,6 @@ function Section({
   )
 }
 
-function languageName(locale: string) {
-  try {
-    return new Intl.DisplayNames([locale], { type: 'language' }).of(locale) ?? locale
-  } catch {
-    return locale
-  }
-}
-
 function LanguageSection() {
   const { t, i18n } = useTranslation()
   const id = useId()
@@ -92,8 +84,8 @@ function LanguageSection() {
         onChange={(event) => void changeLocale(event.target.value as SupportedLocale)}
       >
         {supportedLocales.map((locale) => (
-          <option key={locale} value={locale}>
-            {languageName(locale)}
+          <option key={locale} value={locale} lang={locale}>
+            {localeNames[locale]}
           </option>
         ))}
       </select>

@@ -103,15 +103,16 @@ export function AppHeader({
         </div>
         <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
           <ScreenTile open={screenOpen} onToggle={onToggleScreen} />
-          {/* A fixed width, so the header doesn't shift as sets with longer names are picked. The
-              emulator's extra button needs more. */}
+          {/* As wide as the buttons need in this language, and never narrower than this. The Set's
+              own name doesn't count, so the header doesn't shift as sets with longer names are
+              picked. The emulator's extra button needs more. */}
           <div
             className={cn(
-              'flex min-w-0 flex-1 gap-2 sm:flex-none sm:flex-col',
-              device.emulator ? 'sm:w-64' : 'sm:w-52',
+              'flex flex-1 gap-2 max-sm:min-w-0 sm:flex-none sm:flex-col',
+              device.emulator ? 'sm:min-w-64' : 'sm:min-w-52',
             )}
           >
-            <div className="min-w-0 flex-1 sm:flex-none">
+            <div className="min-w-0 flex-1 sm:w-0 sm:min-w-full sm:flex-none">
               <SetSwitcher sets={sets} set={set} card={card} standings={standings} />
             </div>
             <div className="flex gap-2">

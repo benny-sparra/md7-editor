@@ -268,7 +268,9 @@ third party, so treat that as a goal the checks below enforce, not a certified c
 - **Motion.** With reduced motion requested, the platter discs and a patch's wave stand still, the wave and its grooves don't light with the sound, screens appear
   without sliding in, struck keys and pads send out no ring, and the nav and mode-switch indicators snap into place.
 - **Language.** Every string comes from the locale files and the page's `lang` attribute follows
-  the chosen language. British and American English are available so far.
+  the chosen language. British and American English, French, Spanish, German,
+  Brazilian Portuguese, Ukrainian and Simplified Chinese are available, and each option in the
+  Language list is named and marked up in its own language.
 - **Playing patches.** The Synth screen has 13 keys under the shown patch's wave, which play that
   patch; a user patch's sample plays at each key's pitch. A key sounds
   for as long as it's held: with `Space` or `Enter`, or with a pointer, even one that slides off
