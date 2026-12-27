@@ -524,6 +524,34 @@ export default {
     visitsHelp:
       'Anonyme Seitenaufrufe zeigen, welche Ansichten genutzt werden. Deine Dateien werden nie gesendet.',
   },
+  workspaceBackup: {
+    help: 'Eine Datei mit allen Samples, Sets, Tags und bearbeiteten Sounds, zum Aufbewahren oder zum Öffnen in einem anderen Browser.',
+    create: 'Sichern',
+    restore: 'Sicherung wiederherstellen…',
+    input: 'Sicherung zum Wiederherstellen',
+    busy: 'Warte, bis das Sichern oder Wiederherstellen fertig ist.',
+    creating: 'Wird gesichert…',
+    created: 'In {{file}} gesichert.',
+    leftOut_one: 'Darin fehlt {{count}} Sample, dessen Audio fehlt oder beschädigt ist: {{names}}.',
+    leftOut_other:
+      'Darin fehlen {{count}} Samples, deren Audio fehlt oder beschädigt ist: {{names}}.',
+    createFailed: 'Die Sicherung wurde nicht erstellt.',
+    opening: 'Sicherung wird gelesen…',
+    openFailed: 'Die Sicherung wurde nicht geöffnet.',
+    title: 'Sicherung wiederherstellen',
+    from: 'Erstellt am {{time}}, mit:',
+    samples_one: '{{count}} Sample',
+    samples_other: '{{count}} Samples',
+    sets_one: '{{count}} Set',
+    sets_other: '{{count}} Sets',
+    patches_one: '{{count}} Sound mit Stern, Tag oder Bearbeitung',
+    patches_other: '{{count}} Sounds mit Stern, Tag oder Bearbeitung',
+    adds: 'Der Inhalt kommt zu dem hinzu, was hier ist. Nichts von dir wird gelöscht oder überschrieben. Ein Set, das vom hiesigen abweicht, wird daneben hinzugefügt. Danach lädt die Seite neu.',
+    confirm: 'Wiederherstellen',
+    restoring: 'Wird wiederhergestellt…',
+    restoreFailed: 'Es wurde nichts wiederhergestellt, und was hier war, ist unverändert.',
+    restored: 'Sicherung wiederhergestellt.',
+  },
   footer: {
     local: 'Läuft in deinem Browser: Karte und Samples bleiben auf diesem Computer',
     log: 'MIDI-Protokoll',
@@ -2231,6 +2259,17 @@ export default {
       quota: 'Der Browser hat keinen Speicherplatz mehr für die Bibliothek.',
       unavailable: 'Der Browserspeicher ist nicht verfügbar (privates Surfen kann ihn blockieren).',
       unknown: 'Die Bibliothek konnte nicht gelesen oder beschrieben werden.',
+    },
+    backup: {
+      'not-a-backup': 'Die Datei ist keine Sicherung aus diesem Editor.',
+      'too-new':
+        'Sie wurde mit einer neueren Version des Editors erstellt. Lade die Seite neu und versuche es noch einmal.',
+      repacked:
+        'Sie wurde entpackt und neu gepackt. Verwende die Datei so, wie sie heruntergeladen wurde.',
+      damaged: 'Die Datei ist beschädigt oder unvollständig.',
+      'too-large': 'Sie enthält mehr, als in eine Sicherung passt.',
+      'no-space': 'Der Browser hat nicht genug Speicherplatz für ihre Samples.',
+      busy: 'Ein anderer Tab stellt gerade eine Sicherung wieder her. Warte, bis er fertig ist.',
     },
     midi: {
       unsupported: 'Dieser Browser unterstützt Web MIDI nicht. Nutze Chrome oder Edge.',

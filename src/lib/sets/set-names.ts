@@ -3,6 +3,9 @@
  * exported and imported again keeps its name.
  */
 
+/** Where the example kit's samples go on a card, which is how its Set is told from the user's. */
+export const STARTER_FOLDER = 'kits/starter/'
+
 /** The name a zip gives the Set it holds: its file name without `.zip`, trimmed. */
 export function setNameFromFile(fileName: string): string {
   return fileName.replace(/\.zip$/i, '').trim()

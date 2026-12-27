@@ -23,6 +23,7 @@ facts come from `docs/reference/`.
 | [sound-library.md](sound-library.md)                   | Built, then removed: a library of other people's DX7 voices                                   |
 | [bank-import.md](bank-import.md)                       | Shelved: open your own DX7 and Juno-106 banks                                                 |
 | [side-slot-ideas.md](side-slot-ideas.md)               | Ideas: using the MD-7's two side slots in the design                                          |
+| [workspace-backup.md](workspace-backup.md)             | One file that backs up and restores everything the browser keeps: built                       |
 
 ## 1. Approach: headless first, look later
 

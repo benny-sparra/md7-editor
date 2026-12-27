@@ -27,7 +27,7 @@ import type {
   StorageUsage,
 } from './types'
 
-const MD7_FILE = 'md7.wav'
+export const MD7_FILE = 'md7.wav'
 
 export interface OpfsIdbSampleLibraryOptions {
   /** For tests; see `workspaceDb`. */

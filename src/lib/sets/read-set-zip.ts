@@ -66,7 +66,7 @@ interface ZipEntry {
 }
 
 /** The entry's path inside the zip, or null when it would leave the zip's root. */
-function safePath(name: string): string | null {
+export function safePath(name: string): string | null {
   const path = name.replaceAll('\\', '/')
   if (path.startsWith('/') || /^[A-Za-z]:/.test(path) || path.includes('\0')) return null
   const segments = path.split('/').filter((segment) => segment !== '' && segment !== '.')

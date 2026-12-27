@@ -71,7 +71,8 @@ function readActiveId(): SetId | null {
   }
 }
 
-function writeActiveId(id: SetId | null) {
+/** Keeps the active Set's id for the next load, without telling the Sets already on screen. */
+export function writeActiveId(id: SetId | null) {
   try {
     if (id === null) globalThis.localStorage?.removeItem(ACTIVE_SET_KEY)
     else globalThis.localStorage?.setItem(ACTIVE_SET_KEY, id)

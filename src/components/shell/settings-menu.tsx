@@ -15,6 +15,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useBackup, type BackupController } from '@/hooks/use-backup'
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
@@ -29,6 +30,7 @@ import { SweepGauge } from '@/components/ui/disc'
 import { Switch } from '@/components/ui/switch'
 import { CardBackup } from '@/components/card/card-backup'
 import { Md7Link } from './md7-link'
+import { BackupButtons, BackupStatus } from './workspace-backup'
 
 type SectionIcon = ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean }>
 
@@ -93,7 +95,14 @@ function LanguageSection() {
   )
 }
 
-function StorageSection() {
+function StorageSection({
+  backup,
+  onStart,
+}: {
+  backup: BackupController
+  /** Closes the settings, which would cover the toasts and the dialog. */
+  onStart: () => void
+}) {
   const { t, i18n } = useTranslation()
   const [status, setStatus] = useState<StorageStatus | null | 'loading'>('loading')
 
@@ -154,6 +163,7 @@ function StorageSection() {
           </div>
         )}
       </div>
+      {backup.state.available && <BackupButtons backup={backup} onStart={onStart} />}
     </Section>
   )
 }
@@ -193,6 +203,7 @@ export function SettingsMenu({
   set: SetController
 }) {
   const { t } = useTranslation()
+  const backup = useBackup(set)
   const triggerRef = useRef<HTMLSpanElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
@@ -248,6 +259,11 @@ export function SettingsMenu({
     }
   }, [open, onOpenChange])
 
+  const close = () => {
+    onOpenChange(false)
+    triggerRef.current?.querySelector('button')?.focus()
+  }
+
   return (
     <>
       <span ref={triggerRef} className="flex">
@@ -260,6 +276,7 @@ export function SettingsMenu({
           onClick={() => onOpenChange(!open)}
         />
       </span>
+      <BackupStatus backup={backup} />
       {open && (
         <div
           ref={panelRef}
@@ -281,10 +298,7 @@ export function SettingsMenu({
               className="ml-auto px-1.5"
               aria-label={t('common.close')}
               icon={<X size={16} aria-hidden />}
-              onClick={() => {
-                onOpenChange(false)
-                triggerRef.current?.querySelector('button')?.focus()
-              }}
+              onClick={close}
             />
           </div>
           <div className="relative flex min-h-0 flex-col gap-3 overflow-y-auto p-3">
@@ -301,7 +315,7 @@ export function SettingsMenu({
                 <CardBackup card={card} set={set} />
               </Section>
             )}
-            <StorageSection />
+            <StorageSection backup={backup} onStart={close} />
             {canCountPageViews() && <VisitsSection />}
           </div>
         </div>

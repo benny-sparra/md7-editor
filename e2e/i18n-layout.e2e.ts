@@ -54,12 +54,12 @@ async function expectFits(page: Page, view: string) {
   expect.soft(await clippedText(page), `${view} cuts off text`).toEqual([])
 }
 
+const setLanguage = (page: Page, locale: Locale) =>
+  page.addInitScript((language) => localStorage.setItem('md7-editor.language', language), locale)
+
 async function expectScreensFit(page: Page, locale: Locale) {
   const strings = locales[locale]
-  await page.addInitScript(
-    (language) => localStorage.setItem('md7-editor.language', language),
-    locale,
-  )
+  await setLanguage(page, locale)
   // The virtual MD-7 brings a set with samples, so the lists have something in them.
   for (const screen of screens) {
     await page.goto(`${screen}?emulator=1`)
@@ -75,6 +75,25 @@ async function expectScreensFit(page: Page, locale: Locale) {
   await expectFits(page, 'settings menu')
 }
 
+/** The settings and the restore dialog. The virtual MD-7 has no workspace, so it offers no backup. */
+async function expectBackupFits(page: Page, locale: Locale) {
+  const { app, workspaceBackup } = locales[locale]
+  await setLanguage(page, locale)
+  await page.goto('/?emulator=0')
+  await page.getByRole('button', { name: app.editorSettings }).click()
+  const backUp = page.getByRole('button', { name: workspaceBackup.create, exact: true })
+  await expect(backUp).toBeEnabled()
+  await expectFits(page, 'settings menu with backup')
+
+  const download = page.waitForEvent('download')
+  await backUp.click()
+  const file = await (await download).path()
+  await page.getByLabel(workspaceBackup.input).setInputFiles(file)
+  const dialog = page.getByRole('dialog', { name: workspaceBackup.title })
+  await expect(dialog.getByRole('listitem')).toHaveCount(3)
+  await expectFits(page, 'restore dialog')
+}
+
 for (const locale of Object.keys(locales) as Locale[]) {
   for (const [name, width] of [
     ['desktop', 1280],
@@ -83,6 +102,11 @@ for (const locale of Object.keys(locales) as Locale[]) {
     test(`fits ${locale} text on a ${name} screen`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await expectScreensFit(page, locale)
+    })
+
+    test(`fits ${locale} backup text on a ${name} screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await expectBackupFits(page, locale)
     })
   }
 }
@@ -93,5 +117,10 @@ for (const locale of ['de', 'uk'] as const) {
   test(`reflows ${locale} text at 320 px`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 })
     await expectScreensFit(page, locale)
+  })
+
+  test(`reflows ${locale} backup text at 320 px`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 })
+    await expectBackupFits(page, locale)
   })
 }

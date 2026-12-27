@@ -40,6 +40,11 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   actions, and the card's rescan, open and close, sit in a menu behind a ⋮ button: the arrow
   keys, `Home` and `End` move through it, and `Escape` closes it and returns focus to the button.
   The card's backups are in the editor settings, as is the switch that stops visits being counted.
+  The settings' Local storage section has Back up and Restore backup, for everything the browser keeps.
+  Either closes the settings and returns focus to their button; progress and results are toasts, and
+  while one runs both buttons are disabled and say why. Restore backup opens the file picker, then a dialog
+  that says what the backup holds and focuses its Close button, so `Enter` never restores by
+  accident. It can't be closed while it restores, then the page reloads and a toast says it's done.
 - **MIDI link.** If the browser already allows MIDI with SysEx, the app connects as it opens, without a
   prompt. Until access is granted, the MIDI connection region at the end of the screen nav holds a
   Connect MIDI button, described as asking the browser to let the site control MIDI devices; once

@@ -525,6 +525,35 @@ export default {
     visitsHelp:
       'Visualizações de página anônimas mostram quais telas são usadas. Seus arquivos nunca são enviados.',
   },
+  workspaceBackup: {
+    help: 'Um só arquivo com todos os samples, sets, tags e sons editados, para guardar em segurança ou abrir em outro navegador.',
+    create: 'Fazer backup',
+    restore: 'Restaurar backup…',
+    input: 'Backup a restaurar',
+    busy: 'Espere o backup ou a restauração terminar.',
+    creating: 'Fazendo backup…',
+    created: 'Backup salvo em {{file}}.',
+    leftOut_one:
+      'Ele não inclui {{count}} sample cujo áudio está faltando ou danificado: {{names}}.',
+    leftOut_other:
+      'Ele não inclui {{count}} samples cujo áudio está faltando ou danificado: {{names}}.',
+    createFailed: 'O backup não foi feito.',
+    opening: 'Lendo o backup…',
+    openFailed: 'O backup não foi aberto.',
+    title: 'Restaurar um backup',
+    from: 'Feito em {{time}}, com:',
+    samples_one: '{{count}} sample',
+    samples_other: '{{count}} samples',
+    sets_one: '{{count}} set',
+    sets_other: '{{count}} sets',
+    patches_one: '{{count}} som com estrela, tag ou edição',
+    patches_other: '{{count}} sons com estrela, tag ou edição',
+    adds: 'Ele é adicionado ao que está aqui, e nada seu é excluído nem substituído. Um set diferente do que está aqui é adicionado ao lado dele. A página recarrega ao terminar.',
+    confirm: 'Restaurar',
+    restoring: 'Restaurando…',
+    restoreFailed: 'Nada foi restaurado, e o que estava aqui não mudou.',
+    restored: 'Backup restaurado.',
+  },
   footer: {
     local: 'Roda no seu navegador: seu cartão e seus samples ficam neste computador',
     log: 'Registro MIDI',
@@ -2205,6 +2234,16 @@ export default {
       unavailable:
         'O armazenamento do navegador não está disponível (a navegação privada pode bloqueá-lo).',
       unknown: 'Não foi possível ler ou gravar a biblioteca.',
+    },
+    backup: {
+      'not-a-backup': 'O arquivo não é um backup feito por este editor.',
+      'too-new':
+        'Ele foi feito por uma versão mais nova do editor. Recarregue a página e tente de novo.',
+      repacked: 'Ele foi descompactado e compactado de novo. Use o arquivo como foi baixado.',
+      damaged: 'O arquivo está danificado ou incompleto.',
+      'too-large': 'Ele tem mais do que cabe em um backup.',
+      'no-space': 'O navegador não tem espaço para os samples dele.',
+      busy: 'Outra aba está restaurando um backup. Espere terminar.',
     },
     midi: {
       unsupported: 'Este navegador não oferece suporte a Web MIDI. Use o Chrome ou o Edge.',

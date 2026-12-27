@@ -7,6 +7,7 @@ import type { CardStore } from '@/lib/card/card-store'
 import type { MidiAccess, VirtualMd7 } from '@/lib/midi/midi-access'
 import type { PatchSynth } from '@/lib/patches/synth'
 import type { SetStore } from '@/lib/sets/types'
+import type { WorkspaceBackup } from '@/lib/workspace/backup'
 import type {
   CardSnapshotStore,
   PatchMetaStore,
@@ -72,8 +73,13 @@ export interface Device {
    * the demo card on the emulator.
    */
   readonly sets: SetStore
+  /**
+   * Backs up and restores everything the stores above keep. Loads when first asked for; `null` on
+   * the emulator, which keeps its Sets in memory.
+   */
+  readonly backup: (() => Promise<WorkspaceBackup>) | null
   /** Offers `bytes` to the user as a file download, such as a card backup zip. */
-  download(bytes: Uint8Array, fileName: string, type: string): void
+  download(bytes: Uint8Array | Blob, fileName: string, type: string): void
   /** A new audio context, or `null` when the browser has no Web Audio. Call from a user gesture. */
   createAudioContext(): AudioContextLike | null
   /**

@@ -176,6 +176,7 @@ export function createEmulatedDevice(options: EmulatedDeviceOptions = {}): Devic
     sampleFavourites: overrides.sampleFavourites ?? new IdbSampleFavouriteStore(),
     snapshots: overrides.snapshots ?? new IdbCardSnapshotStore(),
     sets,
+    backup: null,
     download: overrides.download ?? downloadFile,
     createAudioContext: overrides.createAudioContext ?? browserAudioContext,
     synth: overrides.synth ?? createSilentSynth(),
