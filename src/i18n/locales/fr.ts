@@ -527,6 +527,10 @@ export default {
     persisted: 'Données protégées',
     notPersisted: 'Peut être effacé si le disque est presque plein',
     persist: 'Conserver mes données',
+    visits: 'Visites',
+    countVisits: 'Compter mes visites',
+    visitsHelp:
+      'Des pages vues anonymes montrent quels écrans sont utilisés. Vos fichiers ne sont jamais envoyés.',
   },
   footer: {
     local:
@@ -536,6 +540,7 @@ export default {
     logCount_other: '{{count}} messages',
     github: 'GitHub',
     issue: 'Signaler un problème',
+    privacy: 'Confidentialité',
   },
   deviceModes: {
     name: {
@@ -560,15 +565,17 @@ export default {
       lead: 'Façonnez ici les sons de votre Mach Devices MD-7, puis transférez-les sur une carte SD.',
       steps: 'Premiers pas',
       learn: 'Découvrir',
-      learnBody:
-        'Voyez chaque mode tel que le MD-7 l’affiche, même sans en connecter un. Activez « Afficher l’aide » pour savoir à quoi sert chaque élément et comment le modifier.',
+      learnBody: 'Voyez chaque mode tel que le MD-7 l’affiche, même sans en connecter un.',
       openScreen: 'Ouvrir l’écran du MD-7',
       build: 'Créer',
-      buildBody:
-        'Un set est un chargement pour le MD-7 : ses samples et son kit. Créez-en un ou importez une carte ou un zip partagé, puis façonnez-le dans les écrans Pads, Samples et Synthé.',
+      buildBody: 'Réunissez vos samples et votre kit dans un set.',
       apply: 'Appliquer',
-      applyBody:
-        'Les sets s’enregistrent au fur et à mesure dans ce navigateur. Quand l’un est prêt, écrivez-le sur une carte SD ; rien n’atteint une carte avant cela.',
+      applyBody: 'Écrivez le set sur une carte SD. Rien n’atteint une carte avant cela.',
+      pads: 'Jouer les pads du set actif',
+      play: 'Jouez les pads : cliquez dessus ou appuyez sur les touches {{first}} à {{last}}.',
+      nothingToPlay: 'Placez des samples sur les pads de ce set pour les jouer ici.',
+      pause: 'Mettre l’animation en pause',
+      resume: 'Lire l’animation',
     },
     list: 'Vos sets',
     choose: 'Set actif',

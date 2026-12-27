@@ -494,6 +494,9 @@ export default {
     persisted: '已安全保存',
     notPersisted: '磁盘空间不足时可能被清除',
     persist: '保护我的数据',
+    visits: '访问',
+    countVisits: '统计我的访问',
+    visitsHelp: '匿名的页面浏览量显示哪些页面被使用。你的文件绝不会被发送。',
   },
   footer: {
     local: '在你的浏览器中运行：存储卡和采样都留在这台电脑上',
@@ -501,6 +504,7 @@ export default {
     logCount_other: '{{count}} 条消息',
     github: 'GitHub',
     issue: '报告问题',
+    privacy: '隐私',
   },
   deviceModes: {
     name: {
@@ -525,15 +529,17 @@ export default {
       lead: '在这里为你的 Mach Devices MD-7 制作声音，然后用 SD 卡带过去。',
       steps: '快速入门',
       learn: '了解',
-      learnBody:
-        '查看每种模式在 MD-7 上的样子，不连接设备也可以。打开“显示说明”，即可了解各部分的作用以及如何更改。',
+      learnBody: '查看每种模式在 MD-7 上的样子，不连接设备也可以。',
       openScreen: '打开 MD-7 屏幕',
       build: '制作',
-      buildBody:
-        '一个套组就是 MD-7 的一次载入内容：它的采样和鼓组。你可以新建一个，也可以添加存储卡或别人给你的 zip，然后在“打击垫”“采样”和“合成器”页面上编辑。',
+      buildBody: '把你的采样和鼓组放进一个套组。',
       apply: '应用',
-      applyBody:
-        '编辑过程中，套组会保存在此浏览器中。准备好后，把套组写入 SD 卡；在那之前，存储卡不会有任何变化。',
+      applyBody: '将套组写入 SD 卡。在那之前，存储卡不会有任何变化。',
+      pads: '演奏当前套组的打击垫',
+      play: '演奏打击垫：点击它们，或按 {{first}} 到 {{last}} 键。',
+      nothingToPlay: '将采样放到此套组的打击垫上，即可在这里演奏。',
+      pause: '暂停动画',
+      resume: '播放动画',
     },
     list: '你的套组',
     choose: '当前套组',

@@ -519,6 +519,10 @@ export default {
     persisted: 'Dauerhaft gesichert',
     notPersisted: 'Kann bei wenig Speicherplatz gelöscht werden',
     persist: 'Meine Daten behalten',
+    visits: 'Besuche',
+    countVisits: 'Meine Besuche zählen',
+    visitsHelp:
+      'Anonyme Seitenaufrufe zeigen, welche Ansichten genutzt werden. Deine Dateien werden nie gesendet.',
   },
   footer: {
     local: 'Läuft in deinem Browser: Karte und Samples bleiben auf diesem Computer',
@@ -527,6 +531,7 @@ export default {
     logCount_other: '{{count}} Nachrichten',
     github: 'GitHub',
     issue: 'Problem melden',
+    privacy: 'Datenschutz',
   },
   deviceModes: {
     name: {
@@ -552,14 +557,17 @@ export default {
       steps: 'Erste Schritte',
       learn: 'Kennenlernen',
       learnBody:
-        'Sieh dir jeden Modus so an, wie der MD-7 ihn zeigt, auch ohne angeschlossenes Gerät. Schalte „Hilfe zeigen“ ein, um Hinweise zu bekommen, was alles tut und wie du es änderst.',
+        'Sieh dir jeden Modus so an, wie der MD-7 ihn zeigt, auch ohne angeschlossenes Gerät.',
       openScreen: 'MD-7-Display öffnen',
       build: 'Gestalten',
-      buildBody:
-        'Ein Set ist eine Ladung für den MD-7: seine Samples und sein Kit. Beginne ein neues oder übernimm eine Karte oder ein geteiltes Zip und bearbeite es unter Pads, Samples und Synth.',
+      buildBody: 'Stelle deine Samples und dein Kit in einem Set zusammen.',
       apply: 'Übertragen',
-      applyBody:
-        'Sets werden laufend in diesem Browser gespeichert. Ist eines fertig, schreibe es auf eine SD-Karte. Vorher gelangt nichts auf eine Karte.',
+      applyBody: 'Schreibe das Set auf eine SD-Karte. Vorher gelangt nichts auf eine Karte.',
+      pads: 'Pads des aktiven Sets spielen',
+      play: 'Spiele die Pads: Klicke sie an oder drücke {{first}} bis {{last}}.',
+      nothingToPlay: 'Lege Samples auf die Pads dieses Sets, um sie hier zu spielen.',
+      pause: 'Animation anhalten',
+      resume: 'Animation abspielen',
     },
     list: 'Deine Sets',
     choose: 'Aktives Set',

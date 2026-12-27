@@ -520,6 +520,10 @@ export default {
     persisted: 'Dados protegidos',
     notPersisted: 'Pode ser apagado se faltar espaço no disco',
     persist: 'Manter meus dados',
+    visits: 'Visitas',
+    countVisits: 'Contar minhas visitas',
+    visitsHelp:
+      'Visualizações de página anônimas mostram quais telas são usadas. Seus arquivos nunca são enviados.',
   },
   footer: {
     local: 'Roda no seu navegador: seu cartão e seus samples ficam neste computador',
@@ -528,6 +532,7 @@ export default {
     logCount_other: '{{count}} mensagens',
     github: 'GitHub',
     issue: 'Relatar um problema',
+    privacy: 'Privacidade',
   },
   deviceModes: {
     name: {
@@ -552,15 +557,17 @@ export default {
       lead: 'Molde aqui os sons do seu Mach Devices MD-7 e depois leve-os em um cartão SD.',
       steps: 'Primeiros passos',
       learn: 'Aprenda',
-      learnBody:
-        'Veja cada modo como o MD-7 o mostra, mesmo sem um conectado. Ative “Mostrar ajuda” para ver o que cada coisa faz e como alterá-la.',
+      learnBody: 'Veja cada modo como o MD-7 o mostra, mesmo sem um conectado.',
       openScreen: 'Abrir a tela do MD-7',
       build: 'Monte',
-      buildBody:
-        'Um set é uma carga para o MD-7: os samples e o kit. Comece um novo, ou traga um cartão ou um zip compartilhado, e molde-o nas telas Pads, Samples e Synth.',
+      buildBody: 'Reúna seus samples e seu kit em um set.',
       apply: 'Aplique',
-      applyBody:
-        'Os sets são salvos neste navegador à medida que você trabalha. Quando um estiver pronto, grave-o em um cartão SD; nada chega a um cartão antes disso.',
+      applyBody: 'Grave o set em um cartão SD. Nada chega a um cartão antes disso.',
+      pads: 'Tocar os pads do set ativo',
+      play: 'Toque os pads: clique neles ou pressione as teclas de {{first}} a {{last}}.',
+      nothingToPlay: 'Coloque samples nos pads deste set para tocá-los aqui.',
+      pause: 'Pausar a animação',
+      resume: 'Reproduzir a animação',
     },
     list: 'Seus sets',
     choose: 'Set ativo',

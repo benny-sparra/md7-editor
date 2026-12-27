@@ -522,6 +522,10 @@ export default {
     persisted: 'Datos protegidos',
     notPersisted: 'Puede borrarse si queda poco espacio en el disco',
     persist: 'Conservar mis datos',
+    visits: 'Visitas',
+    countVisits: 'Contar mis visitas',
+    visitsHelp:
+      'Las páginas vistas, anónimas, muestran qué pantallas se usan. Tus archivos nunca se envían.',
   },
   footer: {
     local: 'Funciona en tu navegador: tu tarjeta y tus samples se quedan en este ordenador',
@@ -530,6 +534,7 @@ export default {
     logCount_other: '{{count}} mensajes',
     github: 'GitHub',
     issue: 'Informar de un problema',
+    privacy: 'Privacidad',
   },
   deviceModes: {
     name: {
@@ -554,15 +559,17 @@ export default {
       lead: 'Da forma aquí a los sonidos de tu Mach Devices MD-7 y llévalos después en una tarjeta SD.',
       steps: 'Primeros pasos',
       learn: 'Aprende',
-      learnBody:
-        'Mira cada modo tal como lo muestra el MD-7, incluso sin tener uno conectado. Activa «Mostrar ayuda» para ver qué hace cada cosa y cómo cambiarla.',
+      learnBody: 'Mira cada modo tal como lo muestra el MD-7, incluso sin tener uno conectado.',
       openScreen: 'Abrir la pantalla del MD-7',
       build: 'Crea',
-      buildBody:
-        'Un set es una carga para el MD-7: sus samples y su kit. Empieza uno nuevo, o trae una tarjeta o un zip compartido, y dale forma en las pantallas Pads, Samples y Sinte.',
+      buildBody: 'Reúne tus samples y tu kit en un set.',
       apply: 'Aplica',
-      applyBody:
-        'Los sets se guardan en este navegador sobre la marcha. Cuando uno esté listo, escríbelo en una tarjeta SD; hasta entonces, nada llega a una tarjeta.',
+      applyBody: 'Escribe el set en una tarjeta SD. Hasta entonces, nada llega a una tarjeta.',
+      pads: 'Tocar los pads del set activo',
+      play: 'Toca los pads: haz clic en ellos o pulsa las teclas de {{first}} a {{last}}.',
+      nothingToPlay: 'Pon samples en los pads de este set para tocarlos aquí.',
+      pause: 'Pausar la animación',
+      resume: 'Reproducir la animación',
     },
     list: 'Tus sets',
     choose: 'Set activo',
