@@ -16,6 +16,21 @@ test('opens the editor shell', { tag: '@smoke' }, async ({ page, browserName }) 
   }
 })
 
+test('closes a menu when its button is pressed again', async ({ page }) => {
+  await page.goto('/?emulator=0')
+  const button = page.getByRole('button', { name: 'More set and card actions' })
+  const menu = page.getByRole('menu', { name: 'More set and card actions' })
+  await button.click()
+  await expect(menu.getByRole('menuitem').first()).toBeFocused()
+
+  await button.click()
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await expect(menu).toBeHidden()
+
+  await button.click()
+  await expect(menu).toBeVisible()
+})
+
 test('browses the factory patches', async ({ page }) => {
   await page.goto('/patches?emulator=0')
   // The 258 factory patches, and the nine example drums of a first visit's set.
