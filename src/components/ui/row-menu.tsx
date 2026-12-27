@@ -1,5 +1,5 @@
 import { EllipsisVertical } from 'lucide-react'
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 import { Button, type ButtonSize, type ButtonVariant } from './controls'
@@ -94,6 +94,9 @@ export function RowMenu({
     'aria-expanded': open,
     'aria-controls': id,
     popoverTarget: POPOVER ? id : undefined,
+    // Pressing it while open leaves focus in the menu, so the menu's blur doesn't close it before
+    // the press does, which would open it again.
+    onMouseDown: open ? (event: MouseEvent) => event.preventDefault() : undefined,
     onClick: POPOVER ? undefined : () => setOpen(!open),
     ...triggerProps,
   }
