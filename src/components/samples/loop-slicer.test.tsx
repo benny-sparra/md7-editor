@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -120,6 +120,49 @@ describe('LoopSlicer', () => {
     expect(split.getAttribute('aria-disabled')).toBeNull()
     await user.click(split)
     expect(pieces(dialog)).toHaveLength(13)
+  })
+
+  it('switches to equal parts from the keyboard and sets how many', async () => {
+    const { user, dialog } = await openSlicer()
+    const modes = within(dialog).getByRole('radiogroup', { name: 'Slice by' })
+    const hits = within(modes).getByRole('radio', { name: 'Hits' })
+    const equal = within(modes).getByRole('radio', { name: 'Equal parts' })
+    const sensitivity = within(dialog).getByRole('slider', { name: 'Sensitivity' })
+    const count = within(dialog).getByRole('slider', { name: 'Number of pieces' })
+    const status = within(dialog).getByRole('status')
+    expect(hits).toHaveProperty('checked', true)
+    // The slider not in use keeps its place but is hidden, so it takes no focus.
+    expect(count.closest('.invisible')).not.toBeNull()
+    expect(sensitivity.closest('.invisible')).toBeNull()
+
+    hits.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(equal).toHaveProperty('checked', true)
+    expect(document.activeElement).toBe(equal)
+    expect(count.closest('.invisible')).toBeNull()
+    expect(sensitivity.closest('.invisible')).not.toBeNull()
+    expect(count).toMatchObject({ min: '1', max: '13', value: '8' })
+    expect(description(count)).toBe(
+      'Up to 13 for this loop. Changing it replaces points you moved.',
+    )
+    expect(pieces(dialog)).toHaveLength(8)
+    expect(status.textContent).toBe('8 equal pieces, on C4–G4.')
+
+    fireEvent.change(count, { target: { value: '4' } })
+    expect(pieces(dialog)).toHaveLength(4)
+    expect(status.textContent).toBe('4 equal pieces, on C4–D♯4.')
+
+    // Parts are adjusted as hits are; once changed they're no longer called equal.
+    await user.click(pieces(dialog)[1])
+    await user.click(within(dialog).getByRole('button', { name: 'Split piece' }))
+    expect(status.textContent).toBe('5 pieces, on C4–E4.')
+
+    equal.focus()
+    await user.keyboard('{Home}')
+    expect(hits).toHaveProperty('checked', true)
+    expect(pieces(dialog)).toHaveLength(13)
+    await user.keyboard('{End}')
+    expect(pieces(dialog)).toHaveLength(4)
   })
 
   it('makes the kit, closes, and says where the pieces went', async () => {

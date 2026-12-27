@@ -1,6 +1,6 @@
 /**
  * Slice a Library loop into a kit (docs/plan/loop-slicing.md §8): a modal dialog with the loop's
- * waveform and slice points, a sensitivity control, the pieces as a radio group, a slider for the
+ * waveform and slice points, a choice of hits or equal parts, the pieces as a radio group, a slider for the
  * chosen piece's start, and Make kit, which adds the pieces to the Library and puts them on the
  * kit from C4.
  */
@@ -22,7 +22,8 @@ import type { AuditionController } from '@/components/samples/types'
 import { Button, Notice } from '@/components/ui/controls'
 import { Dialog } from '@/components/ui/dialog'
 import { InfoTip } from '@/components/ui/info-tip'
-import { useLoopSlicer } from '@/hooks/use-loop-slicer'
+import { Segmented } from '@/components/ui/segmented'
+import { useLoopSlicer, type SliceMode } from '@/hooks/use-loop-slicer'
 import type { PlaceResult } from '@/hooks/use-place-on-kit'
 import type { SetController } from '@/hooks/use-set'
 import type { SlotsActions } from '@/hooks/use-slots'
@@ -34,6 +35,7 @@ import { MAX_PIECES, pointLimits, type SliceIssueCode } from '@/lib/wav/slice'
 import type { LibrarySample } from '@/lib/workspace/types'
 
 const BUCKETS = 720
+const MODES: readonly SliceMode[] = ['hits', 'equal']
 const SNAP_KEY = 'md7.slice.snap'
 
 function readSnap(): boolean {
@@ -50,6 +52,58 @@ function writeSnap(value: boolean) {
   } catch {
     // Storage may be blocked; the toggle still works for this session.
   }
+}
+
+/** The slider for one way of making points, holding its place while the other is in use. */
+function ModeSlider({
+  shown,
+  label,
+  hint,
+  min,
+  max,
+  value,
+  onChange,
+}: {
+  shown: boolean
+  label: string
+  hint: string
+  min: number
+  max: number
+  value: number
+  onChange: (value: number) => void
+}) {
+  const id = useId()
+  return (
+    <div
+      className={cn(
+        'col-start-1 row-start-1 flex items-center justify-between gap-2',
+        !shown && 'invisible',
+      )}
+    >
+      <label htmlFor={id} className="text-sm text-muted-foreground">
+        {label}
+      </label>
+      <div className="flex items-center gap-2">
+        <input
+          id={id}
+          type="range"
+          min={min}
+          max={max}
+          step={1}
+          value={value}
+          aria-describedby={`${id}-hint`}
+          onChange={(event) => onChange(Number(event.target.value))}
+          className="w-32 accent-accent"
+        />
+        <span aria-hidden className="w-6 font-mono text-xs text-foreground">
+          {value}
+        </span>
+      </div>
+      <span id={`${id}-hint`} hidden>
+        {hint}
+      </span>
+    </div>
+  )
 }
 
 interface LoopSlicerProps {
@@ -209,6 +263,12 @@ export function LoopSlicer({
   const status = (() => {
     if (state.status === 'loading') return t('slice.loading')
     if (state.status !== 'ready') return ''
+    if (state.mode === 'equal') {
+      const cut = state.edited ? 'slice.pieces' : 'slice.equalPieces'
+      const text = t(cut, keyRange(pieces.length))
+      const atLimit = !state.edited && state.maxCount < MAX_PIECES && state.count === state.maxCount
+      return atLimit ? `${text} ${t('slice.tooShortForMore')}` : text
+    }
     const parts = [t('slice.found', { count: state.found })]
     if (state.found > MAX_PIECES && !state.edited) {
       parts.push(t('slice.kept', { kept: MAX_PIECES, count: state.found }))
@@ -255,30 +315,42 @@ export function LoopSlicer({
         {state.status === 'ready' && (
           <>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <div className="flex items-center gap-2">
-                <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                  {t('slice.sensitivity')}
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={state.sensitivity}
-                    aria-describedby={`${id}-sensitivity`}
-                    onChange={(event) => {
-                      setIssue(null)
-                      actions.setSensitivity(Number(event.target.value))
-                    }}
-                    className="w-40 accent-accent"
-                  />
-                </label>
-                <span aria-hidden className="w-8 font-mono text-xs text-foreground">
-                  {state.sensitivity}
-                </span>
+              <Segmented
+                label={t('slice.mode')}
+                value={state.mode}
+                options={MODES.map((value) => ({ value, label: t(`slice.modes.${value}`) }))}
+                onChange={(mode) => {
+                  setIssue(null)
+                  actions.setMode(mode)
+                }}
+              />
+              {/* Both sliders share one cell, so nothing beside them moves when the mode changes. */}
+              <div className="grid">
+                <ModeSlider
+                  shown={state.mode === 'hits'}
+                  label={t('slice.sensitivity')}
+                  hint={t('slice.sensitivityHint')}
+                  min={0}
+                  max={100}
+                  value={state.sensitivity}
+                  onChange={(value) => {
+                    setIssue(null)
+                    actions.setSensitivity(value)
+                  }}
+                />
+                <ModeSlider
+                  shown={state.mode === 'equal'}
+                  label={t('slice.count')}
+                  hint={t('slice.countHint', { max: state.maxCount })}
+                  min={1}
+                  max={state.maxCount}
+                  value={state.count}
+                  onChange={(value) => {
+                    setIssue(null)
+                    actions.setCount(value)
+                  }}
+                />
               </div>
-              <span id={`${id}-sensitivity`} hidden>
-                {t('slice.sensitivityHint')}
-              </span>
               <Button
                 variant="quiet"
                 aria-pressed={state.snap}
@@ -307,7 +379,7 @@ export function LoopSlicer({
               tabIndex={-1}
               aria-labelledby={`${id}-pieces`}
               onKeyDown={onPiecesKey}
-              className="flex flex-wrap gap-1"
+              className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-1"
             >
               {pieces.map((range, number) => (
                 <label
@@ -332,6 +404,16 @@ export function LoopSlicer({
                     length: ms(range.end - range.start),
                   })}
                 </label>
+              ))}
+              {/* Room for a piece per key, so the waveform stays put as the number changes. */}
+              {Array.from({ length: MAX_PIECES - pieces.length }, (_, number) => (
+                <span
+                  key={`room-${number}`}
+                  aria-hidden
+                  className="invisible border px-2 py-1 font-mono text-xs"
+                >
+                  0
+                </span>
               ))}
             </div>
 
@@ -480,7 +562,7 @@ export function LoopSlicer({
             )}
           </>
         )}
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="min-h-8 text-xs text-muted-foreground sm:min-h-4">
           {status}
         </p>
       </div>

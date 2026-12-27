@@ -503,6 +503,8 @@ describe('accessibility', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Slice BREAK_96 into a kit' })
     await within(dialog).findByRole('slider', { name: 'Start of piece 1' })
     await expectNoAxeViolations()
+    await user.click(within(dialog).getByRole('radio', { name: 'Equal parts' }))
+    await expectNoAxeViolations()
   })
 
   it('has no axe violations on the library with role and facet filters and the Role menu', async () => {

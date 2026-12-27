@@ -248,12 +248,13 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   In the Library, Edit opens the same editor in a dialog for the picked sample; saving adds the
   result as a new sample and announces its name. Closing the dialog, or pressing `Escape`, with
   edits not saved asks first, with Keep editing focused.
-  In the Library, Slice into kit opens a dialog that replaces the waveform's markers: the pieces
-  are one radio group moved with the arrow keys, `Home` and `End`, each named by its number, the
+  In the Library, Slice into kit opens a dialog that replaces the waveform's markers. Radio buttons
+  choose between cutting at hits and into equal parts, followed by that choice's one slider. The
+  pieces are one radio group moved with the arrow keys, `Home` and `End`, each named by its number, the
   kit key it will go on and its length; `Tab` then reaches the chosen piece's start, a slider with
   the trim markers' keys, whose value is read out in milliseconds and frames. Split piece and Join
   with previous stand in for double-clicking the waveform, and say why when they can't act. The
-  number of hits found and where the pieces will go are announced as a status.
+  number of hits found or equal parts cut, and where the pieces will go, are announced as a status.
 - **Screen readers.** Controls have translated accessible names. Firmware-gated controls are
   disabled and say why in their accessible description. Dialogs use the native `<dialog>`
   element and help tips the native popover, so both close with `Esc` and return focus to the
