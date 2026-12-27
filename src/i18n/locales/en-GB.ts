@@ -13,15 +13,15 @@ const enGB = {
     loadingScreen: 'Loading…',
     deviceToggle: 'Virtual MD-7',
     editorSettings: 'Editor settings',
-    settingsButton: 'Settings',
     dragWindow: 'Drag to move',
     meter: { in: 'In', out: 'Out' },
     moveWindow: 'Move the {{title}} window',
     moveWindowHint: 'Drag, or use the arrow keys, to move this window.',
     midi: {
-      heading: 'MIDI',
-      connect: 'Connect',
+      label: 'MIDI connection',
       connected: 'MD-7 connected',
+      /** In the title bar of a window that needs the MD-7, before MIDI is allowed. */
+      off: 'MIDI not connected',
       disconnected: 'MD-7 disconnected',
       'no-md7': 'No MD-7 found',
       waiting: 'Waiting…',
@@ -70,7 +70,6 @@ const enGB = {
         'This MD-7’s firmware can’t be switched from here, so this is an example. Change mode on the MD-7 itself, or go back to its live screen.',
       busy: 'Your MD-7 can’t change mode just now. Finish what it’s doing, then try again.',
       status: {
-        midi: 'Connect MIDI to see your MD-7’s screen here.',
         'no-md7':
           'Plug the MD-7 in with a USB cable and turn USB MIDI on in its MIDI / USB page to see its screen here.',
         connecting: 'Asking your MD-7 for its screen…',
@@ -123,6 +122,8 @@ const enGB = {
       sample: 'Example MD-7 screen: {{page}}',
       markers: 'Notes',
       modes: 'Modes',
+      /** The drop-down list that stands in for the modes in a narrow window. */
+      mode: 'Mode',
       marker: '{{number}}. {{title}}',
       device: 'The MD-7’s controls',
       range: 'Range: {{range}}',
@@ -532,7 +533,7 @@ const enGB = {
       steps: 'Getting started',
       learn: 'Learn',
       learnBody:
-        'See each mode as the MD-7 shows it, even without one connected. Numbered help notes say what things do and how to change them.',
+        'See each mode as the MD-7 shows it, even without one connected. Turn on Show help for notes on what things do and how to change them.',
       openScreen: 'Open MD-7 Screen',
       build: 'Build',
       buildBody:

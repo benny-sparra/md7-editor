@@ -1,6 +1,6 @@
 /**
  * The MD-7's MIDI link (docs/v1-spec.md §8), in the editor settings: why MIDI was refused and
- * trying again, or the input and whether the MD-7 is heard. Asking the first time is the header's
+ * trying again, or the input and whether the MD-7 is heard. Asking the first time is the nav's
  * job. The kit's keys light as the MD-7 plays them.
  */
 import { Usb } from 'lucide-react'
@@ -14,7 +14,7 @@ import { Button, Notice, inputClass, type ButtonProps } from '@/components/ui/co
 import { DiscIcon } from '@/components/ui/disc'
 
 /**
- * Asks for MIDI access, in the settings and in the header. While the browser is asking it stays
+ * Asks for MIDI access, in the settings and in the nav's row. While the browser is asking it stays
  * focusable (`aria-disabled`, not `disabled`) and says what it is waiting for.
  */
 export function ConnectMidiButton({
@@ -41,8 +41,6 @@ export function ConnectMidiButton({
           <Usb size={props.size === 'sm' ? 14 : 16} aria-hidden />
         )
       }
-      // In the header the visible word is just "Connect", under the box's MIDI heading.
-      aria-label={small && !requesting ? t('monitor.connect') : undefined}
       aria-disabled={requesting || undefined}
       onClick={(event) => {
         if (requesting) return
@@ -50,10 +48,8 @@ export function ConnectMidiButton({
         void monitor.actions.connect()
       }}
     >
-      {/* The small button sits in the header's narrow MIDI box, so it says less. */}
-      {requesting
-        ? t(small ? 'app.midi.waiting' : 'monitor.connecting')
-        : t(small ? 'app.midi.connect' : 'monitor.connect')}
+      {/* The small button sits in the nav's narrow MIDI strip, so it says less while waiting. */}
+      {requesting ? t(small ? 'app.midi.waiting' : 'monitor.connecting') : t('monitor.connect')}
     </Button>
   )
 }
@@ -100,7 +96,7 @@ export function Md7Link({
               ))}
             </select>
           </div>
-          {/* The header already shows a live link, so only problems take space here. */}
+          {/* The nav's row already shows a live link, so only problems take space here. */}
           <p
             role="status"
             className={state.connection === 'connected' ? 'sr-only' : 'text-heading'}

@@ -25,15 +25,39 @@ test('shows the MD-7’s screen with help on it, and switches its mode', async (
     'aria-selected',
     'true',
   )
-  await expect(window.getByRole('button', { name: '1. Voices' })).toBeVisible()
 
-  // Help off is remembered.
+  // Help is off at first; turned on, it is remembered.
   const help = window.getByRole('switch', { name: 'Show help' })
+  await expect(help).not.toBeChecked()
+  await expect(window.getByRole('toolbar', { name: 'Notes' })).toHaveCount(0)
   await help.focus()
   await page.keyboard.press('Space')
-  await expect(window.getByRole('toolbar', { name: 'Notes' })).toHaveCount(0)
+  await expect(window.getByRole('button', { name: '1. Voices' })).toBeVisible()
   await page.reload()
   await page.getByRole('button', { name: 'MD-7 Screen', exact: true }).click()
   await expect(window.getByRole('img', { name: /^Your MD-7’s screen/ })).toBeVisible()
-  await expect(help).not.toBeChecked()
+  await expect(help).toBeChecked()
+})
+
+test('swaps the modes for a drop-down list in a narrow window', async ({ page }) => {
+  await page.setViewportSize({ width: 614, height: 700 })
+  await page.goto('/kit?emulator=1')
+  await page.getByRole('button', { name: 'MD-7 Screen', exact: true }).click()
+  const window = page.getByRole('complementary', { name: 'MD-7 Screen' })
+  await expect(
+    window.getByRole('img', { name: 'Your MD-7’s screen: Free Play, main page' }),
+  ).toBeVisible()
+  await expect(window.getByRole('tablist', { name: 'Modes' })).toBeHidden()
+
+  // Choosing switches the MD-7, as the tabs do.
+  const modes = window.getByRole('combobox', { name: 'Mode' })
+  await modes.selectOption({ label: 'Drum Looper' })
+  await expect(window.getByRole('img', { name: /^Your MD-7’s screen: Looper/ })).toBeVisible()
+
+  await page.setViewportSize({ width: 1024, height: 700 })
+  await expect(modes).toBeHidden()
+  await expect(window.getByRole('tab', { name: 'Drum Looper' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
 })

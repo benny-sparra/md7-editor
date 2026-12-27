@@ -93,7 +93,12 @@ describe('accessibility', () => {
       { name: 'Sound design' },
       { timeout: 10_000 },
     )
-    await within(opened).findByText('Connect MIDI to read and change these.')
+    within(opened).getByText('MIDI not connected')
+    // Why the controls are disabled is still their description.
+    const reason = await within(opened).findByText('Connect MIDI to read and change these.')
+    expect(within(opened).getByLabelText('Filter cutoff').getAttribute('aria-describedby')).toBe(
+      reason.closest('[id]')?.id,
+    )
     expect(within(opened).queryByRole('button', { name: 'Connect MIDI' })).toBeNull()
     await expectNoAxeViolations()
   })
@@ -806,6 +811,7 @@ describe('accessibility', () => {
     await user.click(screen.getByRole('button', { name: 'MD-7 Screen' }))
     const guide = await screen.findByRole('complementary', { name: 'MD-7 Screen' })
     await expectNoAxeViolations()
+    await user.click(within(guide).getByRole('switch', { name: 'Show help' }))
     await user.click(within(guide).getByRole('button', { name: '5. Filter' }))
     await expectNoAxeViolations()
     await user.click(within(guide).getByRole('tab', { name: 'Drum Looper' }))
@@ -820,6 +826,7 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
     await user.click(within(guide).getByRole('tab', { name: 'Settings' }))
     await expectNoAxeViolations()
+    localStorage.removeItem('md7.screenHelp')
   })
 
   it('has no axe violations mirroring the MD-7’s screen in the guide', async () => {

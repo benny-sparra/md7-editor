@@ -83,11 +83,13 @@ export function SoundDesignWindow({
 }) {
   const { t } = useTranslation()
   const body = useRef<HTMLDivElement>(null)
+  const { access, error } = monitor.state
   // The window is at the end of the page, so opening it takes focus there.
   useEffect(() => body.current?.focus({ preventScroll: true }), [])
   return (
     <FloatingWindow
       title={t('soundDesign.title')}
+      note={access !== 'ready' && !error ? t('app.midi.off') : undefined}
       closeLabel={t('soundDesign.close')}
       onClose={onClose}
       closeOnEscape
