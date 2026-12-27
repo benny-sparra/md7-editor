@@ -1,6 +1,9 @@
 /** The editor settings dropped down from the header: its sections, the language and closing it. */
 import { expect, test } from '@playwright/test'
 
+import de from '../src/i18n/locales/de.ts'
+import uk from '../src/i18n/locales/uk.ts'
+
 test('opens the editor settings, switches to American English and closes', async ({ page }) => {
   // The emulator's demo set is open on Samples, so the card's backup shows too.
   await page.goto('/samples?emulator=1')
@@ -23,7 +26,7 @@ test('opens the editor settings, switches to American English and closes', async
   await language.selectOption('en-US')
   await expect(page.getByRole('button', { name: 'Favorite', exact: true })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
-  await expect(language.getByRole('option', { selected: true })).toHaveText('American English')
+  await expect(language.getByRole('option', { selected: true })).toHaveText('English (US)')
 
   await settings.getByRole('button', { name: 'Close' }).click()
   await expect(settings).toBeHidden()
@@ -66,4 +69,35 @@ test('leaves connecting MIDI to the header until it has been asked for', async (
       name: 'Connect MIDI',
     }),
   ).toBeVisible()
+})
+
+test('switches to a translated language and opens in it next time', async ({ page }) => {
+  await page.goto('/patches?emulator=1')
+  await page.getByRole('button', { name: 'Editor settings' }).click()
+  await page
+    .getByRole('dialog', { name: 'Settings' })
+    .getByRole('combobox', { name: 'Language' })
+    .selectOption('Deutsch')
+  await expect(page.getByRole('navigation', { name: de.nav.label })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+  await expect(page).toHaveTitle(de.meta.title)
+
+  await page.reload()
+  await expect(page.getByRole('navigation', { name: de.nav.label })).toBeVisible()
+})
+
+test.describe('with a browser set to Ukrainian', () => {
+  test.use({ locale: 'uk-UA' })
+
+  test('opens in Ukrainian on a first visit', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('navigation', { name: uk.nav.label })).toBeVisible()
+  })
+
+  test('opens in English when the language can’t be loaded', async ({ page }) => {
+    await page.route(/\/assets\/uk-[^/]+\.js$/, (route) => route.abort())
+    await page.goto('/')
+    await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-GB')
+  })
 })

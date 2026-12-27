@@ -27,9 +27,12 @@ const pluralSuffix = /_(zero|one|two|few|many|other)$/
 /**
  * English's keys, with each plural in the forms `locale` counts in (`_few`, `_many` and so on). A
  * `_zero` form is i18next's own extra for a count of 0 in any language, so it carries over as is.
+ * French, Spanish and Portuguese keep `_many` for whole millions, which nothing here counts to.
  */
 function expectedKeys(locale: string) {
-  const forms = new Intl.PluralRules(locale).resolvedOptions().pluralCategories
+  const forms = new Intl.PluralRules(locale)
+    .resolvedOptions()
+    .pluralCategories.filter((form) => form !== 'many' || !/^(fr|es|pt)\b/.test(locale))
   const keys = new Set<string>()
   for (const key of english.keys()) {
     const base = key.replace(pluralSuffix, '')
@@ -39,12 +42,22 @@ function expectedKeys(locale: string) {
   return [...keys].sort()
 }
 
-/** The English string a translated key renders in place of: a plural's `_other` form. */
-const englishFor = (key: string) =>
-  english.get(key) ?? english.get(key.replace(pluralSuffix, '_other'))
-
 const placeholders = (text: string) =>
   [...text.matchAll(/\{\{\s*(\w+)[^}]*\}\}/g)].map(([, name]) => name).sort()
+
+/**
+ * The placeholders a translated key may use. A plural is given the values any of English's forms
+ * use, and its count: Ukrainian's `_one` is also 21 and 31, so it shows a number English leaves out.
+ */
+function allowedPlaceholders(key: string) {
+  if (!pluralSuffix.test(key)) return placeholders(english.get(key) ?? '')
+  const base = key.replace(pluralSuffix, '')
+  const forms = [...english].filter(([other]) => other.replace(pluralSuffix, '') === base)
+  return ['count', ...forms.flatMap(([, text]) => placeholders(text))]
+}
+
+/** Words a reader sees, leaving out interpolated values. */
+const words = (text: string) => text.replace(/\{\{[^}]*\}\}/g, '').match(/\p{L}{2,}/gu)?.length ?? 0
 
 const translations = [...resources].filter(([locale]) => locale !== 'en-GB')
 
@@ -92,7 +105,7 @@ describe('translation resources', () => {
     for (const [locale, strings] of translations) {
       const wrong = flatten(strings)
         .filter(([key, text]) => {
-          const expected = placeholders(englishFor(key) ?? '')
+          const expected = allowedPlaceholders(key)
           const used = placeholders(text)
           return pluralSuffix.test(key)
             ? used.some((name) => !expected.includes(name))
@@ -100,6 +113,18 @@ describe('translation resources', () => {
         })
         .map(([key]) => key)
       expect(wrong, `${locale} placeholders`).toEqual([])
+    }
+  })
+
+  // Names, units and terms such as “Delay” can match English. A whole sentence that does was
+  // never translated.
+  it('translates every sentence', () => {
+    for (const [locale, strings] of translations) {
+      if (overrideLocales.has(locale)) continue
+      const copied = flatten(strings)
+        .filter(([key, text]) => english.get(key) === text && words(text) > 4)
+        .map(([key]) => key)
+      expect(copied, `${locale} strings left in English`).toEqual([])
     }
   })
 

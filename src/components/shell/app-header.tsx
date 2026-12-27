@@ -109,15 +109,18 @@ export function AppHeader({
             <HeaderMidiStatus monitor={monitor} onShowSettings={() => onSettingsOpenChange(true)} />
             <MidiMeters subscribeIn={monitor.actions.subscribe} />
           </div>
-          <div className="flex gap-2 sm:flex-col">
-            {/* A fixed width, so the header doesn't shift as sets with longer names are picked. */}
-            <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
+          <div className="flex gap-2 sm:min-w-44 sm:flex-col">
+            {/* As wide as the buttons under it whatever its own text, so the header doesn't shift as
+                sets with longer names are picked. */}
+            <div className="min-w-0 flex-1 sm:w-0 sm:min-w-full sm:flex-none">
               <SetSwitcher sets={sets} set={set} card={card} standings={standings} />
             </div>
-            <div className="grid flex-1 auto-cols-fr grid-flow-col gap-2 sm:flex-none">
+            {/* On a phone each is as wide as its label and the Set takes the rest, so a long word for
+                Settings fits. */}
+            <div className="flex shrink-0 gap-2 sm:grid sm:auto-cols-fr sm:grid-flow-col">
               {device.emulator && (
                 <Button
-                  className="flex-1 justify-center"
+                  className="justify-center"
                   aria-pressed={deviceOpen}
                   aria-label={t('app.deviceToggle')}
                   title={t('app.deviceToggle')}

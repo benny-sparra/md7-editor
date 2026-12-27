@@ -21,7 +21,7 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 8   | Import a Set from a zip                          | Feature                       | Built                                  |
 | 9   | Record a sample in the browser                   | Feature                       | Not started                            |
 | 10  | Printable kit sheet                              | Feature                       | Built, then removed                    |
-| 11  | More languages                                   | Translation                   | Not started                            |
+| 11  | More languages                                   | Translation                   | Built                                  |
 | 12  | Hear patches without the device                  | Spike, then a feature         | Spike done: adopt, own build           |
 | 13  | Record what you play to a MIDI file              | Feature, useful with the unit | Removed                                |
 | 14  | Play the kit in the browser from the MD-7's keys | Feature, useful with the unit | Built                                  |
@@ -114,10 +114,8 @@ kit keys and every user patch from a button on the Pads screen.
 
 ## 11. More languages
 
-Only `en-GB` and `en-US` exist. Lazy loading (`src/i18n/index.ts`) and the check that every locale
-has every key (PR 49) are in place, so a language is mostly translation and a review by a fluent
-speaker. Check the layout with longer strings, and the device's own terms where the manual has a
-translation.
+Built: French, Spanish, German, Brazilian Portuguese, Ukrainian and Simplified Chinese, the same set
+as the FM1 Editor & Librarian. No fluent speaker has reviewed them yet.
 
 ## 12. Hear patches without the device
 

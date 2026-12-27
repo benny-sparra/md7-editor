@@ -100,7 +100,18 @@ Add or update tests whenever behaviour changes or a bug is fixed.
 ## Text and translations
 
 Every user-facing string goes through `t()`. `src/i18n/locales/en-GB.ts` is the complete resource
-and the one to edit; other locales load lazily and fall back to it.
+and the one to start from. `en-US.ts` holds only the strings American English spells differently.
+Every other locale is complete, so a new or changed string goes into all of them;
+`src/i18n/resources.test.ts` checks the keys, plural forms and placeholders. Corrections from fluent
+speakers are welcome, in a pull request or an issue.
+
+- Keep the MD-7's own names in English in every language: its modes (Free Play, Drum Looper), keys
+  and discs (AUX1, Fn, M0) and what its screen shows (EMPTY, NO WAV FILES).
+- Use one word for one idea, the one the locale already uses. Ukrainian keeps synth parameters in
+  English (Cutoff, Attack), without Ukrainian endings.
+- Word a sentence so an interpolated name or value fits without changing its ending.
+- Translations run longer than English. `e2e/i18n-layout.e2e.ts` checks each language for cut-off
+  text and sideways scrolling.
 
 ## Pull requests
 

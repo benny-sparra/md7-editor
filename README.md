@@ -49,6 +49,13 @@ loads the editor and explains what it can't do there.
 Add `?emulator=1` to the address to start the emulator: a virtual MD-7 and a demo card in place
 of hardware.
 
+## Translations
+
+The editor is available in English (UK and US), French, Spanish, German, Brazilian Portuguese,
+Ukrainian and Simplified Chinese. It opens in your browser's language, and you can change it in
+Settings. If a translation is wrong, unclear or unusual, please
+[open an issue](https://github.com/benny-sparra/md7-editor/issues).
+
 ## Contributing
 
 Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setting up the

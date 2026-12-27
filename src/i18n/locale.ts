@@ -3,10 +3,31 @@ export const LANGUAGE_STORAGE_KEY = 'md7-editor.language'
 /**
  * Add a locale here, its resources in `./locales/` and an importer in `./index.ts`
  * (`resources.test.ts` checks all three agree).
- * @public For the language switcher.
  */
-export const supportedLocales = ['en-GB', 'en-US'] as const
+export const supportedLocales = [
+  'en-GB',
+  'en-US',
+  'fr',
+  'es',
+  'de',
+  'pt-BR',
+  'uk',
+  'zh-Hans',
+] as const
 export type SupportedLocale = (typeof supportedLocales)[number]
+
+/** Each language in its own words, so a reader finds theirs whatever the page is set to. */
+export const localeNames: Record<SupportedLocale, string> = {
+  'en-GB': 'English (UK)',
+  'en-US': 'English (US)',
+  fr: 'Français',
+  es: 'Español',
+  de: 'Deutsch',
+  'pt-BR': 'Português (Brasil)',
+  uk: 'Українська',
+  'zh-Hans': '简体中文',
+}
+
 export const fallbackLocale: SupportedLocale = 'en-GB'
 
 /** English in any region spells as British English, apart from these US territories. */

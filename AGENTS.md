@@ -14,8 +14,9 @@ Use Node.js 24.18.0 and npm 11.16.0, as pinned by `.node-version` and `package.j
 - React 19, TypeScript 7 and Vite 8; Tailwind CSS 4 through the Vite plugin, themed in
   `src/index.css`.
 - `i18next` and `react-i18next` for localisation: every user-facing string goes through `t()`.
-  `src/i18n/locales/en-GB.ts` is the complete resource; other locales load lazily (see
-  `src/i18n/index.ts`).
+  `src/i18n/locales/en-GB.ts` is the source; other locales load lazily (see `src/i18n/index.ts`).
+  A new or changed string goes into every locale (`en-US.ts` only when its spelling differs),
+  following "Text and translations" in `CONTRIBUTING.md`.
 - `webmidi` for MIDI I/O. Keep MIDI, SysEx and file-format rules in testable `src/lib/` modules
   rather than UI components.
 - `idb` (IndexedDB) and OPFS for the local workspace; `fflate` for zips.

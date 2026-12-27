@@ -72,6 +72,8 @@ export function AppNav({
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
     observer.observe(list)
+    // The links change width without the list doing so, as a font loads or the language changes.
+    for (const link of list.querySelectorAll('a')) observer.observe(link)
     return () => observer.disconnect()
   }, [route])
 
