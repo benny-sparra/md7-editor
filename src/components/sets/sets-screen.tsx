@@ -5,7 +5,7 @@
  * the active set's menu also opens its saved versions, and its item its problems. Below, one panel
  * for the open card, when there is one.
  */
-import { ChevronDown, HardDriveUpload, Monitor, Plus, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, HardDriveUpload, Plus } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -19,20 +19,19 @@ import { useDevice } from '@/lib/device/device-provider'
 import { cn } from '@/lib/utils'
 import { useTimeFormat } from '@/components/card/card-backup'
 import { CardPanel } from '@/components/card/card-section'
-import { SdCardArt } from '@/components/card/sd-card-art'
 import { useSetOnCard } from '@/components/card/set-on-card'
 import { IssueList, SeverityIcon, setFixes } from '@/components/card/issue-list'
 import { errorMessage } from '@/components/messages'
-import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, Panel } from '@/components/ui/controls'
 import { Toast } from '@/components/ui/toast'
 import { DiscIcon, SweepGauge } from '@/components/ui/disc'
 import { RowMenu, type RowMenuItem } from '@/components/ui/row-menu'
-import { Md7Wireframe } from '@/components/shell/md7-wireframe'
 import { cardMark } from './card-mark'
 import { ImportCardDialog } from './import-card-dialog'
 import { NameDialog } from './name-dialog'
+import { SetRecordArt } from './set-record-art'
+import { SetsHero } from './sets-hero'
 import { VersionsDialog } from './versions-dialog'
 import { useRelativeTime } from './relative-time'
 
@@ -42,63 +41,6 @@ const skippedFiles = (imported: ImportedZip) =>
 
 type Naming =
   { kind: 'create' } | { kind: 'rename'; set: SetRecord } | { kind: 'duplicate'; set: SetRecord }
-
-/**
- * The screen's first panel: the MD-7 drawing on a platter's grooves, which is decoration, beside
- * three steps: learn the MD-7 in the "MD-7 Screen" window, build a Set, apply it to a card.
- */
-function SetsHero({ onOpenGuide }: { onOpenGuide: () => void }) {
-  const { t } = useTranslation()
-  const steps = [
-    { key: 'learn', icon: Monitor },
-    { key: 'build', icon: SlidersHorizontal },
-    { key: 'apply', icon: HardDriveUpload },
-  ] as const
-  return (
-    <section
-      aria-labelledby="sets-title"
-      className="grid overflow-hidden rounded-sm border border-border bg-surface md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
-    >
-      {/* The drawing has the whole panel; only the text keeps padding. */}
-      <div
-        aria-hidden
-        className="relative h-56 min-w-0 overflow-hidden sm:h-72 md:h-auto md:min-h-72"
-      >
-        <span className="absolute top-1/2 left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 chrome-grooves motion-safe:animate-groove-pulse" />
-        {/* The size of its panel: the camera keeps the whole model in view however it is turned. */}
-        <Md7Wireframe weight={1.6} className="absolute inset-0 size-full" />
-      </div>
-      <div className="flex min-w-0 flex-col justify-center gap-5 p-6">
-        <div>
-          <h2 id="sets-title" className="font-display text-2xl font-bold text-heading sm:text-3xl">
-            {t('sets.hero.welcome')}
-          </h2>
-          <p className="mt-2 max-w-prose text-base text-heading">{t('sets.hero.lead')}</p>
-          <ModeSignpost data="set" className="mt-2 max-w-prose" />
-        </div>
-        <ol aria-label={t('sets.hero.steps')} className="grid gap-4 sm:grid-cols-3">
-          {steps.map(({ key, icon: Icon }, index) => (
-            <li key={key} className="flex flex-col gap-1 border-t border-border-strong pt-3">
-              <span className="flex items-center gap-2 font-display text-sm font-bold tracking-[0.06em] text-heading uppercase">
-                <span aria-hidden className="text-accent tabular-nums">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <Icon size={16} aria-hidden className="text-glow" />
-                {t(`sets.hero.${key}`)}
-              </span>
-              <span className="text-sm text-muted-foreground">{t(`sets.hero.${key}Body`)}</span>
-              {key === 'learn' && (
-                <Button size="sm" className="mt-2 self-start" onClick={onOpenGuide}>
-                  {t('sets.hero.openScreen')}
-                </Button>
-              )}
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  )
-}
 
 /** One count out of a fixed number, as a knob's sweep with the count in its middle. */
 function Gauge({ label, value, max }: { label: string; value: number; max: number }) {
@@ -182,7 +124,7 @@ function ActiveSetFooter({ set, apply }: { set: SetController; apply: (() => voi
 }
 
 /**
- * Every set as one item: its SD card outline, name, size and last update, how full its slots and
+ * Every set as one item: its record, name, size and last update, how full its slots and
  * kit are, and a menu. The radios are one tab stop that makes a set active with the arrow keys.
  */
 function SetList({
@@ -221,61 +163,69 @@ function SetList({
           <li
             key={item.id}
             className={cn(
-              'flex flex-wrap items-center gap-x-5 gap-y-3 rounded-sm border px-4 py-3',
+              'group/set flex flex-wrap items-center gap-x-5 gap-y-3 rounded-sm border px-4 py-3',
               active ? 'border-border-strong bg-raised' : 'border-border bg-transparent',
             )}
           >
-            <SdCardArt
-              className={cn('h-14 w-11', active ? 'text-accent' : 'text-muted-foreground')}
-            />
-            <div className="flex min-w-40 flex-1 flex-col gap-1">
-              <label className="flex cursor-pointer items-center gap-2 self-start rounded-xs has-focus-visible:outline-2 has-focus-visible:outline-glow">
-                <input
-                  type="radio"
-                  name={group}
-                  aria-labelledby={`${group}-${item.id}`}
-                  checked={active}
-                  onChange={() => sets.actions.select(item.id)}
-                  className="size-4 shrink-0 accent-accent"
-                />
-                <span
-                  id={`${group}-${item.id}`}
-                  className={cn('truncate text-base', active ? 'text-heading' : 'text-foreground')}
-                >
-                  {item.name}
-                </span>
-              </label>
-              <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
-                <span>{t('sets.samples', { count: Object.keys(item.files).length })}</span>
-                <span aria-hidden>·</span>
-                <span>
-                  <span className="sr-only">{t('sets.column.updated')}: </span>
-                  <time
-                    dateTime={new Date(item.updatedAt).toISOString()}
-                    title={time(item.updatedAt)}
-                  >
-                    {ago(item.updatedAt)}
-                  </time>
-                </span>
-                {standing && (
-                  <>
-                    <span aria-hidden>·</span>
-                    <span className="text-heading">
-                      {cardMark(t, standing, card.state.viaDevice)}
+            <SetRecordArt set={item} active={active} className="size-24 sm:size-32" />
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <div className="flex items-start gap-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <label className="flex cursor-pointer items-center gap-2 self-start rounded-xs has-focus-visible:outline-2 has-focus-visible:outline-glow">
+                    <input
+                      type="radio"
+                      name={group}
+                      aria-labelledby={`${group}-${item.id}`}
+                      checked={active}
+                      onChange={() => sets.actions.select(item.id)}
+                      className="size-4 shrink-0 accent-accent"
+                    />
+                    <span
+                      id={`${group}-${item.id}`}
+                      className={cn(
+                        'truncate text-base',
+                        active ? 'text-heading' : 'text-foreground',
+                      )}
+                    >
+                      {item.name}
                     </span>
-                  </>
-                )}
-              </p>
+                  </label>
+                  <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
+                    <span>{t('sets.samples', { count: Object.keys(item.files).length })}</span>
+                    <span aria-hidden>·</span>
+                    <span>
+                      <span className="sr-only">{t('sets.column.updated')}: </span>
+                      <time
+                        dateTime={new Date(item.updatedAt).toISOString()}
+                        title={time(item.updatedAt)}
+                      >
+                        {ago(item.updatedAt)}
+                      </time>
+                    </span>
+                    {standing && (
+                      <>
+                        <span aria-hidden>·</span>
+                        <span className="text-heading">
+                          {cardMark(t, standing, card.state.viaDevice)}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                </div>
+                <RowMenu
+                  label={t('sets.actions', { name: item.name })}
+                  items={menuFor(item, active)}
+                />
+              </div>
+              <dl className="flex gap-4">
+                <Gauge
+                  label={t('card.summary.slots')}
+                  value={item.info.slots.length}
+                  max={SLOT_COUNT}
+                />
+                <Gauge label={t('card.summary.keys')} value={keys} max={KIT_KEYS} />
+              </dl>
             </div>
-            <dl className="flex gap-4">
-              <Gauge
-                label={t('card.summary.slots')}
-                value={item.info.slots.length}
-                max={SLOT_COUNT}
-              />
-              <Gauge label={t('card.summary.keys')} value={keys} max={KIT_KEYS} />
-            </dl>
-            <RowMenu label={t('sets.actions', { name: item.name })} items={menuFor(item, active)} />
             {active && <ActiveSetFooter set={set} apply={apply} />}
           </li>
         )
@@ -363,7 +313,7 @@ export function SetsScreen({
 
   return (
     <div className="flex flex-col gap-4">
-      <SetsHero onOpenGuide={onOpenGuide} />
+      <SetsHero set={set} onOpenGuide={onOpenGuide} />
       <Panel
         title={t('sets.list')}
         labelledBy="sets-heading"
