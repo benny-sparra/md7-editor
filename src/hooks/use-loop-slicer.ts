@@ -1,6 +1,6 @@
 /**
- * Slicing a Library loop into a kit (docs/plan/loop-slicing.md): its hits, the slice points the
- * user adjusts, and making the pieces into Library samples on consecutive kit keys.
+ * Slicing a Library loop into a kit (docs/plan/loop-slicing.md): its hits or equal parts, the
+ * slice points the user adjusts, and making the pieces into Library samples on consecutive kit keys.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -14,11 +14,14 @@ import { readWavInfo } from '@/lib/wav/read'
 import {
   addPoint,
   detectedPoints,
+  equalPoints,
+  maxEqualPieces,
   minSliceFrames,
   movePoint,
   pieceRanges,
   pointLimits,
   removePoint,
+  snapEqualPoints,
   splitPoint,
   type SliceIssueCode,
 } from '@/lib/wav/slice'
@@ -31,6 +34,20 @@ import type { SlotsActions } from './use-slots'
 
 /** Sensitivity the slicer opens at, 0–100. */
 const DEFAULT_SENSITIVITY = 50
+
+/** Equal parts the slicer first offers: the beats of a two-bar loop. */
+const DEFAULT_COUNT = 8
+
+/** How slice points are made: at the loop's hits, or in equal parts (§5.4). */
+export type SliceMode = 'hits' | 'equal'
+
+/** What the points are made from. */
+interface Recipe {
+  mode: SliceMode
+  sensitivity: number
+  count: number
+  snap: boolean
+}
 
 const cropOf = (range: FrameRange): EditOp => ({ kind: 'crop', range })
 
@@ -46,7 +63,12 @@ export interface LoopSlicerState {
   frames: number
   /** The loop's audio, planar. Empty until loaded. */
   channels: readonly Float32Array[]
+  mode: SliceMode
   sensitivity: number
+  /** How many equal parts to cut, 1 to `maxCount`. */
+  count: number
+  /** The most equal parts this loop is long enough for. */
+  maxCount: number
   /** Points move to the nearest zero crossing. */
   snap: boolean
   /** The first frame of each piece, sorted. */
@@ -54,7 +76,7 @@ export interface LoopSlicerState {
   pieces: readonly FrameRange[]
   /** How many hits counted at this sensitivity, before the cut to one per key. */
   found: number
-  /** The points were changed by hand since they were detected. */
+  /** The points were changed by hand since they were made. */
   edited: boolean
   /** The shortest piece, in frames. */
   minGap: number
@@ -65,8 +87,13 @@ export interface LoopSlicerState {
 }
 
 export interface LoopSlicerActions {
+  /** Makes the points the other way, replacing any changes made by hand. */
+  setMode: (mode: SliceMode) => void
   /** Re-detects the points at a new sensitivity, replacing any changes made by hand. */
   setSensitivity: (sensitivity: number) => void
+  /** Cuts a new number of equal parts, replacing any changes made by hand. */
+  setCount: (count: number) => void
+  /** Equal parts not changed by hand are cut again, so turning snap off makes them exact. */
   setSnap: (snap: boolean) => void
   /**
    * Moves point `index` towards `frame`, snapped when snap is on. When the point was at `from` and
@@ -97,17 +124,22 @@ export function useLoopSlicer(
   const minGap = minSliceFrames(sampleRate)
   const [status, setStatus] = useState<LoopSlicerState['status']>('loading')
   const [loop, setLoop] = useState<Loop | null>(null)
+  const [mode, setModeState] = useState<SliceMode>('hits')
   const [sensitivity, setSensitivityState] = useState(DEFAULT_SENSITIVITY)
+  const [wantedCount, setWantedCount] = useState(DEFAULT_COUNT)
   const [snap, setSnapState] = useState(options.snap ?? true)
   // Read when a loop loads, so toggling snap doesn't reload it.
   const snapOnLoad = useRef(snap)
   snapOnLoad.current = snap
   const [points, setPoints] = useState<number[]>([0])
   const [found, setFound] = useState(0)
-  const [detected, setDetected] = useState<readonly number[]>([0])
+  /** The points as they were made, before any change by hand. */
+  const [made, setMade] = useState<readonly number[]>([0])
   const [making, setMaking] = useState(false)
   const [error, setError] = useState<DeviceErrorCode | null>(null)
   const frames = loop?.channels[0]?.length ?? 0
+  const maxCount = useMemo(() => maxEqualPieces(frames, minGap), [frames, minGap])
+  const count = Math.min(wantedCount, maxCount)
 
   /** Snaps each point and drops any that land within the shortest slice of the one before. */
   const snapAll = useCallback(
@@ -125,15 +157,27 @@ export function useLoopSlicer(
     [minGap],
   )
 
-  const detect = useCallback(
-    (current: Loop, level: number, on: boolean) => {
-      const result = detectedPoints(current.onsets, level)
-      const next = snapAll(current.channels, result.points, on)
+  const makePoints = useCallback(
+    (current: Loop, recipe: Recipe) => {
+      let next: number[]
+      if (recipe.mode === 'equal') {
+        const { channels } = current
+        const length = channels[0].length
+        next = equalPoints(recipe.count, length, minGap)
+        if (recipe.snap) {
+          next = snapEqualPoints(next, length, sampleRate, (frame) =>
+            snapToZeroCrossing(channels, frame),
+          )
+        }
+      } else {
+        const result = detectedPoints(current.onsets, recipe.sensitivity)
+        next = snapAll(current.channels, result.points, recipe.snap)
+        setFound(result.found)
+      }
       setPoints(next)
-      setDetected(next)
-      setFound(result.found)
+      setMade(next)
     },
-    [snapAll],
+    [minGap, sampleRate, snapAll],
   )
 
   useEffect(() => {
@@ -161,24 +205,57 @@ export function useLoopSlicer(
       }
       const next = { bytes, channels, onsets: findOnsets(channels, sampleRate) }
       setLoop(next)
-      detect(next, DEFAULT_SENSITIVITY, snapOnLoad.current)
+      makePoints(next, {
+        mode: 'hits',
+        sensitivity: DEFAULT_SENSITIVITY,
+        count: DEFAULT_COUNT,
+        snap: snapOnLoad.current,
+      })
+      setModeState('hits')
       setSensitivityState(DEFAULT_SENSITIVITY)
+      setWantedCount(DEFAULT_COUNT)
       setStatus('ready')
     })()
     return () => {
       live = false
     }
-  }, [detect, library, sample.id, sampleRate])
+  }, [library, makePoints, sample.id, sampleRate])
+
+  const setMode = useCallback(
+    (next: SliceMode) => {
+      // Choosing the mode it's already in keeps changes made by hand.
+      if (next === mode) return
+      setModeState(next)
+      if (loop) makePoints(loop, { mode: next, sensitivity, count, snap })
+    },
+    [count, loop, makePoints, mode, sensitivity, snap],
+  )
 
   const setSensitivity = useCallback(
     (level: number) => {
       setSensitivityState(level)
-      if (loop) detect(loop, level, snap)
+      if (loop) makePoints(loop, { mode, sensitivity: level, count, snap })
     },
-    [detect, loop, snap],
+    [count, loop, makePoints, mode, snap],
   )
 
-  const setSnap = useCallback((on: boolean) => setSnapState(on), [])
+  const setCount = useCallback(
+    (next: number) => {
+      setWantedCount(next)
+      if (loop) makePoints(loop, { mode, sensitivity, count: next, snap })
+    },
+    [loop, makePoints, mode, sensitivity, snap],
+  )
+
+  const setSnap = useCallback(
+    (on: boolean) => {
+      setSnapState(on)
+      if (loop && mode === 'equal' && points === made) {
+        makePoints(loop, { mode, sensitivity, count, snap: on })
+      }
+    },
+    [count, loop, made, makePoints, mode, points, sensitivity],
+  )
 
   const snapped = useCallback(
     (frame: number) => (snap && loop ? snapToZeroCrossing(loop.channels, frame) : frame),
@@ -300,25 +377,31 @@ export function useLoopSlicer(
       sampleRate,
       frames,
       channels: loop?.channels ?? [],
+      mode,
       sensitivity,
+      count,
+      maxCount,
       snap,
       points,
       pieces,
       found,
-      edited: points !== detected,
+      edited: points !== made,
       minGap,
       placement,
       making,
       error,
     }),
     [
-      detected,
+      count,
       error,
       found,
       frames,
       loop,
+      made,
       making,
+      maxCount,
       minGap,
+      mode,
       pieces,
       placement,
       points,
@@ -330,8 +413,19 @@ export function useLoopSlicer(
   )
 
   const actions = useMemo<LoopSlicerActions>(
-    () => ({ setSensitivity, setSnap, move, add, remove, split, pieceWav, make }),
-    [add, make, move, pieceWav, remove, setSensitivity, setSnap, split],
+    () => ({
+      setMode,
+      setSensitivity,
+      setCount,
+      setSnap,
+      move,
+      add,
+      remove,
+      split,
+      pieceWav,
+      make,
+    }),
+    [add, make, move, pieceWav, remove, setCount, setMode, setSensitivity, setSnap, split],
   )
   return { state, actions }
 }

@@ -1,7 +1,7 @@
 # Loop slicing: cut a loop into a kit
 
-Status: decided 2026-12-04 (§10), then built. Item 1 of `unblocked-work.md`. No shared type
-change and no new package (§7).
+Status: decided 2026-12-04 (§10), then built. Equal parts (§5.4) added 2026-12-27. Item 1 of
+`unblocked-work.md`. No shared type change and no new package (§7).
 
 ## 1. Problem
 
@@ -43,8 +43,8 @@ From ref 06 §3–6:
 What we take from them:
 
 - **Transient detection with one sensitivity control, plus manual edits** (Simpler, Renoise, MPC).
-  An even grid (Octatrack, Simpler's Region) is a cheap second mode, but a break with swing doesn't
-  fall on a grid, so it's out of v1 (§9).
+  An even grid (Octatrack, Simpler's Region) is the second mode, for loops with no clear hits
+  (§5.4). A break with swing doesn't fall on a grid, so hits stay the default.
 - **Higher sensitivity means more slices**, and lowering it merges slices rather than moving them
   (Simpler). §4.3 makes that exact: the set of points at a lower sensitivity is always a subset of
   the set at a higher one.
@@ -144,9 +144,9 @@ floor and an optional held tone. Tests in `onsets.test.ts`:
 
 A slicing is the loop plus a sorted list of **points**, each the first frame of a piece. A piece
 runs to the next point, and the last to the end of the loop, so the pieces cover the loop with no
-gaps. Points come from detection, then the user adds, moves and removes them. Changing sensitivity
-re-runs §4.3 and replaces the points, which the status line says (and which only matters once the
-user has edited them, §6.2).
+gaps. Points come from detection or from equal parts (§5.4), then the user adds, moves and removes
+them. Changing sensitivity re-runs §4.3 and replaces the points, which the status line says (and
+which only matters once the user has edited them, §6.2).
 
 The first point is the first hit, not frame 0, so the first key doesn't play a gap of lead-in
 before its hit. When there's no hit near the start, the user can move the first point to 0 to keep
@@ -157,6 +157,9 @@ Library code in `src/lib/wav/slice.ts`, all pure and returning codes:
 ```ts
 pieceRanges(points: readonly number[], frames: number): FrameRange[]
 detectedPoints(onsets, sensitivity): { points: number[]; found: number } // §5.3; [0] when none
+maxEqualPieces(frames, minGap): number // §5.4; 1 to 13
+equalPoints(count, frames, minGap): number[] // §5.4
+snapEqualPoints(points, frames, sampleRate, snap): number[] // §5.4; never drops a point
 addPoint(points, frame, frames, minGap): number[] | SliceIssueCode // 'slice.too-close', 'slice.too-many'
 pointLimits(points, index, frames, minGap): FrameRange // between its neighbours ± 50 ms
 movePoint(points, index, frame, frames, minGap): number[] // held inside pointLimits
@@ -185,6 +188,34 @@ the loop still plays whole from C4 upwards. Adding a 14th point by hand is refus
 points are changed by hand.
 
 Alternatives in §10.1.
+
+### 5.4 Equal parts
+
+Loops with soft or held sounds have no clear hits, so the slicer can also cut the loop into a
+number of equal parts, 1 to 13, 8 to begin with (the beats of a two-bar loop). The parts cover the
+whole loop from frame 0: with no hits there is no lead-in to leave out. Each point is
+`round(index × frames / count)`, worked out from the start each time, so rounding never adds up and
+parts differ by a frame at most. The points are then moved, split and joined like any others; Split
+still prefers a hit inside the piece to its middle.
+
+**Equal points follow the snap toggle, so they snap by default.** Held sounds are where a cut off a
+zero crossing is heard most: there is no attack to hide the click. The cost is timing, so it is
+limited:
+
+- Each point snaps from its exact place, never from the point before, so shifts don't add up.
+- A point moves 10 ms at most. The nearest crossing of any tone above 25 Hz is closer than that,
+  and a longer shift starts to be heard as late or early. With no crossing in reach, as in audio
+  with a DC offset, the point stays exact. (`snapToZeroCrossing` alone searches 85 ms.)
+- Detected points that snap to within 50 ms of each other are merged. Equal points never are, since
+  the user asked for a number: when parts are barely longer than 50 ms, the reach shrinks to half
+  of what they have to spare.
+
+Turning snap off gives exact points: parts not changed by hand are cut again when the toggle
+changes. Hits still wait for the next sensitivity change, as before.
+
+**Short loops.** No part is shorter than the 50 ms every other rule keeps, so a loop under 650 ms
+allows fewer than 13. The slider stops at the number that fits, and the status says "The loop is too
+short for more." A loop under 100 ms stays one piece.
 
 ## 6. Making the kit
 
@@ -285,12 +316,17 @@ The dialog (`src/components/samples/loop-slicer.tsx`), top to bottom:
 
 - **Title** "Slice BREAK_96 into a kit", and × to close. Escape closes too, and focus goes back to
   Slice into kit. The footer holds only **Make kit** (no Cancel, per the app's dialogs).
-- **Sensitivity**, a native range input 0–100 with its value beside it, the snap toggle, and a help
-  tip with the pointer gestures and keys.
+- **Slice by**, a choice of Hits or Equal parts (radio buttons, one tab stop), then the slider for
+  that choice: **Sensitivity**, 0–100, or **Number of pieces**, 1 to what fits (§5.4). Both are native
+  range inputs with their value beside them. They share one place, the one not in use hidden, so
+  nothing beside them moves. Each keeps its value when the other is used. Changing the choice
+  replaces the points, as changing sensitivity does. The slicer always opens on Hits. Then the snap
+  toggle, and a help tip with the two choices, the pointer gestures and the keys.
 - **Pieces**: a radio group, one tab stop, arrow keys, `Home` and `End` (AGENTS.md), one chip per
   piece: number, the key it will go on (C4, C♯4 …) and its length. It sits above the waveform so
   `Tab` goes from the chosen piece to its start. Choosing a piece doesn't play it: arrowing through
-  the list would set off a sound per key press. Play piece does.
+  the list would set off a sound per key press. Play piece does. The chips are equal columns with
+  room kept for 13, so the waveform doesn't move as the number of pieces changes.
 - **Waveform** with the points as numbered markers and the chosen piece shaded. Lead-in before the
   first point is dimmed. Pointer: drag a marker to move it, double-click empty waveform to add a
   point, double-click a marker to remove it (Simpler's gestures), click to choose a piece.
@@ -303,6 +339,7 @@ The dialog (`src/components/samples/loop-slicer.tsx`), top to bottom:
   the first piece has no previous.
 - **Status** (`role="status"`), one region for the whole dialog: "Finding the hits…", then "Found
   20 hits. Kept the 13 strongest. 13 pieces, on C4–C5.", updated as sensitivity and points change.
+  For equal parts, "8 equal pieces, on C4–G4.", without "equal" once a point is changed by hand.
   Errors are `role="alert"`.
 - **Make kit**: adds the pieces to the Library, places them on the kit, closes, refreshes the
   Library and shows a toast: "Made 12 samples from BREAK_96 and put them on C4–B4." Its
@@ -317,12 +354,13 @@ follows `reduced-motion.test.ts`. `ACCESSIBILITY.md` gets a line on slicing by k
 The Playwright journey (`e2e/loop-slicing.e2e.ts`) slices the typical card's breakbeat: Escape
 returns focus, a piece is chosen and its start moved by keyboard, two pieces are joined, Make kit
 puts 12 pieces on C4–B4 (C5 keeps what it had), and Apply writes the files under
-`samples/BREAK_96/` and the kit to `load_info.json`.
+`samples/BREAK_96/` and the kit to `load_info.json`. A second journey switches to equal parts from
+the keyboard, checks that nothing around the pieces moved, and makes a kit from them.
 
 ## 9. Out of scope for v1
 
-- Even grid and beat slicing (Octatrack, Simpler's Beat and Region). Easy to add as a second way to
-  make points, since everything after §4 takes a list of points.
+- Beat slicing (Simpler's Beat), which needs the loop's tempo. Equal parts, first left out here,
+  were added later (§5.4).
 - More than 13 pieces, or pieces on keys other than C4 upwards.
 - Slicing from a slot (Edit audio). The Library is the one way in.
 - Time-stretching pieces to a tempo, and a pattern that replays the loop (the Patterns screen is

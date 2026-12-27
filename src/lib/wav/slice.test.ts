@@ -4,11 +4,14 @@ import {
   MAX_PIECES,
   addPoint,
   detectedPoints,
+  equalPoints,
+  maxEqualPieces,
   minSliceFrames,
   movePoint,
   pieceRanges,
   pointLimits,
   removePoint,
+  snapEqualPoints,
   splitPoint,
 } from '@/lib/wav/slice'
 
@@ -46,6 +49,89 @@ describe('detectedPoints', () => {
   it('makes the whole loop one piece when nothing counts', () => {
     expect(detectedPoints([], 50)).toEqual({ points: [0], found: 0 })
     expect(detectedPoints([onset(500, 0.05)], 0)).toEqual({ points: [0], found: 0 })
+  })
+})
+
+const lengths = (points: readonly number[], frames: number) =>
+  pieceRanges(points, frames).map(({ start, end }) => end - start)
+
+describe('equalPoints', () => {
+  it('cuts the whole loop into equal parts from frame 0', () => {
+    expect(equalPoints(4, 8_000, GAP)).toEqual([0, 2_000, 4_000, 6_000])
+    expect(equalPoints(1, 8_000, GAP)).toEqual([0])
+  })
+
+  it('keeps parts within a frame of each other when the length doesn’t divide', () => {
+    for (let count = 1; count <= MAX_PIECES; count++) {
+      const parts = lengths(equalPoints(count, 100_003, GAP), 100_003)
+      expect(parts).toHaveLength(count)
+      expect(parts.reduce((sum, part) => sum + part, 0)).toBe(100_003)
+      expect(Math.max(...parts) - Math.min(...parts)).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it('makes no more parts than kit keys, and at least one', () => {
+    expect(equalPoints(20, 100_000, GAP)).toHaveLength(MAX_PIECES)
+    expect(equalPoints(0, 100_000, GAP)).toEqual([0])
+  })
+
+  it('makes fewer parts of a loop too short for them, none under the shortest slice', () => {
+    expect(maxEqualPieces(100_000, GAP)).toBe(MAX_PIECES)
+    expect(maxEqualPieces(399, GAP)).toBe(3)
+    // Every length around the limits, so rounding never leaves a part a frame short.
+    for (let frames = GAP; frames < GAP * (MAX_PIECES + 1); frames++) {
+      const points = equalPoints(MAX_PIECES, frames, GAP)
+      expect(points).toHaveLength(maxEqualPieces(frames, GAP))
+      expect(Math.min(...lengths(points, frames))).toBeGreaterThanOrEqual(GAP)
+    }
+  })
+
+  it('leaves a loop shorter than the shortest slice, or empty, as one piece', () => {
+    for (const frames of [0, 1, GAP - 1, GAP, GAP * 2 - 1]) {
+      expect(maxEqualPieces(frames, GAP)).toBe(1)
+      expect(equalPoints(8, frames, GAP)).toEqual([0])
+    }
+  })
+})
+
+describe('snapEqualPoints', () => {
+  const RATE = 48_000
+  const REACH = 480
+
+  it('moves each point to a crossing up to 10 ms away, and leaves the rest exact', () => {
+    const points = [0, 10_000, 20_000, 30_000]
+    const crossings: Record<number, number> = {
+      0: 0,
+      10_000: 10_000 - REACH,
+      20_000: 20_000 + REACH + 1,
+      30_000: 30_012,
+    }
+    expect(snapEqualPoints(points, 40_000, RATE, (frame) => crossings[frame])).toEqual([
+      0,
+      10_000 - REACH,
+      20_000,
+      30_012,
+    ])
+  })
+
+  it('keeps every part, and the shortest slice, when parts are barely long enough', () => {
+    const minGap = minSliceFrames(RATE)
+    for (const spare of [0, 1, 100, 1_000]) {
+      const frames = (minGap + spare) * 4
+      const points = equalPoints(4, frames, minGap)
+      for (let distance = 0; distance <= 600; distance += 25) {
+        // Neighbours pulled towards each other, the worst case.
+        const snapped = snapEqualPoints(points, frames, RATE, (frame) =>
+          frame === 0 ? 0 : points.indexOf(frame) % 2 ? frame + distance : frame - distance,
+        )
+        expect(snapped).toHaveLength(4)
+        expect(Math.min(...lengths(snapped, frames))).toBeGreaterThanOrEqual(minGap)
+      }
+    }
+  })
+
+  it('leaves a single short piece alone', () => {
+    expect(snapEqualPoints([0], 10, RATE, (frame) => frame)).toEqual([0])
   })
 })
 

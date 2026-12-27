@@ -9,6 +9,7 @@ import { MAX_PIECES } from '@/lib/wav/slice'
 import type { LibrarySample } from '@/lib/workspace/types'
 import { breakbeatHits } from '@/test/fixtures/drums'
 import { typicalCard } from '@/test/fixtures/cards'
+import { md7Wav } from '@/test/fixtures/wav'
 import { fakeDevice } from './test/fake-device'
 import { renderWithSet, setFromCard } from './test/set-harness'
 import { useLoopSlicer } from './use-loop-slicer'
@@ -16,7 +17,7 @@ import { usePlaceOnKit } from './use-place-on-kit'
 import { useSlots } from './use-slots'
 
 async function renderSlicer(
-  options: { snap?: boolean; samplesFull?: boolean; tags?: string[] } = {},
+  options: { snap?: boolean; samplesFull?: boolean; tags?: string[]; shortFrames?: number } = {},
 ) {
   const device = fakeDevice()
   const record = await setFromCard(device, typicalCard())
@@ -34,6 +35,20 @@ async function renderSlicer(
   }
   let loop = (await device.library.list()).find((item) => item.name === 'BREAK_96')!
   if (options.tags) loop = await device.library.update(loop.id, { tags: options.tags })
+  if (options.shortFrames) {
+    const bytes = md7Wav(options.shortFrames)
+    const header = readWavInfo(bytes, bytes.length)
+    if (header.status !== 'ok') throw new Error('unreadable')
+    loop = await device.library.add({
+      name: 'SHORT',
+      fileName: 'SHORT.wav',
+      original: bytes,
+      originalInfo: header.info,
+      md7: bytes,
+      md7Info: header.info,
+      tags: [],
+    })
+  }
   const hook = await renderWithSet(device, (set) => {
     const slots = useSlots(set)
     const slicer = useLoopSlicer(loop, set, slots.actions, options)
@@ -149,6 +164,74 @@ describe('useLoopSlicer', () => {
       expect(record.file).toMatch(/^samples\/BREAK_96\/BREAK_96-\d\d\.wav$/)
       expect(record).toMatchObject({ start: 0, end: 0 })
     }
+  })
+})
+
+describe('useLoopSlicer with equal parts', () => {
+  const slicer = (hook: Awaited<ReturnType<typeof renderSlicer>>) => hook.result.current.slicer
+
+  it('cuts exact equal parts from the loop start with snap off', async () => {
+    const hook = await renderSlicer({ snap: false })
+    act(() => slicer(hook).actions.setMode('equal'))
+    const { frames } = slicer(hook).state
+    expect(slicer(hook).state).toMatchObject({ mode: 'equal', count: 8, maxCount: MAX_PIECES })
+    expect(slicer(hook).state.points).toEqual(
+      Array.from({ length: 8 }, (_, index) => Math.round((index * frames) / 8)),
+    )
+    act(() => slicer(hook).actions.setCount(5))
+    expect(slicer(hook).state.points).toHaveLength(5)
+    expect(slicer(hook).state.edited).toBe(false)
+  })
+
+  it('snaps within 10 ms, never losing a part, and re-cuts untouched parts when snap changes', async () => {
+    const hook = await renderSlicer({ snap: false })
+    act(() => slicer(hook).actions.setMode('equal'))
+    act(() => slicer(hook).actions.setCount(MAX_PIECES))
+    const exact = slicer(hook).state.points
+    act(() => slicer(hook).actions.setSnap(true))
+    const { points, sampleRate } = slicer(hook).state
+    expect(points).toHaveLength(MAX_PIECES)
+    expect(points).not.toEqual(exact)
+    for (const [index, point] of points.entries()) {
+      expect(Math.abs(point - exact[index])).toBeLessThanOrEqual(sampleRate / 100)
+    }
+    act(() => slicer(hook).actions.setSnap(false))
+    expect(slicer(hook).state.points).toEqual(exact)
+
+    // Points changed by hand stay when snap changes, or the same mode is chosen again.
+    act(() => {
+      slicer(hook).actions.remove(3)
+    })
+    const edited = slicer(hook).state.points
+    act(() => slicer(hook).actions.setSnap(true))
+    act(() => slicer(hook).actions.setMode('equal'))
+    expect(slicer(hook).state.points).toBe(edited)
+  })
+
+  it('goes back to the hits, with the count and sensitivity each remembered', async () => {
+    const hook = await renderSlicer()
+    act(() => slicer(hook).actions.setSensitivity(25))
+    const hits = slicer(hook).state.points
+    act(() => slicer(hook).actions.setMode('equal'))
+    act(() => slicer(hook).actions.setCount(6))
+    act(() => slicer(hook).actions.setMode('hits'))
+    expect(slicer(hook).state.points).toEqual(hits)
+    act(() => slicer(hook).actions.setMode('equal'))
+    expect(slicer(hook).state.points).toHaveLength(6)
+  })
+
+  it('offers only as many parts as a short loop has room for', async () => {
+    const hook = await renderSlicer({ shortFrames: 6_000 })
+    act(() => slicer(hook).actions.setMode('equal'))
+    expect(slicer(hook).state).toMatchObject({ count: 2, maxCount: 2 })
+    expect(slicer(hook).state.points).toHaveLength(2)
+  })
+
+  it('leaves a loop shorter than one slice whole', async () => {
+    const hook = await renderSlicer({ shortFrames: 100 })
+    act(() => slicer(hook).actions.setMode('equal'))
+    expect(slicer(hook).state).toMatchObject({ count: 1, maxCount: 1, points: [0] })
+    expect(slicer(hook).state.pieces).toEqual([{ start: 0, end: 100 }])
   })
 })
 

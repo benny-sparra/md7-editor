@@ -41,6 +41,42 @@ export function detectedPoints(
   return { points: points.length > 0 ? points : [0], found: picked.length }
 }
 
+/** How far a zero crossing may pull an equal point: past this the parts stop sounding equal. */
+const EQUAL_SNAP_SECONDS = 0.01
+
+/** The most equal parts `frames` can be cut into without one shorter than `minGap`; at least 1. */
+export const maxEqualPieces = (frames: number, minGap: number) =>
+  Math.min(Math.max(Math.floor(frames / minGap), 1), MAX_PIECES)
+
+/**
+ * The points that cut the loop into `count` equal parts from frame 0, held to 1–`maxEqualPieces`.
+ * Each is rounded from its exact place, so rounding never adds up along the loop.
+ */
+export function equalPoints(count: number, frames: number, minGap: number): number[] {
+  const pieces = Math.min(Math.max(Math.round(count), 1), maxEqualPieces(frames, minGap))
+  return Array.from({ length: pieces }, (_, index) => Math.round((index * frames) / pieces))
+}
+
+/**
+ * Equal points moved to the zero crossings `snap` finds. A point whose crossing is too far away
+ * stays where it is, so there are always as many parts as asked for: too far is 10 ms, or less
+ * when two neighbours moving towards each other would leave a piece shorter than `minGap`.
+ */
+export function snapEqualPoints(
+  points: readonly number[],
+  frames: number,
+  sampleRate: number,
+  snap: (frame: number) => number,
+): number[] {
+  const shortest = Math.min(...pieceRanges(points, frames).map(({ start, end }) => end - start))
+  const spare = Math.floor((shortest - minSliceFrames(sampleRate)) / 2)
+  const reach = Math.min(Math.round(EQUAL_SNAP_SECONDS * sampleRate), spare)
+  return points.map((point) => {
+    const snapped = snap(point)
+    return Math.abs(snapped - point) <= reach ? snapped : point
+  })
+}
+
 /** Adds a point at `frame`, or says why it can't be. */
 export function addPoint(
   points: readonly number[],

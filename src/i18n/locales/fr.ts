@@ -1448,12 +1448,17 @@ export default {
     title: 'Découper {{name}} en kit',
     loading: 'Recherche des frappes…',
     failed: 'Ce sample est illisible.',
+    mode: 'Découper par',
+    modes: { hits: 'Frappes', equal: 'Parts égales' },
+    count: 'Nombre de morceaux',
+    countHint:
+      'Jusqu’à {{max}} pour cette boucle. Le changer remplace les points que vous avez déplacés.',
     sensitivity: 'Sensibilité',
     sensitivityHint:
       'Une valeur plus haute trouve des frappes plus faibles. La changer remplace les points que vous avez déplacés.',
     snap: 'Caler sur les passages par zéro',
     helpLabel: 'Comment découper',
-    help: 'Faites glisser un repère pour le déplacer, double-cliquez sur la forme d’onde pour ajouter un point et sur un repère pour le retirer. Au clavier, choisissez un morceau, allez à son début avec Tab et déplacez-le avec les touches fléchées (Maj pour de plus grands pas, Page préc. et Page suiv., Début et Fin).',
+    help: 'Frappes coupe là où chaque son commence. Parts égales convient aux boucles aux sons doux ou tenus. Passer de l’un à l’autre remplace les points que vous avez déplacés. Faites glisser un repère pour le déplacer, double-cliquez sur la forme d’onde pour ajouter un point et sur un repère pour le retirer. Au clavier, choisissez un morceau, allez à son début avec Tab et déplacez-le avec les touches fléchées (Maj pour de plus grands pas, Page préc. et Page suiv., Début et Fin).',
     pointStart: 'Début du morceau {{number}}',
     playPiece: 'Lire le morceau {{number}}',
     playLoop: 'Lire la boucle',
@@ -1468,6 +1473,9 @@ export default {
     kept: 'Les {{kept}} plus fortes sont conservées.',
     pieces_one: '{{count}} morceau, sur {{first}}.',
     pieces_other: '{{count}} morceaux, sur {{first}}–{{last}}.',
+    equalPieces_one: '{{count}} morceau, la boucle entière, sur {{first}}.',
+    equalPieces_other: '{{count}} morceaux égaux, sur {{first}}–{{last}}.',
+    tooShortForMore: 'La boucle est trop courte pour en faire plus.',
     tooShort:
       'Ce morceau est trop court pour être divisé : chaque moitié doit durer au moins 50 ms.',
     firstPiece: 'Aucun morceau ne précède le premier. Déplacez plutôt son début.',
