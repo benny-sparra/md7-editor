@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { ownValue } from '@/lib/own-value'
 import { baseName, parentPath } from '@/lib/card/card-store'
 import type { SlotNumber, SlotRecord } from '@/lib/card/types'
 import { cardFileName, editedName } from '@/lib/device/card-file-name'
@@ -313,7 +314,7 @@ export function useSampleEdit(
   const device = useDevice()
   const { source: audio, files, paths } = set.state
   const { bindSample } = set.actions
-  const sampleId = files[record.file.toLowerCase()] as string | undefined
+  const sampleId = ownValue(files, record.file.toLowerCase())
   const path = sampleId === undefined ? undefined : record.file
   const read = useMemo(() => (path ? () => audio.read(path) : null), [audio, path])
   const {

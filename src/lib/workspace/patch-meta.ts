@@ -1,5 +1,5 @@
 /** Favourites, tags and the user's own versions of patches, in the workspace database's `patchMeta` store. */
-import { openWorkspaceDb, type WorkspaceDb } from './db'
+import { workspaceDb, type WorkspaceDb } from './db'
 import { toWorkspaceError } from './errors'
 import { normaliseTags } from './samples-shared'
 import type { PatchMeta, PatchMetaStore } from './types'
@@ -7,10 +7,9 @@ import type { PatchMeta, PatchMetaStore } from './types'
 export class IdbPatchMetaStore implements PatchMetaStore {
   readonly #db: () => Promise<WorkspaceDb>
 
-  /** `db` defaults to `openWorkspaceDb()`. */
+  /** `db` is for tests; see `workspaceDb`. */
   constructor(db?: Promise<WorkspaceDb>) {
-    let opened = db
-    this.#db = () => (opened ??= openWorkspaceDb())
+    this.#db = workspaceDb(db)
   }
 
   /** Every patch with metadata, by index. */

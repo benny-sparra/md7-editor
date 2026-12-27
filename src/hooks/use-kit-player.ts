@@ -34,19 +34,28 @@ export function useKitPlayer(
   pads: readonly KitPad[],
   /** Decode the kit's samples now, because notes may come at any moment. */
   ready: boolean,
+  /** Library sample id by lower-cased card path, as `source` reads them. */
+  files: Readonly<Record<string, string>>,
 ): { error: DeviceErrorCode | null; actions: KitPlayerActions } {
   const device = useDevice()
   const [error, setError] = useState<DeviceErrorCode | null>(null)
   const context = useRef<AudioContextLike | null>(null)
   const voices = useRef(new KitVoices())
   const nodes = useRef<(AudioSourceLike | null)[]>(Array(KIT_VOICES).fill(null))
-  // Decoded files by card path. A new Set or a changed kit starts afresh, so an edited file
-  // never plays stale.
+  // Decoded audio by Library sample id, which never changes what it holds. A path does: an edit,
+  // another Set or a save in another tab can bind it to another sample.
   const buffers = useRef(new Map<string, Promise<Loaded>>())
   // Bumped by each press and release of a key, so a press still loading knows it was let go.
   const presses = useRef<number[]>([])
   const padsRef = useRef(pads)
   padsRef.current = pads
+  const filesRef = useRef(files)
+  filesRef.current = files
+
+  const audioId = useCallback(
+    (record: SlotRecord) => filesRef.current[record.file.toLowerCase()] ?? record.file,
+    [],
+  )
 
   const audio = useCallback(() => {
     context.current ??= device.createAudioContext()
@@ -55,7 +64,8 @@ export function useKitPlayer(
 
   const load = useCallback(
     (record: SlotRecord): Promise<Loaded> => {
-      const cached = buffers.current.get(record.file)
+      const id = audioId(record)
+      const cached = buffers.current.get(id)
       if (cached) return cached
       const loading = (async (): Promise<Loaded> => {
         const target = audio()
@@ -74,10 +84,16 @@ export function useKitPlayer(
           return 'audio.decode-failed'
         }
       })()
-      buffers.current.set(record.file, loading)
+      buffers.current.set(id, loading)
+      // A failure isn't kept, so the next press or edit tries again.
+      void loading.then((loaded) => {
+        if (typeof loaded === 'string' && buffers.current.get(id) === loading) {
+          buffers.current.delete(id)
+        }
+      })
       return loading
     },
-    [audio, source],
+    [audio, audioId, source],
   )
 
   const stopVoice = useCallback((index: number | null) => {
@@ -94,12 +110,14 @@ export function useKitPlayer(
 
   useEffect(() => {
     buffers.current = new Map()
-  }, [source, pads])
+  }, [source])
 
   useEffect(() => {
+    const used = new Set(pads.flatMap((pad) => (pad.record ? [audioId(pad.record)] : [])))
+    for (const id of buffers.current.keys()) if (!used.has(id)) buffers.current.delete(id)
     if (!ready) return
     for (const pad of pads) if (pad.record) void load(pad.record)
-  }, [ready, pads, load])
+  }, [ready, pads, files, audioId, load])
 
   useEffect(
     () => () => {

@@ -12,7 +12,6 @@ export default {
     loadingScreen: 'Cargando…',
     deviceToggle: 'MD-7 virtual',
     editorSettings: 'Ajustes del editor',
-    settingsButton: 'Ajustes',
     dragWindow: 'Arrastra para mover',
     meter: {
       in: 'In',
@@ -21,9 +20,9 @@ export default {
     moveWindow: 'Mover la ventana «{{title}}»',
     moveWindowHint: 'Arrastra esta ventana o usa las teclas de flecha para moverla.',
     midi: {
-      heading: 'MIDI',
-      connect: 'Conectar',
+      label: 'Conexión MIDI',
       connected: 'MD-7 conectado',
+      off: 'MIDI sin conectar',
       disconnected: 'MD-7 desconectado',
       'no-md7': 'No hay ningún MD-7',
       waiting: 'Esperando…',
@@ -72,7 +71,6 @@ export default {
         'El firmware de este MD-7 no permite cambiar de modo desde aquí, así que esto es un ejemplo. Cambia de modo en el propio MD-7 o vuelve a su pantalla en directo.',
       busy: 'Tu MD-7 no puede cambiar de modo ahora mismo. Termina lo que esté haciendo e inténtalo de nuevo.',
       status: {
-        midi: 'Conecta MIDI para ver aquí la pantalla de tu MD-7.',
         'no-md7':
           'Conecta el MD-7 con un cable USB y activa USB MIDI en su página MIDI / USB para ver su pantalla aquí.',
         connecting: 'Pidiendo la pantalla a tu MD-7…',
@@ -125,6 +123,7 @@ export default {
       sample: 'Pantalla de ejemplo del MD-7: {{page}}',
       markers: 'Notas',
       modes: 'Modos',
+      mode: 'Modo',
       marker: '{{number}}. {{title}}',
       device: 'Los controles del MD-7',
       range: 'Rango: {{range}}',
@@ -556,7 +555,7 @@ export default {
       steps: 'Primeros pasos',
       learn: 'Aprende',
       learnBody:
-        'Mira cada modo tal como lo muestra el MD-7, incluso sin tener uno conectado. Unas notas numeradas explican qué hace cada cosa y cómo cambiarla.',
+        'Mira cada modo tal como lo muestra el MD-7, incluso sin tener uno conectado. Activa «Mostrar ayuda» para ver qué hace cada cosa y cómo cambiarla.',
       openScreen: 'Abrir la pantalla del MD-7',
       build: 'Crea',
       buildBody:
@@ -667,7 +666,7 @@ export default {
       list: 'Sets',
       empty: 'Todavía no hay sets.',
       manage: 'Gestionar sets',
-      notApplied: 'Aún no está en una tarjeta',
+      notApplied: 'Aún no en tarjeta',
       changed: 'Tarjeta desactualizada',
     },
     needed:
@@ -2207,6 +2206,8 @@ export default {
     workspace: {
       'not-found': 'Ese sample ya no está en la biblioteca.',
       conflict: 'El set se ha cambiado en otro sitio, por ejemplo en otra pestaña.',
+      outdated:
+        'Una versión más reciente de la aplicación ha actualizado tus datos guardados. Vuelve a cargar la página.',
       quota: 'El navegador se ha quedado sin espacio para la biblioteca.',
       unavailable:
         'El almacenamiento del navegador no está disponible (la navegación privada puede bloquearlo).',

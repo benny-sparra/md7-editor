@@ -12,7 +12,6 @@ export default {
     loadingScreen: 'Carregando…',
     deviceToggle: 'MD-7 virtual',
     editorSettings: 'Configurações do editor',
-    settingsButton: 'Configurações',
     dragWindow: 'Arraste para mover',
     meter: {
       in: 'In',
@@ -21,9 +20,9 @@ export default {
     moveWindow: 'Mover a janela “{{title}}”',
     moveWindowHint: 'Arraste esta janela ou use as setas do teclado para movê-la.',
     midi: {
-      heading: 'MIDI',
-      connect: 'Conectar',
+      label: 'Conexão MIDI',
       connected: 'MD-7 conectado',
+      off: 'MIDI não conectado',
       disconnected: 'MD-7 desconectado',
       'no-md7': 'Nenhum MD-7',
       waiting: 'Aguardando…',
@@ -72,7 +71,6 @@ export default {
         'O firmware deste MD-7 não permite trocar de modo por aqui, então isto é um exemplo. Troque de modo no próprio MD-7 ou volte à tela ao vivo dele.',
       busy: 'Seu MD-7 não pode trocar de modo agora. Termine o que ele está fazendo e tente de novo.',
       status: {
-        midi: 'Conecte o MIDI para ver aqui a tela do seu MD-7.',
         'no-md7':
           'Conecte o MD-7 com um cabo USB e ative USB MIDI na página MIDI / USB dele para ver a tela aqui.',
         connecting: 'Pedindo a tela ao seu MD-7…',
@@ -125,6 +123,7 @@ export default {
       sample: 'Tela de exemplo do MD-7: {{page}}',
       markers: 'Notas',
       modes: 'Modos',
+      mode: 'Modo',
       marker: '{{number}}. {{title}}',
       device: 'Os controles do MD-7',
       range: 'Faixa: {{range}}',
@@ -554,7 +553,7 @@ export default {
       steps: 'Primeiros passos',
       learn: 'Aprenda',
       learnBody:
-        'Veja cada modo como o MD-7 o mostra, mesmo sem um conectado. Notas numeradas dizem o que cada coisa faz e como alterá-la.',
+        'Veja cada modo como o MD-7 o mostra, mesmo sem um conectado. Ative “Mostrar ajuda” para ver o que cada coisa faz e como alterá-la.',
       openScreen: 'Abrir a tela do MD-7',
       build: 'Monte',
       buildBody:
@@ -2187,6 +2186,7 @@ export default {
     workspace: {
       'not-found': 'Esse sample não está mais na biblioteca.',
       conflict: 'O set foi alterado em outro lugar, como em outra aba.',
+      outdated: 'Uma versão mais nova do app atualizou seus dados salvos. Recarregue a página.',
       quota: 'O navegador ficou sem espaço para a biblioteca.',
       unavailable:
         'O armazenamento do navegador não está disponível (a navegação privada pode bloqueá-lo).',

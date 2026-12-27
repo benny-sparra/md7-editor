@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { ownValue } from '@/lib/own-value'
 import { sliceFolder } from '@/lib/device/card-file-name'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
@@ -137,7 +138,7 @@ export function useKitFill(set: SetController, slotActions: SlotsActions): KitFi
       const slot = info.kit[key]
       if (slot === undefined || slot === KIT_EMPTY) return undefined
       const record = info.slots.find((each) => each.slot === slot)
-      const id = record ? files[record.file.toLowerCase()] : undefined
+      const id = record ? ownValue(files, record.file.toLowerCase()) : undefined
       if (!record || id === undefined) return undefined
       return { slot: record.slot, id, role: roles.get(id) }
     },

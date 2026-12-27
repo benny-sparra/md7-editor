@@ -12,7 +12,6 @@ export default {
     loadingScreen: '正在加载…',
     deviceToggle: '虚拟 MD-7',
     editorSettings: '编辑器设置',
-    settingsButton: '设置',
     dragWindow: '拖动以移动',
     meter: {
       in: '输入',
@@ -21,9 +20,9 @@ export default {
     moveWindow: '移动“{{title}}”窗口',
     moveWindowHint: '拖动此窗口，或用方向键移动它。',
     midi: {
-      heading: 'MIDI',
-      connect: '连接',
+      label: 'MIDI 连接',
       connected: 'MD-7 已连接',
+      off: 'MIDI 未连接',
       disconnected: 'MD-7 已断开',
       'no-md7': '未找到 MD-7',
       waiting: '等待中…',
@@ -72,7 +71,6 @@ export default {
         '此 MD-7 的固件不支持从这里切换模式，所以这是一个示例。请在 MD-7 上切换模式，或返回它的实时画面。',
       busy: '你的 MD-7 现在无法切换模式。请先完成它正在进行的操作，然后重试。',
       status: {
-        midi: '连接 MIDI，即可在这里看到你的 MD-7 的屏幕。',
         'no-md7':
           '用 USB 线连接 MD-7，并在其 MIDI / USB 页面上打开 USB MIDI，即可在这里看到它的屏幕。',
         connecting: '正在向你的 MD-7 请求屏幕画面…',
@@ -125,6 +123,7 @@ export default {
       sample: 'MD-7 屏幕示例：{{page}}',
       markers: '注释',
       modes: '模式',
+      mode: '模式',
       marker: '{{number}}. {{title}}',
       device: 'MD-7 控件',
       range: '范围：{{range}}',
@@ -527,7 +526,7 @@ export default {
       steps: '快速入门',
       learn: '了解',
       learnBody:
-        '查看每种模式在 MD-7 上的样子，不连接设备也可以。带编号的注释会说明各部分的作用以及如何更改。',
+        '查看每种模式在 MD-7 上的样子，不连接设备也可以。打开“显示说明”，即可了解各部分的作用以及如何更改。',
       openScreen: '打开 MD-7 屏幕',
       build: '制作',
       buildBody:
@@ -2034,6 +2033,7 @@ export default {
     workspace: {
       'not-found': '该采样已不在资料库中。',
       conflict: '套组在其他地方被更改，例如在另一个标签页中。',
+      outdated: '较新版本的应用已更新你保存的数据。请重新加载页面。',
       quota: '浏览器中供资料库使用的空间已用完。',
       unavailable: '浏览器的存储不可用（隐私浏览可能会阻止它）。',
       unknown: '无法读取或写入资料库。',

@@ -3,6 +3,7 @@
  * WAV the manifest uses goes into the Library with the card bytes as both the original and the
  * MD-7 copy, so the Library's hash of the card copy matches the file on the card.
  */
+import { ownValue } from '@/lib/own-value'
 import { isHashingStore } from '@/lib/card/adapters/device-card-store'
 import { baseName, type CardEntry, type CardStore } from '@/lib/card/card-store'
 import type { Issue, LoadInfo } from '@/lib/card/types'
@@ -40,7 +41,7 @@ export function knownSamples(
   library: SampleLibrary,
 ): NonNullable<ImportOptions['known']> {
   return async (path, entry) => {
-    const sampleId = files[path.toLowerCase()] as string | undefined
+    const sampleId = ownValue(files, path.toLowerCase())
     const sample = sampleId === undefined ? undefined : await library.get(sampleId)
     if (!sample?.md7.sha256 || entry.size !== sample.md7.bytes) return undefined
     const hash = isHashingStore(store)
@@ -64,7 +65,7 @@ export async function importCard(
     if (entry.kind === 'file') onCard.set(entry.path.toLowerCase(), entry)
   }
 
-  const files: Record<string, string> = {}
+  const files = new Map<string, string>()
   const issues: Issue[] = []
   const seen = new Set<string>()
   for (const { file: path, slot } of info.slots) {
@@ -77,7 +78,7 @@ export async function importCard(
     }
     const known = await options.known?.(path, entry)
     if (known !== undefined) {
-      files[path.toLowerCase()] = known
+      files.set(path.toLowerCase(), known)
       continue
     }
     let bytes: Uint8Array
@@ -100,7 +101,7 @@ export async function importCard(
       md7: bytes,
       md7Info: read.info,
     })
-    files[path.toLowerCase()] = sample.id
+    files.set(path.toLowerCase(), sample.id)
   }
 
   const now = (options.now ?? Date.now)()
@@ -110,7 +111,7 @@ export async function importCard(
     createdAt: now,
     updatedAt: now,
     info: structuredClone(info),
-    files,
+    files: Object.fromEntries(files),
     origin: { kind: 'card', cardLabel: store.label },
   }
   return { set, issues }

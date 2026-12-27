@@ -12,7 +12,6 @@ export default {
     loadingScreen: 'Wird geladen…',
     deviceToggle: 'Virtueller MD-7',
     editorSettings: 'Editor-Einstellungen',
-    settingsButton: 'Einstellungen',
     dragWindow: 'Zum Verschieben ziehen',
     meter: {
       in: 'In',
@@ -21,9 +20,9 @@ export default {
     moveWindow: 'Fenster „{{title}}“ verschieben',
     moveWindowHint: 'Ziehe dieses Fenster oder verschiebe es mit den Pfeiltasten.',
     midi: {
-      heading: 'MIDI',
-      connect: 'Verbinden',
+      label: 'MIDI-Verbindung',
       connected: 'MD-7 verbunden',
+      off: 'MIDI nicht verbunden',
       disconnected: 'MD-7 getrennt',
       'no-md7': 'Kein MD-7 gefunden',
       waiting: 'Warten…',
@@ -72,7 +71,6 @@ export default {
         'Die Firmware dieses MD-7 lässt sich von hier aus nicht umschalten, deshalb siehst du ein Beispiel. Wechsle den Modus am MD-7 selbst oder kehre zu seinem Live-Display zurück.',
       busy: 'Dein MD-7 kann den Modus gerade nicht wechseln. Schließe ab, was er gerade tut, und versuche es noch einmal.',
       status: {
-        midi: 'Verbinde MIDI, um hier das Display deines MD-7 zu sehen.',
         'no-md7':
           'Schließe den MD-7 per USB-Kabel an und schalte auf seiner Seite MIDI / USB USB MIDI ein, um sein Display hier zu sehen.',
         connecting: 'Display wird von deinem MD-7 angefordert…',
@@ -125,6 +123,7 @@ export default {
       sample: 'Beispiel-Display des MD-7: {{page}}',
       markers: 'Hinweise',
       modes: 'Modi',
+      mode: 'Modus',
       marker: '{{number}}. {{title}}',
       device: 'Die Bedienelemente des MD-7',
       range: 'Bereich: {{range}}',
@@ -553,7 +552,7 @@ export default {
       steps: 'Erste Schritte',
       learn: 'Kennenlernen',
       learnBody:
-        'Sieh dir jeden Modus so an, wie der MD-7 ihn zeigt, auch ohne angeschlossenes Gerät. Nummerierte Hinweise erklären, was alles tut und wie du es änderst.',
+        'Sieh dir jeden Modus so an, wie der MD-7 ihn zeigt, auch ohne angeschlossenes Gerät. Schalte „Hilfe zeigen“ ein, um Hinweise zu bekommen, was alles tut und wie du es änderst.',
       openScreen: 'MD-7-Display öffnen',
       build: 'Gestalten',
       buildBody:
@@ -2212,6 +2211,8 @@ export default {
     workspace: {
       'not-found': 'Dieses Sample ist nicht mehr in der Bibliothek.',
       conflict: 'Das Set wurde anderswo geändert, etwa in einem anderen Tab.',
+      outdated:
+        'Eine neuere Version der App hat deine gespeicherten Daten aktualisiert. Lade die Seite neu.',
       quota: 'Der Browser hat keinen Speicherplatz mehr für die Bibliothek.',
       unavailable: 'Der Browserspeicher ist nicht verfügbar (privates Surfen kann ihn blockieren).',
       unknown: 'Die Bibliothek konnte nicht gelesen oder beschrieben werden.',

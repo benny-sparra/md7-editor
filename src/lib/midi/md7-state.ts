@@ -1,7 +1,7 @@
 /**
- * The MIDI monitor's view of an MD-7: which keys are down, the last velocity, the channel it
- * sends on and a log of recent messages. A pure reducer, so a hook can drive it with
- * `useReducer`.
+ * The MIDI monitor's view of an MD-7: which keys are down, the last velocity and the channel it
+ * sends on. A pure reducer that returns the same state when a message changes none of them, so a
+ * caller can skip rendering. The message log is kept apart (`midi-log.ts`).
  */
 import { CC_ALL_NOTES_OFF, type MidiEvent } from '@/lib/midi/parse'
 
@@ -18,15 +18,6 @@ export interface HeldKey {
   /** −2..+2. */
   octave: number
 }
-/** Enough for about a minute of the sequencer, so a saved capture (`capture.ts`) is useful. */
-export const LOG_CAPACITY = 5000
-
-interface MidiLogEntry {
-  /** Increases by one per message, for stable list keys. */
-  id: number
-  event: MidiEvent
-}
-
 export interface Md7MonitorState {
   /** Held notes on the key bed (60–72), ascending. */
   heldNotes: number[]
@@ -39,11 +30,8 @@ export interface Md7MonitorState {
   lastVelocity: number | null
   /** 1..16, from the most recent channel message; `null` until one arrives. */
   channel: number | null
-  /** The most recent messages, oldest first, at most `LOG_CAPACITY`. */
-  log: MidiLogEntry[]
   /** Note ons received since the last reset. */
   noteCount: number
-  nextLogId: number
 }
 
 export type Md7MonitorAction =
@@ -59,9 +47,7 @@ export const initialMd7MonitorState: Md7MonitorState = {
   octave: 0,
   lastVelocity: null,
   channel: null,
-  log: [],
   noteCount: 0,
-  nextLogId: 0,
 }
 
 const onKeyBed = (note: number) => note >= KEY_BED.low && note <= KEY_BED.high
@@ -103,11 +89,8 @@ export function md7MonitorReducer(
 }
 
 function applyEvent(state: Md7MonitorState, event: MidiEvent): Md7MonitorState {
-  const log = [...state.log, { id: state.nextLogId, event }]
-  if (log.length > LOG_CAPACITY) log.splice(0, log.length - LOG_CAPACITY)
-  const next: Md7MonitorState = { ...state, log, nextLogId: state.nextLogId + 1 }
-  if (event.type === 'other') return next
-  next.channel = event.channel
+  if (event.type === 'other') return state
+  const next: Md7MonitorState = { ...state, channel: event.channel }
 
   switch (event.type) {
     case 'note-on': {
@@ -131,12 +114,16 @@ function applyEvent(state: Md7MonitorState, event: MidiEvent): Md7MonitorState {
         next.heldKeys = state.heldKeys.filter((key) => key.note !== event.note)
       break
     case 'cc':
-      if (event.controller === CC_ALL_NOTES_OFF) {
+      if (
+        event.controller === CC_ALL_NOTES_OFF &&
+        (state.heldNotes.length > 0 || state.outsideNotes.length > 0)
+      ) {
         next.heldNotes = []
         next.outsideNotes = []
         next.heldKeys = []
       }
       break
   }
-  return next
+  const keys = Object.keys(next) as (keyof Md7MonitorState)[]
+  return keys.some((key) => next[key] !== state[key]) ? next : state
 }

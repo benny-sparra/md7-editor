@@ -12,7 +12,6 @@ export default {
     loadingScreen: 'Chargement…',
     deviceToggle: 'MD-7 virtuel',
     editorSettings: 'Réglages de l’éditeur',
-    settingsButton: 'Réglages',
     dragWindow: 'Glisser pour déplacer',
     meter: {
       in: 'In',
@@ -21,9 +20,9 @@ export default {
     moveWindow: 'Déplacer la fenêtre « {{title}} »',
     moveWindowHint: 'Faites glisser cette fenêtre ou déplacez-la avec les touches fléchées.',
     midi: {
-      heading: 'MIDI',
-      connect: 'Connecter',
+      label: 'Connexion MIDI',
       connected: 'MD-7 connecté',
+      off: 'MIDI non connecté',
       disconnected: 'MD-7 déconnecté',
       'no-md7': 'Aucun MD-7 trouvé',
       waiting: 'En attente…',
@@ -72,7 +71,6 @@ export default {
         'Le firmware de ce MD-7 ne permet pas de changer de mode d’ici : ceci est donc un exemple. Changez de mode sur le MD-7 lui-même ou revenez à son écran en direct.',
       busy: 'Votre MD-7 ne peut pas changer de mode pour l’instant. Terminez ce qu’il est en train de faire, puis réessayez.',
       status: {
-        midi: 'Connectez le MIDI pour voir ici l’écran de votre MD-7.',
         'no-md7':
           'Branchez le MD-7 avec un câble USB et activez USB MIDI dans sa page MIDI / USB pour voir son écran ici.',
         connecting: 'Demande de l’écran à votre MD-7…',
@@ -125,6 +123,7 @@ export default {
       sample: 'Exemple d’écran du MD-7 : {{page}}',
       markers: 'Notes',
       modes: 'Modes',
+      mode: 'Mode',
       marker: '{{number}}. {{title}}',
       device: 'Les commandes du MD-7',
       range: 'Plage : {{range}}',
@@ -562,7 +561,7 @@ export default {
       steps: 'Premiers pas',
       learn: 'Découvrir',
       learnBody:
-        'Voyez chaque mode tel que le MD-7 l’affiche, même sans en connecter un. Des notes numérotées expliquent à quoi sert chaque élément et comment le modifier.',
+        'Voyez chaque mode tel que le MD-7 l’affiche, même sans en connecter un. Activez « Afficher l’aide » pour savoir à quoi sert chaque élément et comment le modifier.',
       openScreen: 'Ouvrir l’écran du MD-7',
       build: 'Créer',
       buildBody:
@@ -675,7 +674,7 @@ export default {
       list: 'Sets',
       empty: 'Aucun set pour l’instant.',
       manage: 'Gérer les sets',
-      notApplied: 'Pas encore sur une carte',
+      notApplied: 'Pas sur une carte',
       changed: 'Carte non à jour',
     },
     needed:
@@ -2221,6 +2220,8 @@ export default {
     workspace: {
       'not-found': 'Ce sample n’est plus dans la bibliothèque.',
       conflict: 'Le set a été modifié ailleurs, par exemple dans un autre onglet.',
+      outdated:
+        'Une version plus récente de l’application a mis à jour vos données enregistrées. Rechargez la page.',
       quota: 'Le navigateur n’a plus d’espace de stockage pour la bibliothèque.',
       unavailable:
         'Le stockage du navigateur est indisponible (la navigation privée peut le bloquer).',
