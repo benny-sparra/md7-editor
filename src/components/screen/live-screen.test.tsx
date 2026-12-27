@@ -92,7 +92,8 @@ describe('MD-7 Screen with an MD-7', () => {
     await waitFor(() =>
       expect(announced(guide)).toBe('MD-7: Settings, settings, row 2 highlighted'),
     )
-    expect(selected('Settings')).toBe('true')
+    // The guide picks its tab in an effect, a moment after the announcement.
+    await waitFor(() => expect(selected('Settings')).toBe('true'))
 
     // A page without notes says so, and the picture stays.
     act(() => unit.showScreen({ mode: 0, page: 5, row: 0x7f, text: 'SOUNDS' }))
