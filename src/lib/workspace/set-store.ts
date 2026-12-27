@@ -28,7 +28,7 @@ const byUpdated = (a: SetRecord, b: SetRecord) =>
 /** A row also counts its writes; rows from before the count have none. */
 type Row = SetRow & { revision?: number }
 
-const toRow = (set: SetRecord, revision: number): Row => ({
+export const toSetRow = (set: SetRecord, revision: number): Row => ({
   ...set,
   sampleIds: [...new Set(Object.values(set.files))],
   revision,
@@ -97,7 +97,7 @@ export class IdbSetStore implements SetStore {
       const stored = row?.revision ?? 0
       const base = this.#read.get(set.origin)
       if (row && base !== undefined && base !== stored) throw new WorkspaceError('conflict')
-      void sets.put(toRow(set, stored + 1))
+      void sets.put(toSetRow(set, stored + 1))
       // Two saves in the same millisecond would share a key; keep each version by moving the
       // later one on a millisecond.
       const keys = await versions.getAllKeys(range)

@@ -532,6 +532,34 @@ export default {
     visitsHelp:
       'Des pages vues anonymes montrent quels écrans sont utilisés. Vos fichiers ne sont jamais envoyés.',
   },
+  workspaceBackup: {
+    help: 'Un seul fichier avec tous les samples, sets, tags et sons modifiés, à garder en lieu sûr ou à ouvrir dans un autre navigateur.',
+    create: 'Sauvegarder',
+    restore: 'Restaurer une sauvegarde…',
+    input: 'Sauvegarde à restaurer',
+    busy: 'Attendez la fin de la sauvegarde ou de la restauration.',
+    creating: 'Sauvegarde en cours…',
+    created: 'Sauvegarde enregistrée dans {{file}}.',
+    leftOut_one: 'Il y manque {{count}} sample dont l’audio est absent ou endommagé : {{names}}.',
+    leftOut_other:
+      'Il y manque {{count}} samples dont l’audio est absent ou endommagé : {{names}}.',
+    createFailed: 'La sauvegarde n’a pas été créée.',
+    opening: 'Lecture de la sauvegarde…',
+    openFailed: 'La sauvegarde n’a pas été ouverte.',
+    title: 'Restaurer une sauvegarde',
+    from: 'Créée le {{time}}, avec :',
+    samples_one: '{{count}} sample',
+    samples_other: '{{count}} samples',
+    sets_one: '{{count}} set',
+    sets_other: '{{count}} sets',
+    patches_one: '{{count}} son avec une étoile, un tag ou une modification',
+    patches_other: '{{count}} sons avec une étoile, un tag ou une modification',
+    adds: 'Son contenu s’ajoute à ce qui est ici, et rien de ce que vous avez n’est supprimé ni remplacé. Un set différent de celui d’ici est ajouté à côté. La page se recharge à la fin.',
+    confirm: 'Restaurer',
+    restoring: 'Restauration…',
+    restoreFailed: 'Rien n’a été restauré, et ce qui était ici n’a pas changé.',
+    restored: 'Sauvegarde restaurée.',
+  },
   footer: {
     local:
       'Fonctionne dans votre navigateur : votre carte et vos samples restent sur cet ordinateur',
@@ -2233,6 +2261,17 @@ export default {
       unavailable:
         'Le stockage du navigateur est indisponible (la navigation privée peut le bloquer).',
       unknown: 'Impossible de lire ou d’écrire dans la bibliothèque.',
+    },
+    backup: {
+      'not-a-backup': 'Le fichier n’est pas une sauvegarde créée par cet éditeur.',
+      'too-new':
+        'Elle a été créée par une version plus récente de l’éditeur. Rechargez la page et réessayez.',
+      repacked:
+        'Elle a été décompressée puis recompressée. Utilisez le fichier tel qu’il a été téléchargé.',
+      damaged: 'Le fichier est endommagé ou incomplet.',
+      'too-large': 'Le contenu dépasse ce qu’une sauvegarde peut contenir.',
+      'no-space': 'Le navigateur n’a pas assez d’espace pour ses samples.',
+      busy: 'Un autre onglet restaure une sauvegarde. Attendez qu’il ait terminé.',
     },
     midi: {
       unsupported: 'Ce navigateur ne prend pas en charge Web MIDI. Utilisez Chrome ou Edge.',

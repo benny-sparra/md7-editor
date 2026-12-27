@@ -8,6 +8,7 @@ import { KIT_EMPTY, KIT_KEYS, MANIFEST_PATH, type LoadInfo } from '../../lib/car
 import type { SetRecord } from '../../lib/sets/types.ts'
 import { readWavInfo } from '../../lib/wav/read.ts'
 import { MemorySampleLibrary } from '../../lib/workspace/memory-sample-library.ts'
+import type { SampleLibrary } from '../../lib/workspace/types.ts'
 import { typicalCard, type CardFixture } from './cards.ts'
 
 /** When the fixture Sets were made: 2023-11-14, the same instant the fake device's library uses. */
@@ -30,7 +31,7 @@ const baseName = (path: string) =>
  */
 export async function libraryFromCard(
   card: CardFixture,
-  library: MemorySampleLibrary,
+  library: SampleLibrary,
 ): Promise<Record<string, string>> {
   const files: Record<string, string> = {}
   for (const [path, data] of card.files) {
@@ -82,9 +83,13 @@ export function emptySet(overrides: Partial<SetRecord> = {}): SetRecord {
  * exactly the paths the manifest uses, so the unassigned `COWBELL.wav` is in the library but not
  * the Set.
  */
+export function typicalSet(): Promise<{ set: SetRecord; library: MemorySampleLibrary }>
+export function typicalSet<T extends SampleLibrary>(
+  library: T,
+): Promise<{ set: SetRecord; library: T }>
 export async function typicalSet(
-  library = new MemorySampleLibrary({ now: () => SET_FIXTURE_TIME }),
-): Promise<{ set: SetRecord; library: MemorySampleLibrary }> {
+  library: SampleLibrary = new MemorySampleLibrary({ now: () => SET_FIXTURE_TIME }),
+): Promise<{ set: SetRecord; library: SampleLibrary }> {
   const card = typicalCard()
   const all = await libraryFromCard(card, library)
   const info = cardInfo(card)

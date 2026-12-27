@@ -8,6 +8,7 @@ import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { deviceWithSetOnUnit, editOnUnit } from './device-drift'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { BackupError } from '@/lib/workspace/backup-errors'
 import { settingsTree } from '@/lib/screen/demo'
 import { giveCard } from '@/lib/device/virtual-md7-card'
 import { dx7FactoryVoice, dx7ToHex } from '@/lib/patches/dx7'
@@ -805,6 +806,42 @@ describe('accessibility', () => {
     await renderApp(withCard(), 'kit')
     await userEvent.setup().click(screen.getByRole('button', { name: 'Virtual MD-7' }))
     screen.getByRole('complementary', { name: 'Virtual MD-7' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations backing up, restoring and when a restore fails', async () => {
+    const device = withCard()
+    let made: () => void = () => {}
+    device.backup = async () => ({
+      create: () =>
+        new Promise((resolve) => {
+          made = () => resolve({ file: new Blob(), name: 'backup.zip', leftOut: ['Kick'] })
+        }),
+      open: async () => ({
+        createdAt: 0,
+        samples: 2,
+        sets: 1,
+        patches: 1,
+        restore: () => Promise.reject(new BackupError('damaged')),
+      }),
+    })
+    await renderApp(device, 'kit')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Editor settings' }))
+    await expectNoAxeViolations()
+    await user.click(screen.getByRole('button', { name: 'Back up' }))
+    await screen.findByText(/^Backing up…/)
+    await user.click(screen.getByRole('button', { name: 'Editor settings' }))
+    await expectNoAxeViolations()
+    made()
+    await screen.findByText(/^Backed up to/)
+    await expectNoAxeViolations()
+
+    await user.upload(screen.getByLabelText('Backup to restore'), new File(['zip'], 'backup.zip'))
+    const dialog = await screen.findByRole('dialog', { name: 'Restore a backup' })
+    await expectNoAxeViolations()
+    await user.click(within(dialog).getByRole('button', { name: 'Restore' }))
+    await within(dialog).findByRole('alert')
     await expectNoAxeViolations()
   })
 

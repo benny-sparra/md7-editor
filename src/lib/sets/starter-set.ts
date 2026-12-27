@@ -12,6 +12,7 @@ import type { SampleLibrary } from '@/lib/workspace/types'
 import { drum, type DrumVoice } from '@/test/fixtures/drums'
 import { audioWav } from '@/test/fixtures/wav'
 
+import { STARTER_FOLDER } from './set-names'
 import type { SetRecord } from './types'
 
 /**
@@ -38,7 +39,7 @@ export async function starterContent(
   const files: SetRecord['files'] = {}
   for (const [key, [name, voice]] of KIT.entries()) {
     const fileName = `${name}.wav`
-    const path = `kits/starter/${fileName}`
+    const path = `${STARTER_FOLDER}${fileName}`
     const bytes = audioWav([drum(voice)])
     const read = readWavInfo(bytes)
     if (read.status !== 'ok') throw new Error(`Starter sample ${name} is not a readable WAV`)

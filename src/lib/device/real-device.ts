@@ -43,6 +43,11 @@ export function createRealDevice(): Device {
     sampleFavourites: new IdbSampleFavouriteStore(),
     snapshots: new IdbCardSnapshotStore(),
     sets: new IdbSetStore(),
+    // Rarely used, and it checks patch edits against every factory patch, so it loads on its own.
+    backup: () =>
+      import('@/lib/workspace/backup').then(
+        ({ LocalWorkspaceBackup }) => new LocalWorkspaceBackup(),
+      ),
     download: downloadFile,
     createAudioContext: browserAudioContext,
     synth: createAmySynth(() => loadAmyEngine()),

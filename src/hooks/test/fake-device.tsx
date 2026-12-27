@@ -83,6 +83,8 @@ export class MemorySnapshotStore implements CardSnapshotStore {
 
 interface Download {
   bytes: Uint8Array
+  /** The file itself, when it was offered as a `Blob`, which leaves `bytes` empty. */
+  file?: Blob
   fileName: string
   type: string
 }
@@ -229,6 +231,7 @@ export interface FakeDevice extends Device {
   readonly sets: MemorySetStore
   readonly md7: ReturnType<typeof createVirtualMd7>
   readonly midi: VirtualMidiAccess
+  backup: Device['backup']
   /** Files offered as downloads so far. */
   readonly downloads: Download[]
   /** Audio contexts made so far. */
@@ -263,6 +266,7 @@ export function fakeDevice(options: FakeDeviceOptions = {}): FakeDevice {
     synth: new FakeSynth(),
     audio: [],
     downloads: [],
+    backup: null,
     md7,
     midi,
     library: new MemorySampleLibrary({ quota: options.quota, now: () => 1_700_000_000_000 }),
@@ -280,7 +284,8 @@ export function fakeDevice(options: FakeDeviceOptions = {}): FakeDevice {
       return midi
     },
     download(bytes, fileName, type) {
-      device.downloads.push({ bytes, fileName, type })
+      const file = bytes instanceof Blob ? { bytes: new Uint8Array(), file: bytes } : { bytes }
+      device.downloads.push({ ...file, fileName, type })
     },
     createAudioContext() {
       if (!device.webAudio) return null

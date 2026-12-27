@@ -8,6 +8,7 @@ import { SetSyncError } from '@/lib/sets/errors'
 import { SessionError, type SessionErrorCode } from '@/lib/sysex/session'
 import { SetZipError, type SetZipErrorCode } from '@/lib/sets/read-set-zip'
 import type { ConvertResult } from '@/lib/wav/convert'
+import { BackupError, type BackupErrorCode } from '@/lib/workspace/backup-errors'
 import { WorkspaceError, type WorkspaceErrorCode } from '@/lib/workspace/errors'
 
 type ConvertErrorCode = Extract<ConvertResult, { status: 'error' }>['code']
@@ -15,6 +16,8 @@ type ConvertErrorCode = Extract<ConvertResult, { status: 'error' }>['code']
 export type DeviceErrorCode =
   | `card.${CardStoreErrorCode}`
   | `workspace.${WorkspaceErrorCode}`
+  /** A backup of the workspace that couldn't be made or restored. */
+  | `backup.${BackupErrorCode}`
   | `midi.${MidiAccessErrorCode}`
   /** The MD-7 over USB: what its SysEx session reported (`SessionError`). */
   | `device.${SessionErrorCode}`
@@ -64,6 +67,7 @@ export function toDeviceErrorCode(error: unknown): DeviceErrorCode {
   }
   if (error instanceof SetZipError) return `sets.zip-${error.code}`
   if (error instanceof CardStoreError) return `card.${error.code}`
+  if (error instanceof BackupError) return `backup.${error.code}`
   if (error instanceof WorkspaceError) return `workspace.${error.code}`
   if (error instanceof MidiAccessError) return `midi.${error.code}`
   return 'unknown'
