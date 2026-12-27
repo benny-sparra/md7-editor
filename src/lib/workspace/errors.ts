@@ -1,5 +1,13 @@
 /** Why a workspace operation failed. Components turn these codes into text. */
-export type WorkspaceErrorCode = 'not-found' | 'quota' | 'unavailable' | 'unknown'
+export type WorkspaceErrorCode =
+  | 'not-found'
+  | 'quota'
+  | 'unavailable'
+  /** The record changed since the copy being saved was read. */
+  | 'conflict'
+  /** A newer version of the app has upgraded the database; only a reload helps. */
+  | 'outdated'
+  | 'unknown'
 
 export class WorkspaceError extends Error {
   readonly code: WorkspaceErrorCode
@@ -26,6 +34,7 @@ export function toWorkspaceError(error: unknown): WorkspaceError {
     NotAllowedError: 'unavailable',
     SecurityError: 'unavailable',
     InvalidStateError: 'unavailable',
+    VersionError: 'outdated',
   }
   const name = errorName(error)
   const code = (typeof name === 'string' && Object.hasOwn(codes, name) && codes[name]) || 'unknown'

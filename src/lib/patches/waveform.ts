@@ -158,6 +158,11 @@ export const SINE_WAVE: readonly number[] = Array.from({ length: LOOP }, (_, i) 
 /** How many samples the scope draws, and how far it looks for a place to start. */
 const SCOPE_SAMPLES = 1024
 const SCOPE_SEARCH = 800
+/**
+ * AMY leaves room for many notes at once, so one alone is drawn larger, and `tanh` rounds off what
+ * would then go past the edges.
+ */
+export const SCOPE_GAIN = 10
 /** What `scopeTrace` needs to read. */
 export const SCOPE_INPUT = 2048
 

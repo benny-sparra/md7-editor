@@ -21,7 +21,8 @@ export async function buildBackupZip(
     if (entry.kind === 'file') onCard.set(entry.path.toLowerCase(), entry.path)
   }
   const paths = new Set<string>()
-  if (onCard.has(MANIFEST_PATH)) paths.add(MANIFEST_PATH)
+  const own = onCard.get(MANIFEST_PATH)
+  if (own) paths.add(own)
   const slots = samples ? [info, ...sets.infos].flatMap((manifest) => manifest.slots) : []
   for (const file of [...sets.paths, ...slots.map((record) => record.file)]) {
     const path = onCard.get(file.toLowerCase())

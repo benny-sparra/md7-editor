@@ -299,7 +299,7 @@ export function validate(
       data: { limit: LIMITS.manifestMaxBytes, actual: manifestBytes },
     })
   }
-  if (entries.some((entry) => entry.path === MANIFEST_TMP_PATH)) {
+  if (entries.some((entry) => entry.path.toLowerCase() === MANIFEST_TMP_PATH)) {
     issues.push({ code: 'manifest.tmp-present', severity: 'warning', path: MANIFEST_TMP_PATH })
   }
 

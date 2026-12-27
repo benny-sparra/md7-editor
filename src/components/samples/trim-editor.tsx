@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import type { AuditionController } from '@/components/samples/types'
 import type { SetController } from '@/hooks/use-set'
 import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
+import { ownValue } from '@/lib/own-value'
 import { KIT_FIRST_NOTE, LIMITS, type SlotRecord } from '@/lib/card/types'
 import { usePeaks } from '@/hooks/use-peaks'
 import { peaksPath } from '@/lib/wav/peaks'
@@ -291,7 +292,7 @@ export function TrimEditor({
           className="flex flex-col"
         >
           <SlotTags
-            sampleId={set.state.files[record.file.toLowerCase()]}
+            sampleId={ownValue(set.state.files, record.file.toLowerCase())}
             name={name}
             onTagged={onTagged}
           />

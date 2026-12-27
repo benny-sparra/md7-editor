@@ -184,8 +184,8 @@ export function SettingsMenu({
   const titleId = useId()
   const panelId = useId()
   const [anchor, setAnchor] = useState<{ top: number; right: number } | null>(null)
-  // Until MIDI is granted or refused, the header's Connect is all there is to say, so the
-  // section shows only where the header has no room for it. Once granted or refused it shows at
+  // Until MIDI is granted or refused, the nav row's Connect MIDI is all there is to say, so the
+  // section shows only where that row has no room for it. Once granted or refused it shows at
   // every width and stays, so trying again doesn't remove the button that was pressed.
   const [showLink, setShowLink] = useState(false)
   if (!showLink && (monitor.state.access === 'ready' || monitor.state.error)) setShowLink(true)
@@ -238,16 +238,13 @@ export function SettingsMenu({
     <>
       <span ref={triggerRef} className="flex">
         <Button
-          className="flex-1 justify-center"
-          // The name keeps the word shown, so speech users can say what they see.
           aria-label={t('app.editorSettings')}
+          title={t('app.editorSettings')}
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
           icon={<Cog size={16} aria-hidden />}
           onClick={() => onOpenChange(!open)}
-        >
-          {t('app.settingsButton')}
-        </Button>
+        />
       </span>
       {open && (
         <div
@@ -280,7 +277,7 @@ export function SettingsMenu({
             <Section
               icon={Usb}
               title={t('monitor.title')}
-              className={showLink ? undefined : 'sm:hidden'}
+              className={showLink ? undefined : 'md:hidden'}
             >
               <Md7Link monitor={monitor} />
             </Section>

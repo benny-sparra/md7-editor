@@ -13,15 +13,15 @@ const enGB = {
     loadingScreen: 'Loading…',
     deviceToggle: 'Virtual MD-7',
     editorSettings: 'Editor settings',
-    settingsButton: 'Settings',
     dragWindow: 'Drag to move',
     meter: { in: 'In', out: 'Out' },
     moveWindow: 'Move the {{title}} window',
     moveWindowHint: 'Drag, or use the arrow keys, to move this window.',
     midi: {
-      heading: 'MIDI',
-      connect: 'Connect',
+      label: 'MIDI connection',
       connected: 'MD-7 connected',
+      /** In the title bar of a window that needs the MD-7, before MIDI is allowed. */
+      off: 'MIDI not connected',
       disconnected: 'MD-7 disconnected',
       'no-md7': 'No MD-7 found',
       waiting: 'Waiting…',
@@ -70,7 +70,6 @@ const enGB = {
         'This MD-7’s firmware can’t be switched from here, so this is an example. Change mode on the MD-7 itself, or go back to its live screen.',
       busy: 'Your MD-7 can’t change mode just now. Finish what it’s doing, then try again.',
       status: {
-        midi: 'Connect MIDI to see your MD-7’s screen here.',
         'no-md7':
           'Plug the MD-7 in with a USB cable and turn USB MIDI on in its MIDI / USB page to see its screen here.',
         connecting: 'Asking your MD-7 for its screen…',
@@ -123,6 +122,8 @@ const enGB = {
       sample: 'Example MD-7 screen: {{page}}',
       markers: 'Notes',
       modes: 'Modes',
+      /** The drop-down list that stands in for the modes in a narrow window. */
+      mode: 'Mode',
       marker: '{{number}}. {{title}}',
       device: 'The MD-7’s controls',
       range: 'Range: {{range}}',
@@ -622,6 +623,7 @@ const enGB = {
       import: 'Couldn’t import the zip.',
       save: 'Couldn’t save your last edit to the set.',
       versions: 'Couldn’t read the set’s versions.',
+      conflict: 'Your last edit wasn’t applied, but it’s kept in the set’s Versions.',
       samples: 'Couldn’t read the set’s samples.',
       restore: 'Couldn’t restore the version.',
     },
@@ -1122,7 +1124,7 @@ const enGB = {
     dropFormats: 'WAV, AIFF, MP3, FLAC or OGG files, zips of them, or whole folders.',
     choose: 'Choose files or zips',
     chooseFolder: 'Choose a folder',
-    unreadableZip: 'Couldn’t open {{names}}: not a zip this browser can read.',
+    unreadableZip: 'Couldn’t open {{names}}: not a zip this browser can read, or too large.',
     skipped_one: 'Left out {{count}} file that isn’t audio.',
     skipped_other: 'Left out {{count}} files that aren’t audio.',
     processingTitle: 'Processing',
@@ -2134,6 +2136,8 @@ const enGB = {
     },
     workspace: {
       'not-found': 'That sample is no longer in the library.',
+      conflict: 'The set was changed somewhere else, such as in another tab.',
+      outdated: 'A newer version of the app has updated your saved data. Reload the page.',
       quota: 'The browser has run out of storage for the library.',
       unavailable: 'Browser storage isn’t available (private browsing may block it).',
       unknown: 'The library couldn’t be read or written.',

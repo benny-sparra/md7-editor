@@ -12,7 +12,7 @@ import { readWavInfo } from '@/lib/wav/read'
 import type { WavInfo } from '@/lib/wav/types'
 import { suggestRole, suggestSampleRole } from '@/lib/workspace/roles'
 import { folderTags } from '@/lib/workspace/sample-bundle'
-import { normaliseTags, sha256Hex, tagKey } from '@/lib/workspace/samples-shared'
+import { matchesQuery, normaliseTags, sha256Hex, tagKey } from '@/lib/workspace/samples-shared'
 import {
   countFacets,
   countRoles,
@@ -169,6 +169,12 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
   // another case takes the first spelling rather than starting a second one.
   const spellings = useRef(new Map<string, string>())
 
+  // The query as last set, so an action started under an older one still lists the newest.
+  const latestQuery = useRef(query)
+  // Each refresh starts a new read; only the newest one is kept.
+  const reads = useRef(0)
+  const latestRead = useRef(Promise.resolve())
+
   const spell = useCallback((given: readonly string[]) => {
     const known = spellings.current
     return normaliseTags(given).map((tag) => {
@@ -178,22 +184,31 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
     })
   }, [])
 
-  const refresh = useCallback(async () => {
-    try {
-      const [list, all] = await Promise.all([library.list(query), library.list()])
-      if (!mounted.current) return
-      const counted = countTags(all)
-      spellings.current = new Map(counted.map(({ tag }) => [tagKey(tag), tag]))
-      setSamples(list)
-      setTotal(all.length)
-      setTags(counted)
-      setFacets(facetTags(all, query))
-      setRoles(countRoles(all, query))
-      setFacetCounts(countFacets(all, query))
-    } catch (failure) {
-      if (mounted.current) setError(toDeviceErrorCode(failure))
+  const refresh = useCallback(() => {
+    const read = ++reads.current
+    const wanted = latestQuery.current
+    const run = async (): Promise<void> => {
+      try {
+        const all = await library.list()
+        // A superseded call settles with the newer one, so its caller sees current results.
+        if (read !== reads.current) return latestRead.current
+        if (!mounted.current) return
+        const counted = countTags(all)
+        spellings.current = new Map(counted.map(({ tag }) => [tagKey(tag), tag]))
+        setSamples(all.filter((sample) => matchesQuery(sample, wanted)))
+        setTotal(all.length)
+        setTags(counted)
+        setFacets(facetTags(all, wanted))
+        setRoles(countRoles(all, wanted))
+        setFacetCounts(countFacets(all, wanted))
+      } catch (failure) {
+        if (read !== reads.current) return latestRead.current
+        if (mounted.current) setError(toDeviceErrorCode(failure))
+      }
     }
-  }, [library, query])
+    latestRead.current = run()
+    return latestRead.current
+  }, [library])
 
   useEffect(() => {
     mounted.current = true
@@ -204,7 +219,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
 
   useEffect(() => {
     void refresh()
-  }, [refresh])
+  }, [query, refresh])
 
   const patch = useCallback((id: number, change: Partial<ImportItem>) => {
     if (!mounted.current) return
@@ -388,6 +403,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
         setItems((current) => current.filter((item) => !isFinished(item.status))),
       setQuery: (next) => {
         setError(null)
+        latestQuery.current = next
         setQuery(next)
       },
       refresh,

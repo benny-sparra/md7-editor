@@ -196,14 +196,20 @@ describe('KitScreen', () => {
     const snare = screen.getByRole('region', { name: 'SNARE' })
     await waitFor(() => expect(playhead()?.hidden).toBe(false))
     expect(snare.contains(playhead())).toBe(true)
+    // The wave is lit as far as it has played.
+    const played = playhead()!.previousElementSibling as HTMLElement
+    // The kit player may have an audio context of its own, with nothing playing in it.
+    const context = device.audio.find(({ sources }) => sources.length > 0)!
+    const covered = () => Number(/inset\(-2rem ([\d.]+)%/.exec(played.style.clipPath)?.[1])
+    await waitFor(() => expect(covered()).toBe(100))
+    context.currentTime += 0.01
+    await waitFor(() => expect(covered()).toBeLessThan(100))
 
     // Another pad's wave isn't the one playing.
     await user.click(screen.getByRole('button', { name: 'Next pad' }))
     expect(playhead()).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Previous pad' }))
     expect(playhead()).not.toBeNull()
-    // The kit player may have an audio context of its own, with nothing playing in it.
-    const context = device.audio.find(({ sources }) => sources.length > 0)!
     act(() => context.sources[0].end())
     expect(playhead()).toBeNull()
   })

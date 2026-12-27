@@ -9,7 +9,8 @@ import { useRoute } from '@/components/shell/route'
 import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
 import { VirtualMd7Panel } from '@/components/shell/virtual-md7-panel'
 import { ScreenLoading } from '@/components/shell/screen-loading'
-import { ToastRegion } from '@/components/ui/toast'
+import { errorMessage } from '@/components/messages'
+import { Toast, ToastRegion } from '@/components/ui/toast'
 import { useCard } from '@/hooks/use-card'
 import { useCardStatus } from '@/hooks/use-card-status'
 import { useSet } from '@/hooks/use-set'
@@ -172,6 +173,12 @@ export default function App() {
 
   return (
     <ToastRegion>
+      {/* Home shows every Set error; an edit not applied is also said wherever it was made. */}
+      {route !== 'home' && set.state.error?.action === 'conflict' && (
+        <Toast tone="error" onDismiss={set.actions.clearError}>
+          {t('sets.errorAction.conflict')} {errorMessage(t, set.state.error.code)}
+        </Toast>
+      )}
       <div className="flex min-h-screen flex-col">
         <a
           href="#main"
@@ -188,6 +195,11 @@ export default function App() {
           monitor={monitor}
           deviceOpen={deviceOpen}
           onToggleDevice={() => setDeviceOpen(!deviceOpen)}
+          screenOpen={screenOpen}
+          onToggleScreen={() => setScreenOpen(!screenOpen)}
+          soundOpen={soundOpen}
+          onToggleSound={() => setSoundOpen(!soundOpen)}
+          soundButtonRef={soundButton}
           settingsOpen={settingsOpen}
           onSettingsOpenChange={setSettingsOpen}
           card={card}
@@ -195,14 +207,7 @@ export default function App() {
           set={set}
           standings={standings}
         />
-        <AppNav
-          route={route}
-          soundOpen={soundOpen}
-          onToggleSound={() => setSoundOpen(!soundOpen)}
-          soundButtonRef={soundButton}
-          learnOpen={screenOpen}
-          onToggleLearn={() => setScreenOpen(!screenOpen)}
-        />
+        <AppNav route={route} monitor={monitor} onShowSettings={() => setSettingsOpen(true)} />
         <UnsupportedNotice />
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-10">
           {importWanted ? (
@@ -218,7 +223,7 @@ export default function App() {
         <AppFooter route={route} onOpenLog={() => setLogOpen(true)} />
         <MidiLogDialog
           open={logOpen}
-          log={monitor.state.monitor.log}
+          log={monitor.log}
           input={
             monitor.state.inputs.find((input) => input.id === monitor.state.selectedId)?.name ?? ''
           }

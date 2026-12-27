@@ -1,5 +1,7 @@
 import { unzipSync, zipSync } from 'fflate'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+import { SET_ZIP_LIMITS } from '@/lib/sets/read-set-zip'
 
 import {
   buildLibraryZip,
@@ -9,6 +11,21 @@ import {
   type BundleSource,
 } from './sample-bundle'
 import type { LibrarySample } from './types'
+
+/** The zip members `unzipSync` was told to inflate. */
+const inflated = vi.hoisted((): string[] => [])
+vi.mock('fflate', async (importOriginal) => {
+  const fflate = await importOriginal<typeof import('fflate')>()
+  const watched: typeof fflate.unzipSync = (data, options) =>
+    fflate.unzipSync(data, {
+      filter: (file) => {
+        const take = options?.filter?.(file) ?? true
+        if (take) inflated.push(file.name)
+        return take
+      },
+    })
+  return { ...fflate, unzipSync: watched }
+})
 
 const file = (
   name: string,
@@ -63,6 +80,52 @@ describe('expandSources', () => {
     const { files, unreadable } = await expandSources([file('broken.zip', new Uint8Array([1]))])
     expect(files).toEqual([])
     expect(unreadable).toEqual(['broken.zip'])
+  })
+})
+
+describe('expandSources limits', () => {
+  const zip = zipSync({ 'a.wav': new Uint8Array(100), 'b.wav': new Uint8Array(100) })
+
+  it.each([
+    ['declared size', { usedBytes: 199 }],
+    ['entry count', { entries: 1 }],
+    ['zip size', { zipBytes: zip.byteLength - 1 }],
+  ])('refuses a zip over the %s limit and takes the other files', async (_, limit) => {
+    inflated.length = 0
+    const { files, unreadable } = await expandSources([file('big.zip', zip), file('hat.wav')], {
+      ...SET_ZIP_LIMITS,
+      ...limit,
+    })
+    expect(unreadable).toEqual(['big.zip'])
+    expect(files.map((f) => f.name)).toEqual(['hat.wav'])
+    expect(inflated).toEqual([])
+  })
+
+  it('refuses by the size a header declares, before inflating', async () => {
+    // A small zip whose directory says its one file is over the real limit. It is stored, as
+    // `fflate` itself refuses a deflated file declared at over 1032 times its packed size.
+    const bomb = zipSync({ 'a.wav': new Uint8Array(100) }, { level: 0 })
+    const view = new DataView(bomb.buffer)
+    const directory = view.getUint32(bomb.byteLength - 6, true)
+    view.setUint32(directory + 24, SET_ZIP_LIMITS.usedBytes + 1, true)
+    inflated.length = 0
+    const { unreadable } = await expandSources([file('bomb.zip', bomb)])
+    expect(unreadable).toEqual(['bomb.zip'])
+    expect(inflated).toEqual([])
+  })
+
+  it('does not read a zip whose given size is too large', async () => {
+    const arrayBuffer = vi.fn()
+    const source = { name: 'huge.zip', size: SET_ZIP_LIMITS.zipBytes + 1, arrayBuffer }
+    expect((await expandSources([source])).unreadable).toEqual(['huge.zip'])
+    expect(arrayBuffer).not.toHaveBeenCalled()
+  })
+
+  it('takes a zip that is just within the limits', async () => {
+    const limits = { zipBytes: zip.byteLength, usedBytes: 200, entries: 2 }
+    const { files, unreadable } = await expandSources([file('ok.zip', zip)], limits)
+    expect(unreadable).toEqual([])
+    expect(files.map((f) => f.name)).toEqual(['a.wav', 'b.wav'])
   })
 })
 

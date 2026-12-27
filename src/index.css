@@ -148,6 +148,14 @@
     }
   }
 
+  /* The playhead on the header's screen tile, stepping over its 16 steps: a bar at 120 BPM. */
+  --animate-playhead: playhead 2s steps(16) infinite;
+  @keyframes playhead {
+    to {
+      transform: translateX(166.4px);
+    }
+  }
+
   /* A screen or tab panel arriving: a short fade with a nudge in from the right. */
   --animate-enter: enter 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
   @keyframes enter {
@@ -374,7 +382,25 @@
     transparent 0 7px,
     var(--color-chrome-groove) 7px 9px
   );
-  mask-image: radial-gradient(closest-side, transparent 30%, black 34%, black 70%, transparent);
+  mask-image: radial-gradient(
+    closest-side,
+    var(--groove-band, transparent 30%, black 34%, black 70%, transparent)
+  );
+}
+
+/* With `chrome-grooves`: one band of the rings, lit in the screen's colour. The three overlap, so
+   light can spread from one to the next. */
+@utility groove-lit-inner {
+  --color-chrome-groove: var(--color-glow);
+  --groove-band: transparent 28%, black 34%, black 44%, transparent 58%;
+}
+@utility groove-lit-middle {
+  --color-chrome-groove: var(--color-glow);
+  --groove-band: transparent 44%, black 58%, transparent 76%;
+}
+@utility groove-lit-outer {
+  --color-chrome-groove: var(--color-glow);
+  --groove-band: transparent 60%, black 74%, transparent 98%;
 }
 
 /* A flat control on ink: a raised fill with a hairline, pressed or selected in signal orange. */

@@ -9,10 +9,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DeviceCardStore, isSyncingStore } from '@/lib/card/adapters/device-card-store'
 import { backupFileName, buildBackupZip } from '@/lib/card/backup-zip'
 import { baseName, CardStoreError, type CardEntry, type CardStore } from '@/lib/card/card-store'
-import { saveManifest } from '@/lib/card/adapters/save-manifest'
-import { emptyLoadInfo, parseLoadInfo } from '@/lib/card/parse'
+import { findFile, saveManifest } from '@/lib/card/adapters/save-manifest'
+import { emptyLoadInfo, parseLoadInfo, tooLargeIssue } from '@/lib/card/parse'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
-import { MANIFEST_PATH, MANIFEST_TMP_PATH, type Issue, type LoadInfo } from '@/lib/card/types'
+import {
+  LIMITS,
+  MANIFEST_PATH,
+  MANIFEST_TMP_PATH,
+  type Issue,
+  type LoadInfo,
+} from '@/lib/card/types'
 import { validate } from '@/lib/card/validate'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
@@ -34,6 +40,7 @@ import {
   activeOnCard,
   noCardSets,
   readCardSets,
+  readManifestFile,
   setFilePath,
   type CardSets,
 } from '@/lib/sets/card-sets'
@@ -239,11 +246,12 @@ async function listCard(store: CardStore): Promise<CardEntry[]> {
 }
 
 async function readManifest(store: CardStore, entries: readonly CardEntry[]) {
-  if (!entries.some((entry) => entry.kind === 'file' && entry.path === MANIFEST_PATH)) {
-    return { text: null, info: emptyLoadInfo(), issues: [] }
-  }
-  const text = decoder.decode(await store.read(MANIFEST_PATH))
-  return { text, ...parseLoadInfo(text) }
+  const manifest = findFile(entries, MANIFEST_PATH)
+  if (!manifest) return { text: null, info: emptyLoadInfo(), issues: [] }
+  const text = await readManifestFile(store, manifest)
+  if (text !== null) return { text, ...parseLoadInfo(text) }
+  const issues = [tooLargeIssue(manifest.size ?? LIMITS.manifestMaxBytes + 1)]
+  return { text: '', info: emptyLoadInfo(), issues }
 }
 
 /** Card paths of the slot files, as the card spells them (FAT matching ignores case). */
@@ -626,7 +634,8 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       try {
         writes = await planned()
         const chosen = writes
-        if (!taken && manifestText !== null) {
+        // `''` is a manifest too large to read: no text to undo to, and the backup zip holds it.
+        if (!taken && manifestText) {
           taken = { cardLabel: store.label, takenAt: Date.now(), manifestText }
           await device.snapshots.add(taken)
         }
@@ -959,8 +968,9 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
   )
 
   const removeStaleTemp = useCallback(async () => {
-    const { store } = ref.current
+    const { store, entries } = ref.current
     if (!store) return false
+    const temp = findFile(entries, MANIFEST_TMP_PATH)?.path ?? MANIFEST_TMP_PATH
     try {
       await backUpFirst()
     } catch (error) {
@@ -968,14 +978,14 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       return false
     }
     try {
-      await store.remove(MANIFEST_TMP_PATH)
+      await store.remove(temp)
     } catch (error) {
-      fail('remove', error, MANIFEST_TMP_PATH)
+      fail('remove', error, temp)
       return false
     }
     update((current) => ({
       ...current,
-      entries: current.entries.filter((entry) => entry.path !== MANIFEST_TMP_PATH),
+      entries: current.entries.filter((entry) => entry.path !== temp),
     }))
     return true
   }, [backUpFirst, fail, update])

@@ -3,6 +3,7 @@
  * record as the sample is through its length. Which samples, and the grooves' paths; no DOM.
  */
 import { KIT_EMPTY } from '@/lib/card/types'
+import { ownValue } from '@/lib/own-value'
 import type { Peaks } from '@/lib/wav/peaks'
 import type { SetRecord } from './types'
 
@@ -37,7 +38,7 @@ export function recordSamples({
   return slots
     .filter((record) => pads.has(record.slot) || spread.has(record))
     .slice(0, RECORD_GROOVES)
-    .map(({ file }) => files[file.toLowerCase()] ?? null)
+    .map(({ file }) => ownValue(files, file.toLowerCase()) ?? null)
 }
 
 /** How loud a sample is through its length, from 0 to 1 at its loudest point. */

@@ -15,6 +15,7 @@ import { usePatches } from '@/hooks/use-patches'
 import { useSampleNotes } from '@/hooks/use-sample-notes'
 import { useSetSamples } from '@/hooks/use-set-samples'
 import { useSlots } from '@/hooks/use-slots'
+import { ownValue } from '@/lib/own-value'
 import { dx7FactoryVoice, type Dx7Voice } from '@/lib/patches/dx7'
 import { FACTORY_PATCHES, type PatchBank } from '@/lib/patches/factory'
 import { junoFactoryPatch, type JunoPatch } from '@/lib/patches/juno'
@@ -192,7 +193,7 @@ export function PatchesScreen({
   const { files } = set.state
   /** The tags of the Library sample in a user patch's slot, if its file is one. */
   const userTags = useCallback(
-    (file: string) => samples.get(files[file.toLowerCase()] ?? '')?.tags ?? NO_TAGS,
+    (file: string) => samples.get(ownValue(files, file.toLowerCase()) ?? '')?.tags ?? NO_TAGS,
     [samples, files],
   )
   const userMatches = useMemo(() => {
@@ -311,7 +312,7 @@ export function PatchesScreen({
         destination: `slot:${slot}`,
         // Samples are heard only in the browser, whatever the switch says.
         to: () => async () =>
-          source && sampleNotes.open(source, record, files[record.file.toLowerCase()]),
+          source && sampleNotes.open(source, record, ownValue(files, record.file.toLowerCase())),
       }
       return (
         <NowPlaying

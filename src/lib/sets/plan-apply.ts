@@ -5,7 +5,9 @@
  * sample, or to a free name in the card root. Pure apart from the reads it is given, so it runs
  * against `MemoryCardStore` in tests and against a real folder in the app.
  */
+import { ownValue } from '@/lib/own-value'
 import { isHashingStore } from '@/lib/card/adapters/device-card-store'
+import { findFile } from '@/lib/card/adapters/save-manifest'
 import { baseName, parentPath, type CardEntry, type CardStore } from '@/lib/card/card-store'
 import { utf8Length } from '@/lib/card/parse'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
@@ -21,6 +23,7 @@ import {
   activeOnCard,
   pathKey,
   readCardSets,
+  readManifestFile,
   readManifestText,
   serialiseSetFile,
   setFilePath,
@@ -32,7 +35,7 @@ import type { SetRecord } from './types'
 export interface CardState {
   /** Every entry on the card, as `CardStore.walk()` lists them. */
   entries: readonly CardEntry[]
-  /** The card's `load_info.json`, or `undefined` when it has none. */
+  /** The card's `load_info.json`; `undefined` when it has none, `''` when too large to read. */
   manifestText: string | undefined
   /** The sets in the card's `SETS/` folder. */
   cardSets: CardSets
@@ -149,11 +152,11 @@ function filesByPath(entries: readonly CardEntry[]): Map<string, CardEntry> {
 export async function readCardState(store: CardStore): Promise<CardState> {
   const entries: CardEntry[] = []
   for await (const entry of store.walk()) entries.push(entry)
-  const manifest = entries.find((entry) => entry.kind === 'file' && entry.path === MANIFEST_PATH)
+  const manifest = findFile(entries, MANIFEST_PATH)
   return {
     cardSets: await readCardSets(store, entries),
     entries,
-    manifestText: manifest && new TextDecoder().decode(await store.read(MANIFEST_PATH)),
+    manifestText: manifest && ((await readManifestFile(store, manifest)) ?? ''),
     // A card on the other end of a cable says what a file holds without sending it.
     hashFile: async (path) =>
       isHashingStore(store) ? store.hash(path) : sha256Hex(await store.read(path)),
@@ -175,7 +178,7 @@ function entriesAfter(
   files: readonly { path: string; bytes: number }[],
 ): CardEntry[] {
   const after = entries
-    .filter((entry) => entry.path !== MANIFEST_TMP_PATH)
+    .filter((entry) => entry.path.toLowerCase() !== MANIFEST_TMP_PATH)
     .map((entry) => ({ ...entry }))
   const byPath = new Map(after.map((entry) => [entry.path.toLowerCase(), entry]))
   const add = (entry: CardEntry) => {
@@ -205,13 +208,16 @@ export function renameSetPaths(
   { info, files }: Pick<SetRecord, 'info' | 'files'>,
   renames: Readonly<Record<string, string>>,
 ): Pick<SetRecord, 'info' | 'files'> {
-  const moved: Record<string, string> = {}
-  for (const [key, sampleId] of Object.entries(files)) {
-    moved[(renames[key] ?? key).toLowerCase()] = sampleId
-  }
+  // `fromEntries`, unlike assignment, keeps a key of `__proto__`.
+  const moved = Object.fromEntries(
+    Object.entries(files).map(([key, sampleId]) => [
+      (ownValue(renames, key) ?? key).toLowerCase(),
+      sampleId,
+    ]),
+  )
   const slots = info.slots.map((record) => ({
     ...record,
-    file: renames[record.file.toLowerCase()] ?? record.file,
+    file: ownValue(renames, record.file.toLowerCase()) ?? record.file,
   }))
   return { info: { ...info, slots }, files: moved }
 }
@@ -299,7 +305,7 @@ export async function planApply(
   const writes: PlannedWrite[] = []
   const unchanged: string[] = []
   const unresolved: string[] = []
-  const renames: Record<string, string> = {}
+  const renames = new Map<string, string>()
   const filledHashes: Record<string, string> = {}
   const wavByKey = new Map<string, WavInfo>()
 
@@ -327,7 +333,7 @@ export async function planApply(
   const missing: { path: string; sampleId: string; hash: string; bytes: number }[] = []
   for (const path of manifestPaths(set.info)) {
     const key = path.toLowerCase()
-    const sampleId = set.files[key] as string | undefined
+    const sampleId = ownValue(set.files, key)
     const sample = sampleId === undefined ? undefined : await library.get(sampleId)
     if (!sample || sampleId === undefined) {
       unresolved.push(path)
@@ -351,7 +357,7 @@ export async function planApply(
       continue
     }
     unchanged.push(found.path)
-    if (found.path.toLowerCase() !== key) renames[key] = found.path
+    if (found.path.toLowerCase() !== key) renames.set(key, found.path)
   }
 
   // New names avoid everything in the root, so nothing on the card is ever written over.
@@ -367,10 +373,10 @@ export async function planApply(
       added.set(hash, target)
       writes.push({ path: target, sampleId, bytes })
     }
-    if (target.toLowerCase() !== key) renames[key] = target
+    if (target.toLowerCase() !== key) renames.set(key, target)
   }
 
-  const moved = renameSetPaths(set, renames)
+  const moved = renameSetPaths(set, Object.fromEntries(renames))
   const manifestText = serialiseLoadInfo(moved.info)
   const setText = serialiseSetFile({ id: set.id, name: set.name, info: moved.info })
   const upToDate = cardCopy && serialiseSetFile(cardCopy) === setText
@@ -435,7 +441,7 @@ export async function planApply(
   const cardAfter = entriesAfter(card.entries, [...writes, ...written])
   const wav = new Map<string, WavInfo>()
   const wavByNewKey = new Map(
-    [...wavByKey].map(([key, info]) => [(renames[key] ?? key).toLowerCase(), info]),
+    [...wavByKey].map(([key, info]) => [(renames.get(key) ?? key).toLowerCase(), info]),
   )
   for (const entry of cardAfter) {
     const info = entry.kind === 'file' ? wavByNewKey.get(entry.path.toLowerCase()) : undefined
@@ -453,7 +459,7 @@ export async function planApply(
     manifestHash: await sha256Hex(manifestText),
     activate,
     optional,
-    renames,
+    renames: Object.fromEntries(renames),
     totalBytes: totalOf(writes) + totalOf(written),
     drift,
     // The set file is a little longer than the manifest, and the MD-7 may load either.

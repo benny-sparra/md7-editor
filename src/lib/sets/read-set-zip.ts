@@ -84,10 +84,10 @@ function unzip(bytes: Uint8Array, filter: (file: UnzipFileInfo) => boolean) {
 }
 
 /** Lists the zip's directory without inflating anything, refusing it if it isn't safe. */
-function listEntries(bytes: Uint8Array): ZipEntry[] {
+export function listEntries(bytes: Uint8Array, limit = SET_ZIP_LIMITS.entries): ZipEntry[] {
   const entries: ZipEntry[] = []
   unzip(bytes, (file) => {
-    if (entries.length >= SET_ZIP_LIMITS.entries) throw new SetZipError('too-many-files')
+    if (entries.length >= limit) throw new SetZipError('too-many-files')
     const path = safePath(file.name)
     if (path === null) throw new SetZipError('unsafe-path')
     if (path !== '') {

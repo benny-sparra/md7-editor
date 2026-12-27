@@ -4,6 +4,8 @@
  */
 import { unzipSync, zipSync, type Zippable } from 'fflate'
 
+import { listEntries, SET_ZIP_LIMITS } from '@/lib/sets/read-set-zip'
+
 import type { LibrarySample, SampleLibrary } from './types'
 
 /** A `File`, or anything shaped like one. */
@@ -15,6 +17,7 @@ export interface BundleSource {
    * last (`Kits/808/kick.wav`). Absent for a file picked or dropped on its own.
    */
   readonly path?: string
+  readonly size?: number
   arrayBuffer(): Promise<ArrayBuffer>
 }
 
@@ -72,15 +75,30 @@ export interface ExpandedSources {
   skipped: string[]
 }
 
+/** The audio members of a zip, refusing one over the limits before anything is inflated. */
+async function unzipAudio(source: BundleSource, limits: typeof SET_ZIP_LIMITS) {
+  const tooLarge = () => new Error('too large')
+  if (source.size !== undefined && source.size > limits.zipBytes) throw tooLarge()
+  const bytes = new Uint8Array(await source.arrayBuffer())
+  if (bytes.byteLength > limits.zipBytes) throw tooLarge()
+  let total = 0
+  for (const entry of listEntries(bytes, limits.entries)) {
+    if (wanted(entry.name)) total += entry.bytes
+  }
+  if (total > limits.usedBytes) throw tooLarge()
+  return unzipSync(bytes, { filter: (file) => wanted(file.name) })
+}
+
 /** Replaces each zip with the audio files inside it, and drops anything that isn't audio. */
-export async function expandSources(sources: Iterable<BundleSource>): Promise<ExpandedSources> {
+export async function expandSources(
+  sources: Iterable<BundleSource>,
+  limits = SET_ZIP_LIMITS,
+): Promise<ExpandedSources> {
   const result: ExpandedSources = { files: [], unreadable: [], skipped: [] }
   for (const source of sources) {
     if (isZip(source)) {
       try {
-        const members = unzipSync(new Uint8Array(await source.arrayBuffer()), {
-          filter: (file) => wanted(file.name),
-        })
+        const members = await unzipAudio(source, limits)
         // The zip stands for a folder of its own name, in the folder it came from.
         const folder = (source.path ?? source.name).replace(/\.zip$/i, '')
         for (const [path, bytes] of Object.entries(members).toSorted(([a], [b]) =>

@@ -78,4 +78,15 @@ describe('IdbSetStore', () => {
     await sets.put(emptySet()).catch(() => undefined)
     expect(calls).toBe(0)
   })
+
+  it('refuses a copy the stored Set has moved on from', async () => {
+    const sets = new IdbSetStore()
+    await sets.put(emptySet())
+    const mine = (await sets.get(emptySet().id))!
+    const theirs = (await new IdbSetStore().get(mine.id))!
+    await new IdbSetStore().put({ ...theirs, name: 'Theirs' })
+    await rejectsWith(sets.put({ ...mine, name: 'Mine' }), 'conflict')
+    expect((await sets.get(mine.id))?.name).toBe('Theirs')
+    expect(await sets.versions(mine.id)).toHaveLength(2)
+  })
 })

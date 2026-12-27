@@ -18,10 +18,10 @@ const VELOCITY = 110
 
 export function useHeroPads(set: SetController, onStrike: (key: number) => void) {
   const { pads } = useKit(set).state
-  const { source, wav } = set.state
+  const { source, wav, files } = set.state
   // Decoding waits for the first press, so opening Home reads and starts nothing.
   const [pressed, setPressed] = useState(false)
-  const { error, actions } = useKitPlayer(source, pads, pressed)
+  const { error, actions } = useKitPlayer(source, pads, pressed, files)
   const { noteOn, noteOff } = actions
   const taps = useRef(new Map<number, ReturnType<typeof setTimeout>>())
 

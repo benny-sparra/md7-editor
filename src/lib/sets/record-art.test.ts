@@ -57,6 +57,12 @@ describe('recordSamples', () => {
   it('has a groove for a slot whose file the set has no sample for', () => {
     expect(recordSamples({ ...filled(1), files: {} })).toEqual([null])
   })
+
+  it('finds no sample for a file named like something every object has', () => {
+    const { info } = filled(1)
+    const slots = info.slots.map((slot) => ({ ...slot, file: 'constructor' }))
+    expect(recordSamples({ info: { ...info, slots }, files: {} })).toEqual([null])
+  })
 })
 
 describe('recordLevels', () => {

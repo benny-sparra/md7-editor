@@ -8,6 +8,7 @@ import { KIT_FIRST_NOTE, type SlotRecord } from '@/lib/card/types'
 import { playbackRate, trimSeconds, wavToAudioBuffer } from '@/lib/device/audio'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
+import { speakers } from '@/lib/device/heard'
 import type { AudioContextLike, AudioSourceLike } from '@/lib/device/types'
 import type { NoteSender } from '@/lib/patches/preview'
 import { readWavInfo } from '@/lib/wav/read'
@@ -95,7 +96,7 @@ export function useSampleNotes() {
           const gain = audio.createGain()
           gain.gain.value = GAIN
           node.connect(gain)
-          gain.connect(audio.destination)
+          gain.connect(speakers(audio))
           node.addEventListener('ended', () => {
             if (playing.current.get(note) === node) playing.current.delete(note)
           })
