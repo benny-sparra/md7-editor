@@ -1,9 +1,9 @@
 /**
  * Editor settings, dropped down from the header: the nuts and bolts rather than the MD-7's own
- * settings (the Settings screen): the MD-7 link, language, the open card's backups and the local
- * workspace's storage.
+ * settings (the Settings screen): the MD-7 link, language, the open card's backups, the local
+ * workspace's storage and whether visits are counted.
  */
-import { Archive, Cog, HardDrive, Languages, Usb, X } from 'lucide-react'
+import { Archive, ChartNoAxesColumn, Cog, HardDrive, Languages, Usb, X } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -21,10 +21,12 @@ import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { changeLocale } from '@/i18n'
 import { supportedLocales, type SupportedLocale } from '@/i18n/locale'
 import { persistStorage, storageStatus, type StorageStatus } from '@/lib/device/browser-status'
+import { canCountPageViews, countsPageViews, setCountsPageViews } from '@/lib/device/page-views'
 import { cn } from '@/lib/utils'
 import { formatBytes } from '@/components/format'
 import { Button, inputClass } from '@/components/ui/controls'
 import { SweepGauge } from '@/components/ui/disc'
+import { Switch } from '@/components/ui/switch'
 import { CardBackup } from '@/components/card/card-backup'
 import { Md7Link } from './md7-link'
 
@@ -164,6 +166,26 @@ function StorageSection() {
   )
 }
 
+function VisitsSection() {
+  const { t } = useTranslation()
+  const [counted, setCounted] = useState(countsPageViews)
+  return (
+    <Section icon={ChartNoAxesColumn} title={t('editorSettings.visits')}>
+      <div className="flex">
+        <Switch
+          label={t('editorSettings.countVisits')}
+          checked={counted}
+          onChange={(on) => {
+            setCountsPageViews(on)
+            setCounted(on)
+          }}
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">{t('editorSettings.visitsHelp')}</p>
+    </Section>
+  )
+}
+
 /** The header button and, while open, the panel that drops down from it. */
 export function SettingsMenu({
   open,
@@ -291,6 +313,7 @@ export function SettingsMenu({
               </Section>
             )}
             <StorageSection />
+            {canCountPageViews() && <VisitsSection />}
           </div>
         </div>
       )}

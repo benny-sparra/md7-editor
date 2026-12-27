@@ -102,7 +102,10 @@ deletion doesn't take it back.
   as well as good input.
 - Render names from files as React text. No `dangerouslySetInnerHTML`, `innerHTML`, `eval` or
   `new Function`. Links that open a new tab set `rel="noreferrer"`.
-- The app talks only to its own origin, and user data stays in this origin's IndexedDB, OPFS and
+- The app talks only to its own origin, except for Cloudflare Web Analytics
+  (`src/lib/device/page-views.ts`, described in `PRIVACY.md`). It counts page views only: don't add
+  custom events. It reports paths, and the ids and classes of page elements with their timings, so
+  never put user data in any of them. User data stays in this origin's IndexedDB, OPFS and
   `localStorage`. A new remote origin, browser permission or header changes `public/_headers` and
   `src/test/security-headers.test.ts` together, with the reason in the pull request.
 - Web MIDI is enabled with `sysex: true`, requested only when the user connects, never on load.

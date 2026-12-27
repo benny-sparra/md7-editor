@@ -2,7 +2,7 @@
  * The footer, over the MD-7's two discs, after the page content, or at the bottom of the window when the page is
  * short: where the data lives, the MIDI log and project links.
  */
-import { CodeXml, MessageCircleWarning } from 'lucide-react'
+import { CodeXml, MessageCircleWarning, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { followLink, routeHref, type Route } from './route'
@@ -16,6 +16,7 @@ export function AppFooter({ route, onOpenLog }: { route: Route; onOpenLog: () =>
   const links: [string, string, typeof CodeXml][] = [
     [REPO_URL, t('footer.github'), CodeXml],
     [`${REPO_URL}/issues/new`, t('footer.issue'), MessageCircleWarning],
+    [`${REPO_URL}/blob/main/PRIVACY.md`, t('footer.privacy'), ShieldCheck],
   ]
   return (
     <footer className="relative border-t border-accent chrome text-xs">

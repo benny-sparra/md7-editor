@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { zipSync } from 'fflate'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import App from '@/App'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
@@ -781,6 +781,9 @@ describe('accessibility', () => {
   })
 
   it('has no axe violations with the editor settings, MIDI log and virtual MD-7 open', async () => {
+    // Shows the switch that stops visits being counted.
+    vi.stubEnv('VITE_CF_BEACON_TOKEN', 'test-token')
+    onTestFinished(() => void vi.unstubAllEnvs())
     await renderApp(withCard(), 'kit')
     const user = userEvent.setup()
 
