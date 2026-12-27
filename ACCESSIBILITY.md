@@ -187,8 +187,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   plain button.
 - **Where slots are used.** The info button beside the count of filled slots, and beside the
   count of patches in the Synth screen's User bank, opens a tooltip saying which MD-7 modes use
-  the sample slots, on hover, keyboard focus, click or tap. `Escape` closes it, and its text is
-  also the button's description.
+  the sample slots, on hover, keyboard focus, click or tap. `Escape` or a second tap closes it, and
+  its text is also the button's description.
 - **Editing.** On the
   Synth screen, the chosen patch is a region over the list, headed by its name, with Previous
   patch, Next patch, Tag and Favourite buttons and a full-width Edit sound button under them. The wave
