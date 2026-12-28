@@ -24,7 +24,11 @@ describe('downloadFile', () => {
       expect(this.download).toBe('MD7-backup.zip')
     })
 
-    downloadFile(new Uint8Array([1, 2, 3]), 'MD7-backup.zip', 'application/zip')
+    downloadFile(
+      new Uint8Array([0, 1, 2, 3, 4]).subarray(1, 4),
+      'MD7-backup.zip',
+      'application/zip',
+    )
 
     expect(click).toHaveBeenCalledTimes(1)
     expect(blob?.type).toBe('application/zip')
