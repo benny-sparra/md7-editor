@@ -3,7 +3,9 @@
  * duplicates, and renaming or removing one on a sample's list. Tags compare without case
  * (`tagKey`), so `Kick` and `kick` are one tag.
  */
+import type { MusicalKey } from '@/lib/wav/types'
 import { FACET_PARTNER } from './facets'
+import { matchesKey } from './music'
 import { matchesQuery, normaliseTags, tagKey } from './samples-shared'
 import {
   SAMPLE_FACETS,
@@ -194,6 +196,37 @@ export function countFacets(
       return [facet, samples.filter((sample) => matchesQuery(sample, next)).length]
     }),
   ) as Record<SampleFacet, number>
+}
+
+/** Every note, each in any scale, then major, then minor. */
+export const ALL_KEYS: readonly MusicalKey[] = Array.from({ length: 12 }, (_, tonic) => [
+  { tonic },
+  { tonic, minor: false },
+  { tonic, minor: true },
+]).flat()
+
+export interface KeyCount {
+  key: MusicalKey
+  count: number
+}
+
+/**
+ * The keys the samples are in, from C up, each note first in any scale and then in major and
+ * minor, with how many samples a filter on it would leave, the rest of `query` kept. `query.key`
+ * is always among them, so a filter that no longer fits anything can be seen and turned off.
+ */
+export function countKeys(samples: readonly LibrarySample[], query: SampleQuery): KeyCount[] {
+  const { key: chosen, ...rest } = query
+  const all = samples.flatMap((sample) => sample.music?.key ?? [])
+  const left = samples.filter((sample) => matchesQuery(sample, rest))
+  return ALL_KEYS.filter(
+    (key) =>
+      all.some((each) => matchesKey(each, key)) ||
+      (chosen?.tonic === key.tonic && chosen.minor === key.minor),
+  ).map((key) => ({
+    key,
+    count: left.filter((sample) => matchesKey(sample.music?.key, key)).length,
+  }))
 }
 
 /** Whether every target carries a tag, some do, or none do. */

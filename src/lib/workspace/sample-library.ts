@@ -4,6 +4,7 @@
  */
 import { tagKeysOf, workspaceDb, type SampleRecord, type WorkspaceDb } from './db'
 import { WorkspaceError, toWorkspaceError } from './errors'
+import { copyMusic } from './music'
 import { OpfsBlobStore, type RootProvider } from './opfs-blobs'
 import {
   cloneSample,
@@ -92,6 +93,7 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
       },
       tags,
       ...(input.role === undefined ? {} : { role: input.role }),
+      ...copyMusic(input.music),
       addedAt: this.#now(),
       ...(input.derivedFrom && { derivedFrom: input.derivedFrom }),
       files: { original: originalFile, md7: MD7_FILE },
@@ -163,6 +165,10 @@ export class OpfsIdbSampleLibrary implements SampleLibrary {
     }
     if (changes.role === null) delete record.role
     else if (changes.role !== undefined) record.role = changes.role
+    if (changes.music !== undefined) {
+      delete record.music
+      Object.assign(record, copyMusic(changes.music))
+    }
     await tx.store.put(record)
     await tx.done
     return toSample(record)

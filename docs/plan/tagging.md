@@ -407,7 +407,8 @@ All ten taken as recommended on 2026-12-04.
 ## 12. Phase 2 as built
 
 Built 2026-12-06, with decisions 5–10 as recommended: roles are a field, suggestions are applied on
-import while Suggest roles is ticked (on by default), one-shots are under 2 seconds, the two
+import while Suggest roles is ticked (on by default), one-shots are under 2 seconds
+(unless the file says otherwise, since 2026-12-28: [import-metadata.md](import-metadata.md) §9), the two
 built-in layouts only, one source per fill, and favourites stay apart from tags.
 
 - **Types (WP0).** `SAMPLE_ROLES` and `SampleRole`, `SAMPLE_FACETS` and `SampleFacet`,

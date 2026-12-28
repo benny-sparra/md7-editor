@@ -2,7 +2,7 @@
  * Local workspace interfaces. Owned by WP0; WP6 implements them over IndexedDB (metadata) and the
  * Origin Private File System (WAV bytes). See docs/plan/README.md §3.
  */
-import type { EditOp, WavInfo } from '@/lib/wav/types'
+import type { EditOp, MusicalKey, SampleMusic, WavInfo } from '@/lib/wav/types'
 
 /** How an edited sample was made: its original is the unedited audio, and these edits applied to
  * it give the MD-7 copy. */
@@ -76,6 +76,11 @@ export interface LibrarySample {
   tags: string[]
   /** What the sample is for in a kit, once the user has chosen or accepted one. */
   role?: SampleRole
+  /**
+   * Tempo, key and the one-shot flag: read from the file or its name on import, and changed by
+   * hand (docs/plan/import-metadata.md §4). Absent, never empty, when nothing is known.
+   */
+  music?: SampleMusic
   addedAt: number
   /** Set when this sample was made by editing other audio (docs/plan/sample-editing.md §5). */
   derivedFrom?: SampleDerivation
@@ -91,13 +96,21 @@ export interface SampleQuery {
   role?: SampleRole | 'none'
   /** Facets a sample must all have (`sampleFacets`). */
   facets?: SampleFacet[]
+  /** The tempo a sample must have, ends included. One without a tempo never matches. */
+  bpm?: { min?: number; max?: number }
+  /** The key a sample must have. Without `minor`, any scale on that note matches. */
+  key?: MusicalKey
 }
 
-/** What `SampleLibrary.update` can change. A `role` of null takes the sample's role away. */
+/**
+ * What `SampleLibrary.update` can change. A `role` of null takes the sample's role away. `music`
+ * replaces all of it, so an empty one takes it away.
+ */
 export interface SampleChanges {
   name?: string
   tags?: string[]
   role?: SampleRole | null
+  music?: SampleMusic
 }
 
 export interface StorageUsage {
@@ -117,6 +130,7 @@ export interface SampleLibrary {
     md7Info: WavInfo
     tags?: string[]
     role?: SampleRole
+    music?: SampleMusic
     derivedFrom?: SampleDerivation
   }): Promise<LibrarySample>
   get(id: string): Promise<LibrarySample | undefined>

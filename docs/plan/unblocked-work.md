@@ -173,9 +173,8 @@ played in the browser or exported. Worth another look if the firmware learns to 
 
 ## 17. Tags from the metadata in sample files
 
-[import-metadata.md](import-metadata.md) plans reading genre and keywords from WAV and AIFF
-metadata as tags on import, then tempo and key from loop chunks. Phase 1 needs WP0 to add
-`music-metadata` first.
+Tempo and key, phase 2 of [import-metadata.md](import-metadata.md), were built 2026-12-28. Phase 1,
+reading genre and keywords as tags on import, still needs WP0 to add `music-metadata` first.
 
 ## Not on this list
 

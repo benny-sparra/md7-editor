@@ -194,6 +194,35 @@ export function describeSampleLibrary(name: string, make: MakeSampleLibrary) {
       expect(await library.list({ tags: [], notTags: [] })).toEqual([hat, kick, loop])
     })
 
+    it('stores a tempo and key, filters by them and takes them away again', async () => {
+      const library = await open()
+      const music = { bpm: 95.5, key: { tonic: 9, minor: true }, oneShot: false }
+      const loop = await library.add(sampleInput(1, { name: 'Loop', music }))
+      const fast = await library.add(
+        sampleInput(2, { name: 'Loud', music: { bpm: 174, key: { tonic: 9 } } }),
+      )
+      const plain = await library.add(sampleInput(3, { name: 'Plain', music: {} }))
+      expect(loop.music).toEqual(music)
+      expect(plain).not.toHaveProperty('music')
+      expect(await library.get(loop.id)).toEqual(loop)
+
+      expect(await library.list({ bpm: { min: 90, max: 100 } })).toEqual([loop])
+      expect(await library.list({ bpm: { min: 95.5 } })).toEqual([loop, fast])
+      expect(await library.list({ bpm: { max: 95.4 } })).toEqual([])
+      expect(await library.list({ key: { tonic: 9 } })).toEqual([loop, fast])
+      expect(await library.list({ key: { tonic: 9, minor: true } })).toEqual([loop])
+      expect(await library.list({ key: { tonic: 9, minor: false } })).toEqual([])
+
+      // What's handed out is a copy, down to the key.
+      loop.music!.key!.tonic = 0
+      expect((await library.get(loop.id))?.music).toEqual(music)
+
+      const changed = await library.update(loop.id, { music: { bpm: 96 } })
+      expect(changed.music).toEqual({ bpm: 96 })
+      expect((await library.update(loop.id, { name: 'Loop 2' })).music).toEqual({ bpm: 96 })
+      expect(await library.update(loop.id, { music: {} })).not.toHaveProperty('music')
+    })
+
     it('stores a role, filters by it and takes it away again', async () => {
       const library = await open()
       const kick = await library.add(sampleInput(1, { name: 'Kick', role: 'kick', tags: ['808'] }))

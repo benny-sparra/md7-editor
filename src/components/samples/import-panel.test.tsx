@@ -24,6 +24,7 @@ function state(items: ImportState['items']): ImportState {
     facets: [],
     roles: countRoles([], {}),
     facetCounts: countFacets([], {}),
+    keys: [],
     total: 0,
     query: {},
     error: null,
@@ -39,6 +40,7 @@ const actions = (): ImportActions => ({
   removeSamples: vi.fn(async () => 0),
   tagSamples: vi.fn(async () => 0),
   setRole: vi.fn(async () => 0),
+  setMusic: vi.fn(async () => true),
   acceptSuggestedRoles: vi.fn(async () => 0),
 })
 

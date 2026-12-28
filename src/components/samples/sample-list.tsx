@@ -31,6 +31,7 @@ import { kitKeyName } from '@/components/messages'
 import type { FilledSlotRow } from '@/components/patches/user-patch-row'
 import { Button } from '@/components/ui/controls'
 import { AuditionButton } from './audition-button'
+import { musicFacts } from './music-fields'
 import { TagPicker, TagsPopoverButton } from './tags-popover'
 import type { AuditionController } from './types'
 
@@ -159,6 +160,7 @@ const SampleRow = memo(function SampleRow({
   const keys = row?.kitKeys.map(kitKeyName).join(' ') ?? ''
   const meta = [
     ...(sample?.role ? [t(`roles.${sample.role}`)] : []),
+    ...musicFacts(t, sample, i18n.language),
     ...itemFormat(t, item, i18n.language),
     ...(uses === undefined ? [] : [t('library.usedIn', { count: uses })]),
   ]

@@ -134,10 +134,13 @@ describe('useSampleEdit', () => {
     expect(await device.library.readOriginal(sample!.id)).toEqual(before)
   })
 
-  it('gives the saved edit the tags of the sample it was made from', async () => {
+  it('gives the saved edit the tags, tempo and key of the sample it was made from', async () => {
     const { result, device } = await renderEditor()
     const congaId = result.current.set.state.files[CONGA.toLowerCase()]
-    await device.library.update(congaId, { tags: ['perc', 'Bright'] })
+    await device.library.update(congaId, {
+      tags: ['perc', 'Bright'],
+      music: { key: { tonic: 7 }, oneShot: true },
+    })
     act(() => {
       result.current.edit.actions.apply({ kind: 'delete', range: { start: 0, end: 40 } })
     })
@@ -148,6 +151,7 @@ describe('useSampleEdit', () => {
       result.current.set.state.files['kits/perc/conga_hi-edit.wav'],
     )
     expect(edited?.tags).toEqual(['perc', 'Bright'])
+    expect(edited?.music).toEqual({ key: { tonic: 7 }, oneShot: true })
     expect((await device.library.get(congaId))?.tags).toEqual(['perc', 'Bright'])
   })
 
@@ -239,7 +243,9 @@ async function renderLibraryEditor(device: FakeDevice, first: LibrarySample) {
 describe('useLibrarySampleEdit', () => {
   it('saves the edit as a new sample with the same tags, leaving the old one', async () => {
     const device = fakeDevice()
-    const kick = await addSample(device, 'Kick', ['drums'])
+    const added = await addSample(device, 'Kick', ['drums'])
+    // The edit may leave less than a loop, so its length decides that.
+    const kick = await device.library.update(added.id, { music: { bpm: 90, oneShot: false } })
     const before = await device.library.readMd7(kick.id)
     const { result } = await renderLibraryEditor(device, kick)
     expect(result.current.state).toMatchObject({ sourceName: 'Kick', frames: 4800, dirty: false })
@@ -254,6 +260,7 @@ describe('useLibrarySampleEdit', () => {
     expect(saved).toMatchObject({
       name: 'Kick-edit',
       tags: ['drums'],
+      music: { bpm: 90 },
       md7: { info: { frames: 4000 } },
       derivedFrom: { name: 'Kick', edits: [{ kind: 'delete', range: { start: 0, end: 800 } }] },
     })

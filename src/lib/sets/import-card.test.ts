@@ -5,7 +5,7 @@ import { MANIFEST_PATH, type LoadInfo } from '@/lib/card/types'
 import { MemorySampleLibrary } from '@/lib/workspace/memory-sample-library'
 import { firmwareManifest, typicalCard } from '@/test/fixtures/cards'
 import { cardInfo, SET_FIXTURE_TIME, typicalSet } from '@/test/fixtures/sets'
-import { md7Wav } from '@/test/fixtures/wav'
+import { acidChunk, makeWav, md7Wav } from '@/test/fixtures/wav'
 
 import { importCard } from './import-card'
 import { planApply, readCardState } from './plan-apply'
@@ -31,6 +31,21 @@ describe('importCard', () => {
     })
     // Only the WAVs the manifest uses go into the Library, not the unused COWBELL.
     expect(await library.list()).toHaveLength(Object.keys(set.files).length)
+  })
+
+  it('reads the tempo and key a card file carries', async () => {
+    const card = typicalCard()
+    const path = cardInfo(card).slots[0]!.file
+    const bytes = makeWav({ chunks: [acidChunk({ bpm: 90, root: 57 })] })
+    const files = card.files.map((file): typeof file =>
+      file[0].toLowerCase() === path.toLowerCase() ? [file[0], bytes] : file,
+    )
+    const store = new MemoryCardStore(files, { label: 'typical' })
+    const library = new MemorySampleLibrary()
+    const state = await readCardState(store)
+    const { set } = await importCard(store, state.entries, cardInfo(card), library)
+    const sample = await library.get(set.files[path.toLowerCase()]!)
+    expect(sample?.music).toEqual({ bpm: 90, key: { tonic: 9 }, oneShot: false })
   })
 
   it('plans no writes when applied straight back to the same card', async () => {

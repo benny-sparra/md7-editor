@@ -42,6 +42,12 @@ describe('facets', () => {
     expect(isOneShot(sample(info(100, 1, 0)))).toBe(false)
   })
 
+  it('takes the file’s word over the length', () => {
+    expect(isOneShot(sample(info(500_000), { music: { oneShot: true } }))).toBe(true)
+    expect(isOneShot(sample(info(100), { music: { oneShot: false } }))).toBe(false)
+    expect(isOneShot(sample(info(100), { music: { bpm: 120 } }))).toBe(true)
+  })
+
   it('measures each facet from the MD-7 copy', () => {
     expect(facetsOf(sample(info(100)))).toEqual(['one-shot', 'fits-sampler', 'mono'])
     expect(facetsOf(sample(info(LIMITS.patchSamplerMaxFrames + 1, 2)))).toEqual(['loop', 'stereo'])

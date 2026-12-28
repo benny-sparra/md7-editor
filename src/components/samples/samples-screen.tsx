@@ -53,6 +53,7 @@ import { LibraryBulk } from './library-bulk'
 import { LibraryAudio, LibrarySampleEditor } from './library-sample-editor'
 import { LoopSlicer } from './loop-slicer'
 import { FacetChips, RoleFilter, SampleRolePicker } from './role-filters'
+import { BpmFilter, KeyFilter, MusicFields, musicFacts } from './music-fields'
 import { SampleList, itemFormat, withoutWav, type SampleItem } from './sample-list'
 import { TagChips } from './tag-chips'
 import { TagManager } from './tag-manager'
@@ -172,8 +173,9 @@ export function SamplesView({
   const [like, setLike] = useState<LibrarySample | null>(null)
   const soundOrder = useSoundOrder(like, library.samples)
   const facets = library.query.facets ?? []
-  // The kind filters stay folded away until asked for, unless one is already on.
-  const [showFacets, setShowFacets] = useState(facets.length > 0)
+  // The kind, tempo and key filters stay folded away until asked for, unless one is already on.
+  const filtersOn = facets.length + (library.query.bpm ? 1 : 0) + (library.query.key ? 1 : 0)
+  const [showFacets, setShowFacets] = useState(filtersOn > 0)
 
   const [editorOpen, setEditorOpen] = useState(false)
   // The slot the editor is open on, if it's a slot's: saving an edit puts another sample in it.
@@ -221,12 +223,17 @@ export function SamplesView({
     const sample = id === undefined ? undefined : (listedById.get(id) ?? setSamples.samples.get(id))
     return { id: sample?.id ?? `slot:${row.slot}`, name: row.displayName ?? '', sample, row }
   })
-  // The Library's query narrows the slots too: the words by slot, name and file, and the tag, role
-  // and kind filters to the slots whose sample they leave in.
+  // The Library's query narrows the slots too: the words by slot, name and file, and the other
+  // filters to the slots whose sample they leave in.
   const { query } = library
   const words = searchWords(query.text ?? '')
   const narrowed = Boolean(
-    query.tags?.length || query.notTags?.length || query.role || query.facets?.length,
+    query.tags?.length ||
+    query.notTags?.length ||
+    query.role ||
+    query.facets?.length ||
+    query.bpm ||
+    query.key,
   )
   const slotItems = everySlot.filter(
     ({ row, sample }) =>
@@ -319,7 +326,10 @@ export function SamplesView({
       return next
     })
 
-  const setFilter = <K extends 'role' | 'facets'>(key: K, value: SampleQuery[K]) => {
+  const setFilter = <K extends 'role' | 'facets' | 'bpm' | 'key'>(
+    key: K,
+    value: SampleQuery[K],
+  ) => {
     const { [key]: _old, ...rest } = query
     const unset = value === undefined || (Array.isArray(value) && value.length === 0)
     libraryActions.setQuery(unset ? rest : { ...rest, [key]: value })
@@ -442,6 +452,7 @@ export function SamplesView({
         ...(chosenRow?.kitKeys.length
           ? [t('kit.onKeys', { keys: chosenRow.kitKeys.map(kitKeyName).join(' ') })]
           : []),
+        ...musicFacts(t, chosenSample, i18n.language),
         ...itemFormat(t, chosen, i18n.language),
       ]
     : []
@@ -574,6 +585,8 @@ export function SamplesView({
                     <>
                       <dt className="text-muted-foreground">{t('library.size')}</dt>
                       <dd>{formatBytes(t, chosenSample.md7.bytes, i18n.language)}</dd>
+                      <dt className="text-muted-foreground">{t('music.kind')}</dt>
+                      <dd>{isOneShot(chosenSample) ? t('music.oneShot') : t('music.loop')}</dd>
                       <dt className="text-muted-foreground">{t('library.original')}</dt>
                       <dd className="break-all">{chosenSample.source.fileName}</dd>
                       {chosenSample.derivedFrom && (
@@ -604,6 +617,13 @@ export function SamplesView({
                 <SampleRolePicker
                   sample={chosenSample}
                   onChange={(role) => void libraryActions.setRole([chosenSample.id], role)}
+                />
+              )}
+              {chosenSample && (
+                <MusicFields
+                  key={chosenSample.id}
+                  sample={chosenSample}
+                  onChange={(change) => libraryActions.setMusic(chosenSample.id, change)}
                 />
               )}
               <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -749,8 +769,8 @@ export function SamplesView({
                 aria-controls={`${cratesId}-facets`}
                 onClick={() => setShowFacets(!showFacets)}
               >
-                {facets.length > 0
-                  ? t('library.filtersOn', { count: facets.length })
+                {filtersOn > 0
+                  ? t('library.filtersOn', { count: filtersOn })
                   : t('library.filters')}
               </Button>
               <RowMenu
@@ -798,11 +818,24 @@ export function SamplesView({
             onChange={setTagFilter}
           />
           <div id={`${cratesId}-facets`} hidden={!showFacets}>
-            <FacetChips
-              value={facets}
-              counts={library.facetCounts}
-              onChange={(next) => setFilter('facets', next)}
-            />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="flex items-center gap-1">
+                <FacetChips
+                  value={facets}
+                  counts={library.facetCounts}
+                  onChange={(next) => setFilter('facets', next)}
+                />
+                <InfoTip label={t('library.facets.about')}>
+                  {t('library.facets.oneShotRule')}
+                </InfoTip>
+              </div>
+              <BpmFilter value={query.bpm} onChange={(bpm) => setFilter('bpm', bpm)} />
+              <KeyFilter
+                value={query.key}
+                keys={library.keys}
+                onChange={(key) => setFilter('key', key)}
+              />
+            </div>
           </div>
           {required.length + excluded.length > 0 && (
             <Button

@@ -290,12 +290,16 @@ describe('accessibility', () => {
       originalInfo: info.info,
       md7: bytes,
       md7Info: info.info,
+      music: { bpm: 93.5, key: { tonic: 9, minor: true } },
     })
     await renderApp(device, 'samples')
     await userEvent
       .setup()
       .click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
     await screen.findByRole('heading', { name: 'Snare' })
+    // With the kind, tempo and key filters open.
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    screen.getByRole('combobox', { name: 'Filter by musical key' })
     await expectNoAxeViolations()
   })
 
