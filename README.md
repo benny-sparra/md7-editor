@@ -1,11 +1,25 @@
 # MD-7 Editor
 
-An independent, browser-based editor for the Mach Devices MD-7. Prepare the MD-7's SD card
-(samples, user slots and the 13-key kit), browse the factory patches, and watch what the device
-sends over MIDI. Everything runs in your browser: your card and samples stay on your computer.
+**An independent, browser-based editor for the Mach Devices MD-7.** Build kits from your own samples,
+play and shape its synth patches, and see its screen live, with nothing to install.
 
-The editor does what the current MD-7 firmware allows, and says so when something needs a firmware
-update rather than faking it.
+**[Open the editor](https://md-7-editor.com/)** ·
+[Try it without an MD-7](https://md-7-editor.com/?emulator=1) ·
+[Report a problem](https://github.com/benny-sparra/md7-editor/issues/new/choose)
+
+![The editor's Home screen, with a line drawing of the MD-7 beside three steps: learn, build and apply](docs/images/home.webp)
+
+Everything runs in your browser: your card and samples stay on your computer. The editor does what
+the current MD-7 firmware allows, and says so when something needs a firmware update rather than
+faking it.
+
+## A look around
+
+|                                                Pads: put a sample on each key                                                 |                                            Samples: slice a loop into a kit                                             |
+| :---------------------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------: |
+|    ![The Pads screen, with samples on the MD-7's keys and the waveform of a drum break above them](docs/images/pads.webp)     |       ![A drum break cut into 13 pieces on its waveform, one for each key from C4 to C5](docs/images/slice.webp)        |
+|                                             **Synth: play and shape the patches**                                             |                                        **MD-7 Screen: see and control it live**                                         |
+| ![The Synth screen with the Sound design window open, showing filter, envelope and performance dials](docs/images/synth.webp) | ![The MD-7 Screen window showing Free Play's dials, with a list of the MD-7's modes beside it](docs/images/screen.webp) |
 
 ## What it does
 
@@ -19,10 +33,21 @@ update rather than faking it.
 - **Synth:** browse and search the 258 factory patches by bank, step through and play
   them in the browser or on a connected MD-7, change them in the browser, save the changes to the
   SD card, and keep favourites and tags. The MD-7 can't play changed patches from its card
-  until a later firmware release. The Sound design window, open over any screen, shapes a connected MD-7's sound.
+  until a later firmware release. The Sound design window, open over any screen, shapes a connected
+  MD-7's sound.
+- **MD-7 Screen:** see each of the MD-7's modes as its own screen shows them, live from a connected
+  MD-7 or as a guide without one.
 - **MIDI log:** see every message the MD-7 sends.
 
-### Which firmware you need
+The card reader and writer are tested against the MD-7 firmware's own code, so what the editor shows
+is what the device will do. [conformance/README.md](conformance/README.md) explains how.
+
+## Try it without an MD-7
+
+[Open the editor with its emulator](https://md-7-editor.com/?emulator=1) for a virtual MD-7 and a demo
+card in place of hardware. On any copy of the editor, add `?emulator=1` to the address.
+
+## Which firmware you need
 
 Preparing a card in your computer and playing patches in the browser work whatever firmware the
 MD-7 runs. The rest needs firmware 1.0.1 or later, which you can install from
@@ -52,11 +77,6 @@ Use Chrome, Edge or another Chromium browser. Opening the card needs the File Sy
 and talking to the MD-7 needs Web MIDI, which only Chromium browsers provide together. Firefox
 loads the editor and explains what it can't do there.
 
-## Try it without an MD-7
-
-Add `?emulator=1` to the address to start the emulator: a virtual MD-7 and a demo card in place
-of hardware.
-
 ## Translations
 
 The editor is available in English (UK and US), French, Spanish, German, Brazilian Portuguese,
@@ -64,58 +84,19 @@ Ukrainian and Simplified Chinese. It opens in your browser's language, and you c
 Settings. If a translation is wrong, unclear or unusual, please
 [open an issue](https://github.com/benny-sparra/md7-editor/issues).
 
-## Contributing
-
-Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setting up the
-project, the checks to run and how the source is organised, and [AGENTS.md](AGENTS.md) records the
-repository's conventions. Please report security problems privately, as
-[SECURITY.md](SECURITY.md) describes.
-
-## Reads the card exactly as the firmware does
-
-The card parser and writer are tested against the MD-7 sound-engine firmware's own manifest and WAV
-code, compiled on your machine, so what the editor shows is what the device will do. See
-[conformance/README.md](conformance/README.md) to run it.
-
-## Deploy to Cloudflare
-
-The site is served by Cloudflare Workers static assets, set up in `wrangler.jsonc`, with Workers
-Builds building `main` from GitHub. Use `npm run build` as the build command, `npx wrangler deploy`
-as the deploy command, and `dist/` is what gets published. There is no Worker code.
-
-- **Screen addresses:** `public/_redirects` serves the editor for each screen's address (`/kit`,
-  `/samples`). A unit test checks it lists every screen.
-- **Not found:** any other path that has no file gets `public/404.html` with a 404 status, so a
-  request for a chunk an old deployment named never gets the editor back in its place.
-- **Headers:** `public/_headers` sets the security headers, allowing Web MIDI and no other
-  permission, and caches the hashed files in `assets/` for a year. Its Content Security Policy
-  keeps scripts, styles, fonts, images and requests on the site's own origin, except for Cloudflare
-  Web Analytics; the fonts are served from `src/assets/fonts`.
-  `src/test/security-headers.test.ts` holds every value, so a new remote origin means changing
-  both files on purpose.
-- **Production branch only:** Workers Builds publishes every build it makes to the live site, so the
-  build fails when Cloudflare is building any branch other than `main` (`WORKERS_CI_BRANCH`). Also
-  switch off builds for other branches in the Worker's build settings.
-- **Page views:** set the build variable `VITE_CF_BEACON_TOKEN` to the site's token in Cloudflare Web
-  Analytics to count page views. Without it, as in local builds and tests, the page loads nothing
-  from there. Choose the JS snippet installation in Cloudflare, not the automatic setup, which would
-  ignore the visitor's opt-out.
-
-To try the production setup locally:
-
-```bash
-npm run build
-```
-
-```bash
-npx wrangler dev
-```
-
 ## Privacy
 
 The live site counts page views with cookie-free Cloudflare Web Analytics, which you can turn off in
 the editor's settings. Your cards, samples, sets and MIDI are never sent anywhere. See
 [PRIVACY.md](PRIVACY.md).
+
+## Contributing
+
+Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setting up the
+project, the checks to run and how the source is organised, and [AGENTS.md](AGENTS.md) records the
+repository's conventions. Please report security problems privately, as
+[SECURITY.md](SECURITY.md) describes. [docs/deployment.md](docs/deployment.md) covers how the
+site is built and served.
 
 ## Licence
 
