@@ -66,6 +66,12 @@ async function openScreen(capabilities = 31, screenObjects = false) {
   }
 }
 
+/** Presses a control. jsdom has no pointer behind a made-up event for it to capture. */
+function press(target: HTMLElement, at: { button: number; clientX?: number; clientY?: number }) {
+  target.setPointerCapture = vi.fn()
+  fireEvent.pointerDown(target, at)
+}
+
 const FREE_PLAY = 'Your MD-7’s screen: Free Play, main page'
 const SEQUENCER = 'Your MD-7’s screen: Sequencer, sequencer'
 const announced = (guide: HTMLElement) => guide.querySelector('[aria-live]')?.textContent
@@ -234,7 +240,7 @@ describe('Free Play’s controls on the live screen', () => {
     await waitFor(() => expect(unit.params.get('filterCutoff')).toBe(100))
 
     const spot = slider('Resonance').parentElement!
-    fireEvent.pointerDown(spot, { button: 0, clientY: 100 })
+    press(spot, { button: 0, clientY: 100 })
     expect(document.activeElement).toBe(slider('Resonance'))
     fireEvent.pointerMove(spot, { clientY: 60 })
     fireEvent.pointerUp(spot)
@@ -247,7 +253,7 @@ describe('Free Play’s controls on the live screen', () => {
     const bends: number[] = []
     unit.onParamChange = () => bends.push(unit.params.get('bend')!)
     const bend = slider('Pitch bend')
-    fireEvent.pointerDown(bend.parentElement!, { button: 0, clientY: 100 })
+    press(bend.parentElement!, { button: 0, clientY: 100 })
     fireEvent.pointerMove(bend.parentElement!, { clientY: 60 })
     await waitFor(() => expect(bends).toEqual([64]))
     fireEvent.pointerUp(bend.parentElement!)
@@ -271,7 +277,7 @@ describe('Free Play’s controls on the live screen', () => {
 
     const meter = slider('Octave').parentElement!
     vi.spyOn(meter, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 0, 100, 20))
-    fireEvent.pointerDown(meter, { button: 0, clientX: 75 })
+    press(meter, { button: 0, clientX: 75 })
     await waitFor(() => expect(unit.params.get('octave')).toBe(1))
     fireEvent.pointerMove(meter, { buttons: 1, clientX: 500 })
     await waitFor(() => expect(unit.params.get('octave')).toBe(2))
@@ -395,7 +401,7 @@ describe('the rows of the live MIDI / USB and Settings pages', () => {
 
     const led = within(guide).getByRole<HTMLInputElement>('slider', { name: 'LED brightness' })
     expect(led.value).toBe('80')
-    fireEvent.pointerDown(led.parentElement!, { button: 0, clientY: 100 })
+    press(led.parentElement!, { button: 0, clientY: 100 })
     fireEvent.pointerMove(led.parentElement!, { clientY: 180 })
     fireEvent.pointerUp(led.parentElement!)
     await waitFor(() => expect(unit.params.get('ledBrightness')).toBe(30))
