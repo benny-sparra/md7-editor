@@ -36,6 +36,8 @@ interface FloatingWindowProps {
   title: string
   /** A few words on the window's state, at the end of the title bar. */
   note?: string
+  /** An `InfoTip` beside the title, for what is worth reading once. */
+  info?: ReactNode
   closeLabel: string
   onClose: () => void
   /** Where the window sits until it is dragged, as Tailwind position utilities. */
@@ -54,6 +56,7 @@ interface FloatingWindowProps {
 export function FloatingWindow({
   title,
   note,
+  info,
   closeLabel,
   onClose,
   placement,
@@ -102,7 +105,9 @@ export function FloatingWindow({
     // Focus arriving by keyboard brings the window forward, as a pointer does.
     const raise = () => setZ((current) => (current === topZ ? current : ++topZ))
     const escape = (event: globalThis.KeyboardEvent) => {
-      if (closeOnEscape && event.key === 'Escape' && !event.defaultPrevented) onClose()
+      if (!closeOnEscape || event.key !== 'Escape' || event.defaultPrevented) return
+      // An open note closes first, by itself.
+      if (!element.querySelector(':popover-open')) onClose()
     }
     element.addEventListener('focusin', raise)
     element.addEventListener('keydown', escape)
@@ -176,9 +181,16 @@ export function FloatingWindow({
         <span id={moveHintId} hidden>
           {t('app.moveWindowHint')}
         </span>
-        <h2 className="mr-auto text-sm text-chrome-ink" title={t('app.dragWindow')}>
+        <h2 className="text-sm text-chrome-ink" title={t('app.dragWindow')}>
           {title}
         </h2>
+        {/* Pressing the icon or its note doesn't drag the window. */}
+        <div
+          className="mr-auto flex cursor-auto select-text"
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          {info}
+        </div>
         {note && <p className="min-w-0 truncate pr-1 text-xs text-chrome-ink-muted">{note}</p>}
         <Button
           variant="quietOnChrome"

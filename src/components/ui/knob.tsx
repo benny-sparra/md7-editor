@@ -37,6 +37,8 @@ interface KnobProps extends Omit<
   onValueChange?: (value: number) => void
   /** Outer diameter in pixels. */
   size?: number
+  /** The value isn't known: the knob is grey and points nowhere, and turns from `value`. */
+  unknown?: boolean
 }
 
 export function Knob({
@@ -46,6 +48,7 @@ export function Knob({
   step = 1,
   onValueChange,
   size = 56,
+  unknown = false,
   disabled,
   className,
   ...inputProps
@@ -77,7 +80,7 @@ export function Knob({
     >
       <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 size-full">
         <path d={arc(-SWEEP / 2, SWEEP / 2)} className="stroke-field-edge" {...ARC} />
-        {angle !== origin && (
+        {!unknown && angle !== origin && (
           <path
             d={arc(Math.min(origin, angle), Math.max(origin, angle))}
             className="stroke-accent"
@@ -88,7 +91,8 @@ export function Knob({
       <div
         aria-hidden
         style={{ transform: `rotate(${angle}deg)` }}
-        className="md7-platter absolute inset-[13%]"
+        data-unknown={unknown || undefined}
+        className="md7-platter absolute inset-[13%] data-unknown:brightness-50 data-unknown:after:hidden"
       />
       <input
         ref={input}

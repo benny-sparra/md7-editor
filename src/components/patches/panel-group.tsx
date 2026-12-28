@@ -39,7 +39,7 @@ export function PanelGroup({
 }: {
   title: string
   /** Outlines the section in this colour, which its controls take too. */
-  dial?: Dial
+  dial: Dial
   /** A line under the title about everything in the group. */
   note?: string
   className?: string
@@ -56,19 +56,13 @@ export function PanelGroup({
       data-dial={dial}
       style={style}
       className={cn(
-        'flex flex-col gap-3 rounded-sm border bg-background',
-        dial ? 'border-accent px-2 pb-3' : 'border-border p-3',
+        'flex flex-col gap-3 rounded-sm border border-accent bg-background px-2 pb-3',
         className,
       )}
     >
       <h3
         id={headingId}
-        className={cn(
-          'font-display text-sm tracking-[0.14em] uppercase',
-          dial
-            ? '-mx-2 rounded-t-xs border-b border-accent bg-accent/20 py-1 text-center font-bold text-heading'
-            : 'font-semibold text-muted-foreground',
-        )}
+        className="-mx-2 rounded-t-xs border-b border-accent bg-accent/20 py-1 text-center font-display text-sm font-bold tracking-[0.14em] text-heading uppercase"
       >
         {title}
       </h3>

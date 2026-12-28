@@ -127,7 +127,7 @@ function EnvelopeFields({
         path={dx7EnvelopePath(envelope, pitch)}
         points={dx7EnvelopePoints(envelope, pitch)}
         baseline={pitch ? 88 : undefined}
-        compact={pitch}
+        height={pitch ? 'h-16' : undefined}
         behind={behind?.map((other) => dx7EnvelopePath(other))}
         onDrag={(point, x, y) => {
           const { rate, level } = dx7EnvelopeAt(point, x, y, pitch)

@@ -29,8 +29,16 @@ import { cn } from '@/lib/utils'
 import { Knob } from '@/components/ui/knob'
 import { LampButton } from '@/components/ui/lamp-button'
 import { InfoTip } from '@/components/ui/info-tip'
-import { EnvelopeGraph } from '@/components/patches/envelope-graph'
-import { junoEnvelopeAt, junoEnvelopePath, junoEnvelopePoints } from '@/lib/patches/juno-view'
+import type { Dial } from '@/components/patches/panel-group'
+import {
+  FilterGraph,
+  SoundEnvelope,
+  SoundKnob,
+  SoundKnobs,
+  SoundSection,
+  SoundSwitch,
+} from '@/components/patches/sound-panel'
+import { shortText, soundLabel } from '@/components/patches/sound-label'
 
 type Group = 'sound' | 'settings'
 
@@ -76,6 +84,23 @@ const LAYOUT: Record<Group, Section[][]> = {
   ],
 }
 
+/** The MD-7's dial colours: the sound sections', and the controls' where they differ. */
+const DIALS: Partial<Record<string, Dial>> = {
+  filter: 'filter',
+  envelope: 'envelope',
+  performance: 'mod',
+  filterType: 'type',
+  filterResonance: 'resonance',
+  filterEnv: 'envelope',
+  keyTracking: 'keyboard',
+  attack: 'attack',
+  decay: 'decay',
+  sustain: 'sustain',
+  release: 'release',
+  bend: 'bend',
+  vibrato: 'vibrato',
+}
+
 /** The grid of each row of `LAYOUT`, on a wide screen. */
 const COLUMNS: Record<Group, string[]> = {
   // One above the other, in a narrow window.
@@ -89,17 +114,8 @@ const COLUMNS: Record<Group, string[]> = {
 /** Whether a parameter is chosen from a list (a dropdown) and not turned as a knob. */
 const isChoice = (def: ParamDef) => !isToggle(def) && Boolean(def.options)
 
-/**
- * A label's short form for the Sound design window, with the name assistive technology hears: the
- * whole label, led by the short form where that isn't part of it, so what's seen can be spoken.
- */
-function shortLabel(t: TFunction, key: string): { text: string; name: string | undefined } {
-  const full = tKey(t, key)
-  const text = tKey(t, `short.${key}`, { defaultValue: full })
-  if (text === full) return { text, name: undefined }
-  const within = full.toLowerCase().includes(text.toLowerCase())
-  return { text, name: within ? full : `${text}, ${full}` }
-}
+/** A label cut short for the Sound design window, with its whole name. */
+const shortLabel = (t: TFunction, key: string) => soundLabel(tKey(t, key), shortText(t, key))
 
 /** Names for the values of a parameter chosen from a list, or `null` for one turned as a knob. */
 function useChoices(def: ParamDef): [number, string][] | null {
@@ -112,8 +128,8 @@ function useChoices(def: ParamDef): [number, string][] | null {
   return null
 }
 
-/** A short list as one row of radio buttons: the arrow keys move between them. */
-function Segmented({
+/** A parameter chosen from a short list, in the header of its section. */
+function HeaderSwitch({
   def,
   value,
   describedBy,
@@ -125,39 +141,20 @@ function Segmented({
   onChange: (value: number) => void
 }) {
   const { t } = useTranslation()
-  const name = useId()
   const choices = useChoices(def) ?? []
   return (
-    <fieldset
+    <SoundSwitch
+      legend={tKey(t, def.labelKey)}
+      dial={DIALS[def.id]}
+      options={choices.map(([v, text]) => ({
+        value: v,
+        ...(def.options ? shortLabel(t, def.options[v - def.min]) : { text }),
+      }))}
+      value={value}
       disabled={value === undefined}
-      aria-describedby={describedBy}
-      className="flex overflow-hidden rounded-sm border border-field-edge text-xs"
-    >
-      <legend className="sr-only">{tKey(t, def.labelKey)}</legend>
-      {choices.map(([v, label]) => {
-        const short = def.options && shortLabel(t, def.options[v - def.min])
-        return (
-          <label
-            key={v}
-            title={short?.name && label}
-            className={cn(
-              'flex cursor-pointer items-center border-r border-field-edge px-1.5 py-1 text-center last:border-r-0 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-glow has-disabled:cursor-not-allowed has-disabled:opacity-60',
-              value === v ? 'machined-accent text-on-accent' : 'text-muted-foreground',
-            )}
-          >
-            <input
-              type="radio"
-              name={name}
-              className="sr-only"
-              aria-label={short?.name}
-              checked={value === v}
-              onChange={() => onChange(v)}
-            />
-            {short?.text ?? label}
-          </label>
-        )
-      })}
-    </fieldset>
+      describedBy={describedBy}
+      onChange={onChange}
+    />
   )
 }
 
@@ -185,7 +182,6 @@ function ParamControl({
   const { t, i18n } = useTranslation()
   const id = useId()
   const choices = useChoices(def)
-  const short = compact ? shortLabel(t, def.labelKey) : undefined
   const text =
     value === undefined ? t('live.unknown') : paramValue(t, def.format(value), i18n.language)
   const lockedId = `${id}-locked`
@@ -252,27 +248,47 @@ function ParamControl({
     )
   }
 
+  if (compact) {
+    return (
+      <SoundKnob
+        label={shortLabel(t, def.labelKey)}
+        dial={DIALS[def.id]}
+        min={def.min}
+        max={def.max}
+        value={value}
+        resting={def.default}
+        valueText={text}
+        disabled={disabled}
+        describedBy={described}
+        action={
+          def.id === 'bend' && (
+            // Pitch bend has no spring here: it stays until it is set back.
+            <Button
+              size="icon"
+              disabled={!value}
+              aria-label={t('live.centre')}
+              title={t('live.centre')}
+              onClick={() => onChange(0)}
+            >
+              <Crosshair size={14} aria-hidden />
+            </Button>
+          )
+        }
+        onChange={onChange}
+      />
+    )
+  }
+
   return (
-    <div
-      className={cn(
-        'flex flex-col items-center text-center',
-        compact ? 'w-full min-w-0 gap-1 text-xs' : 'w-24 gap-2 text-sm',
-      )}
-    >
-      {/* Room for two lines, so knobs side by side line up whichever labels wrap. Short labels
-          don't. */}
-      <label
-        htmlFor={id}
-        title={short?.name && tKey(t, def.labelKey)}
-        className={cn('flex items-end text-heading', !compact && 'min-h-10')}
-      >
-        {short?.text ?? tKey(t, def.labelKey)}
+    <div className="flex w-24 flex-col items-center gap-2 text-center text-sm">
+      {/* Room for two lines, so knobs side by side line up whichever labels wrap. */}
+      <label htmlFor={id} className="flex min-h-10 items-end text-heading">
+        {tKey(t, def.labelKey)}
       </label>
       <Knob
         id={id}
-        size={compact ? 48 : 64}
+        size={64}
         disabled={disabled}
-        aria-label={short?.name}
         aria-describedby={described}
         aria-valuetext={text}
         min={def.min}
@@ -280,25 +296,10 @@ function ParamControl({
         value={value ?? def.default}
         onValueChange={onChange}
       />
-      <div className={cn('flex items-center gap-1', compact ? 'h-4' : 'min-h-6')}>
-        <output
-          htmlFor={id}
-          className={cn('font-mono text-chrome-ink', compact ? 'text-xs' : 'text-sm')}
-        >
+      <div className="flex min-h-6 items-center gap-1">
+        <output htmlFor={id} className="font-mono text-sm text-chrome-ink">
           {text}
         </output>
-        {def.id === 'bend' && (
-          // Pitch bend has no spring here: it stays until it is set back.
-          <Button
-            size="icon"
-            disabled={!value}
-            aria-label={t('live.centre')}
-            title={t('live.centre')}
-            onClick={() => onChange(0)}
-          >
-            <Crosshair size={14} aria-hidden />
-          </Button>
-        )}
       </div>
       {lockedNote}
     </div>
@@ -390,26 +391,11 @@ export function ParamPanels({
     def.id === 'bluetoothMidi' && usbMidi === 1 ? t('live.bluetoothLocked') : undefined
   const unbuilt = params.filter((def) => !def.address)
 
-  // The amplitude envelope, drawn and dragged on the scale of the Juno patches' (0 to 127).
-  const envelope = {
-    envAttack: values.get('attack') ?? 0,
-    envDecay: values.get('decay') ?? 0,
-    envSustain: values.get('sustain') ?? 127,
-    envRelease: values.get('release') ?? 0,
-  }
-  const dragEnvelope = (point: number, x: number, y: number) => {
-    if (unavailable) return
-    const changed = junoEnvelopeAt(envelope, point, x, y)
-    const names = {
-      envAttack: 'attack',
-      envDecay: 'decay',
-      envSustain: 'sustain',
-      envRelease: 'release',
-    }
-    for (const [key, value] of Object.entries(changed)) {
-      const def = params.find((each) => each.id === names[key as keyof typeof names])
-      if (def && value !== envelope[key as keyof typeof envelope]) set(def, value)
-    }
+  /** A value to draw, once the MD-7 has said it. */
+  const known = (name: string) => (unavailable ? undefined : values.get(name))
+  const setById = (name: string, value: number) => {
+    const def = params.find((each) => each.id === name)
+    if (def) set(def, value)
   }
 
   const change = (def: ParamDef, value: number) => {
@@ -501,61 +487,63 @@ export function ParamPanels({
               const toggles = here.filter(isToggle).map(control)
               const choices = here.filter(isChoice).map(control)
               const knobs = here.filter((def) => !isToggle(def) && !isChoice(def)).map(control)
-              const controls = (
-                <div
-                  className={
-                    compact
-                      ? 'grid grid-cols-4 justify-items-center gap-x-2'
-                      : 'flex flex-wrap items-center justify-center gap-x-6 gap-y-4'
-                  }
-                >
-                  {toggles.length > 0 && <div className="flex flex-col gap-3">{toggles}</div>}
-                  {choices}
-                  {knobs}
-                </div>
-              )
+              if (compact) {
+                return (
+                  <SoundSection
+                    key={key}
+                    title={tKey(t, `live.section.${key}`)}
+                    dial={DIALS[key] ?? 'mod'}
+                    actions={
+                      headerDef && (
+                        <div className="flex items-center gap-2">
+                          {/* Numbers alone don't say what they set; a filter's type does. */}
+                          {headerDef.id === 'octave' && (
+                            <span aria-hidden className="text-xs text-foreground">
+                              {tKey(t, headerDef.labelKey)}
+                            </span>
+                          )}
+                          <HeaderSwitch
+                            def={headerDef}
+                            value={known(headerDef.id)}
+                            describedBy={
+                              unavailable ? (failed ? `${id}-error` : statusId) : undefined
+                            }
+                            onChange={(value) => change(headerDef, value)}
+                          />
+                        </div>
+                      )
+                    }
+                  >
+                    {key === 'filter' && (
+                      <FilterGraph
+                        type={known('filterType')}
+                        cutoff={known('filterCutoff')}
+                        resonance={known('filterResonance')}
+                      />
+                    )}
+                    {key === 'envelope' && (
+                      <SoundEnvelope
+                        values={{
+                          attack: known('attack'),
+                          decay: known('decay'),
+                          sustain: known('sustain'),
+                          release: known('release'),
+                        }}
+                        disabled={unavailable}
+                        onChange={setById}
+                      />
+                    )}
+                    <SoundKnobs>{knobs}</SoundKnobs>
+                  </SoundSection>
+                )
+              }
               return (
-                <Panel
-                  key={key}
-                  compact={compact}
-                  labelledBy={titleId}
-                  title={tKey(t, `live.section.${key}`)}
-                  actions={
-                    headerDef && (
-                      <>
-                        {/* Numbers alone don't say what they set; a filter's type does. */}
-                        {headerDef.id === 'octave' && (
-                          <span aria-hidden className="text-xs text-muted-foreground">
-                            {tKey(t, headerDef.labelKey)}
-                          </span>
-                        )}
-                        <Segmented
-                          def={headerDef}
-                          value={unavailable ? undefined : values.get(headerDef.id)}
-                          describedBy={
-                            unavailable ? (failed ? `${id}-error` : statusId) : undefined
-                          }
-                          onChange={(value) => change(headerDef, value)}
-                        />
-                      </>
-                    )
-                  }
-                >
-                  {key === 'envelope' ? (
-                    <div className={cn('flex flex-col', compact ? 'gap-2' : 'gap-3')}>
-                      <div className={unavailable ? 'opacity-40' : undefined}>
-                        <EnvelopeGraph
-                          path={junoEnvelopePath(envelope)}
-                          points={junoEnvelopePoints(envelope)}
-                          compact={compact}
-                          onDrag={dragEnvelope}
-                        />
-                      </div>
-                      {controls}
-                    </div>
-                  ) : (
-                    controls
-                  )}
+                <Panel key={key} labelledBy={titleId} title={tKey(t, `live.section.${key}`)}>
+                  <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
+                    {toggles.length > 0 && <div className="flex flex-col gap-3">{toggles}</div>}
+                    {choices}
+                    {knobs}
+                  </div>
                 </Panel>
               )
             })}

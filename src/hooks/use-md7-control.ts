@@ -1,7 +1,7 @@
 /**
  * Keeps in step with a connected MD-7's sound by plain MIDI (`@/lib/midi/md7-control`): sends
  * changes, asks for its settings and follows what it reports. `values` holds what has been set
- * from here or reported by the MD-7.
+ * from here or reported by the MD-7, and `heard` says whether it has reported any.
  */
 import { useCallback, useEffect, useState } from 'react'
 
@@ -22,6 +22,8 @@ export function useMd7Control(monitor: MonitorState, subscribe: MonitorActions['
   // The MD-7 sends on the channel it listens on, so what it last played says which.
   const channel = monitor.monitor.channel ?? 1
   const [values, setValues] = useState<Partial<Record<Md7SoundControl, number>>>({})
+
+  const [heard, setHeard] = useState(false)
 
   /** Resolves true once the messages have gone to the MD-7. */
   const send = useCallback(
@@ -48,6 +50,7 @@ export function useMd7Control(monitor: MonitorState, subscribe: MonitorActions['
         if (event.type === 'cc' && event.mirrorOf !== undefined) return
         const report = md7Report(event.bytes, channel)
         if (report?.type !== 'sound') return
+        setHeard(true)
         setValues((current) => ({ ...current, [report.control]: report.value }))
       }),
     [subscribe, channel],
@@ -69,5 +72,5 @@ export function useMd7Control(monitor: MonitorState, subscribe: MonitorActions['
     [channel, send],
   )
 
-  return { connected, values, set, read }
+  return { connected, heard, values, set, read }
 }

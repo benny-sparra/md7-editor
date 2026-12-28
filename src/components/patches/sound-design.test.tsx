@@ -128,6 +128,60 @@ describe('SoundDesignWindow', () => {
     await waitFor(() => expect(sent().at(-1)).toEqual([0xb0, 104, 80]))
   })
 
+  it('draws what it doesn’t know in grey, and says what the MD-7 needs until it answers', async () => {
+    const { device } = await renderPatches()
+    const panel = await design()
+    const cutoff = await panel.findByRole('slider', { name: 'Cutoff' }, LATER)
+    const opened = await findWindow()
+    const graph = () =>
+      opened.querySelector('[data-filter-graph]')?.getAttribute('data-filter-graph')
+    const grey = () => cutoff.parentElement!.querySelector('[data-unknown]') !== null
+    // The line under the controls; the note behind the icon says it too, with more.
+    const hint = () =>
+      panel.queryByText('The MD-7 needs to be in Free Play, with firmware that accepts MIDI.')
+    expect([graph(), grey()]).toEqual(['unknown', true])
+    expect(hint()).toBeTruthy()
+
+    act(() => device.md7.emit(0xb0, 74, 90))
+    expect([graph(), grey()]).toEqual(['unknown', false])
+    expect(hint()).toBeNull()
+    expect(panel.getByRole('button', { name: 'More information' })).toBeTruthy()
+
+    act(() => {
+      device.md7.emit(0xb0, 104, 80)
+      device.md7.emit(0xb0, 71, 20)
+    })
+    expect(graph()).toBe('known')
+  })
+
+  it('goes to the first and last filter type with Home and End', async () => {
+    const { sent } = await renderPatches()
+    const panel = await design()
+    const user = userEvent.setup()
+    const last = await panel.findByRole('radio', { name: 'HP' }, LATER)
+    panel.getByRole('radio', { name: 'LP12' }).focus()
+    await user.keyboard('{End}')
+    expect(document.activeElement).toBe(last)
+    await waitFor(() => expect(sent().at(-1)).toEqual([0xb0, 104, 112]))
+    await user.keyboard('{Home}')
+    await waitFor(() => expect(sent().at(-1)).toEqual([0xb0, 104, 16]))
+  })
+
+  it('leaves the window open when Escape closes a note in it', async () => {
+    await renderPatches()
+    const panel = await design()
+    const opened = await findWindow()
+    const user = userEvent.setup()
+    panel.getByRole('button', { name: 'Close Sound design' }).focus()
+    // jsdom has no popovers.
+    const open = vi.spyOn(opened, 'querySelector').mockReturnValue(document.createElement('div'))
+    await user.keyboard('{Escape}')
+    expect(opened.isConnected).toBe(true)
+    open.mockRestore()
+    await user.keyboard('{Escape}')
+    expect(opened.isConnected).toBe(false)
+  })
+
   it('uses the channel the MD-7 plays on', async () => {
     const { device, sent } = await renderPatches()
     const panel = await design()

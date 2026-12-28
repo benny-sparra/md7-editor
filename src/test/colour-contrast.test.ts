@@ -136,6 +136,8 @@ const pairings: Pairing[] = [
   ...DIALS.flatMap((dial) => [
     { foreground: dial, background: 'background', minimum: TEXT },
     { foreground: dial, background: 'well', minimum: TEXT },
+    // The chosen option of a switch in the Sound design window.
+    { foreground: 'on-accent', background: dial, minimum: TEXT },
   ]),
   // The key cap marking a patch switch's position, in its well.
   { foreground: 'key', background: 'well', minimum: NON_TEXT },
