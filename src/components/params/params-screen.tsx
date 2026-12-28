@@ -20,7 +20,7 @@ import {
 } from '@/lib/params/definitions'
 import type { ParamDef } from '@/lib/params/types'
 import { errorMessage, paramProblem, paramValue, tKey } from '@/components/messages'
-import { FirmwareNote } from '@/components/gated/firmware-note'
+import { FirmwareNote, FirmwareUpdateLink } from '@/components/gated/firmware-note'
 import { GatedControl } from '@/components/gated/gated-screen'
 import { ConnectMidiButton } from '@/components/shell/md7-link'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -367,6 +367,7 @@ export function ParamPanels({
 
   const message = statusText() ?? (problem && paramProblem(t, problem, params, i18n.language))
   const failed = status === 'failed' && !handedOver && !midiOff
+  const outdated = status === 'unsupported' && !handedOver && !midiOff
   const unavailable = status !== 'ready'
   // The sound's panels are in a narrow window, where a notice floating over them would hide them.
   const compact = group === 'sound'
@@ -438,13 +439,15 @@ export function ParamPanels({
             {inTitleBar ? (
               <p className="sr-only">{message}</p>
             ) : message !== null && !failed ? (
-              <Notice tone="info">{message}</Notice>
+              <Notice tone="info">
+                {message} {outdated && <FirmwareUpdateLink />}
+              </Notice>
             ) : (
               olderPages &&
               status === 'ready' &&
               !failed && (
                 <Notice id={olderId} tone="info">
-                  {t('live.olderPages')}
+                  {t('live.olderPages')} <FirmwareUpdateLink />
                 </Notice>
               )
             )}

@@ -2071,7 +2071,7 @@ export default {
   firmware: {
     needed: 'Потрібне оновлення прошивки',
     body: 'Поточною прошивкою MD-7 не можна керувати з редактора, тому ці елементи вимкнено.',
-    link: 'Стежити за запитом щодо прошивки на GitHub',
+    update: 'Оновити MD-7 на сайті Mach Devices',
     requiresPrefix: 'Потрібно:',
     requires: {
       midiInput: 'вхід MIDI на MD-7',

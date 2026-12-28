@@ -1780,7 +1780,7 @@ export default {
   firmware: {
     needed: '需要更新固件',
     body: 'MD-7 当前的固件不能由编辑器控制，因此这些控件已关闭。',
-    link: '在 GitHub 上关注固件请求',
+    update: '前往 Mach Devices 网站更新 MD-7',
     requiresPrefix: '需要：',
     requires: {
       midiInput: 'MD-7 支持 MIDI 输入',

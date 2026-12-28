@@ -1,14 +1,20 @@
 # Firmware progress
 
-Status: 2026-12-09. What has changed upstream since the commits `docs/reference/` cites
+Status: 2026-12-28 for what is released; the tables below date from 2026-12-09. What has changed upstream since the commits `docs/reference/` cites
 (sound engine `a169f97`), and what it means for the editor. The request that started it is
 [moriarty486/md7_sound_engine_amy#1](https://github.com/moriarty486/md7_sound_engine_amy/issues/1)
 (`firmware-editor-support-issue.md`). We have write access to all four firmware repos (sound
 engine, protocol, display and motor). We open pull requests; the owner merges them.
 
-**Merged is not released.** A unit runs whatever firmware it was last flashed with, and none of
-these changes is known to be in a published firmware yet. The editor keeps its warnings for the
-old behaviour until it can tell which firmware a unit runs (Device Inquiry, below).
+**Merged is not released.** A unit runs whatever firmware it was last flashed with. The first public
+release with this work is [1.0.1](https://github.com/moriarty486/md7_firmware/releases/tag/v1.0.1)
+(2026-12-25), installed from [Mach Devices' updater](https://machdevices.com/pages/firmware-update).
+Its images are stamped display `a05e1a3c` and sound engine `925ef56`, both with uncommitted changes.
+Those commits include every pull request we had merged by 2026-12-20: sound engine #2 to #18 and
+display #1 to #10, with protocol #1 to #9. Edited patches on the card
+([`../plan/edited-patch-on-device.md`](../plan/edited-patch-on-device.md)) aren't in it. The images
+were checked by their stamps and text, not yet run on a unit. The editor keeps its warnings for
+older firmware, which owners may still have.
 
 ## Merged into the sound engine `main`
 

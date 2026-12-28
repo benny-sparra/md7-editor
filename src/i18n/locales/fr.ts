@@ -1947,7 +1947,7 @@ export default {
   firmware: {
     needed: 'Mise à jour du firmware requise',
     body: 'Le firmware actuel du MD-7 ne peut pas être contrôlé depuis l’éditeur : ces commandes sont donc désactivées.',
-    link: 'Suivre la demande de firmware sur GitHub',
+    update: 'Mettre à jour le MD-7 sur le site de Mach Devices',
     requiresPrefix: 'Nécessite :',
     requires: {
       midiInput: 'une entrée MIDI sur le MD-7',

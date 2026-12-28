@@ -18,25 +18,33 @@ update rather than faking it.
   MD-7 plugged in over USB, the keys light as you play the hardware, with velocity and channel.
 - **Synth:** browse and search the 258 factory patches by bank, step through and play
   them in the browser or on a connected MD-7, change them in the browser, save the changes to the
-  SD card, and keep favourites and tags. The MD-7 needs a firmware update to play changed patches
-  from its card. The Sound design window, open over any screen, shapes a connected MD-7's sound.
+  SD card, and keep favourites and tags. The MD-7 can't play changed patches from its card
+  until a later firmware release. The Sound design window, open over any screen, shapes a connected MD-7's sound.
 - **MIDI log:** see every message the MD-7 sends.
 
-### What needs a firmware update
+### Which firmware you need
 
-Released MD-7 firmware is MIDI output-only: it sends notes and a velocity mirror, but accepts no
-MIDI, SysEx or parameter changes. MIDI input and a Device Inquiry reply are on the firmware's
-`main` branch but not yet released. So the editor cannot yet edit sounds, effects or settings live, or send
-patches to the device. Those screens are shown but disabled until the firmware supports them. The
-request is tracked upstream in
-[moriarty486/md7_sound_engine_amy#1](https://github.com/moriarty486/md7_sound_engine_amy/issues/1).
+Preparing a card in your computer and playing patches in the browser work whatever firmware the
+MD-7 runs. The rest needs firmware 1.0.1 or later, which you can install from
+[Mach Devices' updater](https://machdevices.com/pages/firmware-update). With it, over USB, the
+editor can:
+
+- play the MD-7, and read and change its sound and settings live;
+- read the SD card and save changes to it without taking it out;
+- show the MD-7's screen and switch its mode.
+
+No released firmware can do these yet:
+
+- **Edited patches:** you can save them to the card, but the MD-7 goes on playing the factory
+  versions.
+- **Effects:** the editor can't change them, so its Effects screen isn't in the menu yet.
 
 When you connect, Chrome asks to let the site control and reprogram your MIDI devices. The editor
-asks for SysEx access because the planned editing and USB sync protocol uses it
+asks for SysEx access because live editing, the MD-7's screen and USB sync all use it
 ([docs/plan/sysex-sync.md](docs/plan/sysex-sync.md)).
 
-The MD-7 reads its kit and slots only when it boots, so the card workflow is: take the card out,
-edit it here, put it back, power the MD-7 on.
+To edit a card in your computer, take it out of the MD-7, edit it here and put it back. Firmware
+1.0.1 reads it again when it goes in; older firmware reads it only when the MD-7 is switched on.
 
 ## Browser support
 

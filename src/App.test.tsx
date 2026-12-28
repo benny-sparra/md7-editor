@@ -532,7 +532,7 @@ describe('Patches screen', () => {
 
 describe('Firmware-gated screens', () => {
   it.each(['effects'])(
-    'disables every %s control and links to the firmware issue',
+    'disables every %s control and says it waits for firmware',
     async (route) => {
       await renderApp(fakeDevice(), route)
       const controls = [...screen.queryAllByRole('slider'), ...screen.queryAllByRole('combobox')]
@@ -546,10 +546,8 @@ describe('Firmware-gated screens', () => {
         expect(description).toMatch(/Needs:/)
         expect(control.id && document.querySelector(`label[for="${control.id}"]`)).toBeTruthy()
       }
-      const link = screen.getByRole('link', { name: /Follow the firmware request/ })
-      expect(link.getAttribute('href')).toBe(
-        'https://github.com/moriarty486/md7_sound_engine_amy/issues/1',
-      )
+      // No released firmware has these, so the note doesn't send anyone to update.
+      expect(within(screen.getByRole('note')).queryByRole('link')).toBeNull()
     },
   )
 })
