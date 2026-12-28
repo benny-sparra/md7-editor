@@ -125,6 +125,8 @@ describe('undo and redo on the screens', () => {
     /** Drags the knob up in two moves, from wherever it is. */
     const drag = () => {
       const knob = tune.parentElement!
+      // jsdom has no active pointer for a synthetic event, and capturing one throws.
+      knob.setPointerCapture = vi.fn()
       fireEvent.pointerDown(knob, { button: 0, clientY: 100 })
       fireEvent.pointerMove(knob, { clientY: 80 })
       fireEvent.pointerMove(knob, { clientY: 60 })
