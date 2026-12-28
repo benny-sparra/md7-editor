@@ -24,6 +24,7 @@ import { factoryPatchWire, silentPatch } from '@/lib/patches/wire'
 import { cn } from '@/lib/utils'
 import { CardError } from '@/components/card/card-gate'
 import { NeedsSet } from '@/components/sets/needs-set'
+import { useSetUndo } from '@/components/sets/set-undo'
 import { TrimEditor } from '@/components/samples/trim-editor'
 import { errorMessage, tKey } from '@/components/messages'
 import { ModeSignpost } from '@/components/ui/mode-signpost'
@@ -214,6 +215,8 @@ export function PatchesScreen({
   )
   const shownId = shownSlot?.slot ?? shownFactory.patch.index
   const editing = details.open && details.id === shownId
+  // Only for a slot's editor: patches aren't in the Set.
+  const undo = useSetUndo(set, { editing: editing ? (shownSlot?.slot ?? null) : null })
   /** Closes the editor. An unsaved edit has been let go by now. */
   const closeDetails = () => {
     audition.actions.stop()
@@ -252,6 +255,7 @@ export function PatchesScreen({
   }
   const notices = (
     <>
+      {undo.notice}
       {preview.loading && <Toast>{t('patches.synthLoading')}</Toast>}
       {error && (
         <Toast tone="error" onDismiss={dismissError}>
@@ -334,6 +338,7 @@ export function PatchesScreen({
             wav={shownSlot.wav}
             rows={slots.state.rows}
             actions={slots.actions}
+            undo={undo}
             audition={audition}
             onTagged={reloadTags}
             onClose={closeDetails}

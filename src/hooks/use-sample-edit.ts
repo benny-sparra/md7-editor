@@ -353,17 +353,19 @@ export function useSampleEdit(
         const keepsSaved = same(edit.edits.slice(0, source.saved.length), source.saved)
         const added = edit.edits.slice(source.saved.length)
         const trimReset: SlotNumber[] = []
-        for (const slot of slots) {
-          const target = set.state.info.slots.find((item) => item.slot === slot)
-          if (!target) continue
-          const trim: FrameRange = { start: target.start, end: target.end }
-          const whole = trim.start === 0 && trim.end === 0
-          const mapped = keepsSaved
-            ? mapTrimThrough(target.frames, added, trim)
-            : { trim: { start: 0, end: 0 }, reset: !whole }
-          if (mapped.reset) trimReset.push(slot)
-          slotActions.swapAudio(slot, newPath, info, mapped.trim)
-        }
+        await slotActions.asOneStep(async () => {
+          for (const slot of slots) {
+            const target = set.state.info.slots.find((item) => item.slot === slot)
+            if (!target) continue
+            const trim: FrameRange = { start: target.start, end: target.end }
+            const whole = trim.start === 0 && trim.end === 0
+            const mapped = keepsSaved
+              ? mapTrimThrough(target.frames, added, trim)
+              : { trim: { start: 0, end: 0 }, reset: !whole }
+            if (mapped.reset) trimReset.push(slot)
+            slotActions.swapAudio(slot, newPath, info, mapped.trim)
+          }
+        })
         return { path: newPath, trimReset }
       }),
     [bindSample, device, path, paths, sampleId, saveDraft, set.state.info.slots, slotActions],

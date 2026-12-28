@@ -38,6 +38,7 @@ import {
   SAMPLE_EDITOR_SIZE,
 } from '@/components/patches/now-playing'
 import type { FilledSlotRow } from '@/components/patches/user-patch-row'
+import { UndoButtons, useSetUndo, useUndoKeys } from '@/components/sets/set-undo'
 import { ScreenLoading } from '@/components/shell/screen-loading'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, inputClass, Panel } from '@/components/ui/controls'
@@ -288,6 +289,15 @@ export function SamplesView({
   const firstTargets = tickedShown.length > 0 ? tickedShown : chosenSample ? [chosenSample] : []
   const editing = editorOpen && chosen !== undefined
 
+  const undo = useSetUndo(set, {
+    editing: editing ? (chosenRow?.slot ?? null) : undefined,
+    onDone: () => {
+      setMade(null)
+      setEdited(null)
+    },
+  })
+  useUndoKeys(undo, !editing)
+
   /** Closes the editor. An unsaved edit has been let go by now. */
   const shutEditor = () => {
     audition.actions.stop()
@@ -460,6 +470,7 @@ export function SamplesView({
 
   const notices = (
     <>
+      {undo.notice}
       {/* The open editor says it itself. */}
       {auditionError && !(editorOpen && chosenRow) && (
         <Toast tone="error" onDismiss={dismissAuditionError}>
@@ -666,6 +677,7 @@ export function SamplesView({
             wav={chosenRow.wav}
             rows={slots.state.rows}
             actions={slots.actions}
+            undo={undo}
             audition={audition}
             onTagged={onTagged}
             onClose={shutEditor}
@@ -694,6 +706,7 @@ export function SamplesView({
         stickyHeader
         actions={
           <>
+            <UndoButtons undo={undo} />
             <Button
               icon={<Upload size={14} aria-hidden />}
               aria-haspopup="dialog"

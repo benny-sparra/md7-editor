@@ -19,6 +19,7 @@ import {
 import { cardFileName, sampleFolder } from '@/lib/device/card-file-name'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
+import type { ControlUse } from '@/lib/sets/set-history'
 import type { FrameRange, WavInfo } from '@/lib/wav/types'
 import type { SetController } from './use-set'
 
@@ -59,9 +60,11 @@ export interface SlotsActions {
    */
   swapAudio: (slot: SlotNumber, path: string, wav: WavInfo, trim: FrameRange) => void
   clear: (slot: SlotNumber) => void
-  /** Trim in frames; `end` 0 means end of file. */
-  trim: (slot: SlotNumber, start: number, end: number) => void
-  tune: (slot: SlotNumber, semitones: number, cents: number) => void
+  /** Trim in frames; `end` 0 means end of file. `from` is the control it was set with. */
+  trim: (slot: SlotNumber, start: number, end: number, from?: ControlUse) => void
+  tune: (slot: SlotNumber, semitones: number, cents: number, from?: ControlUse) => void
+  /** Makes every edit until `run` is done one step to undo. */
+  asOneStep: SetController['actions']['asOneStep']
   /** Stars or unstars the file in `slot`; a failure leaves the old star showing. */
   toggleFavourite: (slot: SlotNumber) => Promise<boolean>
 }
@@ -77,7 +80,7 @@ const displayName = (file: string) => baseName(file).slice(0, LIMITS.nameDisplay
 export function useSlots(set: SetController): { state: SlotsState; actions: SlotsActions } {
   const device = useDevice()
   const { info, paths: setPaths, wav, issues } = set.state
-  const { edit, bindSample } = set.actions
+  const { edit, asOneStep, bindSample } = set.actions
   const [error, setError] = useState<SlotsState['error']>(null)
   // Paths taken by `assignSample`. Several assigns in a row run before the Set's state updates,
   // so each must also avoid the names the ones before it took.
@@ -190,11 +193,13 @@ export function useSlots(set: SetController): { state: SlotsState; actions: Slot
       swapAudio: (slot, path, header, trim) =>
         edit((current) => swapSlotAudio(current, slot, path, header, trim)),
       clear: (slot) => edit((current) => clearSlot(current, slot)),
-      trim: (slot, start, end) => edit((current) => setTrim(current, slot, start, end)),
-      tune: (slot, semitones, cents) => edit((current) => setTune(current, slot, semitones, cents)),
+      trim: (slot, start, end, from) => edit((current) => setTrim(current, slot, start, end), from),
+      tune: (slot, semitones, cents, from) =>
+        edit((current) => setTune(current, slot, semitones, cents), from),
+      asOneStep,
       toggleFavourite,
     }),
-    [assign, assignSample, edit, toggleFavourite],
+    [asOneStep, assign, assignSample, edit, toggleFavourite],
   )
   return { state: { rows, error }, actions }
 }

@@ -480,6 +480,20 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations with a pad undone, then its slot’s editor open', async () => {
+    await renderApp(withCard(), 'kit')
+    const user = userEvent.setup()
+    const pad = await screen.findByRole('button', { name: 'C4: KICK.wav' }, { timeout: 10_000 })
+    pad.focus()
+    await user.keyboard('{Delete}')
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    await screen.findByText('Undone: C4 cleared.')
+    await expectNoAxeViolations()
+    await user.click(screen.getByRole('button', { name: 'Edit KICK' }))
+    await screen.findByRole('slider', { name: 'Trim start' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations with an Edit audio effect dialog open', async () => {
     await renderApp(withCard(), 'samples')
     const user = userEvent.setup()

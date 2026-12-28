@@ -34,6 +34,7 @@ import {
 } from '@/lib/workspace/tag-crates'
 import { cn } from '@/lib/utils'
 import { NeedsSet } from '@/components/sets/needs-set'
+import { UndoButtons, useSetUndo, useUndoKeys } from '@/components/sets/set-undo'
 import { ScreenLoading } from '@/components/shell/screen-loading'
 import { errorMessage, kitKeyName } from '@/components/messages'
 import { AuditionButton } from '@/components/samples/audition-button'
@@ -128,8 +129,10 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
   const [selected, setSelected] = useState(0)
   const [dropTarget, setDropTarget] = useState<number | null>(null)
   const [dragging, setDragging] = useState(false)
-  // Each assignment bumps the count, which replays the landing flash on that key.
-  const [landed, setLanded] = useState<{ key: number; count: number } | null>(null)
+  // Each assignment, undo or redo bumps the count, which replays the landing flash on its keys.
+  const [landed, setLanded] = useState<{ keys: readonly number[]; count: number } | null>(null)
+  const land = (keys: readonly number[]) =>
+    setLanded((current) => ({ keys, count: (current?.count ?? 0) + 1 }))
   const [crate, setCrate] = useState<Crate>('all')
   const [favouritesOnly, setFavouritesOnly] = useState(false)
   // A tag or role the crate is narrowed to (docs/plan/tagging.md §8), as the select's value.
@@ -243,8 +246,16 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
   const assign = (key: number, slot: SlotNumber) => {
     if (pads[key].slot === slot) return
     kit.actions.assign(key, slot)
-    setLanded((current) => ({ key, count: (current?.count ?? 0) + 1 }))
+    land([key])
   }
+  const undo = useSetUndo(set, {
+    editing: editorOpen ? (chosen?.slot ?? null) : undefined,
+    onDone: (change) => {
+      setSwapNote(null)
+      land(change.pads)
+    },
+  })
+  useUndoKeys(undo, !editorOpen)
   const importer = useImporter()
   // Once files go into the import queue, show the whole list, so what arrives isn't filtered out.
   const added = importer?.added ?? 0
@@ -294,7 +305,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
     const slot = Number(event.dataTransfer.getData(SLOT_MIME))
     if (used.some((row) => row.slot === slot)) {
       kit.actions.assign(key, slot)
-      setLanded((current) => ({ key, count: (current?.count ?? 0) + 1 }))
+      land([key])
       setSelected(key)
     }
   }
@@ -319,7 +330,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
       setSwapNote({ tone: 'error', text: errorMessage(t, outcome.error) })
     } else {
       setSwapNote({ text: t('kitFill.swapped', { name: outcome.name, note: kitKeyName(key) }) })
-      setLanded((current) => ({ key, count: (current?.count ?? 0) + 1 }))
+      land([key])
     }
   }
 
@@ -336,6 +347,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
 
   const notices = (
     <>
+      {undo.notice}
       {/* The open editor says it itself. */}
       {auditionError && !(editorOpen && chosen) && (
         <Toast tone="error" onDismiss={dismissAuditionError}>
@@ -457,7 +469,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
                         !target && dragging && 'outline-1 outline-glow/60 outline-dashed',
                       )}
                     >
-                      {landed?.key === key && (
+                      {landed?.keys.includes(key) && (
                         <span
                           key={landed.count}
                           aria-hidden
@@ -544,6 +556,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
             wav={chosen.wav}
             rows={slots.state.rows}
             actions={slots.actions}
+            undo={undo}
             audition={audition}
             onTagged={() => {
               setSamples.reload()
@@ -560,6 +573,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
         stickyHeader
         actions={
           <>
+            <UndoButtons undo={undo} />
             {importer && (
               <Button
                 icon={<Upload size={14} aria-hidden />}
