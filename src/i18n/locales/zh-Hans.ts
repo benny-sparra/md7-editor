@@ -549,7 +549,6 @@ export default {
     title: '套组',
     hero: {
       welcome: '欢迎使用 MD-7 编辑器',
-      lead: '在这里为你的 Mach Devices MD-7 制作声音，然后用 SD 卡带过去。',
       steps: '快速入门',
       learn: '了解',
       learnBody: '查看每种模式在 MD-7 上的样子，不连接设备也可以。',
@@ -559,8 +558,6 @@ export default {
       apply: '应用',
       applyBody: '将套组写入 SD 卡。在那之前，存储卡不会有任何变化。',
       pads: '演奏当前套组的打击垫',
-      play: '演奏打击垫：点击它们，或按 {{first}} 到 {{last}} 键。',
-      nothingToPlay: '将采样放到此套组的打击垫上，即可在这里演奏。',
       pause: '暂停动画',
       resume: '播放动画',
     },

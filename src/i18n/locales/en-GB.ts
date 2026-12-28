@@ -560,7 +560,6 @@ const enGB = {
     title: 'Sets',
     hero: {
       welcome: 'Welcome to the MD-7 Editor',
-      lead: 'Shape the sounds on your Mach Devices MD-7 here, then carry them over on an SD card.',
       steps: 'Getting started',
       learn: 'Learn',
       learnBody: 'See each mode as the MD-7 shows it, even without one connected.',
@@ -570,8 +569,6 @@ const enGB = {
       apply: 'Apply',
       applyBody: 'Write the set to an SD card. Nothing reaches a card until you do.',
       pads: 'Play the active set’s pads',
-      play: 'Play the pads: click them, or press {{first}} to {{last}}.',
-      nothingToPlay: 'Put samples on this set’s pads to play them here.',
       pause: 'Pause the animation',
       resume: 'Play the animation',
     },

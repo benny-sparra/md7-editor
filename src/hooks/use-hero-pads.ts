@@ -16,7 +16,10 @@ const PLAYS_OUT_S = 2
 const TAP_MS = PLAYS_OUT_S * 1000
 const VELOCITY = 110
 
-export function useHeroPads(set: SetController, onStrike: (key: number) => void) {
+export function useHeroPads(
+  set: SetController,
+  onStrike: (key: number, showLetters: boolean) => void,
+) {
   const { pads } = useKit(set).state
   const { source, wav, files } = set.state
   // Decoding waits for the first press, so opening Home reads and starts nothing.
@@ -25,12 +28,13 @@ export function useHeroPads(set: SetController, onStrike: (key: number) => void)
   const { noteOn, noteOff } = actions
   const taps = useRef(new Map<number, ReturnType<typeof setTimeout>>())
 
+  /** Without a keyboard to hand (`showLetters` false), the pads' letters would mean nothing. */
   const press = useCallback(
-    (key: number) => {
+    (key: number, showLetters = true) => {
       if (!pads[key]?.record) return
       clearTimeout(taps.current.get(key))
       setPressed(true)
-      onStrike(key)
+      onStrike(key, showLetters)
       noteOn(key, VELOCITY)
     },
     [pads, onStrike, noteOn],
@@ -45,7 +49,7 @@ export function useHeroPads(set: SetController, onStrike: (key: number) => void)
   /** A press that lets itself go. */
   const tap = useCallback(
     (key: number) => {
-      press(key)
+      press(key, false)
       taps.current.set(
         key,
         setTimeout(() => release(key), TAP_MS),

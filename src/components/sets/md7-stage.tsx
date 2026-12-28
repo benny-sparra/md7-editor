@@ -1,6 +1,9 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 
 import {
+  dragBy,
+  NO_DRAG,
+  onPad,
   padAt,
   place,
   stageAt,
@@ -29,15 +32,28 @@ const LONGEST_STEP_MS = 50
 const SWAY_FRAME_MS = 45
 /** How fast each platter turns, in radians a second. */
 const PLATTER_SPEEDS = [0.48, -0.3] as const
+/** How far a pointer moves before it's a drag, so that playing a pad doesn't nudge the device. */
+const DRAG_SLOP = 5
+/** After a drag it holds where it was left for a moment, then eases back into its sway. */
+const HOLD_AFTER_DRAG_MS = 1500
+const EASE_BACK_PER_SECOND = 1.6
 /** How long a struck pad stays lit, and how long its light takes to cross the grooves. */
 const LIT_MS = 420
 const SPREAD_MS = 2400
 /** How far the light travels in a second, and the width of its front, in the model's units. */
 const SPREAD_SPEED = 1500
 const SPREAD_WIDTH = 230
+/** How strongly the light colours a groove at its brightest, from 0 to 1. */
+const SPREAD_LEVEL = 0.6
+/** The pads' letters fade in one after another, outwards from the first pad struck. */
+const LETTERS_WAIT_MS = 180
+const LETTERS_STEP_MS = 45
+const LETTERS_FADE_MS = 350
+/** How tall the letters are, in the model's units. */
+const LETTER_SIZE = 74
 /** The floor's grooves, centred on the point the device turns about, so the sway leaves them be. */
 const FLOOR_RADII = Array.from({ length: 38 }, (_, index) => 500 + index * 74)
-/** Each pad's colour when it's struck, from C4 up. */
+/** Each pad's colour when it's struck, and its light's on the grooves, from C4 up. */
 const PAD_COLOURS = [
   '--color-tone-card',
   '--color-octave-up-2',
@@ -54,32 +70,46 @@ const PAD_COLOURS = [
   '--color-dial-mod',
 ] as const
 
+/** Light on a groove, from 0 to 1. */
+interface Light {
+  colour: string
+  level: number
+}
+
 export interface Md7StageHandle {
-  /** Lights a pad and sends its light out across the grooves. */
-  strike: (key: number) => void
+  /**
+   * Lights a pad and sends its light out across the grooves. The first strike with `showLetters`
+   * brings up the pads' letters, which then stay.
+   */
+  strike: (key: number, showLetters: boolean) => void
 }
 
 interface Md7StageProps {
   ref?: Ref<Md7StageHandle>
   /** Whether each pad has a sample; one without is drawn faintly and can't be struck. */
   playable: readonly boolean[]
+  /** The computer key that plays each pad, drawn on it once the letters are up. */
+  letters: readonly string[]
   /** The pad with keyboard focus, which its hidden button can't show. */
   focused: number | null
   /** Holds the sway and the platters still. Reduced motion does too. */
   paused: boolean
-  onPress: (key: number) => void
+  onPress: (key: number, byTouch: boolean) => void
   onRelease: (key: number) => void
   className?: string
 }
 
 /**
  * Home's MD-7, drawn as key lines on a platter's grooves, swaying slowly. A struck pad lights in its
- * own colour and a soft light runs out over the grooves; with reduced motion only the pad lights.
+ * own colour, which runs out over the grooves; with reduced motion only the pad lights.
+ * The first strike not made by touch also brings up the computer key that plays each pad.
+ * Dragging turns and tilts it, from a pad as well; paused or with reduced motion it stays as left.
  * Hidden from assistive technology: the pads' buttons are beside it, in `SetsHero`.
  */
 export function Md7Stage({
   ref,
   playable,
+  letters,
   focused,
   paused,
   onPress,
@@ -88,13 +118,13 @@ export function Md7Stage({
 }: Md7StageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const floorRef = useRef<HTMLCanvasElement>(null)
-  const latest = useRef({ playable, focused, paused, onPress, onRelease })
-  const strikeRef = useRef<(key: number) => void>(() => {})
+  const latest = useRef({ playable, letters, focused, paused, onPress, onRelease })
+  const strikeRef = useRef<Md7StageHandle['strike']>(() => {})
   const refreshRef = useRef<() => void>(() => {})
-  useImperativeHandle(ref, () => ({ strike: (key) => strikeRef.current(key) }), [])
+  useImperativeHandle(ref, () => ({ strike: (...args) => strikeRef.current(...args) }), [])
 
   useEffect(() => {
-    latest.current = { playable, focused, paused, onPress, onRelease }
+    latest.current = { playable, letters, focused, paused, onPress, onRelease }
     refreshRef.current()
   })
 
@@ -109,15 +139,16 @@ export function Md7Stage({
     const token = (name: string) => style.getPropertyValue(name).trim() || '#f4f1ea'
     const palette = {
       ink: token('--color-heading'),
+      letter: token('--color-muted-foreground'),
       faint: token('--color-field-edge'),
       groove: token('--color-chrome-groove'),
-      light: token('--color-muted-foreground'),
       mark: token('--color-accent'),
       focus: token('--color-glow'),
       surface: token('--color-surface'),
       well: token('--color-background'),
       pads: PAD_COLOURS.map(token),
     }
+    const typeface = token('--font-display')
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     // Start part-way round, so the marks aren't both at twelve o'clock.
     const angles = [0.6, 2.4]
@@ -126,8 +157,16 @@ export function Md7Stage({
     let frame = 0
     let strikes: { key: number; at: number }[] = []
     let stage: Stage = stageAt(0, 1, 1)
+    // The strike the letters spread from, once there's been one.
+    let lettersFrom: { key: number; at: number } | null = null
     // Whether the floor was last painted with light on it, which the next painting clears.
     let floorLit = false
+    // The tilt and size the floor was last painted at. Turning the device leaves its rings be.
+    let floorView = ''
+    // What dragging has added to the sway, the pointer that's dragging, and when a drag last ended.
+    let drag = NO_DRAG
+    let grab: { id: number; x: number; y: number; far: boolean; turning: boolean } | null = null
+    let draggedAt = 0
 
     const trace = (points: readonly Vec2[], close = true) => {
       context.beginPath()
@@ -197,27 +236,26 @@ export function Md7Stage({
       return top
     }
 
-    /** How brightly the light of the pads struck lately falls at a distance from the middle. */
-    const lightAt = (distance: number, now: number) => {
-      if (reduced?.matches) return 0
-      let light = 0
-      for (const { at } of strikes) {
+    /** The light each pad struck lately casts at a distance from the middle, in its own colour. */
+    const lightAt = (distance: number, now: number): Light[] => {
+      if (reduced?.matches) return []
+      return strikes.flatMap(({ key, at }) => {
         const age = now - at
         const front = (age / 1000) * SPREAD_SPEED
         const near = Math.exp(-(((distance - front) / SPREAD_WIDTH) ** 2))
-        light = Math.max(light, near * Math.max(0, 1 - age / SPREAD_MS))
-      }
-      return light * 0.6
+        const level = near * Math.max(0, 1 - age / SPREAD_MS) * SPREAD_LEVEL
+        return level < 0.02 ? [] : [{ colour: palette.pads[key], level }]
+      })
     }
-    /** Rings about a point: all of them in one stroke, then again each one that light falls on. */
+    /** Rings about a point: all of them in one stroke, then again for each light on each one. */
     const grooves = (
       on: CanvasRenderingContext2D,
-      rings: readonly { outline: readonly Vec2[]; light: number }[],
+      rings: readonly { outline: readonly Vec2[]; lights: readonly Light[] }[],
       height: number,
     ) => {
-      const placed = rings.map(({ outline, light }) => ({
+      const placed = rings.map(({ outline, lights }) => ({
         points: place(stage, outline, height),
-        light,
+        lights,
       }))
       const ring = (points: readonly Vec2[]) => {
         points.forEach(([x, y], index) => (index ? on.lineTo(x, y) : on.moveTo(x, y)))
@@ -228,14 +266,16 @@ export function Md7Stage({
       on.strokeStyle = palette.groove
       on.lineWidth = 1.1
       on.stroke()
-      on.strokeStyle = palette.light
-      for (const { points, light } of placed) {
-        if (light < 0.02) continue
-        on.globalAlpha = light
-        on.lineWidth = 1.2 + light * 0.5
+      for (const { points, lights } of placed) {
+        if (lights.length === 0) continue
         on.beginPath()
         ring(points)
-        on.stroke()
+        for (const { colour, level } of lights) {
+          on.strokeStyle = colour
+          on.globalAlpha = level
+          on.lineWidth = 1.2 + level * 0.5
+          on.stroke()
+        }
       }
       on.globalAlpha = 1
     }
@@ -250,20 +290,40 @@ export function Md7Stage({
       return true
     }
 
-    /** Paints the floor when its size or the light on it changes, not on every frame. */
+    /** Paints the floor when its size, its tilt or the light on it changes, not on every frame. */
     const drawFloor = (now: number, width: number, height: number, density: number) => {
       const resized = fit(floor, width, height, density)
       const lit = strikes.length > 0 && !reduced?.matches
-      if (!resized && !lit && !floorLit) return
+      const view = `${stage.view.pitch} ${stage.camera.scale}`
+      if (!resized && !lit && !floorLit && view === floorView) return
       floorLit = lit
+      floorView = view
       floorContext.setTransform(density, 0, 0, density, 0, 0)
       floorContext.clearRect(0, 0, width, height)
       floorContext.lineJoin = 'round'
       const rings = FLOOR_RADII.map((radius) => ({
         outline: circle(1015, 596, radius, 90),
-        light: lightAt(radius - 400, now),
+        lights: lightAt(radius - 400, now),
       }))
       grooves(floorContext, rings, -bodyThickness)
+    }
+
+    /** The computer key that plays a pad, lying flat on it. */
+    const letter = (shape: StagePad, key: number, press: number, lit: number, now: number) => {
+      if (!lettersFrom) return
+      const wait = LETTERS_WAIT_MS + Math.abs(key - lettersFrom.key) * LETTERS_STEP_MS
+      const shown = reduced?.matches ? 1 : (now - lettersFrom.at - wait) / LETTERS_FADE_MS
+      if (shown <= 0) return
+      context.save()
+      context.transform(...onPad(stage, shape, press))
+      context.font = `600 ${LETTER_SIZE}px ${typeface}`
+      context.textAlign = 'center'
+      context.textBaseline = 'middle'
+      context.globalAlpha = Math.min(1, shown)
+      context.fillStyle = lit > 0.35 ? palette.well : palette.letter
+      // Capitals sit a little above the middle of their line.
+      context.fillText(latest.current.letters[key], 0, LETTER_SIZE * 0.07)
+      context.restore()
     }
 
     const pad = (shape: StagePad, key: number | null, now: number) => {
@@ -288,6 +348,7 @@ export function Md7Stage({
         stroke(top, palette.pads[key])
         context.restore()
       }
+      if (key !== null && has) letter(shape, key, press, lit, now)
       if (key !== null && key === latest.current.focused) stroke(top, palette.focus, 4)
     }
 
@@ -300,7 +361,7 @@ export function Md7Stage({
       context.clearRect(0, 0, width, height)
       context.lineJoin = 'round'
       context.lineCap = 'round'
-      stage = stageAt(elapsed, width, height)
+      stage = stageAt(elapsed, width, height, drag)
       strikes = strikes.filter(({ at }) => now - at < SPREAD_MS)
 
       drawFloor(now, width, height, density)
@@ -316,7 +377,7 @@ export function Md7Stage({
         solid(circle(x, y, r, 64), 0, top, palette.ink)
         const rings = Array.from({ length: 12 }, (_, ring) => {
           const reach = 0.34 + ring * 0.055
-          return { outline: circle(x, y, r * reach, 64), light: lightAt(reach * 900, now) }
+          return { outline: circle(x, y, r * reach, 64), lights: lightAt(reach * 900, now) }
         })
         grooves(context, rings, top)
         stroke(place(stage, circle(x, y, r * 0.26, 32), top), palette.ink, 1.2)
@@ -328,9 +389,10 @@ export function Md7Stage({
       })
       for (const { x, y, r } of buttons) solid(circle(x, y, r, 16), 0, 10, palette.ink, 1.2)
 
-      stagePads.forEach((shape, key) => {
-        if (shape.black) pad(shape, key, now)
-      })
+      // Each row from its far end, so a nearer key stands in front of the one behind it.
+      const keys = [...stagePads.keys()]
+      if (stage.view.yaw < 0) keys.reverse()
+      for (const key of keys) if (stagePads[key].black) pad(stagePads[key], key, now)
       const glass = place(stage, roundedRect(screen, 2), 0)
       fill(glass, palette.well)
       stroke(glass, palette.ink)
@@ -346,15 +408,15 @@ export function Md7Stage({
         return toModel(left + 20 + at * (across - 40), top + down / 2 + y)
       })
       stroke(place(stage, wave, 1), palette.focus, 1.6, false)
-      stagePads.forEach((shape, key) => {
-        if (!shape.black) pad(shape, key, now)
-      })
-      pad(stageFn, null, now)
+      if (stage.view.yaw < 0) pad(stageFn, null, now)
+      for (const key of keys) if (!stagePads[key].black) pad(stagePads[key], key, now)
+      if (stage.view.yaw >= 0) pad(stageFn, null, now)
     }
 
     const still = () => latest.current.paused || (reduced?.matches ?? false)
     const tick = (now: number) => {
-      if (strikes.length === 0 && last !== 0 && now - last < SWAY_FRAME_MS) {
+      const swaying = strikes.length === 0 && !grab && drag === NO_DRAG
+      if (swaying && last !== 0 && now - last < SWAY_FRAME_MS) {
         frame = requestAnimationFrame(tick)
         return
       }
@@ -365,6 +427,11 @@ export function Md7Stage({
         PLATTER_SPEEDS.forEach((speed, index) => {
           angles[index] += speed * seconds
         })
+        if (!grab?.turning && now - draggedAt > HOLD_AFTER_DRAG_MS) {
+          const keep = Math.max(0, 1 - seconds * EASE_BACK_PER_SECOND)
+          const next = { pitch: drag.pitch * keep, yaw: drag.yaw * keep }
+          drag = Math.abs(next.pitch) + Math.abs(next.yaw) < 0.001 ? NO_DRAG : next
+        }
       }
       draw(now)
       frame = !still() || strikes.length > 0 ? requestAnimationFrame(tick) : 0
@@ -381,8 +448,10 @@ export function Md7Stage({
       refresh()
     }
     refreshRef.current = refresh
-    strikeRef.current = (key) => {
-      strikes = [...strikes.slice(-9), { key, at: performance.now() }]
+    strikeRef.current = (key, showLetters) => {
+      const strike = { key, at: performance.now() }
+      strikes = [...strikes.slice(-9), strike]
+      if (showLetters) lettersFrom ??= strike
       refresh()
     }
 
@@ -394,16 +463,36 @@ export function Md7Stage({
     // The pad each pointer holds down.
     const holding = new Map<number, number>()
     const onDown = (event: PointerEvent) => {
-      const key = event.button === 0 ? under(event) : null
-      if (key === null) return
+      if (event.button !== 0) return
       canvas.setPointerCapture?.(event.pointerId)
+      const far = event.clientY - canvas.getBoundingClientRect().top < stage.camera.y
+      grab ??= { id: event.pointerId, x: event.clientX, y: event.clientY, far, turning: false }
+      const key = under(event)
+      if (key === null) return
       holding.set(event.pointerId, key)
-      latest.current.onPress(key)
+      latest.current.onPress(key, event.pointerType === 'touch')
     }
     const onMove = (event: PointerEvent) => {
+      if (grab?.id === event.pointerId) {
+        const [dx, dy] = [event.clientX - grab.x, event.clientY - grab.y]
+        if (grab.turning || Math.hypot(dx, dy) > DRAG_SLOP) {
+          drag = dragBy(elapsed, drag, dx, dy, grab.far)
+          grab = { ...grab, x: event.clientX, y: event.clientY, turning: true }
+          canvas.style.cursor = 'grabbing'
+          refresh()
+          return
+        }
+      }
       canvas.style.cursor = under(event) === null ? '' : 'pointer'
     }
     const onUp = (event: PointerEvent) => {
+      if (grab?.id === event.pointerId) {
+        if (grab.turning) {
+          draggedAt = performance.now()
+          canvas.style.cursor = ''
+        }
+        grab = null
+      }
       const key = holding.get(event.pointerId)
       if (key === undefined) return
       holding.delete(event.pointerId)
@@ -439,7 +528,7 @@ export function Md7Stage({
       <canvas
         ref={canvasRef}
         data-pads
-        className="absolute inset-0 block size-full touch-manipulation select-none"
+        className="absolute inset-0 block size-full cursor-grab touch-pan-y touch-pinch-zoom select-none"
       />
     </div>
   )
