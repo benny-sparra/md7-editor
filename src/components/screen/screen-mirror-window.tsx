@@ -1,7 +1,8 @@
 /**
  * The "MD-7 Screen" window: the device's mode menu, and beside it the device's screen. With an MD-7
- * on USB it is the real one, live (sysex-sync.md §7), and picking a mode switches the MD-7, and Free
- * Play's dials, sound and octave can be changed on it; otherwise it is an example of the chosen mode. "Show help" puts notes on either.
+ * on USB it is the real one, live (sysex-sync.md §7): picking a mode switches the MD-7, and what is
+ * drawn on Free Play, MIDI / USB and Settings can be changed on it. Otherwise it is an example of the
+ * chosen mode. "Show help" puts notes on either.
  *
  * The live picture is drawn from the MD-7's own list of objects, or from its pixels on firmware
  * without one. A change of its mode, page or highlighted row is announced.
@@ -35,6 +36,7 @@ import { Switch } from '@/components/ui/switch'
 import { FreePlayScreen } from './free-play-controls'
 import { GuidedScreen } from './guided-screen'
 import { ModeMenu } from './mode-menu'
+import { RowScreen, type Leaving } from './row-controls'
 import { ScreenView } from './screen-view'
 
 const HELP_KEY = 'md7.screenHelp'
@@ -91,6 +93,8 @@ export function ScreenMirrorWindow({
   /** Looking at an example while the MD-7 shows something else, on firmware that can't switch. */
   const [browsing, setBrowsing] = useState(false)
   const [refusal, setRefusal] = useState<DeviceErrorCode | null>(null)
+  /** Why the MD-7 left this computer, when that was asked for here. */
+  const [leaving, setLeaving] = useState<Leaving | null>(null)
   const [examples] = useState(() => ({
     'free-play': demoTree(),
     'drum-looper': drumLooperTree(),
@@ -111,6 +115,7 @@ export function ScreenMirrorWindow({
     setBrowsing(false)
     setRefusal(null)
     if (follow) setMode(follow)
+    if (connected) setLeaving(null)
   }, [follow, connected])
 
   const choose = async (page: GuidePage) => {
@@ -149,6 +154,9 @@ export function ScreenMirrorWindow({
     if (refusal === 'device.busy') return t('screen.live.busy')
     // Before MIDI is asked for, the title bar says so.
     if (status === 'midi') return monitor.state.error && errorMessage(t, monitor.state.error)
+    if (status === 'no-md7' && leaving) {
+      return t(leaving === 'usbAudio' ? 'live.handedOver' : 'live.usbMidi.off')
+    }
     return status === 'ready' || status === 'failed' ? null : t(`screen.live.status.${status}`)
   }
   const info = message()
@@ -273,6 +281,15 @@ export function ScreenMirrorWindow({
               ) : live && tree && helpPage === 'free-play' ? (
                 // The notes and the controls would cover the same things, so it is one or the other.
                 <FreePlayScreen {...picture} tree={tree} monitor={monitor.state} slots={slots} />
+              ) : live && tree && (helpPage === 'midi' || helpPage === 'settings') ? (
+                <RowScreen
+                  key={helpPage}
+                  page={helpPage}
+                  {...picture}
+                  tree={tree}
+                  monitor={monitor.state}
+                  onLeaving={setLeaving}
+                />
               ) : (
                 <ScreenView {...picture} />
               )}

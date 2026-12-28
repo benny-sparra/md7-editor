@@ -93,3 +93,30 @@ test('plays with Free Play’s controls on the picture', async ({ page }) => {
   await page.mouse.click(meter.x + meter.width * 0.9, meter.y + meter.height / 2)
   await expect(octave).toHaveValue('2')
 })
+
+test('changes the MIDI / USB and Settings pages on the picture', async ({ page }) => {
+  await page.goto('/kit?emulator=1')
+  await page.getByRole('button', { name: 'MD-7 Screen', exact: true }).click()
+  const window = page.getByRole('complementary', { name: 'MD-7 Screen' })
+  await window.getByRole('tab', { name: 'MIDI / USB' }).click()
+  const midi = window.getByRole('img', { name: 'Your MD-7’s screen: MIDI / USB, MIDI page' })
+  await window.getByRole('combobox', { name: 'MIDI channel' }).selectOption('10')
+  await expect(midi.getByText('10', { exact: true })).toBeVisible()
+
+  // Losing the MD-7 is asked about, and Escape keeps it and gives the focus back.
+  const usb = window.getByRole('switch', { name: 'USB MIDI' })
+  await usb.click()
+  await expect(page.getByRole('dialog', { name: 'Turn USB MIDI off?' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(usb).toBeChecked()
+  await expect(usb).toBeFocused()
+
+  await window.getByRole('tab', { name: 'Settings' }).click()
+  const settings = window.getByRole('img', { name: 'Your MD-7’s screen: Settings, settings' })
+  await window.getByRole('switch', { name: 'Dual output' }).click()
+  await expect(settings.getByText('ON', { exact: true })).toBeVisible()
+  const led = window.getByRole('slider', { name: 'LED brightness' })
+  await led.focus()
+  await page.keyboard.press('End')
+  await expect(settings.getByText('100%')).toBeVisible()
+})

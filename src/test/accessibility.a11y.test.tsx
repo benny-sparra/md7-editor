@@ -9,7 +9,7 @@ import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { deviceWithSetOnUnit, editOnUnit } from './device-drift'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { BackupError } from '@/lib/workspace/backup-errors'
-import { demoTree, settingsTree } from '@/lib/screen/demo'
+import { demoTree, midiTree, settingsTree } from '@/lib/screen/demo'
 import { giveCard } from '@/lib/device/virtual-md7-card'
 import { dx7FactoryVoice, dx7ToHex } from '@/lib/patches/dx7'
 import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
@@ -899,6 +899,23 @@ describe('accessibility', () => {
     await within(guide).findByRole('slider', { name: 'Filter cutoff' }, { timeout: 5000 })
     await expectNoAxeViolations()
   })
+
+  it.each([
+    { name: 'MIDI / USB', mode: 6, page: 10, tree: midiTree(), first: 'USB MIDI' },
+    { name: 'Settings', mode: 7, page: 4, tree: settingsTree(), first: 'Dual output' },
+  ])(
+    'has no axe violations with $name’s controls on the live screen',
+    async ({ name, first, ...shown }) => {
+      const device = fakeDevice()
+      const unit = giveCard(device.md7, { capabilities: 63, screenObjects: true })
+      unit.showScreen({ row: 0x7f, text: name, ...shown })
+      await renderApp(device, 'kit')
+      await userEvent.setup().click(screen.getByRole('button', { name: 'MD-7 Screen' }))
+      const guide = await screen.findByRole('complementary', { name: 'MD-7 Screen' })
+      await within(guide).findByRole('switch', { name: first }, { timeout: 5000 })
+      await expectNoAxeViolations()
+    },
+  )
 
   it('has no axe violations mirroring the MD-7’s screen in the guide', async () => {
     const device = fakeDevice()

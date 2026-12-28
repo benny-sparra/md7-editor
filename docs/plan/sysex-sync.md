@@ -220,13 +220,17 @@ releasing Fn does. It refuses with `busy` while its Fn menu, a card sync, calibr
 is running. Board C forwards the command unread, so only Board A changes. Firmware without it answers
 `unknown-command`, and the window shows an example with a way back to the live screen.
 
-### 7.5 Free Play from the picture (2026-12-28)
+### 7.5 Changing things on the picture (2026-12-28)
 
 The live Free Play page can be used from the editor: its six dials, volume, sound and octave have
 controls over them (`src/components/screen/free-play-controls.tsx`). They set the parameters of §6
 on the mirror's session, so no firmware changes, and the MD-7 redraws the page itself. The help
-notes find each place, so the controls show only while the notes are off. The MIDI and Settings
-pages could work the same way; the other modes have no parameters to set.
+notes find each place, so the controls show only while the notes are off.
+MIDI / USB and Settings work the same way (`row-controls.tsx`), a control over each row found by the
+name the MD-7 draws: all seven MIDI rows, and USB-Audio, Dual Out and LED Bright. Disc Notch Zero,
+Diagnostics, Firmware and MIDI Clock have no parameter, so they are only pictured. The two changes
+that restart Board C without the editor (USB MIDI off, USB audio on) are asked about first. The
+other modes have no parameters to set.
 
 ### 7.6 What could change it
 

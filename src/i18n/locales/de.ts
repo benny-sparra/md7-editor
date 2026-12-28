@@ -67,8 +67,13 @@ export default {
       example: 'Beispiel',
       back: 'Zurück zu Live',
       switches: 'Schaltet auch deinen MD-7 um.',
-      controls:
-        'Zieh einen Regler nach oben oder unten, wähle einen anderen Sound oder eine Oktave. Dein MD-7 ändert sich mit.',
+      controls: {
+        'free-play':
+          'Zieh einen Regler nach oben oder unten, wähle einen anderen Sound oder eine Oktave. Dein MD-7 ändert sich mit.',
+        midi: 'Klicke eine Zeile an, um sie zu ändern. Dein MD-7 ändert sich mit.',
+        settings:
+          'Klicke USB-Audio oder Dual Out an, um es umzuschalten, oder zieh LED Bright nach oben oder unten. Die anderen Zeilen änderst du am MD-7.',
+      },
       bendSprings:
         'Kehrt zur Mitte zurück, wenn du loslässt oder zu einem anderen Bedienelement wechselst.',
       cantSwitch:

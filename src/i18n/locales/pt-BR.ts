@@ -67,8 +67,13 @@ export default {
       example: 'Exemplo',
       back: 'Voltar ao vivo',
       switches: 'Também troca o modo do seu MD-7.',
-      controls:
-        'Arraste um controle para cima ou para baixo, escolha outro som ou uma oitava. Seu MD-7 também muda.',
+      controls: {
+        'free-play':
+          'Arraste um controle para cima ou para baixo, escolha outro som ou uma oitava. Seu MD-7 também muda.',
+        midi: 'Clique em uma linha para mudá-la. Seu MD-7 também muda.',
+        settings:
+          'Clique em USB-Audio ou Dual Out para ligar ou desligar, ou arraste LED Bright para cima ou para baixo. As outras linhas são alteradas no MD-7.',
+      },
       bendSprings: 'Volta ao centro quando você solta ou passa para outro controle.',
       cantSwitch:
         'O firmware deste MD-7 não permite trocar de modo por aqui, então isto é um exemplo. Troque de modo no próprio MD-7 ou volte à tela ao vivo dele.',

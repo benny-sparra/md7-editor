@@ -445,8 +445,31 @@ function turntableObjects(): DemoObject[] {
   return objects
 }
 
-/** MIDI / USB with USB on and chosen, laid out as the device reports it. */
-function midiObjects(): DemoObject[] {
+/** What the MIDI / USB page draws, by parameter. */
+interface DemoMidi {
+  bluetoothMidi: number
+  usbMidi: number
+  midiChannel: number
+  m0Control: number
+  m0Feature: number
+  m1Control: number
+  m1Feature: number
+}
+
+const DEMO_MIDI: DemoMidi = {
+  bluetoothMidi: 0,
+  usbMidi: 1,
+  midiChannel: 1,
+  m0Control: 0,
+  m0Feature: 0,
+  m1Control: 0,
+  m1Feature: 0,
+}
+const DISC_FEELS = ['Detents 101', 'Detents 9', 'Free spin', 'Spring return', 'Clicks 24']
+const DISC_FEATURES = ['Off', 'Scroll Y', 'Scroll X', 'Pointer X', 'MIDI CC7']
+
+/** MIDI / USB with USB chosen, laid out as the device reports it. */
+function midiObjects(midi: DemoMidi): DemoObject[] {
   const objects: DemoObject[] = [
     {
       parent: -1,
@@ -464,19 +487,25 @@ function midiObjects(): DemoObject[] {
   ) => objects.push({ parent: 0, cls: 'L', box, textColour, font, align, text: words })
 
   text([4, 0, 90, 16], '00ffcc', 'MIDI / USB')
-  text([4, 13, 84, 30], '3e434e', 'Bluetooth')
-  text([112, 14, 203, 29], '3e434e', 'Off', 14, 3)
+  // Greyed while USB is on: only one of them can be.
+  const bluetooth = midi.usbMidi ? '3e434e' : '7a7f8c'
+  text([4, 13, 84, 30], bluetooth, 'Bluetooth')
+  text([112, 14, 203, 29], bluetooth, midi.bluetoothMidi ? 'Advertise' : 'Off', 14, 3)
   text([4, 31, 38, 48], '00ffcc', 'USB')
-  text([112, 32, 203, 47], '00ffcc', 'Ready', 14, 3)
+  text([112, 32, 203, 47], '00ffcc', midi.usbMidi ? 'Ready' : 'Off', 14, 3)
   text([4, 49, 114, 66], '7a7f8c', 'MIDI Channel')
-  text([112, 50, 203, 65], 'b8c2d0', '1', 14, 3)
+  text([112, 50, 203, 65], 'b8c2d0', String(midi.midiChannel), 14, 3)
   // Wider than the device's labels: the browser's font would cut their ends off.
   text([4, 67, 110, 84], '7a7f8c', 'M0 Control')
   text([4, 85, 110, 102], '7a7f8c', 'M0 Feature')
   text([4, 103, 110, 120], '7a7f8c', 'M1 Control')
   text([4, 121, 110, 138], '7a7f8c', 'M1 Feature')
   // The two discs, each with its two settings under it.
-  for (const x of [220, 326]) {
+  const discs = [
+    [220, midi.m0Control, midi.m0Feature],
+    [326, midi.m1Control, midi.m1Feature],
+  ]
+  for (const [x, feel, feature] of discs) {
     objects.push(
       { parent: 0, cls: 'O', box: [x, 8, x + 95, 103], radius: 32767, border: [2, '46505e'] },
       {
@@ -491,25 +520,34 @@ function midiObjects(): DemoObject[] {
       },
       { parent: 0, cls: 'O', box: [x + 42, 50, x + 54, 62], radius: 32767, background: 'b8c2d0' },
     )
-    text([x - 6, 105, x + 101, 120], '7a7f8c', 'Detents 101', 14, 2)
-    text([x - 6, 119, x + 101, 134], '7a7f8c', 'Off', 14, 2)
+    text([x - 6, 105, x + 101, 120], '7a7f8c', DISC_FEELS[feel], 14, 2)
+    text([x - 6, 119, x + 101, 134], '7a7f8c', DISC_FEATURES[feature], 14, 2)
   }
   return objects
 }
 
+/** What the Settings page draws, by parameter. */
+interface DemoSettings {
+  usbAudio: number
+  dualOut: number
+  ledBrightness: number
+}
+
+const DEMO_SETTINGS: DemoSettings = { usbAudio: 0, dualOut: 0, ledBrightness: 100 }
+
 /** The Settings rows, top to bottom: name and value. */
-const SETTINGS = [
-  ['USB-Audio', 'OFF'],
-  ['Dual Out', 'OFF'],
-  ['LED Bright', '100%'],
+const settingsRows = ({ usbAudio, dualOut, ledBrightness }: DemoSettings) => [
+  ['USB-Audio', usbAudio ? 'ON' : 'OFF'],
+  ['Dual Out', dualOut ? 'ON' : 'OFF'],
+  ['LED Bright', `${ledBrightness}%`],
   ['Disc Notch Zero', 'AUX1'],
   ['Diagnostics', 'AUX1'],
   ['Firmware', 'AUX1'],
   ['MIDI Clock', 'Internal'],
-] as const
+]
 
 /** Settings with the first row chosen, laid out as the device reports it. */
-function settingsObjects(): DemoObject[] {
+function settingsObjects(settings: DemoSettings): DemoObject[] {
   const objects: DemoObject[] = [
     {
       parent: -1,
@@ -518,7 +556,7 @@ function settingsObjects(): DemoObject[] {
       background: '0a0a0e',
     },
   ]
-  SETTINGS.forEach(([name, value], index) => {
+  settingsRows(settings).forEach(([name, value], index) => {
     const y = index * 18
     const chosen = index === 0
     const colour = chosen ? '00ffcc' : '7a7f8c'
@@ -623,7 +661,8 @@ export const sequencerTree = (): ScreenTree => readDump(demoTreeDump(sequencerOb
 export const turntableTree = (): ScreenTree => readDump(demoTreeDump(turntableObjects()))
 
 /** The sample MIDI / USB page as a tree, for the guide. */
-export const midiTree = (): ScreenTree => readDump(demoTreeDump(midiObjects()))
+export const midiTree = (midi = DEMO_MIDI): ScreenTree => readDump(demoTreeDump(midiObjects(midi)))
 
 /** The sample Settings page as a tree, for the guide. */
-export const settingsTree = (): ScreenTree => readDump(demoTreeDump(settingsObjects()))
+export const settingsTree = (settings = DEMO_SETTINGS): ScreenTree =>
+  readDump(demoTreeDump(settingsObjects(settings)))

@@ -1,8 +1,8 @@
 /**
  * The emulator's MD-7 screen for the mirror. It starts in Free Play and shows whichever mode the
- * editor switches it to; Free Play shows the sound's own values. It sends the demo trees as objects; a host that asks
- * for pixels gets each mode's colour with the text in white, in four shades at most, so it encodes
- * as the firmware's tiles do.
+ * editor switches it to; Free Play, MIDI / USB and Settings show its own values. It sends the demo
+ * trees as objects; a host that asks for pixels gets each mode's colour with the text in white, in
+ * four shades at most, so it encodes as the firmware's tiles do.
  */
 import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import {
@@ -47,14 +47,37 @@ function freePlayTree({ params }: FakeMd7) {
   })
 }
 
+function midiPageTree({ params }: FakeMd7) {
+  const value = (id: string) => params.get(id) ?? 0
+  return midiTree({
+    bluetoothMidi: value('bluetoothMidi'),
+    usbMidi: value('usbMidi'),
+    midiChannel: value('midiChannel'),
+    m0Control: value('m0Control'),
+    m0Feature: value('m0Feature'),
+    m1Control: value('m1Control'),
+    m1Feature: value('m1Feature'),
+  })
+}
+
+function settingsPageTree({ params }: FakeMd7) {
+  const value = (id: string) => params.get(id) ?? 0
+  return settingsTree({
+    usbAudio: value('usbAudio'),
+    dualOut: value('dualOut'),
+    ledBrightness: value('ledBrightness'),
+  })
+}
+
+/** Each of `SCREENS`, drawn; the ones that show no values ignore the MD-7. */
 const TREES: ((md7: FakeMd7) => ScreenTree)[] = [
   freePlayTree,
-  drumLooperTree,
-  beatSamplerTree,
-  sequencerTree,
-  turntableTree,
-  midiTree,
-  settingsTree,
+  () => drumLooperTree(),
+  () => beatSamplerTree(),
+  () => sequencerTree(),
+  () => turntableTree(),
+  midiPageTree,
+  settingsPageTree,
 ]
 
 const COLOURS: [number, number, number][] = [
@@ -101,7 +124,7 @@ export function emulateScreen(md7: FakeMd7): void {
   show(0)
   md7.onParamChange = () => {
     // After the reply, as the firmware redraws.
-    if (shown === 0) setTimeout(() => shown === 0 && md7.showScreen({ tree: freePlayTree(md7) }), 0)
+    setTimeout(() => md7.showScreen({ tree: TREES[shown](md7) }), 0)
   }
   md7.onModeSet = (mode) => {
     const index = SCREENS.findIndex((screen) => screen.mode === mode)

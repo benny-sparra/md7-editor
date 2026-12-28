@@ -6,7 +6,7 @@ import App from '@/App'
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { giveCard } from '@/lib/device/virtual-md7-card'
-import { demoTree, drumLooperTree, sequencerTree } from '@/lib/screen/demo'
+import { demoTree, drumLooperTree, midiTree, sequencerTree, settingsTree } from '@/lib/screen/demo'
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '@/lib/screen/tree'
 
 const putImageData = vi.fn()
@@ -308,5 +308,113 @@ describe('Free Play’s controls on the live screen', () => {
     // The sound browser is over the page.
     act(() => unit.showScreen({ mode: 0, page: 5, text: 'SOUNDS' }))
     await waitFor(() => expect(within(guide).queryByRole('slider')).toBeNull())
+  })
+})
+
+describe('the rows of the live MIDI / USB and Settings pages', () => {
+  beforeEach(() => localStorage.setItem('md7.screenHelp', 'off'))
+
+  async function openRows(page: 'midi' | 'settings', capabilities = 63) {
+    const opened = await openScreen(capabilities, true)
+    const { unit, guide, picture } = opened
+    act(() =>
+      unit.showScreen(
+        page === 'midi'
+          ? { mode: 6, page: 10, text: 'MIDI / USB', tree: midiTree() }
+          : { mode: 7, page: 4, row: 0, text: 'SETTINGS', tree: settingsTree() },
+      ),
+    )
+    await picture(
+      page === 'midi'
+        ? 'Your MD-7’s screen: MIDI / USB, MIDI page'
+        : 'Your MD-7’s screen: Settings, settings',
+    )
+    return {
+      ...opened,
+      list: (name: string) => within(guide).findByRole<HTMLSelectElement>('combobox', { name }),
+      toggle: (name: string) => within(guide).findByRole<HTMLInputElement>('switch', { name }),
+      sets: () => unit.requests.filter((request) => request.command === 'paramSet').length,
+    }
+  }
+
+  it('changes the MIDI rows from their lists, and follows the MD-7', async () => {
+    const { unit, user, list, toggle, sets } = await openRows('midi')
+    const channel = await list('MIDI channel')
+    expect(channel.value).toBe('1')
+    expect((await toggle('USB MIDI')).checked).toBe(true)
+    expect(sets()).toBe(0)
+
+    await user.selectOptions(channel, '10')
+    await waitFor(() => expect(unit.params.get('midiChannel')).toBe(10))
+    const names = [
+      ['M0 disc feel', 'm0Control'],
+      ['M0 disc feature', 'm0Feature'],
+      ['M1 disc feel', 'm1Control'],
+      ['M1 disc feature', 'm1Feature'],
+    ]
+    for (const [name, id] of names) {
+      await user.selectOptions(await list(name), '2')
+      await waitFor(() => expect(unit.params.get(id)).toBe(2))
+    }
+    act(() => unit.turn('midiChannel', 3))
+    await waitFor(() => expect(channel.value).toBe('3'))
+  })
+
+  it('says why Bluetooth can’t go on, and changes nothing', async () => {
+    const { user, guide, toggle, sets } = await openRows('midi')
+    const bluetooth = await toggle('Bluetooth MIDI')
+    expect(bluetooth.getAttribute('aria-disabled')).toBe('true')
+    const reason = /Bluetooth and USB MIDI can’t both be on/
+    expect(
+      document.getElementById(bluetooth.getAttribute('aria-describedby')!)?.textContent,
+    ).toMatch(reason)
+    bluetooth.focus()
+    await user.keyboard(' ')
+    expect(within(guide).getByText(reason, { selector: '[role=status]' })).toBeTruthy()
+    expect(bluetooth.checked).toBe(false)
+    expect(sets()).toBe(0)
+  })
+
+  it('asks before turning USB MIDI off, which loses the MD-7', async () => {
+    const { unit, user, toggle, sets } = await openRows('midi')
+    const usb = await toggle('USB MIDI')
+    await user.click(usb)
+    await user.click(await screen.findByRole('button', { name: 'Keep USB MIDI on' }))
+    expect(usb.checked).toBe(true)
+    expect(sets()).toBe(0)
+
+    await user.click(usb)
+    await user.click(await screen.findByRole('button', { name: 'Turn off USB MIDI' }))
+    await waitFor(() => expect(unit.params.get('usbMidi')).toBe(0))
+  })
+
+  it('switches the Settings rows and drags the brightness, but only those three', async () => {
+    const { unit, user, guide, toggle } = await openRows('settings')
+    await user.click(await toggle('Dual output'))
+    await waitFor(() => expect(unit.params.get('dualOut')).toBe(1))
+
+    const led = within(guide).getByRole<HTMLInputElement>('slider', { name: 'LED brightness' })
+    expect(led.value).toBe('80')
+    fireEvent.pointerDown(led.parentElement!, { button: 0, clientY: 100 })
+    fireEvent.pointerMove(led.parentElement!, { clientY: 180 })
+    fireEvent.pointerUp(led.parentElement!)
+    await waitFor(() => expect(unit.params.get('ledBrightness')).toBe(30))
+
+    await user.click(await toggle('USB audio'))
+    expect(unit.params.get('usbAudio')).toBe(0)
+    await user.click(await screen.findByRole('button', { name: 'Turn on USB audio' }))
+    await waitFor(() => expect(unit.params.get('usbAudio')).toBe(1))
+
+    const live = within(guide).getByRole('img', { name: /^Your MD-7/ }).parentElement!
+    expect(within(live).queryAllByRole('combobox')).toEqual([])
+    expect(within(live).getAllByRole('switch')).toHaveLength(2)
+    expect(within(live).getAllByRole('slider')).toHaveLength(1)
+  })
+
+  it('leaves the MIDI page to look at on firmware that can’t share it', async () => {
+    const { guide } = await openRows('midi', 31)
+    await waitFor(() => expect(within(guide).queryByText(/Reading/)).toBeNull())
+    expect(within(guide).queryByRole('switch', { name: 'USB MIDI' })).toBeNull()
+    expect(within(guide).queryByText(/Click a row/)).toBeNull()
   })
 })
