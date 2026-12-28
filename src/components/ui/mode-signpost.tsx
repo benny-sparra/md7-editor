@@ -19,5 +19,5 @@ export function ModeSignpost({ data, className }: { data: DeviceData; className?
         {text}
       </InfoTip>
     )
-  return <p className={cn('text-sm text-muted-foreground', className)}>{text}</p>
+  return <p className={cn('text-sm text-foreground', className)}>{text}</p>
 }

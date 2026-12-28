@@ -7,6 +7,8 @@ declare global {
     soundsStarted: number
     /** The text drawn on canvases so far, each piece once. */
     drawnText: Set<string>
+    /** How many lines each frame of the welcome's MD-7 had, oldest first. */
+    linesDrawn: number[]
   }
 }
 
@@ -68,6 +70,89 @@ test('turns the welcome’s MD-7 by dragging it', async ({ page }) => {
   await expect.poll(pixels).not.toBe(before)
   await page.mouse.up()
   await expect(drawing).toHaveCSS('cursor', 'grab')
+})
+
+test.describe('the MD-7 coming together', () => {
+  /** Notes how many lines each frame draws: a device with parts still to come has fewer. */
+  async function countLines(page: Page) {
+    await page.addInitScript(() => {
+      window.linesDrawn = []
+      let lines = 0
+      const method = (name: 'clearRect' | 'stroke') =>
+        Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, name)!.value as (
+          this: CanvasRenderingContext2D,
+          ...args: unknown[]
+        ) => void
+      const clearRect = method('clearRect')
+      const stroke = method('stroke')
+      CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+        if (this.canvas.matches('[data-pads]')) {
+          // Clearing starts a frame, so it ends the one before, if there was one.
+          if (lines > 0) window.linesDrawn.push(lines)
+          lines = 0
+        }
+        clearRect.apply(this, args)
+      }
+      CanvasRenderingContext2D.prototype.stroke = function (...args: unknown[]) {
+        if (this.canvas.matches('[data-pads]')) lines++
+        stroke.apply(this, args)
+      }
+    })
+    return () => page.evaluate(() => window.linesDrawn)
+  }
+  const whole = async (lines: () => Promise<number[]>) => {
+    // The same count for ten frames running: every part is there.
+    await expect
+      .poll(async () => {
+        const last = (await lines()).slice(-10)
+        return last.length === 10 && new Set(last).size === 1 && last[0]
+      })
+      .toBeGreaterThan(50)
+    return (await lines()).at(-1)!
+  }
+
+  test('happens once, and again after a reload', async ({ page }) => {
+    const lines = await countLines(page)
+    await page.goto('/?emulator=0')
+    const all = await whole(lines)
+    expect((await lines())[0]).toBeLessThan(all / 2)
+
+    await page.getByRole('link', { name: 'Pads', exact: true }).click()
+    await expect(page.locator('canvas[data-pads]')).toHaveCount(0)
+    await page.evaluate(() => {
+      window.linesDrawn = []
+    })
+    await page.getByRole('link', { name: 'Home', exact: true }).click()
+    await expect.poll(async () => (await lines()).length).toBeGreaterThan(10)
+    expect(Math.min(...(await lines()))).toBe(all)
+
+    await page.reload()
+    await whole(lines)
+    expect((await lines())[0]).toBeLessThan(all / 2)
+  })
+
+  test('finishes at once when a pad is played', async ({ page }) => {
+    const lines = await countLines(page)
+    await page.goto('/?emulator=0')
+    const c4 = page.getByRole('button', { name: /^C4: / })
+    await expect(c4).toBeAttached()
+    await c4.focus()
+    const before = (await lines()).length
+    await page.keyboard.press('Enter')
+    await expect.poll(async () => (await lines()).length).toBeGreaterThan(before + 3)
+    const after = (await lines()).slice(before + 2)
+    expect(Math.min(...after)).toBeGreaterThan(50)
+  })
+
+  test('is skipped with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const lines = await countLines(page)
+    await page.goto('/?emulator=0')
+    // Something to draw again for, so the first frame is counted.
+    await page.getByRole('button', { name: /^C4: / }).focus()
+    await expect.poll(async () => (await lines()).length).toBeGreaterThan(0)
+    expect((await lines())[0]).toBeGreaterThan(50)
+  })
 })
 
 test.describe('the letters of the computer keys', () => {

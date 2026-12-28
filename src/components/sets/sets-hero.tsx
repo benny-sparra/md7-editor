@@ -27,6 +27,7 @@ const STEPS = [
 export function SetsHero({ set, onOpenGuide }: { set: SetController; onOpenGuide: () => void }) {
   const { t } = useTranslation()
   const stage = useRef<Md7StageHandle>(null)
+  const floor = useRef<HTMLCanvasElement>(null)
   const strike = useCallback(
     (key: number, showLetters: boolean) => stage.current?.strike(key, showLetters),
     [],
@@ -40,14 +41,21 @@ export function SetsHero({ set, onOpenGuide }: { set: SetController; onOpenGuide
   return (
     <section
       aria-labelledby="sets-title"
-      className="overflow-hidden rounded-sm border border-border bg-surface"
+      className="relative isolate overflow-hidden rounded-sm border border-border bg-surface"
     >
+      {/* The grooves under the MD-7 run on behind the heading and the steps, whose veils keep their
+          text readable as a struck pad's light passes. */}
+      <canvas
+        ref={floor}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 block size-full"
+      />
       {playerError && (
         <Toast tone="error" onDismiss={dismissError}>
           {errorMessage(t, playerError)}
         </Toast>
       )}
-      <div className="border-b border-border p-6 md:px-8">
+      <div className="border-b border-border bg-surface/50 p-6 md:px-8">
         <h2
           id="sets-title"
           className="font-display text-4xl leading-none font-bold text-wrap text-heading md:text-[2.75rem]"
@@ -59,18 +67,18 @@ export function SetsHero({ set, onOpenGuide }: { set: SetController; onOpenGuide
       <div className="flex flex-col-reverse md:grid md:grid-cols-[21.25rem_1fr]">
         <ol
           aria-label={t('sets.hero.steps')}
-          className="flex flex-col divide-y divide-border border-border max-md:border-t md:border-r"
+          className="flex flex-col divide-y divide-border border-border bg-surface/65 max-md:border-t md:border-r"
         >
           {STEPS.map(({ key, icon: Icon }, index) => (
             <li key={key} className="flex grow flex-col justify-center gap-1 px-6 py-4 md:pl-8">
               <span className="flex items-center gap-2 font-display text-sm font-bold tracking-[0.06em] text-heading uppercase">
-                <span aria-hidden className="text-accent tabular-nums">
+                <span aria-hidden className="text-glow tabular-nums">
                   {String(index + 1).padStart(2, '0')}
                 </span>
                 <Icon size={16} aria-hidden className="text-glow" />
                 {t(`sets.hero.${key}`)}
               </span>
-              <span className="text-sm text-muted-foreground">{t(`sets.hero.${key}Body`)}</span>
+              <span className="text-sm text-foreground">{t(`sets.hero.${key}Body`)}</span>
               {key === 'learn' && (
                 <Button size="sm" className="mt-2 self-start" onClick={onOpenGuide}>
                   {t('sets.hero.openScreen')}
@@ -83,6 +91,7 @@ export function SetsHero({ set, onOpenGuide }: { set: SetController; onOpenGuide
         <div className="relative h-64 md:h-auto md:min-h-95">
           <Md7Stage
             ref={stage}
+            floorRef={floor}
             playable={playable}
             letters={pads.map((pad) => label(pad.key))}
             focused={focused}
