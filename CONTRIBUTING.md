@@ -151,14 +151,15 @@ Testing Library; browser journeys use Playwright.
 
 ## Project structure
 
-| Path              | Contents                                                                 |
-| ----------------- | ------------------------------------------------------------------------ |
-| `src/components/` | Screens and UI                                                           |
-| `src/hooks/`      | React hooks                                                              |
-| `src/lib/`        | Card, WAV, MIDI and workspace logic, kept free of UI so it can be tested |
-| `src/i18n/`       | Locales; every user-facing string goes through `t()`                     |
-| `e2e/`            | Playwright journeys                                                      |
-| `conformance/`    | Checks the card reader and writer against the firmware's own C code      |
-| `docs/reference/` | Hardware and firmware notes; start with `09-editor-feasibility.md`       |
-| `docs/plan/`      | Design notes and plans for features, built and to come                   |
-| `docs/v1-spec.md` | What version 1 covers and why                                            |
+| Path                 | Contents                                                                 |
+| -------------------- | ------------------------------------------------------------------------ |
+| `src/components/`    | Screens and UI                                                           |
+| `src/hooks/`         | React hooks                                                              |
+| `src/lib/`           | Card, WAV, MIDI and workspace logic, kept free of UI so it can be tested |
+| `src/i18n/`          | Locales; every user-facing string goes through `t()`                     |
+| `e2e/`               | Playwright journeys                                                      |
+| `conformance/`       | Checks the card reader and writer against the firmware's own C code      |
+| `docs/reference/`    | Hardware and firmware notes; start with `09-editor-feasibility.md`       |
+| `docs/plan/`         | Design notes and plans for features, built and to come                   |
+| `docs/v1-spec.md`    | What version 1 covers and why                                            |
+| `docs/deployment.md` | How the site is built and served on Cloudflare                           |
