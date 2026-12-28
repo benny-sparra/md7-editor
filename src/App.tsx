@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { FirmwareToast } from '@/components/gated/firmware-toast'
 import { AppFooter } from '@/components/shell/app-footer'
 import { AppHeader } from '@/components/shell/app-header'
 import { AppNav } from '@/components/shell/app-nav'
@@ -179,6 +180,7 @@ export default function App() {
           {t('sets.errorAction.conflict')} {errorMessage(t, set.state.error.code)}
         </Toast>
       )}
+      <FirmwareToast monitor={monitor.state} />
       <div className="flex min-h-screen flex-col">
         <a
           href="#main"

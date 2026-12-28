@@ -9,8 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
-import { findMd7Inputs } from '@/lib/midi/detect'
-import type { MidiInputInfo } from '@/lib/midi/midi-access'
+import { connectedUsbPort } from '@/lib/midi/detect'
 import { createScreenMirror, type Area, type MirrorStats } from '@/lib/screen/mirror'
 import { paintRgb565, unionArea } from '@/lib/screen/paint'
 import type { ScreenState } from '@/lib/screen/state'
@@ -50,16 +49,11 @@ const connecting = (): Link => ({
   stats: null,
 })
 
-/** Only the USB port: the MD-7 sends its screen to USB hosts alone. */
-const usbPort = (ports: readonly MidiInputInfo[]) =>
-  findMd7Inputs(ports).find((port) => port.transport === 'usb' && port.input.state === 'connected')
-    ?.input.id
-
 const WHOLE: Area = { x: 0, y: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT }
 
 export function useScreenMirror(monitor: MonitorState) {
   const device = useDevice()
-  const inputId = monitor.access === 'ready' ? usbPort(monitor.inputs) : undefined
+  const inputId = monitor.access === 'ready' ? connectedUsbPort(monitor.inputs) : undefined
   const [link, setLink] = useState(connecting)
   const [attempt, setAttempt] = useState(0)
   const canvas = useRef<HTMLCanvasElement | null>(null)
@@ -82,7 +76,7 @@ export function useScreenMirror(monitor: MonitorState) {
     }
     void (async () => {
       const midi = await device.requestMidi()
-      const outputId = usbPort(midi.outputs())
+      const outputId = connectedUsbPort(midi.outputs())
       if (!live) return
       if (outputId === undefined) {
         change({ status: 'failed', error: 'device.not-connected' })

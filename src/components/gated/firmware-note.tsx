@@ -15,10 +15,12 @@ export function FirmwareUpdateLink() {
       href={FIRMWARE_UPDATER_URL}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-1 text-surface-foreground underline"
+      className="text-surface-foreground underline"
     >
       {t('firmware.update')}
-      <ExternalLink size={12} aria-hidden />
+      {/* The no-break space keeps the icon beside the last word when the link wraps. */}
+      {'\u00a0'}
+      <ExternalLink size={12} aria-hidden className="inline align-baseline" />
       <span className="sr-only">{t('common.newTab')}</span>
     </a>
   )

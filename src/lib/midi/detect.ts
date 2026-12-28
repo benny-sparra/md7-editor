@@ -28,3 +28,13 @@ export function findMd7Inputs(inputs: readonly MidiInputInfo[]): Md7InputMatch[]
     (input.state === 'connected' ? 0 : 2) + (transport === 'usb' ? 0 : 1)
   return matches.sort((a, b) => rank(a) - rank(b))
 }
+
+/**
+ * The id of the connected MD-7 USB port, if there is one. SysEx features use only USB: the MD-7
+ * doesn't offer them all over Bluetooth.
+ */
+export function connectedUsbPort(ports: readonly MidiInputInfo[]): string | undefined {
+  return findMd7Inputs(ports).find(
+    ({ input, transport }) => transport === 'usb' && input.state === 'connected',
+  )?.input.id
+}

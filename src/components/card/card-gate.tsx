@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 
 import type { CardAction, CardController } from '@/hooks/use-card'
+import { FirmwareUpdateLink } from '@/components/gated/firmware-note'
 import { errorMessage } from '@/components/messages'
 import { Toast } from '@/components/ui/toast'
 
@@ -27,12 +28,14 @@ export function CardError({ card }: { card: CardController }) {
   const { t } = useTranslation()
   const { error } = card.state
   if (!error) return null
+  const outdated = error.code === 'device.not-supported' || error.code === 'device.unknown-command'
   return (
     <Toast tone="error" onDismiss={card.actions.clearError}>
       <p>
         {t(ACTION_KEYS[error.action])} {errorMessage(t, error.code)}
       </p>
       {error.step && <p>{t(`card.applyStopped.${error.step}`)}</p>}
+      {outdated && <FirmwareUpdateLink />}
       {error.path && <p className="font-mono text-xs break-all">{error.path}</p>}
     </Toast>
   )

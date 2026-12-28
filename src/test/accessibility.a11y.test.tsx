@@ -123,6 +123,15 @@ describe('accessibility', () => {
     },
   )
 
+  it('has no axe violations warning that the MD-7’s firmware is too old', async () => {
+    const device = fakeDevice()
+    giveCard(device.md7, { capabilities: 3 })
+    await renderApp(device, 'home')
+    // It asks more than once before it says so.
+    await screen.findByText(/firmware is too old/, {}, { timeout: 12_000 })
+    await expectNoAxeViolations()
+  }, 25_000)
+
   it('has no axe violations asking before USB audio is turned on', async () => {
     const device = fakeDevice()
     giveCard(device.md7, { capabilities: 7 })
