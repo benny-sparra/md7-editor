@@ -341,6 +341,20 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   by the words on it. While it is live, a change of mode, page or highlighted row is announced
   politely; other changes, such as a value moving, are not, so turning a disc doesn't talk over the
   user.
+- **Free Play on the MD-7 Screen.** With help off and firmware that shares its values, the live
+  Free Play page has controls over the six dials, the volume, the sound and the octave. The sound is
+  a native select; the rest are native sliders, named in full and giving their value in real units.
+  The arrow keys, `Page Up`, `Page Down`, `Home` and `End` turn them, and a pointer drags the dials
+  up or down, with `Shift` for fine steps, or presses a step of the octave. Pitch bend returns to
+  centre when it is let go or loses focus, which its description says. A change the MD-7 refuses is
+  announced in a line under the picture that keeps its place.
+- **MIDI / USB and Settings on the MD-7 Screen.** The same goes for the rows of these pages that the
+  firmware shares: native switches for the ones that are on or off, native selects for the MIDI
+  channel and what the discs do, and a slider for the LED brightness. Bluetooth can't go on while
+  USB MIDI is; its switch keeps its focus, says so in its description, and says it under the
+  picture when it is pressed. Turning USB MIDI off or USB audio on takes the MD-7 away from the
+  editor, so a dialog asks first. On a narrow screen the rows are less than 24 pixels tall; the
+  Settings screen has every one of these controls at full size.
 - **Modes in the MD-7 Screen.** They are vertical tabs: one tab stop, where the up and down arrows,
   `Home` and `End` move, and Enter or Space chooses. Choosing also switches a connected MD-7, which
   the list's description says, so moving along it alone changes nothing. The list follows the MD-7

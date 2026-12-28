@@ -1,9 +1,10 @@
 /**
  * The emulator's MD-7 screen for the mirror. It starts in Free Play and shows whichever mode the
- * editor switches it to. It sends the demo trees as objects; a host that asks
- * for pixels gets each mode's colour with the text in white, in four shades at most, so it encodes
- * as the firmware's tiles do.
+ * editor switches it to; Free Play, MIDI / USB and Settings show its own values. It sends the demo
+ * trees as objects; a host that asks for pixels gets each mode's colour with the text in white, in
+ * four shades at most, so it encodes as the firmware's tiles do.
  */
+import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import {
   beatSamplerTree,
   demoTree,
@@ -14,7 +15,7 @@ import {
   turntableTree,
 } from '@/lib/screen/demo'
 import { rgbToRgb565 } from '@/lib/screen/tile'
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from '@/lib/screen/tree'
+import { SCREEN_HEIGHT, SCREEN_WIDTH, type ScreenTree } from '@/lib/screen/tree'
 import type { FakeMd7, FakeScreen } from '@/lib/sysex/fake-md7'
 
 /** Board A's mode and page numbers (spec §7), with a few labels each. */
@@ -28,14 +29,55 @@ const SCREENS: Omit<FakeScreen, 'pixels' | 'tree'>[] = [
   { mode: 7, page: 4, row: 2, text: 'SETTINGS\nBrightness\nMIDI channel\nUSB MIDI' },
 ]
 
-const TREES = [
-  demoTree,
-  drumLooperTree,
-  beatSamplerTree,
-  sequencerTree,
-  turntableTree,
-  midiTree,
-  settingsTree,
+/** Free Play with the virtual MD-7's own sound on it. */
+function freePlayTree({ params }: FakeMd7) {
+  const value = (id: string) => params.get(id) ?? 0
+  const patch = value('patch')
+  return demoTree({
+    name: FACTORY_PATCHES[patch]?.name ?? '- reserved -',
+    patch,
+    bend: value('bend'),
+    mod: value('mod'),
+    filterCutoff: value('filterCutoff'),
+    filterResonance: value('filterResonance'),
+    filterEnv: value('filterEnv'),
+    keyTracking: value('keyTracking'),
+    speakerVolume: value('speakerVolume'),
+    octave: value('octave'),
+  })
+}
+
+function midiPageTree({ params }: FakeMd7) {
+  const value = (id: string) => params.get(id) ?? 0
+  return midiTree({
+    bluetoothMidi: value('bluetoothMidi'),
+    usbMidi: value('usbMidi'),
+    midiChannel: value('midiChannel'),
+    m0Control: value('m0Control'),
+    m0Feature: value('m0Feature'),
+    m1Control: value('m1Control'),
+    m1Feature: value('m1Feature'),
+  })
+}
+
+function settingsPageTree({ params }: FakeMd7) {
+  const value = (id: string) => params.get(id) ?? 0
+  return settingsTree({
+    usbAudio: value('usbAudio'),
+    dualOut: value('dualOut'),
+    ledBrightness: value('ledBrightness'),
+  })
+}
+
+/** Each of `SCREENS`, drawn; the ones that show no values ignore the MD-7. */
+const TREES: ((md7: FakeMd7) => ScreenTree)[] = [
+  freePlayTree,
+  () => drumLooperTree(),
+  () => beatSamplerTree(),
+  () => sequencerTree(),
+  () => turntableTree(),
+  midiPageTree,
+  settingsPageTree,
 ]
 
 const COLOURS: [number, number, number][] = [
@@ -73,11 +115,17 @@ function draw(index: number, text: string): Uint16Array {
 
 /** Puts Free Play on the virtual MD-7's screen, and lets the editor change its mode. */
 export function emulateScreen(md7: FakeMd7): void {
+  let shown = 0
   const show = (index: number) => {
+    shown = index
     const screen = SCREENS[index]
-    md7.showScreen({ ...screen, pixels: draw(index, screen.text), tree: TREES[index]() })
+    md7.showScreen({ ...screen, pixels: draw(index, screen.text), tree: TREES[index](md7) })
   }
   show(0)
+  md7.onParamChange = () => {
+    // After the reply, as the firmware redraws.
+    setTimeout(() => md7.showScreen({ tree: TREES[shown](md7) }), 0)
+  }
   md7.onModeSet = (mode) => {
     const index = SCREENS.findIndex((screen) => screen.mode === mode)
     if (index < 0) return 'not-found'

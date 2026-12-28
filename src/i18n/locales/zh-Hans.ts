@@ -67,6 +67,13 @@ export default {
       example: '示例',
       back: '返回实时画面',
       switches: '同时会切换你的 MD-7。',
+      controls: {
+        'free-play': '上下拖动旋钮，或选择其他音色、八度，你的 MD-7 会随之改变。',
+        midi: '点击某一行即可更改，你的 MD-7 会随之改变。',
+        settings:
+          '点击 USB-Audio 或 Dual Out 可切换开关，上下拖动 LED Bright 可调节亮度。其他行请在 MD-7 上更改。',
+      },
+      bendSprings: '松开或移到其他控件时会回到中间。',
       cantSwitch:
         '此 MD-7 的固件不支持从这里切换模式，所以这是一个示例。请在 MD-7 上切换模式，或返回它的实时画面。',
       busy: '你的 MD-7 现在无法切换模式。请先完成它正在进行的操作，然后重试。',

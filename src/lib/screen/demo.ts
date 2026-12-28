@@ -59,8 +59,38 @@ function knob(
   )
 }
 
+/** What the sample Free Play page shows, by parameter id. */
+export interface DemoSound {
+  name: string
+  patch: number
+  bend: number
+  mod: number
+  filterCutoff: number
+  filterResonance: number
+  filterEnv: number
+  keyTracking: number
+  speakerVolume: number
+  octave: number
+}
+
+const DEMO_SOUND: DemoSound = {
+  name: 'Demo Patch',
+  patch: 1,
+  bend: 0,
+  mod: 0,
+  filterCutoff: 127,
+  filterResonance: 64,
+  filterEnv: 64,
+  keyTracking: 64,
+  speakerVolume: 80,
+  octave: 0,
+}
+
+/** The octave meter's lit colours, from two down to two up. */
+const OCTAVES = ['640064', '001eb4', '787878', 'b4b400', 'c83c00']
+
 /** The sample Free Play page as a list of objects, parent first. */
-function demoObjects(): DemoObject[] {
+function demoObjects(sound: DemoSound = DEMO_SOUND): DemoObject[] {
   const objects: DemoObject[] = [
     {
       parent: -1,
@@ -92,16 +122,27 @@ function demoObjects(): DemoObject[] {
       font: 14,
       textColour: INK,
       align: 1,
-      text: 'Demo Patch',
+      text: sound.name,
     },
-    { parent: 1, cls: 'L', box: [304, 4, 334, 18], font: 12, textColour: DIM, text: '#1' },
+    {
+      parent: 1,
+      cls: 'L',
+      box: [304, 4, 334, 18],
+      font: 12,
+      textColour: DIM,
+      text: `#${sound.patch}`,
+    },
   ]
-  knob(objects, 96, 22, 'BND', '+0', 135, 'f0a030')
-  knob(objects, 136, 22, 'MOD', '0', 0, 'e060c0')
-  knob(objects, 176, 22, 'FILT', '127', 270, '4fb8e8')
-  knob(objects, 216, 22, 'RES', '64', 136, 'a08af0')
-  knob(objects, 96, 82, 'ENV', '64', 136, 'f07090')
-  knob(objects, 136, 82, 'KBD', '64', 136, '50d890')
+  const turn = (value: number) => Math.round((270 * value) / 127)
+  const dial = (x: number, y: number, caption: string, value: number, colour: string) =>
+    knob(objects, x, y, caption, String(value), turn(value), colour)
+  const bend = `${sound.bend < 0 ? '' : '+'}${sound.bend}`
+  knob(objects, 96, 22, 'BND', bend, turn((sound.bend + 127) / 2), 'f0a030')
+  dial(136, 22, 'MOD', sound.mod, 'e060c0')
+  dial(176, 22, 'FILT', sound.filterCutoff, '4fb8e8')
+  dial(216, 22, 'RES', sound.filterResonance, 'a08af0')
+  dial(96, 82, 'ENV', sound.filterEnv, 'f07090')
+  dial(136, 82, 'KBD', sound.keyTracking, '50d890')
   const wave: [number, number][] = []
   for (let x = 0; x <= 78; x += 3) wave.push([x, Math.round(24 + 16 * Math.sin(x / 7))])
   objects.push(
@@ -125,7 +166,7 @@ function demoObjects(): DemoObject[] {
       parent: 1,
       cls: 'A',
       box: [362, 42, 399, 79],
-      extras: '0,216,0,270,135,4,3cc8f0,255,4,2a2d36,255',
+      extras: `0,${Math.round(2.7 * sound.speakerVolume)},0,270,135,4,3cc8f0,255,4,2a2d36,255`,
     },
     {
       parent: 1,
@@ -134,7 +175,7 @@ function demoObjects(): DemoObject[] {
       font: 14,
       textColour: '3cc8f0',
       align: 2,
-      text: '80%',
+      text: `${sound.speakerVolume}%`,
     },
     {
       parent: 1,
@@ -144,6 +185,17 @@ function demoObjects(): DemoObject[] {
       background: '2a2d36',
       extras: '60,0,100,50d890',
     },
+    ...OCTAVES.map((colour, step): DemoObject => {
+      const lit = step === sound.octave + 2
+      return {
+        parent: 1,
+        cls: 'O',
+        box: [4 + step * 17, 124, 19 + step * 17, 141],
+        radius: 3,
+        border: [1, lit ? 'ffffff' : '2a3448'],
+        background: lit ? colour : '000000',
+      }
+    }),
   )
   return objects
 }
@@ -393,8 +445,31 @@ function turntableObjects(): DemoObject[] {
   return objects
 }
 
-/** MIDI / USB with USB on and chosen, laid out as the device reports it. */
-function midiObjects(): DemoObject[] {
+/** What the MIDI / USB page draws, by parameter. */
+interface DemoMidi {
+  bluetoothMidi: number
+  usbMidi: number
+  midiChannel: number
+  m0Control: number
+  m0Feature: number
+  m1Control: number
+  m1Feature: number
+}
+
+const DEMO_MIDI: DemoMidi = {
+  bluetoothMidi: 0,
+  usbMidi: 1,
+  midiChannel: 1,
+  m0Control: 0,
+  m0Feature: 0,
+  m1Control: 0,
+  m1Feature: 0,
+}
+const DISC_FEELS = ['Detents 101', 'Detents 9', 'Free spin', 'Spring return', 'Clicks 24']
+const DISC_FEATURES = ['Off', 'Scroll Y', 'Scroll X', 'Pointer X', 'MIDI CC7']
+
+/** MIDI / USB with USB chosen, laid out as the device reports it. */
+function midiObjects(midi: DemoMidi): DemoObject[] {
   const objects: DemoObject[] = [
     {
       parent: -1,
@@ -412,19 +487,25 @@ function midiObjects(): DemoObject[] {
   ) => objects.push({ parent: 0, cls: 'L', box, textColour, font, align, text: words })
 
   text([4, 0, 90, 16], '00ffcc', 'MIDI / USB')
-  text([4, 13, 84, 30], '3e434e', 'Bluetooth')
-  text([112, 14, 203, 29], '3e434e', 'Off', 14, 3)
+  // Greyed while USB is on: only one of them can be.
+  const bluetooth = midi.usbMidi ? '3e434e' : '7a7f8c'
+  text([4, 13, 84, 30], bluetooth, 'Bluetooth')
+  text([112, 14, 203, 29], bluetooth, midi.bluetoothMidi ? 'Advertise' : 'Off', 14, 3)
   text([4, 31, 38, 48], '00ffcc', 'USB')
-  text([112, 32, 203, 47], '00ffcc', 'Ready', 14, 3)
+  text([112, 32, 203, 47], '00ffcc', midi.usbMidi ? 'Ready' : 'Off', 14, 3)
   text([4, 49, 114, 66], '7a7f8c', 'MIDI Channel')
-  text([112, 50, 203, 65], 'b8c2d0', '1', 14, 3)
+  text([112, 50, 203, 65], 'b8c2d0', String(midi.midiChannel), 14, 3)
   // Wider than the device's labels: the browser's font would cut their ends off.
   text([4, 67, 110, 84], '7a7f8c', 'M0 Control')
   text([4, 85, 110, 102], '7a7f8c', 'M0 Feature')
   text([4, 103, 110, 120], '7a7f8c', 'M1 Control')
   text([4, 121, 110, 138], '7a7f8c', 'M1 Feature')
   // The two discs, each with its two settings under it.
-  for (const x of [220, 326]) {
+  const discs = [
+    [220, midi.m0Control, midi.m0Feature],
+    [326, midi.m1Control, midi.m1Feature],
+  ]
+  for (const [x, feel, feature] of discs) {
     objects.push(
       { parent: 0, cls: 'O', box: [x, 8, x + 95, 103], radius: 32767, border: [2, '46505e'] },
       {
@@ -439,25 +520,34 @@ function midiObjects(): DemoObject[] {
       },
       { parent: 0, cls: 'O', box: [x + 42, 50, x + 54, 62], radius: 32767, background: 'b8c2d0' },
     )
-    text([x - 6, 105, x + 101, 120], '7a7f8c', 'Detents 101', 14, 2)
-    text([x - 6, 119, x + 101, 134], '7a7f8c', 'Off', 14, 2)
+    text([x - 6, 105, x + 101, 120], '7a7f8c', DISC_FEELS[feel], 14, 2)
+    text([x - 6, 119, x + 101, 134], '7a7f8c', DISC_FEATURES[feature], 14, 2)
   }
   return objects
 }
 
+/** What the Settings page draws, by parameter. */
+interface DemoSettings {
+  usbAudio: number
+  dualOut: number
+  ledBrightness: number
+}
+
+const DEMO_SETTINGS: DemoSettings = { usbAudio: 0, dualOut: 0, ledBrightness: 100 }
+
 /** The Settings rows, top to bottom: name and value. */
-const SETTINGS = [
-  ['USB-Audio', 'OFF'],
-  ['Dual Out', 'OFF'],
-  ['LED Bright', '100%'],
+const settingsRows = ({ usbAudio, dualOut, ledBrightness }: DemoSettings) => [
+  ['USB-Audio', usbAudio ? 'ON' : 'OFF'],
+  ['Dual Out', dualOut ? 'ON' : 'OFF'],
+  ['LED Bright', `${ledBrightness}%`],
   ['Disc Notch Zero', 'AUX1'],
   ['Diagnostics', 'AUX1'],
   ['Firmware', 'AUX1'],
   ['MIDI Clock', 'Internal'],
-] as const
+]
 
 /** Settings with the first row chosen, laid out as the device reports it. */
-function settingsObjects(): DemoObject[] {
+function settingsObjects(settings: DemoSettings): DemoObject[] {
   const objects: DemoObject[] = [
     {
       parent: -1,
@@ -466,7 +556,7 @@ function settingsObjects(): DemoObject[] {
       background: '0a0a0e',
     },
   ]
-  SETTINGS.forEach(([name, value], index) => {
+  settingsRows(settings).forEach(([name, value], index) => {
     const y = index * 18
     const chosen = index === 0
     const colour = chosen ? '00ffcc' : '7a7f8c'
@@ -554,8 +644,9 @@ function readDump(dump: string): ScreenTree {
   return { nodes: [] }
 }
 
-/** The sample Free Play page as a tree, for the guide. */
-export const demoTree = (): ScreenTree => readDump(demoTreeDump())
+/** The sample Free Play page as a tree, for the guide and the emulator. */
+export const demoTree = (sound?: DemoSound): ScreenTree =>
+  readDump(demoTreeDump(demoObjects(sound)))
 
 /** The sample Drum Looper page as a tree, for the guide. */
 export const drumLooperTree = (): ScreenTree => readDump(demoTreeDump(drumLooperObjects()))
@@ -570,7 +661,8 @@ export const sequencerTree = (): ScreenTree => readDump(demoTreeDump(sequencerOb
 export const turntableTree = (): ScreenTree => readDump(demoTreeDump(turntableObjects()))
 
 /** The sample MIDI / USB page as a tree, for the guide. */
-export const midiTree = (): ScreenTree => readDump(demoTreeDump(midiObjects()))
+export const midiTree = (midi = DEMO_MIDI): ScreenTree => readDump(demoTreeDump(midiObjects(midi)))
 
 /** The sample Settings page as a tree, for the guide. */
-export const settingsTree = (): ScreenTree => readDump(demoTreeDump(settingsObjects()))
+export const settingsTree = (settings = DEMO_SETTINGS): ScreenTree =>
+  readDump(demoTreeDump(settingsObjects(settings)))
