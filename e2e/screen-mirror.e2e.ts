@@ -61,3 +61,35 @@ test('swaps the modes for a drop-down list in a narrow window', async ({ page })
     'true',
   )
 })
+
+test('plays with Free Play’s controls on the picture', async ({ page }) => {
+  await page.goto('/kit?emulator=1')
+  await page.getByRole('button', { name: 'MD-7 Screen', exact: true }).click()
+  const window = page.getByRole('complementary', { name: 'MD-7 Screen' })
+  const picture = window.getByRole('img', { name: 'Your MD-7’s screen: Free Play, main page' })
+
+  // Dragging the dial changes the MD-7, which draws its page again.
+  const filter = window.getByRole('slider', { name: 'Filter cutoff' })
+  await expect(filter).toHaveValue('127')
+  const box = (await filter.boundingBox())!
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y + 80, { steps: 4 })
+  await page.mouse.up()
+  await expect(filter).toHaveValue('64')
+  await expect(filter).toBeFocused()
+
+  await page.keyboard.press('Home')
+  await expect(filter).toHaveValue('0')
+
+  await window.getByRole('combobox', { name: 'Sound' }).selectOption('Juno A13 Trumpet')
+  await expect(picture.getByText('Juno A13 Trumpet')).toBeVisible()
+  await expect(picture.getByText('#2', { exact: true })).toBeVisible()
+
+  // The last of the meter's five steps.
+  const octave = window.getByRole('slider', { name: 'Octave' })
+  const meter = (await octave.boundingBox())!
+  await page.mouse.click(meter.x + meter.width * 0.9, meter.y + meter.height / 2)
+  await expect(octave).toHaveValue('2')
+})

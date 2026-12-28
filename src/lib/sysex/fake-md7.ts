@@ -68,6 +68,8 @@ export interface FakeMd7 {
   readonly params: Map<string, number>
   /** Return `true` for a parameter the MD-7 won't change just now, such as octave. */
   refusesParam: (name: string) => boolean
+  /** Called after a value changes, from the host or on the MD-7. */
+  onParamChange: () => void
   /** A control turned on the MD-7: sends `PARAM_CHANGED` once a host has asked for parameters. */
   turn(name: string, value: number): void
   /** Return `true` to lose a request before the device sees it. */
@@ -332,6 +334,7 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
         const def = defAt(data.page, data.id)
         if (!fake.refusesParam(def.id)) {
           params.set(def.id, Math.min(def.max, Math.max(def.min, data.value)))
+          fake.onParamChange()
         }
         return encodeReply(seq, command, {
           page: data.page,
@@ -448,8 +451,10 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
     },
     params,
     refusesParam: () => false,
+    onParamChange: () => undefined,
     turn(name, value) {
       params.set(name, value)
+      fake.onParamChange()
       const def = paramDefs.find((each) => each.id === name)
       if (def && watching) {
         deliver(encodeNotice('paramChanged', { ...def.address!, value }))

@@ -75,7 +75,8 @@ const FREE_PLAY: GuideNote<FreePlayNoteId>[] = [
   { id: 'envelope', anchor: dial('ENV'), control: 'm1' },
   { id: 'tracking', anchor: dial('KBD'), control: 'm1' },
   { id: 'volume', anchor: { label: /^(SPK|HP|USB) VOL$/, reach: 'dial' }, control: 'fn' },
-  { id: 'octave', control: 'm0' },
+  // The meter of five steps under the scope.
+  { id: 'octave', at: { x: 4, y: 124, width: 84, height: 18 }, control: 'm0' },
   { id: 'keys', control: 'keys' },
 ]
 

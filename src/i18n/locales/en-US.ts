@@ -33,6 +33,9 @@ const enUS = {
     now: { favourite: 'Favorite' },
     col: { favourite: 'Favorite' },
   },
+  screen: {
+    live: { bendSprings: 'It returns to center when you let go or move to another control.' },
+  },
   live: { centre: 'Center bend' },
   errors: {
     edit: {

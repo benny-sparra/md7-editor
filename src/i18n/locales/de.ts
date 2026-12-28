@@ -67,6 +67,10 @@ export default {
       example: 'Beispiel',
       back: 'Zurück zu Live',
       switches: 'Schaltet auch deinen MD-7 um.',
+      controls:
+        'Zieh einen Regler nach oben oder unten, wähle einen anderen Sound oder eine Oktave. Dein MD-7 ändert sich mit.',
+      bendSprings:
+        'Kehrt zur Mitte zurück, wenn du loslässt oder zu einem anderen Bedienelement wechselst.',
       cantSwitch:
         'Die Firmware dieses MD-7 lässt sich von hier aus nicht umschalten, deshalb siehst du ein Beispiel. Wechsle den Modus am MD-7 selbst oder kehre zu seinem Live-Display zurück.',
       busy: 'Dein MD-7 kann den Modus gerade nicht wechseln. Schließe ab, was er gerade tut, und versuche es noch einmal.',

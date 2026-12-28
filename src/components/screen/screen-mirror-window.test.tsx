@@ -32,7 +32,7 @@ const renderWindow = ({ help = true } = {}) => {
   if (help) localStorage.setItem('md7.screenHelp', 'on')
   return render(
     <DeviceProvider device={fakeDevice()}>
-      <ScreenMirrorWindow monitor={monitor} onClose={() => {}} />
+      <ScreenMirrorWindow monitor={monitor} slots={[]} onClose={() => {}} />
     </DeviceProvider>,
   )
 }
@@ -93,7 +93,7 @@ describe('ScreenMirrorWindow without an MD-7', () => {
     expect(text(markers[4]!)).toContain('Range: 0 to 127.')
     expect(text(markers[4]!)).toContain('Control: M1 (right disc)')
     expect(text(markers[9]!)).toContain('Turn M0, the left disc.')
-    expect(text(markers[9]!)).toContain('Not marked on the screen.')
+    expect(text(markers[10]!)).toContain('Not marked on the screen.')
   })
 
   it('says in its title bar that MIDI isn’t connected', () => {

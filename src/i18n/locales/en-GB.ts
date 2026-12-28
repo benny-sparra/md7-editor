@@ -66,6 +66,9 @@ const enGB = {
       example: 'Example',
       back: 'Back to live',
       switches: 'Also switches your MD-7.',
+      controls:
+        'Drag a dial up or down, pick another sound or choose an octave. Your MD-7 changes too.',
+      bendSprings: 'It returns to centre when you let go or move to another control.',
       cantSwitch:
         'This MD-7’s firmware can’t be switched from here, so this is an example. Change mode on the MD-7 itself, or go back to its live screen.',
       busy: 'Your MD-7 can’t change mode just now. Finish what it’s doing, then try again.',

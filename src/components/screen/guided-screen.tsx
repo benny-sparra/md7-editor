@@ -10,25 +10,16 @@ import { useTranslation } from 'react-i18next'
 import {
   GUIDE_NOTES,
   findGuideBoxes,
-  type GuideBox,
   type GuideNote,
   type GuideNoteKey,
   type GuidePage,
 } from '@/lib/screen/guide'
-import { SCREEN_HEIGHT, SCREEN_WIDTH, type ScreenTree } from '@/lib/screen/tree'
+import type { ScreenTree } from '@/lib/screen/tree'
 import { cn } from '@/lib/utils'
 import { Md7Device, keyCapClass } from '@/components/device/md7-device'
 import { useRoving } from '@/components/ui/use-roving'
+import { screenPosition } from './screen-position'
 import { ScreenView } from './screen-view'
-
-const percent = (part: number, whole: number) => `${(part / whole) * 100}%`
-
-const position = (box: GuideBox) => ({
-  left: percent(box.x, SCREEN_WIDTH),
-  top: percent(box.y, SCREEN_HEIGHT),
-  width: percent(box.width, SCREEN_WIDTH),
-  height: percent(box.height, SCREEN_HEIGHT),
-})
 
 const numberClass =
   'flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] leading-none font-bold'
@@ -92,7 +83,7 @@ export function GuidedScreen({
                     key={note.id}
                     type="button"
                     {...noteButton(note, index)}
-                    style={position(note.box)}
+                    style={screenPosition(note.box)}
                     className={cn(
                       'absolute min-h-6 min-w-6 rounded-xs border-accent',
                       note.id === activeId ? 'z-10 border-2 bg-accent/25' : 'border border-dashed',

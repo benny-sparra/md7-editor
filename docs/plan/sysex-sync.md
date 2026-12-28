@@ -220,7 +220,15 @@ releasing Fn does. It refuses with `busy` while its Fn menu, a card sync, calibr
 is running. Board C forwards the command unread, so only Board A changes. Firmware without it answers
 `unknown-command`, and the window shows an example with a way back to the live screen.
 
-### 7.5 What could change it
+### 7.5 Free Play from the picture (2026-12-28)
+
+The live Free Play page can be used from the editor: its six dials, volume, sound and octave have
+controls over them (`src/components/screen/free-play-controls.tsx`). They set the parameters of §6
+on the mirror's session, so no firmware changes, and the MD-7 redraws the page itself. The help
+notes find each place, so the controls show only while the notes are off. The MIDI and Settings
+pages could work the same way; the other modes have no parameters to set.
+
+### 7.6 What could change it
 
 - If F1 shows the UART is the limit, Board A and C can raise the link speed (the ESP32-S3 UART
   goes well past 2 Mbaud over short traces). That is a protocol change for both boards and needs

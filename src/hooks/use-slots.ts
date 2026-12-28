@@ -75,7 +75,7 @@ export interface SlotsState {
   error: { code: DeviceErrorCode; slot: SlotNumber | null } | null
 }
 
-const displayName = (file: string) => baseName(file).slice(0, LIMITS.nameDisplayChars)
+export const displayName = (file: string) => baseName(file).slice(0, LIMITS.nameDisplayChars)
 
 export function useSlots(set: SetController): { state: SlotsState; actions: SlotsActions } {
   const device = useDevice()

@@ -1,7 +1,7 @@
 /**
  * The "MD-7 Screen" window: the device's mode menu, and beside it the device's screen. With an MD-7
- * on USB it is the real one, live (sysex-sync.md §7), and picking a mode switches the MD-7;
- * otherwise it is an example of the chosen mode. "Show help" puts notes on either.
+ * on USB it is the real one, live (sysex-sync.md §7), and picking a mode switches the MD-7, and Free
+ * Play's dials, sound and octave can be changed on it; otherwise it is an example of the chosen mode. "Show help" puts notes on either.
  *
  * The live picture is drawn from the MD-7's own list of objects, or from its pixels on firmware
  * without one. A change of its mode, page or highlighted row is announced.
@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { useScreenMirror } from '@/hooks/use-screen-mirror'
+import type { SlotRecord } from '@/lib/card/types'
 import type { DeviceErrorCode } from '@/lib/device/errors'
 import {
   beatSamplerTree,
@@ -31,6 +32,7 @@ import { FloatingWindow } from '@/components/shell/floating-window'
 import { Button, Notice } from '@/components/ui/controls'
 import { DetentKnob } from '@/components/ui/disc'
 import { Switch } from '@/components/ui/switch'
+import { FreePlayScreen } from './free-play-controls'
 import { GuidedScreen } from './guided-screen'
 import { ModeMenu } from './mode-menu'
 import { ScreenView } from './screen-view'
@@ -71,9 +73,12 @@ function useWhere() {
 
 export function ScreenMirrorWindow({
   monitor,
+  slots,
   onClose,
 }: {
   monitor: { state: MonitorState; actions: MonitorActions }
+  /** The open set's user sounds. */
+  slots: readonly SlotRecord[]
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -265,6 +270,9 @@ export function ScreenMirrorWindow({
             >
               {help && helpPage ? (
                 <GuidedScreen key={helpPage} page={helpPage} {...picture} />
+              ) : live && tree && helpPage === 'free-play' ? (
+                // The notes and the controls would cover the same things, so it is one or the other.
+                <FreePlayScreen {...picture} tree={tree} monitor={monitor.state} slots={slots} />
               ) : (
                 <ScreenView {...picture} />
               )}

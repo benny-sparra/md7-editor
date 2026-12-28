@@ -67,6 +67,9 @@ export default {
       example: 'Exemplo',
       back: 'Voltar ao vivo',
       switches: 'Também troca o modo do seu MD-7.',
+      controls:
+        'Arraste um controle para cima ou para baixo, escolha outro som ou uma oitava. Seu MD-7 também muda.',
+      bendSprings: 'Volta ao centro quando você solta ou passa para outro controle.',
       cantSwitch:
         'O firmware deste MD-7 não permite trocar de modo por aqui, então isto é um exemplo. Troque de modo no próprio MD-7 ou volte à tela ao vivo dele.',
       busy: 'Seu MD-7 não pode trocar de modo agora. Termine o que ele está fazendo e tente de novo.',

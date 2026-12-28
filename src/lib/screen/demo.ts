@@ -59,8 +59,38 @@ function knob(
   )
 }
 
+/** What the sample Free Play page shows, by parameter id. */
+export interface DemoSound {
+  name: string
+  patch: number
+  bend: number
+  mod: number
+  filterCutoff: number
+  filterResonance: number
+  filterEnv: number
+  keyTracking: number
+  speakerVolume: number
+  octave: number
+}
+
+const DEMO_SOUND: DemoSound = {
+  name: 'Demo Patch',
+  patch: 1,
+  bend: 0,
+  mod: 0,
+  filterCutoff: 127,
+  filterResonance: 64,
+  filterEnv: 64,
+  keyTracking: 64,
+  speakerVolume: 80,
+  octave: 0,
+}
+
+/** The octave meter's lit colours, from two down to two up. */
+const OCTAVES = ['640064', '001eb4', '787878', 'b4b400', 'c83c00']
+
 /** The sample Free Play page as a list of objects, parent first. */
-function demoObjects(): DemoObject[] {
+function demoObjects(sound: DemoSound = DEMO_SOUND): DemoObject[] {
   const objects: DemoObject[] = [
     {
       parent: -1,
@@ -92,16 +122,27 @@ function demoObjects(): DemoObject[] {
       font: 14,
       textColour: INK,
       align: 1,
-      text: 'Demo Patch',
+      text: sound.name,
     },
-    { parent: 1, cls: 'L', box: [304, 4, 334, 18], font: 12, textColour: DIM, text: '#1' },
+    {
+      parent: 1,
+      cls: 'L',
+      box: [304, 4, 334, 18],
+      font: 12,
+      textColour: DIM,
+      text: `#${sound.patch}`,
+    },
   ]
-  knob(objects, 96, 22, 'BND', '+0', 135, 'f0a030')
-  knob(objects, 136, 22, 'MOD', '0', 0, 'e060c0')
-  knob(objects, 176, 22, 'FILT', '127', 270, '4fb8e8')
-  knob(objects, 216, 22, 'RES', '64', 136, 'a08af0')
-  knob(objects, 96, 82, 'ENV', '64', 136, 'f07090')
-  knob(objects, 136, 82, 'KBD', '64', 136, '50d890')
+  const turn = (value: number) => Math.round((270 * value) / 127)
+  const dial = (x: number, y: number, caption: string, value: number, colour: string) =>
+    knob(objects, x, y, caption, String(value), turn(value), colour)
+  const bend = `${sound.bend < 0 ? '' : '+'}${sound.bend}`
+  knob(objects, 96, 22, 'BND', bend, turn((sound.bend + 127) / 2), 'f0a030')
+  dial(136, 22, 'MOD', sound.mod, 'e060c0')
+  dial(176, 22, 'FILT', sound.filterCutoff, '4fb8e8')
+  dial(216, 22, 'RES', sound.filterResonance, 'a08af0')
+  dial(96, 82, 'ENV', sound.filterEnv, 'f07090')
+  dial(136, 82, 'KBD', sound.keyTracking, '50d890')
   const wave: [number, number][] = []
   for (let x = 0; x <= 78; x += 3) wave.push([x, Math.round(24 + 16 * Math.sin(x / 7))])
   objects.push(
@@ -125,7 +166,7 @@ function demoObjects(): DemoObject[] {
       parent: 1,
       cls: 'A',
       box: [362, 42, 399, 79],
-      extras: '0,216,0,270,135,4,3cc8f0,255,4,2a2d36,255',
+      extras: `0,${Math.round(2.7 * sound.speakerVolume)},0,270,135,4,3cc8f0,255,4,2a2d36,255`,
     },
     {
       parent: 1,
@@ -134,7 +175,7 @@ function demoObjects(): DemoObject[] {
       font: 14,
       textColour: '3cc8f0',
       align: 2,
-      text: '80%',
+      text: `${sound.speakerVolume}%`,
     },
     {
       parent: 1,
@@ -144,6 +185,17 @@ function demoObjects(): DemoObject[] {
       background: '2a2d36',
       extras: '60,0,100,50d890',
     },
+    ...OCTAVES.map((colour, step): DemoObject => {
+      const lit = step === sound.octave + 2
+      return {
+        parent: 1,
+        cls: 'O',
+        box: [4 + step * 17, 124, 19 + step * 17, 141],
+        radius: 3,
+        border: [1, lit ? 'ffffff' : '2a3448'],
+        background: lit ? colour : '000000',
+      }
+    }),
   )
   return objects
 }
@@ -554,8 +606,9 @@ function readDump(dump: string): ScreenTree {
   return { nodes: [] }
 }
 
-/** The sample Free Play page as a tree, for the guide. */
-export const demoTree = (): ScreenTree => readDump(demoTreeDump())
+/** The sample Free Play page as a tree, for the guide and the emulator. */
+export const demoTree = (sound?: DemoSound): ScreenTree =>
+  readDump(demoTreeDump(demoObjects(sound)))
 
 /** The sample Drum Looper page as a tree, for the guide. */
 export const drumLooperTree = (): ScreenTree => readDump(demoTreeDump(drumLooperObjects()))

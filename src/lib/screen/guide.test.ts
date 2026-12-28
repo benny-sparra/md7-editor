@@ -45,12 +45,14 @@ function treeOf(...objects: Partial<ScreenNode>[]): ScreenTree {
 const label = (text: string, x1: number, y1: number, x2: number, y2: number) =>
   ({ kind: 'label', text, x1, y1, x2, y2 }) as const
 
-const find = (tree: ScreenTree) => Object.fromEntries(findGuideBoxes(tree, notes))
+/** The notes found by a label; the octave meter's place is fixed. */
+const anchored = notes.filter((note) => note.anchor)
+const find = (tree: ScreenTree) => Object.fromEntries(findGuideBoxes(tree, anchored))
 
 describe('findGuideBoxes', () => {
   it('finds every anchored Free Play note on the sample page', () => {
     const boxes = findGuideBoxes(demoTree(), notes)
-    expect([...boxes.keys()]).toEqual(notes.filter((n) => n.anchor).map((n) => n.id))
+    expect([...boxes.keys()]).toEqual(notes.filter((n) => n.anchor || n.at).map((n) => n.id))
     // The badge's border box, not just its text.
     expect(boxes.get('mode')).toEqual({ x: 4, y: 3, width: 85, height: 17 })
     // The name beside the number.
