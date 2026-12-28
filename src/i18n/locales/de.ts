@@ -684,12 +684,18 @@ export default {
         onChanged: 'Auf Karte, bearbeitet',
         active: 'Auf Karte aktiv',
         activeChanged: 'Aktiv, bearbeitet',
+        off: 'Nicht auf Karte',
+        only: 'Nur auf Karte',
+        onlyActive: 'Aktiv, nur auf Karte',
       },
       device: {
         on: 'Auf MD-7',
         onChanged: 'Auf MD-7, bearbeitet',
         active: 'Auf MD-7 aktiv',
         activeChanged: 'Aktiv, bearbeitet',
+        off: 'Nicht auf MD-7',
+        only: 'Nur auf MD-7',
+        onlyActive: 'Aktiv, nur auf MD-7',
       },
     },
     switcher: {
@@ -713,6 +719,7 @@ export default {
     openDemo: 'Demokarte öffnen',
     opening: 'Wird geöffnet…',
     close: 'Karte schließen',
+    current: 'Karte: {{card}}',
     openAnother: 'Andere Karte öffnen',
     actions: 'Kartenaktionen',
     rescan: 'Neu einlesen',
@@ -754,7 +761,7 @@ export default {
     },
     usb: {
       connect: 'Karte des MD-7 über USB öffnen',
-      connected: 'Über USB mit deinem MD-7 verbunden.',
+      connected: 'MD-7 verbunden',
       disconnect: 'Trennen',
     },
     apply: {
@@ -841,7 +848,6 @@ export default {
           both: 'Aktiv, weicht von diesem Browser ab',
         },
       },
-      other: 'Weicht von diesem Browser ab',
       summary_one: '{{name}}: {{count}} Unterschied.',
       summary_other: '{{name}}: {{count}} Unterschiede.',
       side: {
@@ -877,13 +883,9 @@ export default {
       },
     },
     sets: {
-      title: 'Sets auf {{card}}',
       usbBody:
         'Oder arbeite mit der Karte, die im MD-7 steckt, wenn er per USB verbunden und USB MIDI eingeschaltet ist.',
       open: 'Karte öffnen',
-      list: 'Sets auf der Karte',
-      none: 'Auf dieser Karte sind noch keine Sets verzeichnet. Mit dem ersten übertragenen Set beginnt die Liste.',
-      active: 'Aktiv',
       activeChanged: 'Aktiv, auf der Karte geändert',
       makeActive: 'Aktivieren',
       makeActiveLabel: '{{name}} aktivieren',

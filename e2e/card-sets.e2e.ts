@@ -42,8 +42,10 @@ test('puts a second set on a card and switches back to the first from the keyboa
   await applyToCard(page)
 
   await page.getByRole('link', { name: 'Home' }).click()
-  const onCard = page.getByRole('list', { name: 'Sets on the card' })
-  const first = onCard.getByRole('listitem').filter({ hasNotText: 'copy' })
+  const onCard = page.getByRole('list', { name: 'Your sets' })
+  const first = onCard
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('radio', { name: 'typical', exact: true }) })
   const copy = onCard.getByRole('listitem').filter({ hasText: 'typical copy' })
   await expect(copy).toContainText('Active')
   expect((await manifest()).slots).toHaveLength(original.slots.length - 1)
@@ -59,9 +61,11 @@ test('puts a second set on a card and switches back to the first from the keyboa
   const dialog = page.getByRole('dialog', { name: 'Make typical active on typical?' })
   await dialog.getByRole('button', { name: 'Make active' }).press('Enter')
 
-  const done = page.getByRole('status').filter({ hasText: 'typical is now the active set' })
-  await expect(done).toBeFocused()
-  await expect(first).toContainText('Active')
+  await expect(
+    page.getByRole('status').filter({ hasText: 'typical is now the active set' }),
+  ).toBeVisible()
+  await expect(first.getByRole('radio')).toBeFocused()
+  await expect(first).toContainText('Active on card')
   expect((await manifest()).slots).toEqual(original.slots)
   expect(await readCardFile(page, 'typical', 'SETS/active')).not.toBeNull()
   // The set that was switched away from is still on the card.

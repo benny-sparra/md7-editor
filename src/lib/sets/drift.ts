@@ -16,7 +16,7 @@ import type { SetId, SetRecord } from './types'
  * `card` (edited on the MD-7, say), `here`, or `both` when that can't be told. `unknown` when the
  * card's copy can't be read, so nothing is claimed about it.
  */
-export type Drift = 'none' | 'card' | 'here' | 'both' | 'unknown'
+type Drift = 'none' | 'card' | 'here' | 'both' | 'unknown'
 
 export interface SetOnCard {
   /** The card plays this Set. */

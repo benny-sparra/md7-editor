@@ -26,17 +26,22 @@ async function openOverUsb(page: Page) {
 async function connectOverUsb(page: Page) {
   await page.goto('/?emulator=1')
   // The demo card opens by itself; the menu's card items wait for it.
-  await expect(page.getByRole('region', { name: 'Sets on demo-card' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Card: demo-card' })).toBeVisible()
   await openOverUsb(page)
-  await expect(page.getByText('Connected to your MD-7 over USB.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'MD-7 connected' })).toBeVisible()
+}
+
+async function disconnect(page: Page) {
+  await page.getByRole('button', { name: 'MD-7 connected' }).click()
+  await page.getByRole('menuitem', { name: 'Disconnect' }).click()
 }
 
 test('sends the set over USB from the keyboard, then finds nothing left to send', async ({
   page,
 }) => {
   await connectOverUsb(page)
-  // An empty card lists no sets yet.
-  await expect(page.getByText('This card doesn’t list any sets yet.')).toBeVisible()
+  // An empty card has no sets yet.
+  await expect(page.getByRole('list', { name: 'Your sets' })).toContainText('Not on MD-7')
   await applyMenu(page)
 
   const apply = page.getByRole('dialog', { name: /^Apply .+ to MD7$/ })
@@ -52,8 +57,8 @@ test('sends the set over USB from the keyboard, then finds nothing left to send'
   await expect(next).not.toContainText('Eject the card')
   await next.getByRole('button', { name: 'Close' }).click()
 
-  await expect(page.getByText('Connected to your MD-7 over USB.')).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Sets on the card' })).toContainText('Active')
+  await expect(page.getByRole('button', { name: 'MD-7 connected' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Your sets' })).toContainText('Active on MD-7')
 
   // The card has everything now, matched by content, so a second look sends nothing.
   await applyMenu(page)
@@ -62,17 +67,17 @@ test('sends the set over USB from the keyboard, then finds nothing left to send'
   await expect(again).toContainText('The manifest on the card already matches.')
   await again.getByRole('button', { name: 'Close' }).click()
 
-  await page.getByRole('button', { name: 'Disconnect' }).click()
-  await expect(page.getByText('Connected to your MD-7 over USB.')).toBeHidden()
+  await disconnect(page)
+  await expect(page.getByRole('button', { name: 'MD-7 connected' })).toBeHidden()
 
   // With no card open, New set's menu has the cable.
   await openOverUsb(page)
-  await expect(page.getByText('Connected to your MD-7 over USB.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'MD-7 connected' })).toBeVisible()
 })
 
 test('offers the cable when the apply flow starts with no card open', async ({ page }) => {
   await connectOverUsb(page)
-  await page.getByRole('button', { name: 'Disconnect' }).click()
+  await disconnect(page)
   await applyMenu(page)
   // Closed again, so the apply flow asks which way; the cable is one of them.
   const insert = page.getByRole('dialog', { name: 'Get your SD card ready' })
@@ -106,13 +111,15 @@ test('shows the set drifting from the MD-7 and sends it again from the keyboard'
   await expect(switcher).toHaveAccessibleDescription('Active, edited')
 
   await page.getByRole('link', { name: 'MD-7' }).first().click()
-  await expect(page.getByText(/The set was changed here and isn’t on the MD-7 yet/)).toBeVisible()
   // Only changes made here, so there is nothing on the MD-7 to take back.
   await expect(page.getByRole('button', { name: 'Update set' })).toHaveCount(0)
-  const sets = page.getByRole('list', { name: 'Sets on the card' })
+  const sets = page.getByRole('list', { name: 'Your sets' })
   await expect(sets).toContainText('Active, changes not sent')
+  // The details wait in a note, which opens on focus.
+  await sets.getByRole('button', { name: 'More information' }).focus()
+  await expect(page.getByText(/The set was changed here and isn’t on the MD-7 yet/)).toBeVisible()
 
-  const send = sets.locator('..').getByRole('button', { name: 'Apply to card' })
+  const send = sets.getByRole('button', { name: 'Apply to card' })
   await send.focus()
   await page.keyboard.press('Enter')
   const apply = page.getByRole('dialog', { name: /^Apply .+ to MD7$/ })

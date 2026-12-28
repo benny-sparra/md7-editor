@@ -21,7 +21,7 @@ export function SetRecordArt({
   active,
   className,
 }: {
-  set: SetRecord
+  set: Pick<SetRecord, 'info' | 'files'>
   active: boolean
   className?: string
 }) {

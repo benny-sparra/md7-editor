@@ -32,8 +32,13 @@ async function renderHome(card: MemoryCardStore) {
       <App />
     </DeviceProvider>,
   )
-  return screen.findByRole('list', { name: 'Sets on the card' }, { timeout: 5000 })
+  const list = await screen.findByRole('list', { name: 'Your sets' })
+  await within(list).findByRole('button', { name: 'Make Silence active' }, { timeout: 5000 })
+  return list
 }
+
+/** The item of a set only on the card. */
+const item = (list: HTMLElement, name: string) => within(list).getByText(name).closest('li')!
 
 const text = async (card: MemoryCardStore, path: string) =>
   new TextDecoder().decode(await card.read(path))
@@ -49,14 +54,54 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('CardSetsPanel', () => {
-  it('lists the sets on the card and which is active', async () => {
+describe('sets on the open card', () => {
+  it('lists the sets only on the card after this browser’s, and which is active', async () => {
     const list = await renderHome(await cardWithTwo())
-    const [beats, silence] = within(list).getAllByRole('listitem')
+    const items = within(list).getAllByRole('listitem')
+    expect(items).toHaveLength(3)
+    expect(within(items[0]!).getByRole('radio', { name: 'MD7' })).toBeTruthy()
+    expect(items[0]!.textContent).toContain('Not on card')
+    const [, beats, silence] = items
     expect(beats!.textContent).toContain('Beats9 samples')
-    expect(beats!.textContent).toContain('Active')
+    expect(beats!.textContent).toContain('Active, only on card')
+    // Nothing here to pick, edit or do.
+    expect(within(beats!).queryByRole('radio')).toBeNull()
     expect(within(beats!).queryByRole('button')).toBeNull()
+    expect(silence!.textContent).toContain('Only on card')
     within(silence!).getByRole('button', { name: 'Make Silence active' })
+  })
+
+  it('shows a set that is here and on the card once', async () => {
+    const card = await cardWithTwo()
+    const device = fakeDevice({ card, seedSet: true })
+    const [seeded] = await device.sets.list()
+    await card.write(
+      `SETS/${seeded!.id}.json`,
+      serialiseSetFile({ id: seeded!.id, name: 'MD7', info: seeded!.info }),
+    )
+    render(
+      <DeviceProvider device={device}>
+        <App />
+      </DeviceProvider>,
+    )
+    const button = await screen.findByRole('button', { name: 'Make MD7 active' }, { timeout: 5000 })
+    expect(within(button.closest('li')!).getByRole('radio', { name: 'MD7' })).toBeTruthy()
+    expect(button.closest('li')!.textContent).toContain('On card')
+    expect(
+      screen.getAllByRole('listitem').filter((li) => li.textContent!.startsWith('MD7')),
+    ).toEqual([button.closest('li')])
+  })
+
+  it('names the open card in a menu that closes it, from the keyboard', async () => {
+    const list = await renderHome(await cardWithTwo())
+    const user = userEvent.setup()
+    screen.getByRole('button', { name: 'Card: MD7' }).focus()
+    await user.keyboard('{Enter}')
+    screen.getByRole('menuitem', { name: 'Close card' }).focus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(1))
+    expect(screen.queryByRole('button', { name: 'Card: MD7' })).toBeNull()
+    expect(list.textContent).not.toContain('Not on card')
   })
 
   it('makes another set active from the keyboard, after asking', async () => {
@@ -72,12 +117,11 @@ describe('CardSetsPanel', () => {
 
     within(dialog).getByRole('button', { name: 'Make active' }).focus()
     await user.keyboard('{Enter}')
-    await waitFor(() =>
-      expect(document.activeElement?.textContent).toBe(
-        'Silence is now the active set on the card.',
-      ),
-    )
-    expect(document.activeElement?.getAttribute('role')).toBe('status')
+    const done = await screen.findByText('Silence is now the active set on the card.')
+    expect(done.closest('[role="status"]')).toBeTruthy()
+    // Its button has gone, so its name takes the focus.
+    expect(document.activeElement?.textContent).toBe('Silence')
+    expect(within(item(list, 'Silence')).queryByRole('button')).toBeNull()
     expect(await text(card, MANIFEST_PATH)).toBe(serialiseLoadInfo(bare))
     expect(await text(card, ACTIVE_PATH)).toBe('b')
     within(list).getByRole('button', { name: 'Make Beats active' })
@@ -104,6 +148,8 @@ describe('CardSetsPanel', () => {
     )
     const sets = await screen.findByRole('list', { name: 'Your sets' })
     await waitFor(() => expect(sets.textContent).toContain('Active on card'), { timeout: 5000 })
+    // Up to date, so there's nothing to press; its menu still has Apply to card.
+    expect(within(sets).queryByRole('button', { name: 'Apply to card' })).toBeNull()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Set: MD7' }))
     expect(screen.getByRole('option', { name: /^MD7/ }).textContent).toContain('Active on card')
   })
@@ -135,12 +181,13 @@ describe('CardSetsPanel', () => {
       await user.click(more)
       screen.getByRole('menuitem', { name: 'Open MD-7’s card over USB' }).focus()
       await user.keyboard('{Enter}')
-      expect(
-        await screen.findByText('Connected to your MD-7 over USB.', {}, { timeout: 5000 }),
-      ).toBeTruthy()
-      await user.click(screen.getByRole('button', { name: 'Disconnect' }))
-      await waitFor(() => expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull())
-      expect(screen.queryByText('Connected to your MD-7 over USB.')).toBeNull()
+      const connected = { name: 'MD-7 connected' }
+      const menu = await screen.findByRole('button', connected, { timeout: 5000 })
+      menu.focus()
+      await user.keyboard('{Enter}')
+      screen.getByRole('menuitem', { name: 'Disconnect' }).focus()
+      await user.keyboard('{Enter}')
+      await waitFor(() => expect(screen.queryByRole('button', connected)).toBeNull())
     })
 
     it('says in words when no MD-7 is plugged in', async () => {
