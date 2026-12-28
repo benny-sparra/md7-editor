@@ -42,7 +42,7 @@ describe('drift against the MD-7', { timeout: 45_000 }, () => {
     const slot = editOnUnit(unit, set)
     await waitFor(() => expect(described()).toBe('Active, edited'), { timeout: 5000 })
     expect(screen.getByText(/1 difference\. The MD-7 was changed/)).toBeTruthy()
-    expect(screen.getByRole('list', { name: 'Sets on the card' }).textContent).toContain(
+    expect(screen.getByRole('list', { name: 'Your sets' }).textContent).toContain(
       'Active, changed on the MD-7',
     )
 
@@ -53,21 +53,26 @@ describe('drift against the MD-7', { timeout: 45_000 }, () => {
     within(dialog).getByRole('button', { name: 'Update set' }).focus()
     await user.keyboard('{Enter}')
 
-    await waitFor(
-      () => expect(document.activeElement?.textContent).toBe(`${set.name} now matches the MD-7.`),
-      { timeout: 5000 },
-    )
+    const done = await screen.findByText(`${set.name} now matches the MD-7.`, {}, { timeout: 5000 })
+    expect(done.closest('[role="status"]')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: set.name }))
     await waitFor(() => expect(described()).toBe('Active on MD-7'))
     expect((await device.sets.get(set.id))?.info.kit[0]).toBe(slot)
     expect(await device.sets.versions(set.id)).toHaveLength(2)
   })
 
   it('keeps the unit’s edits as another set', async () => {
-    const { device, unit, set, user } = await connect()
+    const { device, unit, set, user, described } = await connect()
     editOnUnit(unit, set)
-    await user.click(
-      await screen.findByRole('button', { name: 'Save as new set' }, { timeout: 5000 }),
-    )
+    await waitFor(() => expect(described()).toBe('Active, edited'), { timeout: 5000 })
+    await user.click(screen.getByRole('button', { name: `Actions for ${set.name}` }))
+    expect(
+      screen
+        .getAllByRole('menuitem')
+        .slice(0, 3)
+        .map((item) => item.textContent),
+    ).toEqual(['Revert MD-7', 'Update set', 'Save as new set'])
+    await user.click(screen.getByRole('menuitem', { name: 'Save as new set' }))
     await waitFor(async () => expect(await device.sets.list()).toHaveLength(2), { timeout: 35_000 })
     expect((await device.sets.get(set.id))?.info).toEqual(set.info)
   })

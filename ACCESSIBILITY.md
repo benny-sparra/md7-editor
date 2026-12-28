@@ -58,7 +58,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
   or the button again closes it and returns focus to the button. When the active set isn't on a card yet, or has
   changed since it was last applied, the button says so in its accessible description as well as
-  in text (windows narrower than 640px keep only the description). The Home screen welcomes you beside a drawing of the MD-7 whose pads play the active set: click them, use the same computer keys as Pads, or tab to them as one toolbar moved with the arrow keys, `Home` and `End`, where `Enter` or `Space` plays the pad and the drawing outlines the one with focus. Each is named for its note and sample, and the drawing itself is hidden from assistive technology. The drawing sways slowly and has a button to pause it; with reduced motion it holds still, and a struck pad only lights. Home then lists every set as an item with its sample count, last update, and how many slots and pads it fills (each set's record is decoration, and turns only while you point at its item; the gauges are a definition list, so each count is read with its name); its radio buttons are one tab stop that picks the active set with the arrow keys. Each item has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete, and for the active set Apply to card and Versions first. The active set also has an Apply to card button and, when it has problems, a button giving their number that shows or hides the list and says whether it is expanded. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
+  in text (windows narrower than 640px keep only the description). The Home screen welcomes you beside a drawing of the MD-7 whose pads play the active set: click them, use the same computer keys as Pads, or tab to them as one toolbar moved with the arrow keys, `Home` and `End`, where `Enter` or `Space` plays the pad and the drawing outlines the one with focus. Each is named for its note and sample, and the drawing itself is hidden from assistive technology. The drawing sways slowly and has a button to pause it; with reduced motion it holds still, and a struck pad only lights. Home then lists every set as an item with its sample count, last update, and how many slots and pads it fills (each set's record is decoration, and turns only while you point at its item; the gauges are a definition list, so each count is read with its name); its radio buttons are one tab stop that picks the active set with the arrow keys. Each item has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete, and for the active set Apply to card and Versions first. The active set also has an Apply to card button while it has something to apply and, when it has problems, an icon button named for their number that shows or hides the list and says whether it is expanded. Each item keeps room for its button, so nothing moves as sets are picked. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
   Rename and Duplicate ask for a name in a dialog whose field takes focus, and `Enter` saves.
   Delete asks first, says the set's audio stays in the Library, and focuses the dialog's Close
   button so `Enter` never deletes by accident. Each save keeps a version; Versions opens a dialog
@@ -136,20 +136,24 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   dialog's corner rather than behind it. It keeps its tray and options while closed, and a queue keeps running, so
   opening it again from either screen finds them as they were. Once files are in, the list behind
   it turns to Just imported with the newest chosen.
-- **Sets on a card.** Under the sets, Home lists the sets on the open card with each one's sample
-  count and which is active, in words; New set's menu has Open card. Each other set has a
-  Make active button named for it, which asks first in a dialog that starts on Close. Once
-  written, focus moves to the status line saying which set is active. The header's list of sets and
-  Home's also say "On card" or "Active on card" in text, "On MD-7" or "Active on MD-7" over USB,
-  with "On card, edited", "On MD-7, edited" or "Active, edited" when the two copies differ; the set
-  switcher's button has the same words for the active set as its description.
-- **Drift.** When the set the card or MD-7 plays differs from the browser's copy, its row says so
-  in words, and a line under the list gives the number of differences and which side changed. Its
-  buttons are Update set, Save as new set and Revert, or Apply to card when only the browser's copy
-  changed. Update set asks first in a dialog that starts on Close, then moves focus to the status
-  line. The line appears without being announced.
+- **Sets on a card.** With a card open, each set in Home's list says in words how it stands on the
+  card: "On card", "Active on card" or "Not on card", and "On MD-7" and so on over USB, with
+  "On card, edited", "On MD-7, edited" or which side changed when the two copies differ. Sets only on
+  the card follow in the same list, dashed and marked "Only on card" in text; they have no radio
+  button or menu, as they can't be edited here. A set on the card that isn't the active one has a
+  Make active button named for it, which asks first in a dialog that starts on Close. Once written, a
+  status says which set is active and focus moves to that set's radio button, or its name if it's
+  only on the card. The header's list of sets has the same words, and the set switcher's button has
+  them for the active set as its description. A menu in the panel's header names the open card, or
+  says "MD-7 connected", and holds Close card or Disconnect.
+- **Drift.** When the set the card or MD-7 plays differs from the browser's copy, its item says so
+  in words, with a note that opens on hover, focus or a press and gives the number of differences
+  and which side changed. If only the card changed, its button is Update set, and its menu has
+  Revert; its menu has Update set and Save as new set whenever the card changed. Update set asks
+  first in a dialog that starts on Close, then a status says it's done and focus moves to the set's
+  radio button. The words change without being announced.
 - **The MD-7's card over USB.** After Open card, New set's menu has Open MD-7's card over USB
-  (and, once it's open, its panel has a Disconnect button). Apply to card's first dialog has a Send over USB button beside Choose card;
+  (and, once it's open, the panel's menu has Disconnect). Apply to card's first dialog has a Send over USB button beside Choose card;
   focus still starts on Choose card. A missing port, a refused permission, a cable pulled out
   and a sync the MD-7 stopped each show as an alert in words. Over USB the apply dialog says only
   the files that differ are sent, and hides the removal checkbox, saying why. While it sends,

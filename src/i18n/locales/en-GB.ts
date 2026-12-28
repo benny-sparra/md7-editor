@@ -664,12 +664,18 @@ const enGB = {
         onChanged: 'On card, edited',
         active: 'Active on card',
         activeChanged: 'Active, edited',
+        off: 'Not on card',
+        only: 'Only on card',
+        onlyActive: 'Active, only on card',
       },
       device: {
         on: 'On MD-7',
         onChanged: 'On MD-7, edited',
         active: 'Active on MD-7',
         activeChanged: 'Active, edited',
+        off: 'Not on MD-7',
+        only: 'Only on MD-7',
+        onlyActive: 'Active, only on MD-7',
       },
     },
     switcher: {
@@ -692,6 +698,7 @@ const enGB = {
     openDemo: 'Open demo card',
     opening: 'Opening…',
     close: 'Close card',
+    current: 'Card: {{card}}',
     openAnother: 'Open another card',
     actions: 'Card actions',
     rescan: 'Rescan',
@@ -730,7 +737,7 @@ const enGB = {
     },
     usb: {
       connect: 'Open MD-7’s card over USB',
-      connected: 'Connected to your MD-7 over USB.',
+      connected: 'MD-7 connected',
       disconnect: 'Disconnect',
     },
     apply: {
@@ -814,7 +821,6 @@ const enGB = {
           both: 'Active, differs from this browser',
         },
       },
-      other: 'Differs from this browser',
       summary_one: '{{name}}: {{count}} difference.',
       summary_other: '{{name}}: {{count}} differences.',
       side: {
@@ -847,13 +853,9 @@ const enGB = {
       },
     },
     sets: {
-      title: 'Sets on {{card}}',
       usbBody:
         'Or, with your MD-7 connected by USB and USB MIDI switched on, work with the card that’s in it.',
       open: 'Open card',
-      list: 'Sets on the card',
-      none: 'This card doesn’t list any sets yet. Applying a set starts the list.',
-      active: 'Active',
       activeChanged: 'Active, changed on the card',
       makeActive: 'Make active',
       makeActiveLabel: 'Make {{name}} active',

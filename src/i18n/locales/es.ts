@@ -686,12 +686,18 @@ export default {
         onChanged: 'En la tarjeta, editado',
         active: 'Activo en la tarjeta',
         activeChanged: 'Activo, editado',
+        off: 'No está en la tarjeta',
+        only: 'Solo en la tarjeta',
+        onlyActive: 'Activo, solo en la tarjeta',
       },
       device: {
         on: 'En el MD-7',
         onChanged: 'En el MD-7, editado',
         active: 'Activo en el MD-7',
         activeChanged: 'Activo, editado',
+        off: 'No está en el MD-7',
+        only: 'Solo en el MD-7',
+        onlyActive: 'Activo, solo en el MD-7',
       },
     },
     switcher: {
@@ -715,6 +721,7 @@ export default {
     openDemo: 'Abrir tarjeta de demostración',
     opening: 'Abriendo…',
     close: 'Cerrar tarjeta',
+    current: 'Tarjeta: {{card}}',
     openAnother: 'Abrir otra tarjeta',
     actions: 'Acciones de la tarjeta',
     rescan: 'Volver a leer',
@@ -754,7 +761,7 @@ export default {
     },
     usb: {
       connect: 'Abrir la tarjeta del MD-7 por USB',
-      connected: 'Conectado a tu MD-7 por USB.',
+      connected: 'MD-7 conectado',
       disconnect: 'Desconectar',
     },
     apply: {
@@ -840,7 +847,6 @@ export default {
           both: 'Activo, distinto de este navegador',
         },
       },
-      other: 'Distinto de este navegador',
       summary_one: '{{name}}: {{count}} diferencia.',
       summary_other: '{{name}}: {{count}} diferencias.',
       side: {
@@ -876,13 +882,9 @@ export default {
       },
     },
     sets: {
-      title: 'Sets en {{card}}',
       usbBody:
         'O bien, con tu MD-7 conectado por USB y USB MIDI activado, trabaja con la tarjeta que tiene dentro.',
       open: 'Abrir tarjeta',
-      list: 'Sets de la tarjeta',
-      none: 'Esta tarjeta todavía no tiene una lista de sets. La lista empieza al aplicar uno.',
-      active: 'Activo',
       activeChanged: 'Activo, cambiado en la tarjeta',
       makeActive: 'Activar',
       makeActiveLabel: 'Activar {{name}}',

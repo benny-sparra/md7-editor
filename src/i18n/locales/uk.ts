@@ -696,12 +696,18 @@ export default {
         onChanged: 'На картці, змінено',
         active: 'Активний (SD)',
         activeChanged: 'Активний, змінено',
+        off: 'Немає на картці',
+        only: 'Лише на картці',
+        onlyActive: 'Активний, лише на картці',
       },
       device: {
         on: 'На MD-7',
         onChanged: 'На MD-7, змінено',
         active: 'Активний (MD-7)',
         activeChanged: 'Активний, змінено',
+        off: 'Немає на MD-7',
+        only: 'Лише на MD-7',
+        onlyActive: 'Активний, лише на MD-7',
       },
     },
     switcher: {
@@ -725,6 +731,7 @@ export default {
     openDemo: 'Відкрити демокартку',
     opening: 'Відкриття…',
     close: 'Закрити картку',
+    current: 'Картка: {{card}}',
     openAnother: 'Відкрити іншу картку',
     actions: 'Дії з карткою',
     rescan: 'Прочитати знову',
@@ -765,7 +772,7 @@ export default {
     },
     usb: {
       connect: 'Відкрити картку MD-7 через USB',
-      connected: 'Підключено до вашого MD-7 через USB.',
+      connected: 'MD-7 підключено',
       disconnect: 'Відключити',
     },
     apply: {
@@ -856,7 +863,6 @@ export default {
           both: 'Активний, відрізняється від цього браузера',
         },
       },
-      other: 'Відрізняється від цього браузера',
       summary_one: '{{name}}: {{count}} відмінність.',
       summary_few: '{{name}}: {{count}} відмінності.',
       summary_many: '{{name}}: {{count}} відмінностей.',
@@ -893,13 +899,9 @@ export default {
       },
     },
     sets: {
-      title: 'Сети на {{card}}',
       usbBody:
         'Або, якщо MD-7 підключено через USB і ввімкнено USB MIDI, працюйте з карткою, що в ньому.',
       open: 'Відкрити картку',
-      list: 'Сети на картці',
-      none: 'На цій картці ще немає списку сетів. Він з’явиться, коли ви застосуєте сет.',
-      active: 'Активний',
       activeChanged: 'Активний, змінено на картці',
       makeActive: 'Зробити активним',
       makeActiveLabel: 'Зробити {{name}} активним',

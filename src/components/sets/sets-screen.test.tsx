@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '@/App'
+import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { setFromCard } from '@/hooks/test/set-harness'
 import { DeviceProvider } from '@/lib/device/device-provider'
@@ -145,6 +146,31 @@ describe('SetsScreen', () => {
       'Open card',
       'Open MD-7’s card over USB',
     ])
+  })
+
+  it('keeps to Your sets under the welcome with a card open, its checks inside the panel', async () => {
+    const device = fakeDevice({
+      card: new MemoryCardStore(brokenCard().files),
+      seedSet: true,
+    })
+    const list = await renderSets(device)
+    const checks = await screen.findByRole('region', { name: 'Card checks' }, { timeout: 5000 })
+    expect(list.closest('section')!.contains(checks)).toBe(true)
+    expect(
+      within(screen.getByRole('main'))
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['Welcome to the MD-7 Editor', 'Your sets'])
+  })
+
+  it('has Apply to card only on the set picked', async () => {
+    const list = await renderSets(await twoSets())
+    const user = userEvent.setup()
+    await waitFor(() => expect(radio('typical').checked).toBe(true))
+    const apply = () => within(list).getByRole('button', { name: 'Apply to card' }).closest('li')
+    expect(apply()).toBe(radio('typical').closest('li'))
+    await user.click(radio('Empty'))
+    await waitFor(() => expect(apply()).toBe(radio('Empty').closest('li')))
   })
 
   it('shows and hides the active set’s problems in its item, from the keyboard', async () => {

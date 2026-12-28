@@ -651,12 +651,18 @@ export default {
         onChanged: '在存储卡上，已更改',
         active: '存储卡当前套组',
         activeChanged: '当前套组，已更改',
+        off: '不在存储卡上',
+        only: '仅在存储卡上',
+        onlyActive: '当前套组，仅在存储卡上',
       },
       device: {
         on: '在 MD-7 上',
         onChanged: '在 MD-7 上，已更改',
         active: 'MD-7 当前套组',
         activeChanged: '当前套组，已更改',
+        off: '不在 MD-7 上',
+        only: '仅在 MD-7 上',
+        onlyActive: '当前套组，仅在 MD-7 上',
       },
     },
     switcher: {
@@ -679,6 +685,7 @@ export default {
     openDemo: '打开演示存储卡',
     opening: '正在打开…',
     close: '关闭存储卡',
+    current: '存储卡：{{card}}',
     openAnother: '打开其他存储卡',
     actions: '存储卡操作',
     rescan: '重新读取',
@@ -716,7 +723,7 @@ export default {
     },
     usb: {
       connect: '通过 USB 打开 MD-7 的存储卡',
-      connected: '已通过 USB 连接到你的 MD-7。',
+      connected: 'MD-7 已连接',
       disconnect: '断开连接',
     },
     apply: {
@@ -791,7 +798,6 @@ export default {
           both: '当前套组，与此浏览器不同',
         },
       },
-      other: '与此浏览器不同',
       summary_other: '{{name}}：{{count}} 处差异。',
       side: {
         card: {
@@ -825,12 +831,8 @@ export default {
       },
     },
     sets: {
-      title: '{{card}} 上的套组',
       usbBody: '如果 MD-7 已通过 USB 连接并打开了 USB MIDI，也可以直接使用机内的存储卡。',
       open: '打开存储卡',
-      list: '存储卡上的套组',
-      none: '此存储卡还没有套组列表。应用套组后就会有。',
-      active: '当前',
       activeChanged: '当前套组，存储卡上已更改',
       makeActive: '设为当前',
       makeActiveLabel: '将 {{name}} 设为当前套组',
