@@ -7,8 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
-import { findMd7Inputs } from '@/lib/midi/detect'
-import type { MidiInputInfo } from '@/lib/midi/midi-access'
+import { connectedUsbPort } from '@/lib/midi/detect'
 import { createParamSync, type ParamSnapshot, type ParamSync } from '@/lib/params/sync'
 import type { ParamDef } from '@/lib/params/types'
 import { shareMd7 } from '@/lib/sysex/shared'
@@ -29,17 +28,12 @@ const connecting = (): Link => ({
   snapshot: { values: new Map(), problem: null },
 })
 
-/** Only the USB port: the parameter commands aren't offered to Bluetooth hosts. */
-const usbPort = (ports: readonly MidiInputInfo[]) =>
-  findMd7Inputs(ports).find((port) => port.transport === 'usb' && port.input.state === 'connected')
-    ?.input.id
-
 /** Pages from this one on came after the first firmware with parameters. */
 const FIRST_LATER_PAGE = 2
 
 export function useParams(pages: readonly number[], monitor: MonitorState) {
   const device = useDevice()
-  const inputId = monitor.access === 'ready' ? usbPort(monitor.inputs) : undefined
+  const inputId = monitor.access === 'ready' ? connectedUsbPort(monitor.inputs) : undefined
   const [link, setLink] = useState(connecting)
   const [attempt, setAttempt] = useState(0)
   const syncRef = useRef<ParamSync | null>(null)
@@ -58,7 +52,7 @@ export function useParams(pages: readonly number[], monitor: MonitorState) {
     }
     void (async () => {
       const midi = await device.requestMidi()
-      const outputId = usbPort(midi.outputs())
+      const outputId = connectedUsbPort(midi.outputs())
       if (!live) return
       if (outputId === undefined) {
         change({ status: 'failed', error: 'device.not-connected' })

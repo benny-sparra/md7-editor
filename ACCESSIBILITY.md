@@ -283,7 +283,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   control that opened them. Progress is announced as a status, and errors as alerts. On Home,
   Pads, Samples and Synth these show as toasts in the bottom corner, so the page never shifts
   under you: errors and warnings stay until dismissed, and results that go by themselves wait while
-  the pointer or focus is on them. Inside a dialog, such as the sample editor, they stay in the
+  the pointer or focus is on them. On any screen, one says when a connected MD-7's firmware is too
+  old for the editor, with a link to update it. Inside a dialog, such as the sample editor, they stay in the
   dialog, where they can be reached. Decorative
   discs and the MD-7 wireframe are hidden from assistive technology.
 - **Colour and contrast.** Text meets 4.5:1, and the focus ring, the edges of text fields and
