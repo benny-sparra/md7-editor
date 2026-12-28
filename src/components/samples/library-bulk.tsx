@@ -96,11 +96,13 @@ export function LibraryBulk({
     start('add')
     let added = 0
     const queue = [...(free ?? [])]
-    for (const sample of targets) {
-      const slot = queue.shift()
-      if (slot === undefined) break
-      if (await slotActions.assignSample(slot, sample.id)) added++
-    }
+    await slotActions.asOneStep(async () => {
+      for (const sample of targets) {
+        const slot = queue.shift()
+        if (slot === undefined) break
+        if (await slotActions.assignSample(slot, sample.id)) added++
+      }
+    })
     setDone({ kind: 'added', added, left: count - added })
     setBusy(null)
   }

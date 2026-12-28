@@ -1,7 +1,7 @@
 /**
  * Building a kit from roles (docs/plan/tagging.md §7): fill the 13 keys from a template and a
  * source of tagged Library samples, or swap one key for the next sample of its role. Everything is
- * a Set edit, so it autosaves, validates and can be undone through Set versions.
+ * a Set edit, so it autosaves and validates, and each fill or swap is one step to undo.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -93,7 +93,7 @@ export function useKitFill(set: SetController, slotActions: SlotsActions): KitFi
       live = false
     }
   }, [library, files])
-  const { edit } = set.actions
+  const { asOneStep, edit } = set.actions
   const { assignSample } = slotActions
   // Per key, the sample a run of swaps started from and the one it last put there.
   const runs = useRef(new Map<number, { from: string; last: string }>())
@@ -118,19 +118,21 @@ export function useKitFill(set: SetController, slotActions: SlotsActions): KitFi
           : undefined
       const filled: number[] = []
       let next = 0
-      for (const { id, key } of placing) {
-        let slot = slotHolding(info, files, id)
-        if (slot === undefined) {
-          slot = free[next++]
-          if (!(await assignSample(slot, id, folder))) return { filled, complete: false }
+      return asOneStep(async () => {
+        for (const { id, key } of placing) {
+          let slot = slotHolding(info, files, id)
+          if (slot === undefined) {
+            slot = free[next++]
+            if (!(await assignSample(slot, id, folder))) return { filled, complete: false }
+          }
+          const chosen = slot
+          edit((current) => setKitKey(current, key, chosen))
+          filled.push(key)
         }
-        const chosen = slot
-        edit((current) => setKitKey(current, key, chosen))
-        filled.push(key)
-      }
-      return { filled, complete: true }
+        return { filled, complete: true }
+      })
     },
-    [assignSample, edit, files, info, paths],
+    [asOneStep, assignSample, edit, files, info, paths],
   )
 
   const sampleOn = useCallback(
@@ -188,11 +190,13 @@ export function useKitFill(set: SetController, slotActions: SlotsActions): KitFi
       const free = planFreeSlots(info, 1)
       if (typeof free === 'string') return free
       const [slot] = free
-      if (!(await assignSample(slot, next.id, folder))) return null
-      edit((now) => setKitKey(now, key, slot))
-      return next
+      return asOneStep(async () => {
+        if (!(await assignSample(slot, next.id, folder))) return null
+        edit((now) => setKitKey(now, key, slot))
+        return next
+      })
     },
-    [assignSample, edit, files, info, library, paths, sampleOn],
+    [asOneStep, assignSample, edit, files, info, library, paths, sampleOn],
   )
 
   return { candidates, apply, roleOf, swap }

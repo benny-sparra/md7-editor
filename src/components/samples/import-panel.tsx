@@ -183,14 +183,16 @@ export function ImportPanel({
     const queue = [...free]
     const done = new Set(placed)
     const used: number[] = []
-    for (const id of ready) {
-      const slot = queue.shift()
-      if (slot === undefined) break
-      if (await slotActions.assignSample(slot, id)) {
-        done.add(id)
-        used.push(slot)
+    await slotActions.asOneStep(async () => {
+      for (const id of ready) {
+        const slot = queue.shift()
+        if (slot === undefined) break
+        if (await slotActions.assignSample(slot, id)) {
+          done.add(id)
+          used.push(slot)
+        }
       }
-    }
+    })
     setPlaced(done)
     setFilledSlots((current) => [...current, ...used])
     setAdded({ added: used.length, left: ready.length - used.length })

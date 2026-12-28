@@ -7,6 +7,10 @@
  *
  * If the stored Set changed after the edits were begun (another tab saved it), they don't replace
  * it: they are kept as a version and reported as a `conflict`.
+ *
+ * Edits can be undone and redone (`@/lib/sets/set-history`), as edits themselves, so they save the
+ * same way. The history is for the Set as it stands: selecting another Set, or the stored Set
+ * changing from elsewhere, clears it.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -19,6 +23,18 @@ import { validate } from '@/lib/card/validate'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { manifestPaths } from '@/lib/sets/plan-apply'
+import {
+  contentKey,
+  EMPTY_HISTORY,
+  recordEdit,
+  redoStep,
+  undoStep,
+  usedFiles,
+  type ControlUse,
+  type SetChange,
+  type SetContent,
+  type SetHistory,
+} from '@/lib/sets/set-history'
 import type { SetId, SetRecord, SetStore, SetVersion } from '@/lib/sets/types'
 import type { WavInfo } from '@/lib/wav/types'
 import { WorkspaceError } from '@/lib/workspace/errors'
@@ -65,14 +81,30 @@ export interface SetState {
   /** There are edits not saved yet. */
   dirty: boolean
   saving: boolean
+  /** What `undo` would take back, or null when there's nothing to undo. */
+  undo: SetChange | null
+  /** What `redo` would make again. */
+  redo: SetChange | null
   /** Reads a card path's audio from the Library sample the Set binds it to. */
   source: AudioSource
   error: { action: SetAction; code: DeviceErrorCode } | null
 }
 
 export interface SetActions {
-  /** Applies one of the `model.ts` edits. Throws its `RangeError` for bad arguments. */
-  edit: (change: (info: LoadInfo) => LoadInfo) => void
+  /**
+   * Applies one of the `model.ts` edits. Throws its `RangeError` for bad arguments. Given the
+   * control it came from, a run of edits from that control is one step to undo.
+   */
+  edit: (change: (info: LoadInfo) => LoadInfo, from?: ControlUse) => void
+  /** Makes every edit until `run` is done one step to undo. */
+  asOneStep: <T>(run: () => Promise<T>) => Promise<T>
+  /**
+   * Takes back the last edit, and says what it was. Null when there's nothing to undo, or an action
+   * of several edits is still running.
+   */
+  undo: () => SetChange | null
+  /** Makes the last undone edit again. */
+  redo: () => SetChange | null
   /**
    * Says which Library sample a card path holds. Bindings for paths the manifest doesn't use are
    * dropped when the Set is saved, so bind a path in the same turn as the edit that uses it.
@@ -89,19 +121,13 @@ interface Pending {
   id: SetId
   info: LoadInfo
   files: Record<string, string>
-  /** `content()` of the Set the edits were begun on. */
+  /** `contentKey()` of the Set the edits were begun on. */
   from: string
   /** Saved to the store, but the stored Set the hook has may not show it yet. */
   saved: boolean
   /** `updatedAt` it was saved with. */
   updatedAt?: number
 }
-
-const content = (info: LoadInfo, files: Readonly<Record<string, string>>) =>
-  JSON.stringify([
-    serialiseLoadInfo(info),
-    Object.entries(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-  ])
 
 const isConflict = (failure: unknown) =>
   failure instanceof WorkspaceError && failure.code === 'conflict'
@@ -110,7 +136,7 @@ const isConflict = (failure: unknown) =>
 async function keepNewer(store: SetStore, mine: SetRecord, theirs: SetRecord) {
   const written = await store.get(mine.id)
   // Written again since: that write stands, and both of these are in the versions.
-  if (!written || content(written.info, written.files) !== content(mine.info, mine.files)) return
+  if (!written || contentKey(written) !== contentKey(mine)) return
   const updatedAt = written.updatedAt + 1
   try {
     await store.put({ ...written, info: theirs.info, files: theirs.files, updatedAt })
@@ -119,16 +145,20 @@ async function keepNewer(store: SetStore, mine: SetRecord, theirs: SetRecord) {
   }
 }
 
-/** `files` without paths the manifest no longer uses. */
-function usedFiles(info: LoadInfo, files: Readonly<Record<string, string>>) {
-  const used = new Map<string, string>()
-  for (const path of manifestPaths(info)) {
-    const key = path.toLowerCase()
-    const id = ownValue(files, key)
-    if (id !== undefined) used.set(key, id)
-  }
-  return Object.fromEntries(used)
+/** The history, and the Set it is for: its id and `contentKey()`. */
+interface Tracked {
+  id: SetId | null
+  key: string
+  history: SetHistory
 }
+
+const UNTRACKED: Tracked = { id: null, key: '', history: EMPTY_HISTORY }
+
+/** A Set as it would be saved. */
+const asSaved = ({ info, files }: SetContent): SetContent => ({
+  info,
+  files: usedFiles({ info, files }),
+})
 
 export function useSet(
   sets: SetsController,
@@ -149,10 +179,20 @@ export function useSet(
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // The save in flight, so a flush waits for it rather than saving the same edits twice.
   const inFlight = useRef<Promise<boolean> | null>(null)
+  const [tracked, setTrackedState] = useState(UNTRACKED)
+  const trackedRef = useRef(UNTRACKED)
+  // The action `asOneStep` is running, if any, and how many it has run.
+  const group = useRef<number | undefined>(undefined)
+  const groups = useRef(0)
 
   const setPending = useCallback((next: Pending | null) => {
     pendingRef.current = next
     setPendingState(next)
+  }, [])
+
+  const setTracked = useCallback((next: Tracked) => {
+    trackedRef.current = next
+    setTrackedState(next)
   }, [])
 
   /** The active Set's manifest and files as they stand, edits included. */
@@ -176,9 +216,9 @@ export function useSet(
             if (pendingRef.current === edits) setPending(null)
             return false
           }
-          const files = usedFiles(edits.info, edits.files)
-          const saved = content(edits.info, files)
-          const theirs = content(stored.info, stored.files)
+          const files = usedFiles(edits)
+          const saved = contentKey({ info: edits.info, files })
+          const theirs = contentKey(stored)
           const outdated = theirs !== edits.from && theirs !== saved
           const updatedAt = Math.max(Date.now(), stored.updatedAt + 1)
           // Built on the stored Set, so a rename or an apply recorded meanwhile is kept. The store
@@ -238,24 +278,41 @@ export function useSet(
 
   /** What edits made now are begun on: unsaved ones keep theirs. */
   const basis = useCallback((now: NonNullable<ReturnType<typeof current>>) => {
-    return 'from' in now && !now.saved ? now.from : content(now.info, now.files)
+    return 'from' in now && !now.saved ? now.from : contentKey(now)
+  }, [])
+
+  /** The history, if it is for the Set as it stands. */
+  const historyOf = useCallback((id: SetId, now: SetContent) => {
+    const { id: trackedId, key, history } = trackedRef.current
+    return trackedId === id && key === contentKey(asSaved(now)) ? history : EMPTY_HISTORY
   }, [])
 
   const change = useCallback(
-    (next: (now: { info: LoadInfo; files: Record<string, string> }) => Partial<Pending>) => {
+    (next: (now: SetContent) => Partial<SetContent>, control?: ControlUse) => {
       const now = current()
       if (!now) return
-      const files = { ...now.files }
-      const changed = next({ ...now, files })
-      const from = basis(now)
-      setPending({ id: now.id, info: now.info, files, from, saved: false, ...changed })
+      const before = { info: now.info, files: now.files }
+      const after = { ...before, ...next(before) }
+      const history = recordEdit(historyOf(now.id, before), asSaved(before), asSaved(after), {
+        ...control,
+        group: group.current,
+        at: Date.now(),
+      })
+      setTracked({ id: now.id, key: contentKey(asSaved(after)), history })
+      setPending({
+        id: now.id,
+        info: after.info,
+        files: { ...after.files },
+        from: basis(now),
+        saved: false,
+      })
       schedule()
     },
-    [basis, current, schedule, setPending],
+    [basis, current, historyOf, schedule, setPending, setTracked],
   )
 
   const edit = useCallback<SetActions['edit']>(
-    (apply) => change(({ info }) => ({ info: apply(info) })),
+    (apply, from) => change(({ info }) => ({ info: apply(info) }), from),
     [change],
   )
 
@@ -265,20 +322,53 @@ export function useSet(
     [change],
   )
 
+  const asOneStep = useCallback<SetActions['asOneStep']>(async (run) => {
+    // Inside another, it is part of that one's step.
+    if (group.current !== undefined) return run()
+    group.current = ++groups.current
+    try {
+      return await run()
+    } finally {
+      group.current = undefined
+    }
+  }, [])
+
+  /** Reads again the samples `files` brings back: one may have left the Library since. */
+  const rereadSamples = useCallback((from: SetContent['files'], files: SetContent['files']) => {
+    const kept = new Set(Object.values(from))
+    const back = new Set(Object.values(files).filter((id) => !kept.has(id)))
+    if (back.size === 0) return
+    setSamples((known) => new Map([...known].filter(([id]) => !back.has(id))))
+  }, [])
+
+  const travel = useCallback(
+    (step: typeof undoStep) => {
+      const now = current()
+      if (!now || group.current !== undefined) return null
+      const moved = step(historyOf(now.id, now))
+      if (!moved) return null
+      const { info, files } = moved.content
+      setTracked({ id: now.id, key: contentKey(moved.content), history: moved.history })
+      rereadSamples(now.files, files)
+      setPending({ id: now.id, info, files: { ...files }, from: basis(now), saved: false })
+      schedule()
+      return moved.change
+    },
+    [basis, current, historyOf, rereadSamples, schedule, setPending, setTracked],
+  )
+
+  const undo = useCallback(() => travel(undoStep), [travel])
+  const redo = useCallback(() => travel(redoStep), [travel])
+
   const restore = useCallback(
     async (version: SetVersion) => {
       const now = current()
       if (!now || version.setId !== now.id) return false
-      setPending({
-        from: basis(now),
-        id: version.setId,
-        info: structuredClone(version.info),
-        files: { ...version.files },
-        saved: false,
-      })
+      rereadSamples(now.files, version.files)
+      change(() => ({ info: structuredClone(version.info), files: version.files }))
       return flush()
     },
-    [basis, current, flush, setPending],
+    [change, current, flush, rereadSamples],
   )
 
   // Switching Sets saves the edits of the one being left; they carry their own Set id.
@@ -293,7 +383,7 @@ export function useSet(
     if (
       !base ||
       base.id !== pending.id ||
-      content(base.info, base.files) === content(pending.info, pending.files) ||
+      contentKey(base) === contentKey(pending) ||
       base.updatedAt > (pending.updatedAt ?? 0)
     ) {
       setPending(null)
@@ -341,6 +431,13 @@ export function useSet(
     if (pending && pending.id === base.id) return pending
     return { id: base.id, info: base.info, files: base.files }
   }, [base, pending])
+
+  // Another Set, or the stored one changed from elsewhere: its steps no longer lead anywhere.
+  useEffect(() => {
+    if (tracked.id === null) return
+    if (now?.id !== tracked.id || contentKey(asSaved(now)) !== tracked.key) setTracked(UNTRACKED)
+  }, [now, tracked, setTracked])
+
   const info = now?.info ?? null
   const files = useMemo(() => now?.files ?? {}, [now])
 
@@ -451,12 +548,14 @@ export function useSet(
     versions,
     dirty: Boolean(pending && !pending.saved && pending.id === base?.id),
     saving,
+    undo: tracked.history.past.at(-1)?.change ?? null,
+    redo: tracked.history.future.at(-1)?.change ?? null,
     source,
     error,
   }
   const actions = useMemo<SetActions>(
-    () => ({ edit, bindSample, restore, flush, clearError }),
-    [edit, bindSample, restore, flush, clearError],
+    () => ({ edit, asOneStep, undo, redo, bindSample, restore, flush, clearError }),
+    [edit, asOneStep, undo, redo, bindSample, restore, flush, clearError],
   )
   return { state, actions }
 }

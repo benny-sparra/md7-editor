@@ -1,6 +1,7 @@
 /**
  * Puts Library samples into free slots and onto consecutive kit keys (docs/plan/loop-slicing.md
- * §6.4), as Set edits, so they share its autosave and validation and Apply copies the files.
+ * §6.4), as Set edits, so they share its autosave and validation and Apply copies the files. All of
+ * them are one step to undo.
  */
 import { useCallback } from 'react'
 
@@ -40,7 +41,7 @@ export function usePlaceOnKit(
   slotActions: SlotsActions,
 ): (sampleIds: readonly string[], options?: PlaceOptions) => Promise<PlaceResult | PlaceIssueCode> {
   const { info } = set.state
-  const { edit } = set.actions
+  const { asOneStep, edit } = set.actions
   const { assignSample } = slotActions
 
   return useCallback(
@@ -48,15 +49,17 @@ export function usePlaceOnKit(
       const plan = planKitPlacement(info, sampleIds.length, firstKey)
       if (typeof plan === 'string') return plan
       const placed: Placement[] = []
-      for (const [index, sampleId] of sampleIds.entries()) {
-        const slot = plan.slots[index]
-        const key = plan.keys[index]
-        if (!(await assignSample(slot, sampleId, folder))) return { placed, complete: false }
-        edit((current) => setKitKey(current, key, slot))
-        placed.push({ sampleId, slot, key })
-      }
-      return { placed, complete: true }
+      return asOneStep(async () => {
+        for (const [index, sampleId] of sampleIds.entries()) {
+          const slot = plan.slots[index]
+          const key = plan.keys[index]
+          if (!(await assignSample(slot, sampleId, folder))) return { placed, complete: false }
+          edit((current) => setKitKey(current, key, slot))
+          placed.push({ sampleId, slot, key })
+        }
+        return { placed, complete: true }
+      })
     },
-    [assignSample, edit, info],
+    [asOneStep, assignSample, edit, info],
   )
 }

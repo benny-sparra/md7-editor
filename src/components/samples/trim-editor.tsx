@@ -29,6 +29,7 @@ import type { WavInfo } from '@/lib/wav/types'
 import { cn } from '@/lib/utils'
 import { formatNumber, framesToMs } from '@/components/format'
 import { errorMessage } from '@/components/messages'
+import { UndoButtons, useUndoKeys, type SetUndo } from '@/components/sets/set-undo'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button, Notice, inputClass, labelClass } from '@/components/ui/controls'
 import { InfoTip } from '@/components/ui/info-tip'
@@ -54,6 +55,8 @@ interface TrimEditorProps {
   rows: SlotsState['rows']
   actions: SlotsActions
   audition: AuditionController
+  /** Undo and redo for this slot's trim and tuning. */
+  undo: SetUndo
   onClose: () => void
   /**
    * Set to this editor's close, which asks first when an audio edit isn't saved: for the dialog's
@@ -71,6 +74,7 @@ export function TrimEditor({
   rows,
   actions,
   audition,
+  undo,
   onClose,
   closeRef,
   onTagged,
@@ -82,6 +86,8 @@ export function TrimEditor({
     rows.find((row) => row.slot === record.slot)?.displayName ??
     record.file.slice(record.file.lastIndexOf('/') + 1)
   const [tab, setTab] = useState<Tab>('trim')
+  // Edit audio has its own undo.
+  useUndoKeys(undo, tab === 'trim')
   const [loop, setLoop] = useState(readLoop)
   // The edit tab loads the audio when first opened, then stays mounted so its draft survives.
   const [editOpened, setEditOpened] = useState(false)
@@ -112,12 +118,20 @@ export function TrimEditor({
       ? Math.min(Math.max(0, Math.round(frame)), end - 1)
       : Math.min(Math.max(record.start + 1, Math.round(frame)), frames)
 
-  const commit = (marker: Marker, frame: number) => {
+  // The press on a tuning disc under way, so all of its drag is one step to undo.
+  const press = useRef<number>(undefined)
+  const from = (control: string) => ({
+    control: `${record.slot} ${control}`,
+    press: press.current,
+  })
+
+  const commit = (marker: Marker, frame: number, dragged?: number) => {
     const value = clampFor(marker, frame)
+    const use = { ...from(marker), press: dragged }
     try {
-      if (marker === 'start') actions.trim(record.slot, value, record.end)
+      if (marker === 'start') actions.trim(record.slot, value, record.end, use)
       // Dragging to the last frame stores 0, the firmware's "end of file".
-      else actions.trim(record.slot, record.start, value >= frames ? 0 : value)
+      else actions.trim(record.slot, record.start, value >= frames ? 0 : value, use)
     } catch (error) {
       // A slot with no frames can't be trimmed; validation already says why.
       if (!(error instanceof RangeError)) throw error
@@ -140,9 +154,9 @@ export function TrimEditor({
       if (drag?.marker !== marker) return
       setDrag({ marker, frame: clampFor(marker, frameAt(event.clientX)) })
     },
-    onPointerUp: () => {
+    onPointerUp: (event: PointerEvent<HTMLDivElement>) => {
       if (drag?.marker !== marker) return
-      commit(marker, drag.frame)
+      commit(marker, drag.frame, event.timeStamp)
       setDrag(null)
     },
     onPointerCancel: () => setDrag(null),
@@ -343,6 +357,7 @@ export function TrimEditor({
             onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])}
             icon={<ZoomIn size={16} aria-hidden />}
           />
+          <UndoButtons undo={undo} quiet />
           <div className="ml-auto flex items-center gap-2">
             <LoopToggle loop={loop} onChange={changeLoop} />
             <InfoTip label={t('trim.keyboardHelp')}>{t('trim.keyboardHint')}</InfoTip>
@@ -420,18 +435,43 @@ export function TrimEditor({
                   semitones,
                   LIMITS.tuneSemitones,
                   (value: number) =>
-                    actions.tune(record.slot, clampSemitones(value), clampCents(cents)),
+                    actions.tune(
+                      record.slot,
+                      clampSemitones(value),
+                      clampCents(cents),
+                      from('semitones'),
+                    ),
                 ],
                 [
                   'cents',
                   cents,
                   LIMITS.tuneCents,
                   (value: number) =>
-                    actions.tune(record.slot, clampSemitones(semitones), clampCents(value)),
+                    actions.tune(
+                      record.slot,
+                      clampSemitones(semitones),
+                      clampCents(value),
+                      from('cents'),
+                    ),
                 ],
               ] as const
             ).map(([which, value, limit, change]) => (
-              <div key={which} className="flex items-center gap-3">
+              <div
+                key={which}
+                className="flex items-center gap-3"
+                onPointerDownCapture={(event) => {
+                  press.current = event.timeStamp
+                }}
+                onPointerUp={() => {
+                  press.current = undefined
+                }}
+                onPointerCancel={() => {
+                  press.current = undefined
+                }}
+                onKeyDownCapture={() => {
+                  press.current = undefined
+                }}
+              >
                 <Knob
                   id={`${headingId}-${which}`}
                   size={48}

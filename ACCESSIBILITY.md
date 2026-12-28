@@ -22,7 +22,12 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   described by how to fill it. The computer keyboard still
   chooses and plays the pads from the dialog, and leaving a pad with an unsaved audio edit asks first. Samples
   go on a key by dragging a tile from the sample list, or without dragging by choosing the key
-  and then activating a tile. Import…, over the list, opens the Import dialog the Samples screen
+  and then activating a tile. Undo and Redo, two buttons over the list on Pads and Samples, take
+  back and remake changes to the set; each is described by the change it would make, or by why
+  there's none, and stays focusable then. `Ctrl` or `Command` + `Z` does the same (with `Shift`, or
+  `Ctrl` + `Y`, redoes) except in a text field, a menu or another dialog. A status says what was
+  undone or redone. A slot's Trim and tune tab has its own pair, for that slot's trim and tuning
+  only. A whole drag, or a run of key presses on one control, is one step. Import…, over the list, opens the Import dialog the Samples screen
   uses too, and audio dragged onto the screen opens it as well. On Pads its steps say new samples
   go straight into free slots, and they do once each batch finishes, skipping any the Set already
   has; a toast in the dialog says how many went in. The list then shows every sample, unfiltered. While the Set has no

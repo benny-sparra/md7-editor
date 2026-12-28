@@ -45,7 +45,10 @@ const actions = (): ImportActions => ({
 })
 
 const slotActions = (): SlotsActions =>
-  ({ assignSample: vi.fn(async () => true) }) as unknown as SlotsActions
+  ({
+    assignSample: vi.fn(async () => true),
+    asOneStep: (run: () => Promise<unknown>) => run(),
+  }) as unknown as SlotsActions
 
 const turntable = (
   card: TurntableTracksState['card'] = 'closed',
