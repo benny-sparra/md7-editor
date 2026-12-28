@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeWav, md7Wav } from '@/test/fixtures/wav'
 import type { WavInfo } from '@/lib/wav/types'
+import { changeSample } from './change-sample'
 import { WorkspaceError } from './errors'
 import { sha256Hex } from './samples-shared'
 import type { SampleLibrary } from './types'
@@ -266,6 +267,27 @@ export function describeSampleLibrary(name: string, make: MakeSampleLibrary) {
       const retagged = await library.update(sample.id, { tags: [...sample.tags, 'DRUMS', 'Snare'] })
       expect(retagged.tags).toEqual(['Kick', 'drums', 'Snare'])
       expect(await library.list({ tags: ['snare'] })).toEqual([retagged])
+    })
+
+    it('keeps every change made at once through changeSample, past one that fails', async () => {
+      const library = await open()
+      const { id } = await library.add(sampleInput(1, { tags: ['a'], music: { bpm: 90 } }))
+      const failure = new Error('bad change')
+      const results = await Promise.allSettled([
+        changeSample(library, id, ({ music }) => ({ music: { ...music, bpm: 99 } })),
+        changeSample(library, id, () => {
+          throw failure
+        }),
+        changeSample(library, id, ({ music }) => ({ music: { ...music, key: { tonic: 9 } } })),
+        changeSample(library, id, ({ tags }) => ({ tags: [...tags, 'b'] })),
+        changeSample(library, id, ({ tags }) => ({ tags: [...tags, 'c'] })),
+      ])
+      expect(results[1]).toEqual({ status: 'rejected', reason: failure })
+      const stored = await library.get(id)
+      expect(stored).toMatchObject({ music: { bpm: 99, key: { tonic: 9 } }, tags: ['a', 'b', 'c'] })
+      expect(results[4]).toEqual({ status: 'fulfilled', value: stored })
+      expect(await changeSample(library, id, () => null)).toBeUndefined()
+      expect(await changeSample(library, 'nope', () => ({ name: 'x' }))).toBeUndefined()
     })
 
     it('reports a missing sample as not-found', async () => {

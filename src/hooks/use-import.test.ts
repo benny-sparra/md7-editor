@@ -383,6 +383,60 @@ describe('useImport', () => {
     })
   })
 
+  describe('several changes to one sample at once', () => {
+    async function renderKick() {
+      const { result, device } = renderImport()
+      const bytes = makeWav({ chunks: [acidChunk({ bpm: 93.5, root: 57 })] })
+      act(() => result.current.actions.add([file('Kick.wav', bytes)], { tags: ['a', 'b', 'c'] }))
+      await settle(result)
+      const id = result.current.state.items[0].sample!.id
+      return { id, actions: result.current.actions, stored: () => device.library.get(id) }
+    }
+
+    it('keeps both a tempo and a key', async () => {
+      const { id, actions, stored } = await renderKick()
+      await act(async () => {
+        await Promise.all([
+          actions.setMusic(id, { bpm: 99 }),
+          actions.setMusic(id, { key: { tonic: 9, minor: true } }),
+        ])
+      })
+      expect((await stored())?.music).toEqual({
+        bpm: 99,
+        key: { tonic: 9, minor: true },
+        oneShot: false,
+      })
+    })
+
+    it('keeps every tag added and taken off', async () => {
+      const { id, actions, stored } = await renderKick()
+      await act(async () => {
+        await Promise.all([
+          actions.tagSamples([id], 'a', false),
+          actions.tagSamples([id], 'b', false),
+          actions.tagSamples([id], 'd', true),
+        ])
+      })
+      expect((await stored())?.tags).toEqual(['c', 'd'])
+    })
+
+    it('ends on the last role chosen', async () => {
+      const { id, actions, stored } = await renderKick()
+      await act(async () => {
+        await Promise.all([actions.setRole([id], 'tom'), actions.setRole([id], null)])
+      })
+      expect(await stored()).not.toHaveProperty('role')
+    })
+
+    it('keeps a role set by hand while the suggested ones are accepted', async () => {
+      const { id, actions, stored } = await renderKick()
+      await act(async () => {
+        await Promise.all([actions.setRole([id], 'tom'), actions.acceptSuggestedRoles()])
+      })
+      expect((await stored())?.role).toBe('tom')
+    })
+  })
+
   it('sets and clears roles, and accepts the suggested ones', async () => {
     const { result, device } = renderImport()
     act(() =>

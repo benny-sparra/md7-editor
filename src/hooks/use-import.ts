@@ -11,6 +11,7 @@ import { convertToMd7, type ConvertOptions } from '@/lib/wav/convert'
 import { md7Playable } from '@/lib/wav/md7-compat'
 import { readWavInfo } from '@/lib/wav/read'
 import type { MusicalKey, WavInfo } from '@/lib/wav/types'
+import { changeSample } from '@/lib/workspace/change-sample'
 import { importedMusic } from '@/lib/workspace/music'
 import { suggestRole, suggestSampleRole } from '@/lib/workspace/roles'
 import { folderTags } from '@/lib/workspace/sample-bundle'
@@ -258,19 +259,20 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
         // in the library is found before spending time converting it.
         const existing = await library.get(await sha256Hex(original))
         if (existing) {
-          const merged = normaliseTags([...existing.tags, ...fileTags])
-          const newRole = role && !existing.role ? { role } : {}
-          // Only what's missing, so a tempo or key set by hand stays.
-          const music = {
-            ...importedMusic(original, stem(source.name), existing.md7.info),
-            ...existing.music,
-          }
-          const newMusic = sameData(music, existing.music ?? {}) ? {} : { music }
-          const sample =
-            merged.length > existing.tags.length || newRole.role || newMusic.music
-              ? await library.update(existing.id, { tags: merged, ...newRole, ...newMusic })
-              : existing
-          patch(id, { status: 'duplicate', sample })
+          const changed = await changeSample(library, existing.id, (sample) => {
+            const merged = normaliseTags([...sample.tags, ...fileTags])
+            const newRole = role && !sample.role ? { role } : {}
+            // Only what's missing, so a tempo or key set by hand stays.
+            const music = {
+              ...importedMusic(original, stem(source.name), sample.md7.info),
+              ...sample.music,
+            }
+            const newMusic = sameData(music, sample.music ?? {}) ? {} : { music }
+            return merged.length > sample.tags.length || newRole.role || newMusic.music
+              ? { tags: merged, ...newRole, ...newMusic }
+              : null
+          })
+          patch(id, { status: 'duplicate', sample: changed ?? existing })
           continue
         }
         const prepared = await prepare(original, options)
@@ -358,13 +360,13 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       let changed = 0
       try {
         for (const id of ids) {
-          const sample = await library.get(id)
-          if (!sample) continue
-          const next = on
-            ? normaliseTags([...sample.tags, ...names])
-            : names.reduce((left, name) => removeTag(left, name), sample.tags)
-          if (next.length === sample.tags.length) continue
-          const updated = await library.update(id, { tags: next })
+          const updated = await changeSample(library, id, (sample) => {
+            const next = on
+              ? normaliseTags([...sample.tags, ...names])
+              : names.reduce((left, name) => removeTag(left, name), sample.tags)
+            return next.length === sample.tags.length ? null : { tags: next }
+          })
+          if (!updated) continue
           // The tray shows each import's sample, so it sees the new tags too.
           setItems((current) =>
             current.map((item) => (item.sample?.id === id ? { ...item, sample: updated } : item)),
@@ -385,10 +387,10 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       let changed = 0
       try {
         for (const id of ids) {
-          const sample = await library.get(id)
-          if (!sample || (sample.role ?? null) === role) continue
-          await library.update(id, { role })
-          changed++
+          const updated = await changeSample(library, id, (sample) =>
+            (sample.role ?? null) === role ? null : { role },
+          )
+          if (updated) changed++
         }
       } catch (failure) {
         setError(toDeviceErrorCode(failure))
@@ -403,14 +405,13 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
     async (id: string, change: MusicChange) => {
       let changed = false
       try {
-        const sample = await library.get(id)
-        if (sample) {
+        const updated = await changeSample(library, id, (sample) => {
           const { bpm, key, ...rest } = { ...sample.music, ...change }
-          await library.update(id, {
+          return {
             music: { ...rest, ...(bpm == null ? {} : { bpm }), ...(key == null ? {} : { key }) },
-          })
-          changed = true
-        }
+          }
+        })
+        changed = updated !== undefined
       } catch (failure) {
         setError(toDeviceErrorCode(failure))
       }
@@ -427,10 +428,13 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
         const wanted = ids && new Set(ids)
         for (const sample of await library.list()) {
           if (wanted && !wanted.has(sample.id)) continue
-          const role = suggestSampleRole(sample)
-          if (!role) continue
-          await library.update(sample.id, { role })
-          changed++
+          if (!suggestSampleRole(sample)) continue
+          // Asked again of the sample as it is by now, so a role set by hand meanwhile stays.
+          const updated = await changeSample(library, sample.id, (now) => {
+            const role = suggestSampleRole(now)
+            return role ? { role } : null
+          })
+          if (updated) changed++
         }
       } catch (failure) {
         setError(toDeviceErrorCode(failure))
