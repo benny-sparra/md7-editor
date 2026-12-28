@@ -8,6 +8,7 @@ import { KIT_FIRST_NOTE, type Issue } from '@/lib/card/types'
 import type { DeviceErrorCode } from '@/lib/device/errors'
 import type { PatchSynthErrorCode } from '@/lib/patches/synth'
 import type { EditIssueCode } from '@/lib/wav/edit'
+import type { MusicalKey } from '@/lib/wav/types'
 import type { ParamSnapshot } from '@/lib/params/sync'
 import type { ParamDef, ParamDisplay } from '@/lib/params/types'
 
@@ -21,9 +22,12 @@ export function tKey(t: TFunction, key: string, options?: Record<string, unknown
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'] as const
 
+/** A note's name without its octave, such as F♯. */
+const pitchName = (note: number) => NOTE_NAMES[((note % 12) + 12) % 12]
+
 /** Scientific pitch name with middle C as C4, as the MD-7 labels its keys: 60 → `C4`. */
 export function noteName(note: number): string {
-  return `${NOTE_NAMES[((note % 12) + 12) % 12]}${Math.floor(note / 12) - 1}`
+  return `${pitchName(note)}${Math.floor(note / 12) - 1}`
 }
 
 /** The key name for kit index `key` (0 = C4 … 12 = C5). */
@@ -93,4 +97,11 @@ export function paramProblem(
   }
   if (problem.code === 'busy') return t('live.busy', { name })
   return t('live.failed', { name, reason: errorMessage(t, `device.${problem.code}`) })
+}
+
+/** A key as text: `A minor`, or just `A` when the scale isn't known. */
+export function musicalKeyName(t: TFunction, { tonic, minor }: MusicalKey): string {
+  const note = pitchName(tonic)
+  if (minor === undefined) return note
+  return minor ? t('music.minorKey', { note }) : t('music.majorKey', { note })
 }

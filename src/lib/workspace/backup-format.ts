@@ -10,8 +10,9 @@ import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { junoFromHex } from '@/lib/patches/juno'
 import { SET_VERSION_LIMIT, type SetRecord, type SetVersion } from '@/lib/sets/types'
 import { checkEdit } from '@/lib/wav/edit'
-import type { EditOp, FrameRange } from '@/lib/wav/types'
+import { BPM_RANGE, type EditOp, type FrameRange, type SampleMusic } from '@/lib/wav/types'
 import { BackupError } from './backup-errors'
+import { copyMusic } from './music'
 import { normaliseTags } from './samples-shared'
 import { SAMPLE_ROLES, type CardSnapshot, type LibrarySample, type PatchMeta } from './types'
 
@@ -23,7 +24,7 @@ const VERSION = 1
 /** A sample, without what restoring works out from its audio: the formats, sizes and hashes. */
 export interface BackupSample extends Pick<
   LibrarySample,
-  'id' | 'name' | 'tags' | 'role' | 'addedAt' | 'derivedFrom'
+  'id' | 'name' | 'tags' | 'role' | 'music' | 'addedAt' | 'derivedFrom'
 > {
   fileName: string
   mimeType?: string
@@ -160,6 +161,31 @@ function edit(value: unknown): EditOp {
   return checkEdit(Number.MAX_SAFE_INTEGER, op) === null ? op : fail('an edit out of range')
 }
 
+const optionalFlag = (value: unknown, what: string): boolean | undefined =>
+  value === undefined || typeof value === 'boolean' ? value : fail(what)
+
+/** A sample's tempo and key. Backups from before there were any have none. */
+function music(value: unknown): SampleMusic | undefined {
+  if (value === undefined) return undefined
+  const from = object(value, 'a tempo and key')
+  const result: SampleMusic = {}
+  if (field(from, 'bpm') !== undefined) {
+    const bpm = number(field(from, 'bpm'), 'a tempo')
+    if (bpm < BPM_RANGE.min || bpm > BPM_RANGE.max) fail('a tempo')
+    result.bpm = bpm
+  }
+  if (field(from, 'key') !== undefined) {
+    const key = object(field(from, 'key'), 'a key')
+    const tonic = number(field(key, 'tonic'), 'a key')
+    if (!Number.isInteger(tonic) || tonic < 0 || tonic > 11) fail('a key')
+    const minor = optionalFlag(field(key, 'minor'), 'a key')
+    result.key = { tonic, ...(minor === undefined ? {} : { minor }) }
+  }
+  const oneShot = optionalFlag(field(from, 'oneShot'), 'a one-shot flag')
+  if (oneShot !== undefined) result.oneShot = oneShot
+  return result
+}
+
 function sample(value: unknown): BackupSample {
   const from = object(value, 'a sample')
   const derived = field(from, 'derivedFrom')
@@ -174,6 +200,7 @@ function sample(value: unknown): BackupSample {
     md7: hash(field(from, 'md7'), 'an audio hash'),
     tags: tags(field(from, 'tags')),
     ...(role === undefined ? {} : { role: oneOf(role, SAMPLE_ROLES, 'a role') }),
+    ...copyMusic(music(field(from, 'music'))),
     addedAt: time(field(from, 'addedAt'), 'a date added'),
   }
   if (derived !== undefined) {

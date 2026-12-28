@@ -3,6 +3,7 @@
  * component tests. Usage counts the bytes it holds against a fixed quota.
  */
 import { WorkspaceError } from './errors'
+import { copyMusic } from './music'
 import {
   cloneSample,
   compareSamples,
@@ -57,6 +58,7 @@ export class MemorySampleLibrary implements SampleLibrary {
       md7: { info: input.md7Info, bytes: input.md7.byteLength, sha256: await sha256Hex(input.md7) },
       tags: normaliseTags(input.tags),
       ...(input.role === undefined ? {} : { role: input.role }),
+      ...copyMusic(input.music),
       addedAt: this.#now(),
       ...(input.derivedFrom && { derivedFrom: input.derivedFrom }),
     }
@@ -98,6 +100,10 @@ export class MemorySampleLibrary implements SampleLibrary {
     if (changes.tags !== undefined) sample.tags = normaliseTags(changes.tags)
     if (changes.role === null) delete sample.role
     else if (changes.role !== undefined) sample.role = changes.role
+    if (changes.music !== undefined) {
+      delete sample.music
+      Object.assign(sample, copyMusic(changes.music))
+    }
     return cloneSample(sample)
   }
 

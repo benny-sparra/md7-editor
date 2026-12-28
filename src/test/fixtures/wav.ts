@@ -26,6 +26,8 @@ export interface WavFixtureOptions {
   frequency?: number
   /** Audio to write instead of the sine, one array per channel, in [-1, 1]. Sets `frames`. */
   samples?: Float32Array[]
+  /** Chunks to write after `data`, as they are, such as `acidChunk`'s. */
+  chunks?: { id: string; bytes: ArrayLike<number> }[]
 }
 
 const SUBFORMAT_GUID_TAIL = [
@@ -107,6 +109,7 @@ export function makeWav(options: WavFixtureOptions = {}): Uint8Array {
     emptyData: false,
     frequency: 440,
     samples: [],
+    chunks: [],
     ...options,
   }
   if (resolved.samples.length > 0) {
@@ -155,6 +158,12 @@ export function makeWav(options: WavFixtureOptions = {}): Uint8Array {
   body.ascii('WAVE')
   const chunks = resolved.fmtAfterData ? [list, data, fmt] : [fmt, list, data]
   for (const chunk of chunks) body.append(chunk.toBytes())
+  for (const { id, bytes } of resolved.chunks) {
+    body.ascii(id)
+    body.u32(bytes.length)
+    body.append(bytes)
+    if (bytes.length % 2 === 1) body.u8(0)
+  }
 
   const file = new ByteWriter()
   file.ascii('RIFF')
@@ -171,4 +180,33 @@ export function md7Wav(frames: number, channels = 1, sampleRate = 48_000): Uint8
 /** An MD-7 WAV holding `samples`, one array per channel. */
 export function audioWav(samples: Float32Array[], sampleRate = 48_000): Uint8Array {
   return makeWav({ samples, sampleRate })
+}
+
+interface AcidOptions {
+  bpm?: number
+  beats?: number
+  /** A MIDI note. Its "set" flag goes with it. */
+  root?: number
+  oneShot?: boolean
+  /** Flags to write instead of the ones the other options give. */
+  flags?: number
+}
+
+/** The 24-byte `acid` chunk loop packs carry. */
+export function acidChunk({ bpm = 120, beats = 4, root, oneShot, flags }: AcidOptions = {}) {
+  const view = new DataView(new ArrayBuffer(24))
+  view.setUint32(0, flags ?? (oneShot ? 1 : 0) | (root === undefined ? 0 : 2), true)
+  view.setUint16(4, root ?? 60, true)
+  view.setUint32(12, beats, true)
+  view.setUint16(16, 4, true)
+  view.setUint16(18, 4, true)
+  view.setFloat32(20, bpm, true)
+  return { id: 'acid', bytes: new Uint8Array(view.buffer) }
+}
+
+/** A `smpl` chunk with no loops, giving only the MIDI unity note. */
+export function smplChunk(note: number) {
+  const view = new DataView(new ArrayBuffer(36))
+  view.setUint32(12, note, true)
+  return { id: 'smpl', bytes: new Uint8Array(view.buffer) }
 }

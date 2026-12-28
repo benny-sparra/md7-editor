@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { convertToMd7 } from '@/lib/wav/convert'
 import { isCanonicalMd7Wav } from '@/lib/wav/write'
+import { makeAiff } from '@/test/fixtures/aiff'
 import { makeWav } from '@/test/fixtures/wav'
 
 /** A stand-in for Web Audio: decodes to `decoded` channels at the context's rate. */
@@ -13,11 +14,14 @@ function stubWebAudio(decoded: Float32Array[] | Error, decodedRate?: number) {
     sampleRate,
     getChannelData: (index: number) => channels[index],
   })
+  const rendered: Float32Array[][] = []
   class FakeOfflineAudioContext {
     readonly destination = {}
+    readonly channels: number
     readonly sampleRate: number
     readonly frames: number
     constructor(channels: number, frames: number, sampleRate: number) {
+      this.channels = channels
       this.sampleRate = sampleRate
       this.frames = frames
       contexts.push({ channels, frames, sampleRate })
@@ -27,17 +31,25 @@ function stubWebAudio(decoded: Float32Array[] | Error, decodedRate?: number) {
       if (decoded instanceof Error) return Promise.reject(decoded)
       return Promise.resolve(buffer(decoded, decodedRate ?? this.sampleRate))
     }
+    createBuffer(channels: number, frames: number, sampleRate: number) {
+      if (sampleRate < 3_000) throw new DOMException('rate', 'NotSupportedError')
+      const data = Array.from({ length: channels }, () => new Float32Array(frames))
+      rendered.push(data)
+      return { getChannelData: (index: number) => data[index] }
+    }
     createBufferSource() {
       return { buffer: null, connect: () => {}, start: () => {} }
     }
     startRendering() {
       if (decoded instanceof Error) throw decoded
-      const resampled = decoded.map(() => new Float32Array(this.frames).fill(0.25))
+      const resampled = Array.from({ length: this.channels }, () =>
+        new Float32Array(this.frames).fill(0.25),
+      )
       return Promise.resolve(buffer(resampled, this.sampleRate))
     }
   }
   vi.stubGlobal('OfflineAudioContext', FakeOfflineAudioContext)
-  return contexts
+  return Object.assign(contexts, { rendered })
 }
 
 const input = (sampleRate = 48_000) => makeWav({ sampleRate }).buffer as ArrayBuffer
@@ -107,6 +119,46 @@ describe('convertToMd7', () => {
     stubWebAudio([Float32Array.of(0.3), Float32Array.of(0.3), Float32Array.of(0.3)])
     const result = await convertToMd7(input())
     expect(result).toMatchObject({ status: 'ok', info: { channels: 1 } })
+  })
+
+  describe('AIFF, which Chromium cannot decode', () => {
+    const aiff = (samples: number[], sampleRate: number, compression?: string) =>
+      makeAiff({
+        samples: [Float32Array.from(samples)],
+        sampleRate,
+        ...(compression ? { compression } : {}),
+      }).buffer as ArrayBuffer
+
+    it('decodes it without Web Audio decoding when it is already 48 kHz', async () => {
+      const contexts = stubWebAudio(new Error('EncodingError'))
+      const result = await convertToMd7(aiff([0.5, -0.5], 48_000), { dither: false })
+      expect(contexts).toHaveLength(0)
+      if (result.status !== 'ok') throw new Error(result.code)
+      expect(result.info).toMatchObject({ sampleRate: 48_000, channels: 1, frames: 2 })
+      expect(new DataView(result.bytes.buffer).getInt16(44, true)).toBe(16_384)
+    })
+
+    it('resamples it to 48 kHz through Web Audio', async () => {
+      const contexts = stubWebAudio([])
+      const result = await convertToMd7(aiff([0.5, 0.25], 44_100))
+      expect([...contexts]).toEqual([{ channels: 1, frames: 3, sampleRate: 48_000 }])
+      expect([...contexts.rendered[0][0]]).toEqual([0.5, 0.25])
+      expect(result).toMatchObject({ status: 'ok', info: { sampleRate: 48_000, frames: 3 } })
+    })
+
+    it('keeps a 44.1 kHz AIFF at 44.1 kHz when asked', async () => {
+      const contexts = stubWebAudio([])
+      const result = await convertToMd7(aiff([0.5], 44_100), { keep44100: true })
+      expect(contexts).toHaveLength(0)
+      expect(result).toMatchObject({ status: 'ok', info: { sampleRate: 44_100 } })
+    })
+
+    it('reports compressed AIFF-C and rates Web Audio refuses as decode failures', async () => {
+      stubWebAudio([])
+      for (const file of [aiff([0.5], 48_000, 'ulaw'), aiff([0.5], 2_000)]) {
+        expect(await convertToMd7(file)).toEqual({ status: 'error', code: 'decode-failed' })
+      }
+    })
   })
 
   it('reports a file that trims to nothing', async () => {

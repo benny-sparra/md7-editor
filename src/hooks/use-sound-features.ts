@@ -40,7 +40,7 @@ function measure(library: SampleLibrary, id: string): Promise<SoundFeatures | nu
 /** The features of each one-shot in `samples` that can be measured, by id. */
 export async function loadSoundFeatures(
   library: SampleLibrary,
-  samples: readonly Pick<LibrarySample, 'id' | 'md7'>[],
+  samples: readonly Pick<LibrarySample, 'id' | 'md7' | 'music'>[],
 ): Promise<Map<string, SoundFeatures>> {
   const found = new Map<string, SoundFeatures>()
   await Promise.all(

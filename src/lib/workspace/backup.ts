@@ -23,6 +23,7 @@ import {
 } from './backup-format'
 import { tagKeysOf, workspaceDb, type SampleRecord, type SetRow, type WorkspaceDb } from './db'
 import { toWorkspaceError, WorkspaceError } from './errors'
+import { copyMusic } from './music'
 import { OpfsBlobStore, type RootProvider } from './opfs-blobs'
 import { MD7_FILE } from './sample-library'
 import {
@@ -120,9 +121,12 @@ const contentOf = ({ info, files }: Pick<SetRecord, 'info' | 'files'>) =>
     Object.entries(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
   ])
 
-/** True for a sample as the example kit adds it: not renamed, tagged or given a role. */
+/** True for a sample as the example kit adds it: not renamed, tagged or given a role, tempo or key. */
 const untouchedSample = (sample: SampleRecord) =>
-  `${sample.name}.wav` === sample.source.fileName && sample.tags.length === 0 && !sample.role
+  `${sample.name}.wav` === sample.source.fileName &&
+  sample.tags.length === 0 &&
+  !sample.role &&
+  !sample.music
 
 export class LocalWorkspaceBackup implements WorkspaceBackup {
   readonly #db: () => Promise<WorkspaceDb>
@@ -233,7 +237,7 @@ export class LocalWorkspaceBackup implements WorkspaceBackup {
       wavInfo(md7) !== null &&
       Math.max(original.byteLength, md7.byteLength) <= this.#limits.audioBytes
     if (!sound) return null
-    const { id, name, source, tags, role, addedAt, derivedFrom } = record
+    const { id, name, source, tags, role, music, addedAt, derivedFrom } = record
     const sample: BackupSample = {
       id,
       name,
@@ -242,6 +246,7 @@ export class LocalWorkspaceBackup implements WorkspaceBackup {
       ...hashes,
       tags,
       ...(role && { role }),
+      ...copyMusic(music),
       addedAt,
       ...(derivedFrom && { derivedFrom }),
     }
@@ -337,7 +342,7 @@ export class LocalWorkspaceBackup implements WorkspaceBackup {
         const originalName = `original.${originalExtension(sample.fileName)}`
         written.push(sample.id)
         await this.#blobs.write(sample.id, { [originalName]: original, [MD7_FILE]: md7 })
-        const { id, name, tags, role, addedAt, derivedFrom } = sample
+        const { id, name, tags, role, music, addedAt, derivedFrom } = sample
         records.set(id, {
           id,
           name,
@@ -349,6 +354,7 @@ export class LocalWorkspaceBackup implements WorkspaceBackup {
           md7: { info: md7Info, bytes: md7.byteLength, sha256: sample.md7 },
           tags,
           ...(role && { role }),
+          ...copyMusic(music),
           addedAt,
           ...(derivedFrom && { derivedFrom }),
           files: { original: originalName, md7: MD7_FILE },
@@ -402,7 +408,7 @@ export class LocalWorkspaceBackup implements WorkspaceBackup {
       for (const sample of content.samples) {
         const here = await samples.get(sample.id)
         if (here && examples.has(sample.id)) {
-          const { name, fileName, mimeType, tags, role, addedAt } = sample
+          const { name, fileName, mimeType, tags, role, music, addedAt } = sample
           await samples.put({
             ...here,
             name,
@@ -414,12 +420,19 @@ export class LocalWorkspaceBackup implements WorkspaceBackup {
             tags,
             tagKeys: tagKeysOf(tags),
             ...(role && { role }),
+            ...copyMusic(music),
             addedAt,
           })
         } else if (here) {
           const tags = normaliseTags([...here.tags, ...sample.tags])
           const role = here.role ?? sample.role
-          await samples.put({ ...here, tags, tagKeys: tagKeysOf(tags), ...(role && { role }) })
+          await samples.put({
+            ...here,
+            tags,
+            tagKeys: tagKeysOf(tags),
+            ...(role && { role }),
+            ...copyMusic({ ...sample.music, ...here.music }),
+          })
         } else {
           const record = records.get(sample.id)
           // Deleted in another tab since the restore began, so its audio wasn't read.

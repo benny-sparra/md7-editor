@@ -28,6 +28,7 @@ import {
 import { readWavInfo } from '@/lib/wav/read'
 import type { EditOp, FrameRange, WavInfo } from '@/lib/wav/types'
 import { encodeMd7Wav } from '@/lib/wav/write'
+import { editedMusic } from '@/lib/workspace/music'
 import type { LibrarySample, SampleLibrary } from '@/lib/workspace/types'
 import type { SetController } from './use-set'
 import type { SlotsActions } from './use-slots'
@@ -344,6 +345,7 @@ export function useSampleEdit(
           md7: bytes,
           md7Info: info,
           tags: [...(from?.tags ?? [])],
+          music: editedMusic(from?.music),
           derivedFrom: { name: source.name, edits: [...edit.edits] },
         })
         bindSample(newPath, sample.id)
@@ -406,10 +408,11 @@ export function useLibrarySampleEdit(sample: LibrarySample): {
           md7: bytes,
           md7Info: info,
           tags: [...sample.tags],
+          music: editedMusic(sample.music),
           derivedFrom: { name: source.name, edits: [...edit.edits] },
         })
       }),
-    [library, sample.name, sample.tags, saveDraft],
+    [library, sample.name, sample.tags, sample.music, saveDraft],
   )
 
   const actions = useMemo<LibrarySampleEditActions>(

@@ -98,7 +98,10 @@ async function fill(to: Workspace) {
     applied: { cardLabel: 'MD7', at: SET_FIXTURE_TIME, manifestHash: 'a'.repeat(64) },
   })
   const loop = await addSample(to, 100, 'Loop', ['Drums', 'break'])
-  await to.library.update(loop.id, { role: 'perc' })
+  await to.library.update(loop.id, {
+    role: 'perc',
+    music: { bpm: 93.5, key: { tonic: 9, minor: true }, oneShot: false },
+  })
   // Two slices of the loop, which share its original.
   for (const end of [40, 50]) {
     const md7 = md7Wav(end)
@@ -278,6 +281,17 @@ describe('restoring over a workspace', () => {
     expect(await here.patches.all()).toEqual([
       { index: 3, favourite: true, tags: ['b', 'a'], juno: juno(5) },
     ])
+  })
+
+  it('fills in only the tempo or key missing here', async () => {
+    const from = workspace()
+    const here = workspace()
+    const theirs = await addSample(from, 10, 'Loop')
+    await from.library.update(theirs.id, { music: { bpm: 120, key: { tonic: 2 } } })
+    const mine = await addSample(here, 10, 'Loop')
+    await here.library.update(mine.id, { music: { bpm: 90 } })
+    await copy(from, here)
+    expect((await here.library.get(mine.id))?.music).toEqual({ bpm: 90, key: { tonic: 2 } })
   })
 
   it('keeps both of a Set that differs, once however often it is restored', async () => {
@@ -509,6 +523,16 @@ describe('a hostile backup', () => {
     ['audio that is not in the zip', (from) => Object.assign(from.samples[0], { md7: other })],
     ['a name that is not text', (from) => (from.samples[0].name = { a: 1 })],
     ['a role that does not exist', (from) => (from.samples[0].role = 'constructor')],
+    ['a tempo that is not a number', (from) => (from.samples[0].music = { bpm: '120' })],
+    ['a tempo past any music', (from) => (from.samples[0].music = { bpm: 17_640 })],
+    ['a key off the keyboard', (from) => (from.samples[0].music = { key: { tonic: 12 } })],
+    ['a key between two notes', (from) => (from.samples[0].music = { key: { tonic: 1.5 } })],
+    [
+      'a scale that is not a yes or no',
+      (from) => (from.samples[0].music = { key: { tonic: 1, minor: 'yes' } }),
+    ],
+    ['a one-shot flag that is not a yes or no', (from) => (from.samples[0].music = { oneShot: 1 })],
+    ['a tempo and key that are a list', (from) => (from.samples[0].music = [])],
     ['a tag that is not text', (from) => (from.samples[0].tags = [1])],
     ['a date past what a Date holds', (from) => (from.samples[0].addedAt = 1e300)],
     ['an edit that does not exist', (from) => recipe(from, { kind: 'explode' })],
@@ -550,6 +574,13 @@ describe('a hostile backup', () => {
     const record = JSON.parse(serialiseWorkspace(await content()))
     spoil(record)
     expect(await codeOf(open(await fileOf(JSON.stringify(record))))).toBe('damaged')
+  })
+
+  it('reads a backup from before samples had a tempo or key', async () => {
+    const record = JSON.parse(serialiseWorkspace(await content()))
+    for (const sample of record.samples) delete sample.music
+    const opened = await open(await fileOf(JSON.stringify(record)))
+    expect(opened.samples).toBe(record.samples.length)
   })
 
   function recipe(from: Loose, edit: object) {

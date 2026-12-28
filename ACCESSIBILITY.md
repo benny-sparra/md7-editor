@@ -116,7 +116,12 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   samples it would leave. A Filters button, marked expanded or not and saying how many are on,
   shows the kind filters (one-shots, loops, fits the patch sampler, mono, stereo,
   edited). They are toggle buttons marked pressed, one tab stop moved with the arrow keys, `Home` and
-  `End`, each named with how many samples it would leave. The picked sample's role is a select,
+  `End`, each named with how many samples it would leave. An info button says how one-shots are told
+  from loops. Next to them, two number fields filter by the slowest and fastest tempo, described by the
+  range they take, and a select filters by musical key, each option saying how many samples it would
+  leave. The picked sample's tempo is a number field, saved with `Enter` or on leaving it, and its
+  musical key a select. The browser says when a tempo typed is out of range. The picked sample's role
+  is a select,
   with a Use button for the role its name suggests while it has none; the ticked samples' toolbar
   has a Role menu, and the list's actions menu gives every sample without a role the one its name
   suggests. While the Library is empty it shows only a line saying so and an Import audio button,
@@ -362,7 +367,7 @@ Every change runs `npm run check`, which includes:
   versions, name and new-set-from-card dialogs, the open set switcher, the card panel's import offer, the apply
   dialog, the slot editor's Edit audio
   tab with its Effects menu and an effect dialog, a Library sample's editor and its discard
-  question, the loop slicer, the Library's role and kind filters with the Role menu open, the
+  question, the loop slicer, the Library's role, kind, tempo and key filters, with the Role menu open, the
   tag picker from a Library row and from a kit key's menu, the
   clear-slot question, the editor settings, the MIDI log, the virtual
   MD-7, the Sound design window offering to connect, that window and the Settings screen reading an MD-7 and after it keeps a value, the USB audio

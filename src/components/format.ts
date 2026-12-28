@@ -34,3 +34,7 @@ export function formatBytes(t: TFunction, bytes: number, locale: string): string
     return t('units.mb', { value: formatNumber(bytes / 1024 ** 2, locale, 1) })
   return t('units.kb', { value: formatNumber(Math.ceil(bytes / 1024), locale) })
 }
+
+/** A tempo such as "120 BPM", with decimals only when it has them. */
+export const formatBpm = (t: TFunction, bpm: number, locale: string): string =>
+  t('units.bpm', { value: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(bpm) })

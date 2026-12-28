@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ImportActions, ImportState } from '@/hooks/use-import'
@@ -8,7 +9,8 @@ import type { SlotsActions, SlotsState } from '@/hooks/use-slots'
 import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { readWavInfo } from '@/lib/wav/read'
-import { countFacets, countRoles, countTags, facetTags } from '@/lib/workspace/tags'
+import { countFacets, countKeys, countRoles, countTags, facetTags } from '@/lib/workspace/tags'
+import { matchesQuery } from '@/lib/workspace/samples-shared'
 import type { LibrarySample, SampleQuery } from '@/lib/workspace/types'
 import { drum, type DrumVoice } from '@/test/fixtures/drums'
 import { audioWav, md7Wav } from '@/test/fixtures/wav'
@@ -43,6 +45,7 @@ const state = (
   facets: facetTags(list, query),
   roles: countRoles(list, query),
   facetCounts: countFacets(list, query),
+  keys: countKeys(list, query),
   query,
   error: null,
 })
@@ -56,6 +59,7 @@ const actions = (): ImportActions => ({
   removeSamples: vi.fn(async () => 0),
   tagSamples: vi.fn(async () => 0),
   setRole: vi.fn(async () => 0),
+  setMusic: vi.fn(async () => true),
   acceptSuggestedRoles: vi.fn(async () => 0),
 })
 
@@ -662,8 +666,8 @@ describe('SamplesView roles and facets', () => {
     const group = screen.getByRole('group', { name: 'Filter by kind' })
     const toggles = within(group).getAllByRole('button')
     expect(toggles.map((toggle) => toggle.getAttribute('aria-label'))).toEqual([
-      'One-shots, under 2 s, 3 samples',
-      'Loops, 2 s or longer, 0 samples',
+      'One-shots, 3 samples',
+      'Loops, 0 samples',
       'Fits the patch sampler, 3 samples',
       'Mono, 3 samples',
       'Stereo, 0 samples',
@@ -678,6 +682,101 @@ describe('SamplesView roles and facets', () => {
     expect(document.activeElement).toBe(toggles[1])
     await user.keyboard('{Enter}')
     expect(spy.setQuery).toHaveBeenLastCalledWith({ facets: ['loop'] })
+  })
+
+  it('filters by tempo and key from the keyboard', async () => {
+    const list = [
+      { ...sample('a', 'Loop A'), music: { bpm: 93.5, key: { tonic: 9, minor: true } } },
+      { ...sample('b', 'Loop B'), music: { bpm: 120, key: { tonic: 9 } } },
+      sample('c', 'Kick'),
+    ]
+    const setQuery = vi.fn()
+    function Live() {
+      const [query, set] = useState<SampleQuery>({})
+      setQuery.mockImplementation(set)
+      const shown = list.filter((each) => matchesQuery(each, query))
+      const library = { ...actions(), setQuery }
+      return (
+        <DeviceProvider device={device}>
+          {view(shown, rows([267]), library, { query })}
+        </DeviceProvider>
+      )
+    }
+    const device = fakeDevice()
+    render(<Live />)
+    const user = userEvent.setup()
+    screen.getByText('93.5 BPM · A minor · 1.00 s · 48 kHz · mono', { selector: 'li *' })
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
+    const slowest = screen.getByRole('spinbutton', { name: 'Slowest tempo' }) as HTMLInputElement
+    const fastest = screen.getByRole('spinbutton', { name: 'Fastest tempo' }) as HTMLInputElement
+    expect(document.getElementById(slowest.getAttribute('aria-describedby')!)?.textContent).toBe(
+      'In beats per minute, from 20 to 300, or empty.',
+    )
+    slowest.focus()
+    await user.keyboard('90')
+    expect(setQuery).toHaveBeenLastCalledWith({ bpm: { min: 90 } })
+    await user.tab()
+    expect(document.activeElement).toBe(fastest)
+    // 1 and 10 aren't tempos, so the list doesn't empty on the way to 100.
+    await user.keyboard('10')
+    expect(setQuery).toHaveBeenLastCalledWith({ bpm: { min: 90 } })
+    await user.keyboard('0')
+    expect(setQuery).toHaveBeenLastCalledWith({ bpm: { min: 90, max: 100 } })
+    expect(screen.getAllByRole('radio').map((radio) => radio.getAttribute('aria-label'))).toEqual([
+      'Loop A',
+    ])
+    screen.getByRole('button', { name: 'Filters (1)' })
+
+    // Cleared from elsewhere, as an import does.
+    act(() => {
+      setQuery({})
+    })
+    expect([slowest.value, fastest.value]).toEqual(['', ''])
+
+    await user.tab()
+    const key = screen.getByRole('combobox', { name: 'Filter by musical key' }) as HTMLSelectElement
+    expect(document.activeElement).toBe(key)
+    expect(Array.from(key.options, (option) => option.textContent)).toEqual([
+      'Any musical key',
+      'A (2)',
+      'A minor (1)',
+    ])
+    await user.selectOptions(key, 'A minor (1)')
+    expect(setQuery).toHaveBeenLastCalledWith({ key: { tonic: 9, minor: true } })
+    await user.selectOptions(key, 'Any musical key')
+    expect(setQuery).toHaveBeenLastCalledWith({})
+  })
+
+  it('sets the chosen sample’s tempo on Enter or on leaving, and its key', async () => {
+    const list = [{ ...sample('a', 'Loop'), music: { bpm: 93.5, oneShot: false } }]
+    const spy = renderPanel(list)
+    const user = userEvent.setup()
+    screen.getByText('Loop', { selector: 'dd' })
+    const tempo = screen.getByRole('spinbutton', { name: 'Tempo of Loop' }) as HTMLInputElement
+    expect(tempo.value).toBe('93.5')
+    await user.clear(tempo)
+    await user.type(tempo, '96{Enter}')
+    expect(spy.setMusic).toHaveBeenLastCalledWith('a', { bpm: 96 })
+
+    // Out of range: not saved, and put back on leaving.
+    vi.mocked(spy.setMusic).mockClear()
+    await user.clear(tempo)
+    await user.type(tempo, '999{Enter}')
+    expect(tempo.value).toBe('999')
+    await user.tab()
+    expect(spy.setMusic).not.toHaveBeenCalled()
+    await waitFor(() => expect(tempo.value).toBe('93.5'))
+
+    await user.clear(tempo)
+    await user.tab()
+    expect(spy.setMusic).toHaveBeenLastCalledWith('a', { bpm: null })
+
+    const key = screen.getByRole('combobox', { name: 'Musical key of Loop' }) as HTMLSelectElement
+    expect(key.options).toHaveLength(37)
+    await user.selectOptions(key, 'F♯ minor')
+    expect(spy.setMusic).toHaveBeenLastCalledWith('a', { key: { tonic: 6, minor: true } })
+    await user.selectOptions(key, 'No musical key')
+    expect(spy.setMusic).toHaveBeenLastCalledWith('a', { key: null })
   })
 
   it('turns a facet on in place of its partner, and off again', async () => {
@@ -829,7 +928,7 @@ describe('SamplesView More like this', () => {
     const item = screen.getByRole('menuitem', { name: 'More like this' })
     expect(item.getAttribute('aria-disabled')).toBe('true')
     expect(document.getElementById(item.getAttribute('aria-describedby')!)?.textContent).toBe(
-      'Only one-shots, shorter than 2 seconds, are compared by sound.',
+      'Only one-shots are compared by sound.',
     )
   })
 })

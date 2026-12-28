@@ -8,6 +8,7 @@ import { isHashingStore } from '@/lib/card/adapters/device-card-store'
 import { baseName, type CardEntry, type CardStore } from '@/lib/card/card-store'
 import type { Issue, LoadInfo } from '@/lib/card/types'
 import { readWavInfo } from '@/lib/wav/read'
+import { importedMusic } from '@/lib/workspace/music'
 import { sha256Hex } from '@/lib/workspace/samples-shared'
 import type { SampleLibrary } from '@/lib/workspace/types'
 
@@ -100,6 +101,7 @@ export async function importCard(
       originalInfo: read.info,
       md7: bytes,
       md7Info: read.info,
+      music: importedMusic(bytes, sampleName(entry.path), read.info),
     })
     files.set(path.toLowerCase(), sample.id)
   }

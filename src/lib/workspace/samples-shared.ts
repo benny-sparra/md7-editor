@@ -1,6 +1,7 @@
 /** Rules both sample libraries share, so the OPFS one and the in-memory fake behave the same. */
 import { matchesEveryWord, searchWords } from '@/lib/text-search'
 import { hasFacet } from './facets'
+import { copyMusic, matchesMusic } from './music'
 import type { LibrarySample, SampleLibrary, SampleQuery, StorageUsage } from './types'
 
 /** SHA-256 of `bytes`, as lower-case hex. */
@@ -43,12 +44,13 @@ export function normaliseTags(tags: readonly string[] = []): string[] {
 
 /**
  * A sample matches when it carries every tag in `tags` and none in `notTags`, ignoring case, has
- * the `role` (or none, for `none`) and every facet in `facets`, and every word of `text` appears,
+ * the `role` (or none, for `none`), every facet in `facets` and the `bpm` and `key`, and every word of `text` appears,
  * ignoring case, in the name, the original file name or a tag (`matchesEveryWord`).
  */
 export function matchesQuery(sample: LibrarySample, query: SampleQuery = {}): boolean {
   if (query.role !== undefined && (sample.role ?? 'none') !== query.role) return false
   if (query.facets?.some((facet) => !hasFacet(sample, facet))) return false
+  if (!matchesMusic(sample.music, query)) return false
   if (query.tags?.length || query.notTags?.length) {
     const keys = new Set(sample.tags.map(tagKey))
     if (query.tags?.some((tag) => !keys.has(tagKey(tag)))) return false
@@ -95,6 +97,7 @@ export function cloneSample(sample: LibrarySample): LibrarySample {
     },
     tags: [...sample.tags],
     ...(sample.role === undefined ? {} : { role: sample.role }),
+    ...copyMusic(sample.music),
     addedAt: sample.addedAt,
     ...(sample.derivedFrom && {
       derivedFrom: {

@@ -1,9 +1,11 @@
 # Import: tags from the metadata in sample files
 
-Status: proposal, 2026-12-05. Builds on batch import ([batch-import.md](batch-import.md)) and
+Status: phase 2 (tempo, key and the one-shot flag) built 2026-12-28, as §9 describes; phase 1 (tags
+from metadata, which needs `music-metadata`) is still a proposal. Written 2026-12-05. Builds on batch
+import ([batch-import.md](batch-import.md)) and
 tagging phase 1 ([tagging.md](tagging.md), on `claude/tagging-phase-1-dee2d2` until PR #59
-merges). Assumes AIFF imports work, through our own decoder in `src/lib/wav/aiff.ts`
-(`fix/aiff-import`). Needs one new package, `music-metadata`, as a WP0 request (§7).
+merges). AIFF imports work through our own decoder in `src/lib/wav/aiff.ts`,
+which came in with phase 2. Needs one new package, `music-metadata`, as a WP0 request (§7).
 
 ## 1. Problem
 
@@ -164,3 +166,44 @@ matters is loading the package, once, on the first import.
 8. **Tempo and key from file names** (`Loop_120_Am.wav`), as roles are suggested from names?
    **Recommended: not in this plan.** It's a different source with its own errors; worth its own
    short plan after phase 2, since names are where most packs actually put tempo and key.
+   **Built after all** (2026-12-28), as a fallback with the checks in §9.
+
+## 9. Phase 2 as built
+
+**Type.** `LibrarySample.music?: { bpm?, key?: { tonic, minor? }, oneShot? }` (`SampleMusic` in
+`src/lib/wav/types.ts`), agreed with the user in place of §4's `source.loop`: an edited copy keeps its
+tempo and key, and they can be set by hand, so they aren't only the source's. `minor` is absent when
+only the note is known, as in `acid`. `SampleLibrary.add`, `SampleChanges` and `SampleQuery` have
+matching optional fields. No index and no database migration.
+
+**Reader** (`src/lib/wav/loop-info.ts`). Checked against the 512 WAVs with an `acid` chunk and 181
+AIFFs with a `basc` chunk found on one Mac, which gave these rules:
+
+- An `acid` chunk with flags above the low byte was never filled in (its tempo reads 17,640), so all
+  of it is ignored. A one-shot's tempo is its tool's default, usually 120, so it's left out. No beats
+  and no one-shot flag means neither one-shot nor loop.
+- `smpl`'s unity note is ignored at 0 and 60, which writers put there by default.
+- `basc` is big-endian: version (32 bits), beats (32), root note, scale, metre (two) and kind (16 each).
+  Kind is 1 for a loop and 2 for a one-shot, and a root of 0 or 65535 means none. The scale codes
+  (1 minor, 2 major, 3 neither, 4 both) come from others' notes on the format: only two of the files
+  had a root note, too few to confirm 1 and 2.
+- Tempos outside 20 to 300 BPM are dropped (`BPM_RANGE`), here, in the fields and in a backup.
+
+**Names** (`src/lib/workspace/name-music.ts`), only for what the file doesn't say. `120bpm` is taken
+as it stands. A bare number is usually a counter, a velocity or a note number: of 370 Apple Loops
+with one from 60 to 200 in their name, 365 ran at another tempo. So it counts only on a loop that
+lasts whole bars of 4/4 at that tempo, which left 7 wrong and still finds `Designer Beat 02d 120`. A
+loop with a tail, or in 3/4, is missed. A key needs a scale or an accidental (`Am`, `F#min`, `Eb`),
+and two that differ give none.
+
+**Import.** `importedMusic` runs for files and for a card or zip kept as a Set. A file already in the
+Library gets only what it lacks, so a value set by hand stays, and importing a file again fills in
+samples from before this.
+
+**Samples screen.** Tempo and key show on each row and beside the chosen sample, where both can be set
+or cleared; its details say whether it's a one-shot or a loop. Filters has a slowest and fastest
+tempo and a select of the keys the Library holds. The one-shot and loop facets take the file's word
+over the 2-second rule. Slices of a loop get no tempo or key.
+
+**Not built.** Changing the tempo or key of several samples at once, half and double tempo matches,
+and Apple Loops in CAF files, which import doesn't take.

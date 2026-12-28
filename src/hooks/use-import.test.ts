@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { readWavInfo } from '@/lib/wav/read'
 import { WorkspaceError } from '@/lib/workspace/errors'
-import { makeWav, md7Wav } from '@/test/fixtures/wav'
+import { bascChunk, makeAiff } from '@/test/fixtures/aiff'
+import { acidChunk, makeWav, md7Wav } from '@/test/fixtures/wav'
 import { fakeDevice, withDevice, type FakeDevice } from './test/fake-device'
 import { useImport, type ImportSource } from './use-import'
 
@@ -309,6 +310,77 @@ describe('useImport', () => {
     expect(result.current.state.items[6].sample?.role).toBe('kick')
     const all = await device.library.list()
     expect(all.find((sample) => sample.name === 'thing')?.role).toBe('clap')
+  })
+
+  it('takes the tempo and key from the file, then from its name', async () => {
+    const { result } = renderImport()
+    // Two bars at 120 BPM: 4 seconds.
+    const loop = { frames: 32_000, sampleRate: 8000 }
+    act(() =>
+      result.current.actions.add([
+        file('A_100bpm_Cm.wav', makeWav({ chunks: [acidChunk({ bpm: 93.5, root: 57 })] })),
+        file('B_120_F#m.wav', makeWav(loop)),
+        file('C_130.wav', makeWav({ ...loop, frames: 32_001 })),
+        file(
+          'D.aif',
+          makeAiff({
+            samples: [new Float32Array(16_000)],
+            sampleRate: 8000,
+            chunks: [bascChunk({ beats: 3, root: 50, scale: 1 })],
+          }),
+        ),
+        file('E.wav', makeWav({ chunks: [acidChunk({ bpm: NaN, flags: 0xffff_ffff })] })),
+      ]),
+    )
+    await settle(result)
+    expect(result.current.state.items.map(({ status, sample }) => [status, sample?.music])).toEqual(
+      [
+        ['done', { bpm: 93.5, key: { tonic: 9 }, oneShot: false }],
+        ['done', { bpm: 120, key: { tonic: 6, minor: true } }],
+        ['done', undefined],
+        ['done', { bpm: 90, key: { tonic: 2, minor: true }, oneShot: false }],
+        ['done', undefined],
+      ],
+    )
+    await waitFor(() =>
+      expect(result.current.state.keys).toEqual([
+        { key: { tonic: 2 }, count: 1 },
+        { key: { tonic: 2, minor: true }, count: 1 },
+        { key: { tonic: 6 }, count: 1 },
+        { key: { tonic: 6, minor: true }, count: 1 },
+        { key: { tonic: 9 }, count: 1 },
+      ]),
+    )
+    act(() => result.current.actions.setQuery({ bpm: { min: 90, max: 100 } }))
+    await waitFor(() => expect(names(result)).toEqual(['A_100bpm_Cm', 'D']))
+  })
+
+  it('sets a tempo and key by hand, which importing the file again leaves alone', async () => {
+    const { result, device } = renderImport()
+    const bytes = makeWav({ chunks: [acidChunk({ bpm: 93.5, root: 57 })] })
+    const add = () => act(() => result.current.actions.add([file('Loop.wav', bytes)]))
+    add()
+    await settle(result)
+    const id = result.current.state.items[0].sample!.id
+    const change = async (next: Parameters<typeof result.current.actions.setMusic>[1]) => {
+      await act(async () => {
+        expect(await result.current.actions.setMusic(id, next)).toBe(true)
+      })
+      return (await device.library.get(id))?.music
+    }
+    expect(await change({ bpm: 187 })).toEqual({ bpm: 187, key: { tonic: 9 }, oneShot: false })
+    expect(await change({ key: null })).toEqual({ bpm: 187, oneShot: false })
+    add()
+    await settle(result)
+    expect(result.current.state.items[1]).toMatchObject({ status: 'duplicate' })
+    expect((await device.library.get(id))?.music).toEqual({
+      bpm: 187,
+      key: { tonic: 9 },
+      oneShot: false,
+    })
+    await act(async () => {
+      expect(await result.current.actions.setMusic('gone', { bpm: 100 })).toBe(false)
+    })
   })
 
   it('sets and clears roles, and accepts the suggested ones', async () => {

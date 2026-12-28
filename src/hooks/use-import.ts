@@ -4,21 +4,25 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { sameData } from '@/lib/same-data'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { convertToMd7, type ConvertOptions } from '@/lib/wav/convert'
 import { md7Playable } from '@/lib/wav/md7-compat'
 import { readWavInfo } from '@/lib/wav/read'
-import type { WavInfo } from '@/lib/wav/types'
+import type { MusicalKey, WavInfo } from '@/lib/wav/types'
+import { importedMusic } from '@/lib/workspace/music'
 import { suggestRole, suggestSampleRole } from '@/lib/workspace/roles'
 import { folderTags } from '@/lib/workspace/sample-bundle'
 import { matchesQuery, normaliseTags, sha256Hex, tagKey } from '@/lib/workspace/samples-shared'
 import {
   countFacets,
+  countKeys,
   countRoles,
   countTags,
   facetTags,
   removeTag,
+  type KeyCount,
   type TagCount,
 } from '@/lib/workspace/tags'
 import type { LibrarySample, SampleFacet, SampleQuery, SampleRole } from '@/lib/workspace/types'
@@ -84,6 +88,8 @@ export interface ImportState {
   roles: Record<SampleRole | 'none', number>
   /** How many samples each facet would leave if turned on (`countFacets`). */
   facetCounts: Record<SampleFacet, number>
+  /** Every key in the library, with how many samples it would leave (`countKeys`). */
+  keys: KeyCount[]
   query: SampleQuery
   /** A failure listing or removing library samples. */
   error: DeviceErrorCode | null
@@ -110,10 +116,20 @@ export interface ImportActions {
    */
   setRole: (ids: readonly string[], role: SampleRole | null) => Promise<number>
   /**
+   * Changes a sample's tempo or key, or takes it away with null. Resolves to whether it did; a
+   * failure sets `error`.
+   */
+  setMusic: (id: string, change: MusicChange) => Promise<boolean>
+  /**
    * Gives each sample without a role the one its name suggests (`suggestSampleRole`): those in
    * `ids`, or every sample in the library. Resolves to how many changed.
    */
   acceptSuggestedRoles: (ids?: readonly string[]) => Promise<number>
+}
+
+export interface MusicChange {
+  bpm?: number | null
+  key?: MusicalKey | null
 }
 
 interface Job {
@@ -159,6 +175,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
   const [facets, setFacets] = useState<TagCount[]>([])
   const [roles, setRoles] = useState(() => countRoles([], {}))
   const [facetCounts, setFacetCounts] = useState(() => countFacets([], {}))
+  const [keys, setKeys] = useState<KeyCount[]>([])
   const [query, setQuery] = useState<SampleQuery>({})
   const [error, setError] = useState<DeviceErrorCode | null>(null)
   const queue = useRef<Job[]>([])
@@ -201,6 +218,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
         setFacets(facetTags(all, wanted))
         setRoles(countRoles(all, wanted))
         setFacetCounts(countFacets(all, wanted))
+        setKeys(countKeys(all, wanted))
       } catch (failure) {
         if (read !== reads.current) return latestRead.current
         if (mounted.current) setError(toDeviceErrorCode(failure))
@@ -242,9 +260,15 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
         if (existing) {
           const merged = normaliseTags([...existing.tags, ...fileTags])
           const newRole = role && !existing.role ? { role } : {}
+          // Only what's missing, so a tempo or key set by hand stays.
+          const music = {
+            ...importedMusic(original, stem(source.name), existing.md7.info),
+            ...existing.music,
+          }
+          const newMusic = sameData(music, existing.music ?? {}) ? {} : { music }
           const sample =
-            merged.length > existing.tags.length || newRole.role
-              ? await library.update(existing.id, { tags: merged, ...newRole })
+            merged.length > existing.tags.length || newRole.role || newMusic.music
+              ? await library.update(existing.id, { tags: merged, ...newRole, ...newMusic })
               : existing
           patch(id, { status: 'duplicate', sample })
           continue
@@ -265,6 +289,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
           md7Info: prepared.md7Info,
           tags: fileTags,
           ...(role ? { role } : {}),
+          music: importedMusic(original, stem(source.name), prepared.md7Info),
         })
         patch(id, { status: 'done', sample })
       } catch (failure) {
@@ -374,6 +399,27 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
     [library, refresh],
   )
 
+  const setMusic = useCallback(
+    async (id: string, change: MusicChange) => {
+      let changed = false
+      try {
+        const sample = await library.get(id)
+        if (sample) {
+          const { bpm, key, ...rest } = { ...sample.music, ...change }
+          await library.update(id, {
+            music: { ...rest, ...(bpm == null ? {} : { bpm }), ...(key == null ? {} : { key }) },
+          })
+          changed = true
+        }
+      } catch (failure) {
+        setError(toDeviceErrorCode(failure))
+      }
+      await refresh()
+      return changed
+    },
+    [library, refresh],
+  )
+
   const acceptSuggestedRoles = useCallback(
     async (ids?: readonly string[]) => {
       let changed = 0
@@ -411,9 +457,19 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       removeSamples,
       tagSamples,
       setRole,
+      setMusic,
       acceptSuggestedRoles,
     }),
-    [add, refresh, removeSample, removeSamples, tagSamples, setRole, acceptSuggestedRoles],
+    [
+      add,
+      refresh,
+      removeSample,
+      removeSamples,
+      tagSamples,
+      setRole,
+      setMusic,
+      acceptSuggestedRoles,
+    ],
   )
   return {
     state: {
@@ -426,6 +482,7 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       facets,
       roles,
       facetCounts,
+      keys,
       query,
       error,
     },

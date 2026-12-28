@@ -31,6 +31,24 @@ export interface WavInfo {
   fmtBeforeData: boolean
 }
 
+/** A key: `tonic` is 0 for C up to 11 for B. `minor` is absent when only the note is known. */
+export interface MusicalKey {
+  tonic: number
+  minor?: boolean
+}
+
+/** What is known of a sample's tempo and key (docs/plan/import-metadata.md §4). */
+export interface SampleMusic {
+  /** Beats a minute, within `BPM_RANGE`. */
+  bpm?: number
+  key?: MusicalKey
+  /** What the file says it is. It decides the one-shot and loop facets over the length. */
+  oneShot?: boolean
+}
+
+/** Tempos outside this are taken as damage, not music. */
+export const BPM_RANGE = { min: 20, max: 300 } as const
+
 /** Frames `[start, end)` of a sample. Unlike a slot's trim, `end` is never 0 for "end of file". */
 export interface FrameRange {
   start: number
