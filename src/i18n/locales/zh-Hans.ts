@@ -74,9 +74,21 @@ export default {
       switches: '同时会切换你的 MD-7。',
       controls: {
         'free-play': '上下拖动旋钮，或选择其他音色、八度，你的 MD-7 会随之改变。',
+        'drum-looper':
+          '点击方格可添加或去掉一次敲击，上下拖动可调节速度，也可点击播放或暂停。点击鼓的名称可更改它的声音。你的 MD-7 会随之改变。',
         midi: '点击某一行即可更改，你的 MD-7 会随之改变。',
         settings:
           '点击 USB-Audio 或 Dual Out 可切换开关，上下拖动 LED Bright 可调节亮度。其他行请在 MD-7 上更改。',
+      },
+      looper: {
+        soundKept:
+          'MD-7 保留了原来的声音。如果它的声音菜单开着，请先关闭，并确认采样在它的存储卡上。',
+        play: '播放',
+        pause: '暂停',
+        voice: '{{number}}. {{name}}',
+        step: '{{number}}. {{name}}，第 {{step}} 步',
+        builtIn: '内置鼓声',
+        keys: '使用方向键在步和鼓之间移动。',
       },
       bendSprings: '松开或移到其他控件时会回到中间。',
       cantSwitch:
@@ -1948,6 +1960,15 @@ export default {
     octave: '八度',
     arpBpm: '琶音速度',
     micGain: '麦克风增益',
+    looper: {
+      pattern: '节奏型',
+      playing: '播放',
+      tempo: '速度',
+      sound: '声音',
+      volume: '音量',
+      pan: '声像',
+      pitch: '音高',
+    },
     option: {
       off: '关',
       on: '开',
