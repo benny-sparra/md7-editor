@@ -516,6 +516,21 @@ MD-7 can't apply it at that moment, the reply carries the old one.
 | 1   | Headphones | 0–100 |
 | 2   | USB        | 0–100 |
 
+**Page 4, Drum Looper (not in released firmware yet) †**
+
+| Id    | Parameter                                               | Range                                            |
+| ----- | ------------------------------------------------------- | ------------------------------------------------ |
+| 0–15  | Steps 1–16: which voices hit, bit 0 for the first voice | 0–127                                            |
+| 16    | Playing                                                 | 0 paused, 1 playing                              |
+| 17    | Tempo                                                   | 60–400 BPM                                       |
+| 18–24 | Sound of voices 1–7                                     | 0–20 built-in drums, 258–359 samples on the card |
+| 25–31 | Volume of voices 1–7                                    | 0–127                                            |
+| 32–38 | Pan of voices 1–7                                       | 0–127, 64 is the centre                          |
+| 39–45 | Pitch of voices 1–7                                     | −12 to 12                                        |
+
+The MD-7 takes these only while it shows the Drum Looper, and only the steps while its sound menu is
+open. Firmware without the page answers `not-found`.
+
 `PARAM_CHANGED` notices start after your first parameter request over USB, at most one every 20 ms.
 A value you set isn't reported back to you.
 
