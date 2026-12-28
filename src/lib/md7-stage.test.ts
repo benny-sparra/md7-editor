@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import { dragBy, NO_DRAG, onPad, padAt, place, stageAt, stageBody, stagePads } from './md7-stage'
+import {
+  ASSEMBLY_MS,
+  assemblyAt,
+  dragBy,
+  NO_DRAG,
+  onPad,
+  padAt,
+  place,
+  stageAt,
+  stageBody,
+  stagePads,
+} from './md7-stage'
 import type { Vec2 } from './md7-wireframe'
 
 const middle = (points: readonly Vec2[]) =>
@@ -85,5 +96,33 @@ describe('the welcome’s MD-7', () => {
     const end = dragBy(0, NO_DRAG, 5000, 0, true)
     expect(dragBy(0, end, 5000, 0, true)).toEqual(end)
     expect(dragBy(0, end, -10, 0, true).yaw).toBeLessThan(end.yaw)
+  })
+
+  it('starts from nothing and ends with every part in place', () => {
+    const parts = (ms: number) => {
+      const { body, platters, fittings, pads } = assemblyAt(ms)
+      return [body, ...platters, fittings, ...pads]
+    }
+    for (const { shown } of parts(0)) expect(shown).toBe(0)
+    // The 13 pads and the Fn key, with the case, two platters and the fittings.
+    expect(parts(ASSEMBLY_MS)).toHaveLength(stagePads.length + 1 + 4)
+    for (const part of parts(ASSEMBLY_MS)) expect(part).toEqual({ shown: 1, lift: 0 })
+    expect(assemblyAt(ASSEMBLY_MS)).toMatchObject({ spin: 0, wave: 1 })
+    expect(assemblyAt(ASSEMBLY_MS + 5000)).toEqual(assemblyAt(ASSEMBLY_MS))
+  })
+
+  it('lands the pads one after another from C4, onto a case that is already there', () => {
+    const landed = (index: number) => {
+      let ms = 0
+      while (assemblyAt(ms).pads[index].shown < 1 || assemblyAt(ms).pads[index].lift !== 0) ms += 5
+      return ms
+    }
+    const times = assemblyAt(0).pads.map((_, index) => landed(index))
+    expect(times).toEqual([...times].sort((a, b) => a - b))
+    expect(new Set(times).size).toBe(times.length)
+    const first = Array.from({ length: ASSEMBLY_MS }, (_, ms) => ms).find(
+      (ms) => assemblyAt(ms).pads[0].shown > 0,
+    )!
+    expect(assemblyAt(first).body).toEqual({ shown: 1, lift: 0 })
   })
 })

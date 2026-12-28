@@ -1,15 +1,20 @@
-import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useRef, type Ref, type RefObject } from 'react'
 
 import {
+  ASSEMBLY_MS,
+  assemblyAt,
   dragBy,
   NO_DRAG,
   onPad,
+  PAD_COLOURS,
   padAt,
   place,
+  SPREAD_LEVEL,
   stageAt,
   stageBody,
   stageFn,
   stagePads,
+  type Piece,
   type Stage,
   type StagePad,
 } from '@/lib/md7-stage'
@@ -39,12 +44,10 @@ const HOLD_AFTER_DRAG_MS = 1500
 const EASE_BACK_PER_SECOND = 1.6
 /** How long a struck pad stays lit, and how long its light takes to cross the grooves. */
 const LIT_MS = 420
-const SPREAD_MS = 2400
+const SPREAD_MS = 3200
 /** How far the light travels in a second, and the width of its front, in the model's units. */
 const SPREAD_SPEED = 1500
 const SPREAD_WIDTH = 230
-/** How strongly the light colours a groove at its brightest, from 0 to 1. */
-const SPREAD_LEVEL = 0.6
 /** The pads' letters fade in one after another, outwards from the first pad struck. */
 const LETTERS_WAIT_MS = 180
 const LETTERS_STEP_MS = 45
@@ -53,22 +56,11 @@ const LETTERS_FADE_MS = 350
 const LETTER_SIZE = 74
 /** The floor's grooves, centred on the point the device turns about, so the sway leaves them be. */
 const FLOOR_RADII = Array.from({ length: 38 }, (_, index) => 500 + index * 74)
-/** Each pad's colour when it's struck, and its light's on the grooves, from C4 up. */
-const PAD_COLOURS = [
-  '--color-tone-card',
-  '--color-octave-up-2',
-  '--color-tone-kit',
-  '--color-octave-up-2',
-  '--color-tone-kit',
-  '--color-octave-up-1',
-  '--color-tone-samples',
-  '--color-tone-samples',
-  '--color-octave-down-1',
-  '--color-octave-down-1',
-  '--color-octave-down-2',
-  '--color-tone-patches',
-  '--color-dial-mod',
-] as const
+/**
+ * Whether the device has come together since the page loaded. It does so once, not each time Home
+ * opens, and again after a reload.
+ */
+let assembled = false
 
 /** Light on a groove, from 0 to 1. */
 interface Light {
@@ -86,6 +78,11 @@ export interface Md7StageHandle {
 
 interface Md7StageProps {
   ref?: Ref<Md7StageHandle>
+  /**
+   * The canvas for the floor's grooves, which can reach past the device's own drawing and behind
+   * what's around it.
+   */
+  floorRef: RefObject<HTMLCanvasElement | null>
   /** Whether each pad has a sample; one without is drawn faintly and can't be struck. */
   playable: readonly boolean[]
   /** The computer key that plays each pad, drawn on it once the letters are up. */
@@ -100,14 +97,17 @@ interface Md7StageProps {
 }
 
 /**
- * Home's MD-7, drawn as key lines on a platter's grooves, swaying slowly. A struck pad lights in its
- * own colour, which runs out over the grooves; with reduced motion only the pad lights.
+ * Home's MD-7, drawn as key lines on a platter's grooves, swaying slowly. The first time it's shown
+ * after the page loads it comes together piece by piece; playing it, dragging it, focusing a pad or
+ * pausing puts it straight in place, as reduced motion does. A struck pad lights in its own colour,
+ * which runs out over the grooves; with reduced motion only the pad lights.
  * The first strike not made by touch also brings up the computer key that plays each pad.
  * Dragging turns and tilts it, from a pad as well; paused or with reduced motion it stays as left.
  * Hidden from assistive technology: the pads' buttons are beside it, in `SetsHero`.
  */
 export function Md7Stage({
   ref,
+  floorRef,
   playable,
   letters,
   focused,
@@ -117,7 +117,6 @@ export function Md7Stage({
   className,
 }: Md7StageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const floorRef = useRef<HTMLCanvasElement>(null)
   const latest = useRef({ playable, letters, focused, paused, onPress, onRelease })
   const strikeRef = useRef<Md7StageHandle['strike']>(() => {})
   const refreshRef = useRef<() => void>(() => {})
@@ -163,6 +162,13 @@ export function Md7Stage({
     let floorLit = false
     // The tilt and size the floor was last painted at. Turning the device leaves its rings be.
     let floorView = ''
+    // How long the device has been coming together. From ASSEMBLY_MS on it's in place.
+    let built = assembled ? ASSEMBLY_MS : 0
+    let assembly = assemblyAt(built)
+    const finishAssembly = () => {
+      assembled = true
+      built = ASSEMBLY_MS
+    }
     // What dragging has added to the sway, the pointer that's dragging, and when a drag last ended.
     let drag = NO_DRAG
     let grab: { id: number; x: number; y: number; far: boolean; turning: boolean } | null = null
@@ -236,6 +242,14 @@ export function Md7Stage({
       return top
     }
 
+    /** Paints a part of the device as solid as it has become, at its height above its place. */
+    const piece = ({ shown, lift }: Piece, paint: (lift: number) => void) => {
+      if (shown === 0) return
+      context.globalAlpha = shown
+      paint(lift)
+      context.globalAlpha = 1
+    }
+
     /** The light each pad struck lately casts at a distance from the middle, in its own colour. */
     const lightAt = (distance: number, now: number): Light[] => {
       if (reduced?.matches) return []
@@ -253,6 +267,7 @@ export function Md7Stage({
       rings: readonly { outline: readonly Vec2[]; lights: readonly Light[] }[],
       height: number,
     ) => {
+      const shown = on.globalAlpha
       const placed = rings.map(({ outline, lights }) => ({
         points: place(stage, outline, height),
         lights,
@@ -272,12 +287,12 @@ export function Md7Stage({
         ring(points)
         for (const { colour, level } of lights) {
           on.strokeStyle = colour
-          on.globalAlpha = level
+          on.globalAlpha = level * shown
           on.lineWidth = 1.2 + level * 0.5
           on.stroke()
         }
       }
-      on.globalAlpha = 1
+      on.globalAlpha = shown
     }
 
     /** Matches a canvas to its size on the page. True when it changed, which also clears it. */
@@ -290,20 +305,38 @@ export function Md7Stage({
       return true
     }
 
-    /** Paints the floor when its size, its tilt or the light on it changes, not on every frame. */
-    const drawFloor = (now: number, width: number, height: number, density: number) => {
+    /** The light at the front of the grooves as they spread, while the device comes together. */
+    const frontAt = (radius: number): Light[] => {
+      const near = Math.exp(-(((radius - assembly.reach) / SPREAD_WIDTH) ** 2))
+      const level = near * Math.max(0, 1 - assembly.reach / FLOOR_RADII.at(-1)!) * SPREAD_LEVEL
+      return level < 0.02 ? [] : [{ colour: palette.mark, level }]
+    }
+
+    /**
+     * Paints the floor when its size, its tilt, its place under the device or the light on it
+     * changes, not on every frame.
+     */
+    const drawFloor = (now: number, density: number) => {
+      const width = floor.clientWidth
+      const height = floor.clientHeight
       const resized = fit(floor, width, height, density)
-      const lit = strikes.length > 0 && !reduced?.matches
-      const view = `${stage.view.pitch} ${stage.camera.scale}`
+      const [here, there] = [floor.getBoundingClientRect(), canvas.getBoundingClientRect()]
+      // Rounded, so that scrolling's fractions of a pixel don't repaint it.
+      const [left, top] = [there.left - here.left, there.top - here.top].map(Math.round)
+      const building = built < ASSEMBLY_MS
+      const lit = building || (strikes.length > 0 && !reduced?.matches)
+      const view = [stage.view.pitch, stage.camera.scale, left, top].join(' ')
       if (!resized && !lit && !floorLit && view === floorView) return
       floorLit = lit
       floorView = view
       floorContext.setTransform(density, 0, 0, density, 0, 0)
       floorContext.clearRect(0, 0, width, height)
+      floorContext.translate(left, top)
       floorContext.lineJoin = 'round'
-      const rings = FLOOR_RADII.map((radius) => ({
+      const radii = building ? FLOOR_RADII.filter((radius) => radius < assembly.reach) : FLOOR_RADII
+      const rings = radii.map((radius) => ({
         outline: circle(1015, 596, radius, 90),
-        lights: lightAt(radius - 400, now),
+        lights: [...(building ? frontAt(radius) : []), ...lightAt(radius - 400, now)],
       }))
       grooves(floorContext, rings, -bodyThickness)
     }
@@ -326,7 +359,7 @@ export function Md7Stage({
       context.restore()
     }
 
-    const pad = (shape: StagePad, key: number | null, now: number) => {
+    const pad = (shape: StagePad, key: number | null, now: number, lift = 0) => {
       const has = key !== null && latest.current.playable[key]
       let lit = 0
       for (const strike of strikes) {
@@ -335,8 +368,8 @@ export function Md7Stage({
       const press = lit * 16
       const top = solid(
         shape.outline,
-        shape.base,
-        shape.top - press,
+        shape.base + lift,
+        shape.top - press + lift,
         has || key === null ? palette.ink : palette.faint,
       )
       if (key !== null && lit > 0) {
@@ -364,38 +397,56 @@ export function Md7Stage({
       stage = stageAt(elapsed, width, height, drag)
       strikes = strikes.filter(({ at }) => now - at < SPREAD_MS)
 
-      drawFloor(now, width, height, density)
-      solid(stageBody, -bodyThickness, 0, palette.ink)
-      for (const slit of slits) stroke(place(stage, roundedRect(slit, 2), 0), palette.ink, 1)
-      for (const well of wells) {
-        const outline = place(stage, roundedRect(well, 2), 0)
-        fill(outline, palette.well)
-        stroke(outline, palette.ink, 1)
-      }
-      platters.forEach(({ x, y, r }, index) => {
-        const top = 14
-        solid(circle(x, y, r, 64), 0, top, palette.ink)
-        const rings = Array.from({ length: 12 }, (_, ring) => {
-          const reach = 0.34 + ring * 0.055
-          return { outline: circle(x, y, r * reach, 64), lights: lightAt(reach * 900, now) }
-        })
-        grooves(context, rings, top)
-        stroke(place(stage, circle(x, y, r * 0.26, 32), top), palette.ink, 1.2)
-        const angle = angles[index]
-        const mark = [0.72, 0.93].map((reach) =>
-          toModel(x + Math.sin(angle) * r * reach, y - Math.cos(angle) * r * reach),
-        )
-        stroke(place(stage, mark, top), palette.mark, 3, false)
+      assembly = assemblyAt(built)
+      const { fittings } = assembly
+
+      drawFloor(now, density)
+      piece(assembly.body, (lift) => solid(stageBody, lift - bodyThickness, lift, palette.ink))
+      piece(fittings, () => {
+        for (const slit of slits) stroke(place(stage, roundedRect(slit, 2), 0), palette.ink, 1)
+        for (const well of wells) {
+          const outline = place(stage, roundedRect(well, 2), 0)
+          fill(outline, palette.well)
+          stroke(outline, palette.ink, 1)
+        }
       })
-      for (const { x, y, r } of buttons) solid(circle(x, y, r, 16), 0, 10, palette.ink, 1.2)
+      platters.forEach(({ x, y, r }, index) => {
+        piece(assembly.platters[index], (lift) => {
+          const top = 14 + lift
+          solid(circle(x, y, r, 64), lift, top, palette.ink)
+          const rings = Array.from({ length: 12 }, (_, ring) => {
+            const reach = 0.34 + ring * 0.055
+            return { outline: circle(x, y, r * reach, 64), lights: lightAt(reach * 900, now) }
+          })
+          grooves(context, rings, top)
+          stroke(place(stage, circle(x, y, r * 0.26, 32), top), palette.ink, 1.2)
+          const angle = angles[index] - assembly.spin * Math.sign(PLATTER_SPEEDS[index])
+          const mark = [0.72, 0.93].map((reach) =>
+            toModel(x + Math.sin(angle) * r * reach, y - Math.cos(angle) * r * reach),
+          )
+          stroke(place(stage, mark, top), palette.mark, 3, false)
+        })
+      })
+      piece(fittings, () => {
+        for (const { x, y, r } of buttons) solid(circle(x, y, r, 16), 0, 10, palette.ink, 1.2)
+      })
 
       // Each row from its far end, so a nearer key stands in front of the one behind it.
       const keys = [...stagePads.keys()]
       if (stage.view.yaw < 0) keys.reverse()
-      for (const key of keys) if (stagePads[key].black) pad(stagePads[key], key, now)
-      const glass = place(stage, roundedRect(screen, 2), 0)
-      fill(glass, palette.well)
-      stroke(glass, palette.ink)
+      const padRow = (black: boolean) => {
+        for (const key of keys) {
+          if (stagePads[key].black !== black) continue
+          piece(assembly.pads[key], (lift) => pad(stagePads[key], key, now, lift))
+        }
+      }
+      const fn = () => piece(assembly.pads[13], (lift) => pad(stageFn, null, now, lift))
+      padRow(true)
+      piece(fittings, () => {
+        const glass = place(stage, roundedRect(screen, 2), 0)
+        fill(glass, palette.well)
+        stroke(glass, palette.ink)
+      })
       const loud = strikes.reduce(
         (level, { at }) => Math.max(level, 1 - (now - at) / (LIT_MS * 2)),
         0,
@@ -403,25 +454,29 @@ export function Md7Stage({
       const [left, top, across, down] = screen
       const wave = Array.from({ length: 61 }, (_, index) => {
         const at = index / 60
-        const swing = Math.sin(at * Math.PI) * (15 + 29 * loud)
+        const swing = Math.sin(at * Math.PI) * (15 + 29 * loud) * assembly.wave
         const y = swing * Math.sin(at * 26 + elapsed * 3) * Math.cos(at * 9 - elapsed * 1.2)
         return toModel(left + 20 + at * (across - 40), top + down / 2 + y)
       })
-      stroke(place(stage, wave, 1), palette.focus, 1.6, false)
-      if (stage.view.yaw < 0) pad(stageFn, null, now)
-      for (const key of keys) if (!stagePads[key].black) pad(stagePads[key], key, now)
-      if (stage.view.yaw >= 0) pad(stageFn, null, now)
+      piece(fittings, () => stroke(place(stage, wave, 1), palette.focus, 1.6, false))
+      if (stage.view.yaw < 0) fn()
+      padRow(false)
+      if (stage.view.yaw >= 0) fn()
     }
 
     const still = () => latest.current.paused || (reduced?.matches ?? false)
     const tick = (now: number) => {
-      const swaying = strikes.length === 0 && !grab && drag === NO_DRAG
+      if (still() || latest.current.focused !== null) finishAssembly()
+      const swaying = built >= ASSEMBLY_MS && strikes.length === 0 && !grab && drag === NO_DRAG
       if (swaying && last !== 0 && now - last < SWAY_FRAME_MS) {
         frame = requestAnimationFrame(tick)
         return
       }
       const seconds = last === 0 ? 0 : Math.min(now - last, LONGEST_STEP_MS) / 1000
       last = now
+      // Coming back to Home part-way through finds it in place.
+      assembled = true
+      built += seconds * 1000
       if (!still()) {
         elapsed += seconds
         PLATTER_SPEEDS.forEach((speed, index) => {
@@ -449,6 +504,7 @@ export function Md7Stage({
     }
     refreshRef.current = refresh
     strikeRef.current = (key, showLetters) => {
+      finishAssembly()
       const strike = { key, at: performance.now() }
       strikes = [...strikes.slice(-9), strike]
       if (showLetters) lettersFrom ??= strike
@@ -465,6 +521,7 @@ export function Md7Stage({
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0) return
       canvas.setPointerCapture?.(event.pointerId)
+      finishAssembly()
       const far = event.clientY - canvas.getBoundingClientRect().top < stage.camera.y
       grab ??= { id: event.pointerId, x: event.clientX, y: event.clientY, far, turning: false }
       const key = under(event)
@@ -501,6 +558,7 @@ export function Md7Stage({
 
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refresh)
     resize?.observe(canvas)
+    resize?.observe(floor)
     refresh()
     reduced?.addEventListener('change', refresh)
     document.addEventListener('visibilitychange', onVisibility)
@@ -520,11 +578,10 @@ export function Md7Stage({
       canvas.removeEventListener('pointerup', onUp)
       canvas.removeEventListener('pointercancel', onUp)
     }
-  }, [])
+  }, [floorRef])
 
   return (
     <div aria-hidden="true" className={className}>
-      <canvas ref={floorRef} className="absolute inset-0 block size-full" />
       <canvas
         ref={canvasRef}
         data-pads

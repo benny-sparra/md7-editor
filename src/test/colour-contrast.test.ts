@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
+import { PAD_COLOURS, SPREAD_LEVEL } from '@/lib/md7-stage'
+
 // Vitest empties CSS, even `?raw` imports, so the stylesheet is read from disk (Vitest runs from
 // the repository root). The app's tsconfig has no Node types, hence the declaration.
 declare const process: {
   getBuiltinModule(id: 'node:fs'): { readFileSync(path: string, encoding: 'utf8'): string }
 }
-const stylesheet = process.getBuiltinModule('node:fs').readFileSync('src/index.css', 'utf8')
+const read = (path: string) => process.getBuiltinModule('node:fs').readFileSync(path, 'utf8')
+const stylesheet = read('src/index.css')
 
 /*
  * WCAG 2.2 AA contrast for the theme, checked against the tokens in `src/index.css` rather than
@@ -171,6 +174,29 @@ describe('colour contrast', () => {
       expect(lit).toMatch(
         new RegExp(`--dish-${part}: (transparent|rgb\\(255 255 255 / [\\d.]+\\));`),
       )
+    }
+  })
+
+  // A struck pad's light runs over the grooves behind the welcome's heading and steps. Each has a
+  // veil of the surface's colour over the light, thick enough for its text at the light's brightest.
+  it('keeps the welcome’s text readable over a struck pad’s light', () => {
+    const veils = [...read('src/components/sets/sets-hero.tsx').matchAll(/bg-surface\/(\d+)/g)]
+    expect(veils).toHaveLength(2)
+    const [heading, steps] = veils.map(([, percent]) => Number(percent) / 100)
+    const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16))
+    const under = (veil: number, light: string) => {
+      const surface = channels(colour('surface'))
+      const mixed = channels(light).map(
+        (value, i) => surface[i] + (value - surface[i]) * SPREAD_LEVEL * (1 - veil),
+      )
+      return `#${mixed.map((value) => Math.round(value).toString(16).padStart(2, '0')).join('')}`
+    }
+    for (const pad of PAD_COLOURS) {
+      const light = colour(pad.replace('--color-', ''))
+      expect(contrast(colour('heading'), under(heading, light))).toBeGreaterThanOrEqual(TEXT)
+      for (const ink of ['heading', 'foreground', 'glow']) {
+        expect(contrast(colour(ink), under(steps, light))).toBeGreaterThanOrEqual(TEXT)
+      }
     }
   })
 

@@ -30,6 +30,26 @@ export interface Stage {
   camera: Camera
 }
 
+/** Each pad's colour when it's struck, and its light's on the grooves, from C4 up. */
+export const PAD_COLOURS = [
+  '--color-tone-card',
+  '--color-octave-up-2',
+  '--color-tone-kit',
+  '--color-octave-up-2',
+  '--color-tone-kit',
+  '--color-octave-up-1',
+  '--color-tone-samples',
+  '--color-tone-samples',
+  '--color-octave-down-1',
+  '--color-octave-down-1',
+  '--color-octave-down-2',
+  '--color-tone-patches',
+  '--color-dial-mod',
+] as const
+
+/** How strongly the light colours a groove at its brightest, from 0 to 1. */
+export const SPREAD_LEVEL = 0.6
+
 const BLACK_KEYS = [1, 3, 6, 8, 10]
 const WHITE_KEYS = [0, 2, 4, 5, 7, 9, 11, 12]
 
@@ -197,3 +217,52 @@ export function padAt(stage: Stage, x: number, y: number): number | null {
 
 /** The case's outline at its top. */
 export const stageBody = roundedRect(body, 6)
+
+/** A part of the device on its way into place: how solid it is, from 0 to 1, and how high above it. */
+export interface Piece {
+  shown: number
+  lift: number
+}
+
+export interface Assembly {
+  body: Piece
+  platters: readonly [Piece, Piece]
+  /** What's flush with the case: its slits, wells, buttons and screen. */
+  fittings: Piece
+  /** The 13 pads from C4, then the Fn key. */
+  pads: readonly Piece[]
+  /** How far each platter has still to turn as it slows, in radians. */
+  spin: number
+  /** How far out over the floor the grooves have spread, in the model's units. */
+  reach: number
+  /** How much of its swing the wave on the screen has, from 0 to 1. */
+  wave: number
+}
+
+/** How long the device takes to come together. */
+export const ASSEMBLY_MS = 2300
+
+/**
+ * The device `ms` into coming together: the case rises, the platters drop onto it spinning, the
+ * pads land one by one from C4, and the screen's wave wakes last. From `ASSEMBLY_MS` on, all of it
+ * is in place.
+ */
+export function assemblyAt(ms: number): Assembly {
+  const through = (start: number, length: number) => clamp((ms - start) / length, 0, 1)
+  const settle = (x: number) => 1 - (1 - x) ** 3
+  // Goes a little past its place, then back to it, as a pad does when it lands.
+  const land = (x: number) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2
+  const piece = (start: number, length: number, from: number, ease = settle): Piece => {
+    const x = through(start, length)
+    return { shown: Math.min(1, x * 2.5), lift: x === 1 ? 0 : (1 - ease(x)) * from }
+  }
+  return {
+    body: piece(0, 600, -320),
+    platters: [piece(380, 620, 420), piece(550, 620, 420)],
+    fittings: piece(520, 400, 0),
+    pads: [...stagePads, stageFn].map((_, index) => piece(850 + index * 65, 460, 380, land)),
+    spin: (1 - settle(through(300, 1900))) * 7,
+    reach: settle(through(100, 2100)) * 3600,
+    wave: through(1800, 500),
+  }
+}
