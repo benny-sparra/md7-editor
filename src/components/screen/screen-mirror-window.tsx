@@ -25,6 +25,7 @@ import {
 import type { GuidePage } from '@/lib/screen/guide'
 import { deviceModeFor, guidePageFor, helpPageFor, type ScreenState } from '@/lib/screen/state'
 import { cn } from '@/lib/utils'
+import { FirmwareUpdateLink } from '@/components/gated/firmware-note'
 import { errorMessage } from '@/components/messages'
 import { FloatingWindow } from '@/components/shell/floating-window'
 import { Button, Notice } from '@/components/ui/controls'
@@ -146,6 +147,8 @@ export function ScreenMirrorWindow({
     return status === 'ready' || status === 'failed' ? null : t(`screen.live.status.${status}`)
   }
   const info = message()
+  const outdated =
+    refusal === 'device.unknown-command' || (refusal !== 'device.busy' && status === 'unsupported')
   const problem =
     status === 'failed'
       ? (mirror.error ?? 'unknown')
@@ -182,7 +185,11 @@ export function ScreenMirrorWindow({
           )}
         >
           <div role="status" className="empty:hidden">
-            {info !== null && <Notice tone="info">{info}</Notice>}
+            {info !== null && (
+              <Notice tone="info">
+                {info} {outdated && <FirmwareUpdateLink />}
+              </Notice>
+            )}
           </div>
           {problem && (
             <Notice tone="error" role="alert">

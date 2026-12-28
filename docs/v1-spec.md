@@ -180,9 +180,10 @@ The header doesn't link to these screens for now: they open only by address (`/e
 from the footer (`/settings`). The sound controls are in the Sound design window, opened
 from its button in the header; `/sound` opens it over Synth. What each one waits for is in [`plan/gated-tabs.md`](plan/gated-tabs.md).
 
-These screens exist in v1 with their controls disabled and a "Needs firmware update" notice
-linking to the upstream issue
-([moriarty486/md7_sound_engine_amy#1](https://github.com/moriarty486/md7_sound_engine_amy/issues/1)).
+These screens exist in v1 with their controls disabled and a "Needs firmware update" notice. It
+linked to the upstream issue
+([moriarty486/md7_sound_engine_amy#1](https://github.com/moriarty486/md7_sound_engine_amy/issues/1))
+until that was closed on 2026-12-19.
 Each control is defined by data (`src/lib/params/`: id, label key, range, default, display
 formatter) so switching it on later only needs a transport.
 

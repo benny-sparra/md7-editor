@@ -152,6 +152,7 @@ describe('MD-7 Screen with an MD-7', () => {
     await user.click(within(guide).getByRole('tab', { name: 'Sequencer' }))
     await picture('Example MD-7 screen: Sequencer')
     within(guide).getByText(/can’t be switched from here/)
+    within(guide).getByRole('link', { name: /^Update the MD-7/ })
     await user.click(within(guide).getByRole('button', { name: 'Back to live' }))
     await picture(FREE_PLAY)
 
@@ -181,6 +182,7 @@ describe('MD-7 Screen with an MD-7', () => {
     const { unit, user, guide, picture } = await openScreen(7)
     await within(guide).findByText(/can’t share its screen/, {}, { timeout: 5000 })
     within(guide).getByRole('button', { name: 'Try again' })
+    within(guide).getByRole('link', { name: /^Update the MD-7/ })
     await user.click(within(guide).getByRole('tab', { name: 'Sequencer' }))
     await picture('Example MD-7 screen: Sequencer')
     expect(unit.requests.map((request) => request.command)).not.toContain('screenSubscribe')

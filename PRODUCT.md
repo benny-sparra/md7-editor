@@ -29,12 +29,11 @@ will do.
 
 ## Operating Context
 
-- Card workflow today: take the SD card out, edit it in the browser, put it back, power the MD-7
-  on. The device only reads the kit and slots at boot.
-- Released firmware is MIDI output-only (notes, CC1 velocity mirror, CC123), with no SysEx, MIDI
-  input or USB storage. MIDI input and Device Inquiry are on firmware `main`, unreleased. The
-  editor asks for SysEx access on connect, for the planned editing and sync protocol. Live editing of sounds, patches and settings waits on firmware
-  (upstream request: moriarty486/md7_sound_engine_amy#1).
+- Card workflow: over USB with firmware 1.0.1 or later, or take the SD card out, edit it in the
+  browser and put it back. Older firmware reads the kit and slots only at boot.
+- Released firmware 1.0.1 (2026-12-25) has MIDI input, SysEx card sync, live sound and settings,
+  and the screen mirror. Edited patches on the card and effects wait on later
+  firmware. Owners may still run older firmware, which can be MIDI output-only.
 - An emulator mode (virtual MD-7 plus a demo card) stands in for hardware, for development and
   for trying the editor without a device.
 

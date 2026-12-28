@@ -1876,7 +1876,7 @@ const enGB = {
   firmware: {
     needed: 'Needs firmware update',
     body: 'The MD-7’s current firmware can’t be controlled from the editor, so these controls are disabled.',
-    link: 'Follow the firmware request on GitHub',
+    update: 'Update the MD-7 on Mach Devices’ site',
     requiresPrefix: 'Needs:',
     requires: {
       midiInput: 'MIDI input on the MD-7',

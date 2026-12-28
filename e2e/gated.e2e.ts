@@ -20,11 +20,7 @@ for (const screen of SCREENS) {
     const note = main.getByRole('note')
     await expect(note.getByText('Needs firmware update')).toBeVisible()
     await expect(note.getByText(screen.body)).toBeVisible()
-    await expect(
-      note.getByRole('link', {
-        name: 'Follow the firmware request on GitHub (opens in a new tab)',
-      }),
-    ).toHaveAttribute('href', /github\.com\/.+\/issues\/1$/)
+    await expect(note.getByRole('link')).toHaveCount(0)
 
     // Every control is disabled, and says why and what it waits for.
     const controls = main.locator('input, select, [role="slider"]')

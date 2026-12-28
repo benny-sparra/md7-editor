@@ -20,6 +20,9 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
+/** The link to Mach Devices' updater. */
+const updateLink = () => screen.queryByRole('link', { name: /^Update the MD-7/ })
+
 /** The app on `route`, with a virtual MD-7 whose firmware has `capabilities`. */
 function open(route: 'sound' | 'settings', capabilities = 7) {
   window.history.replaceState(null, '', `/${route}`)
@@ -105,6 +108,7 @@ describe('Sound design', () => {
     expect(await control('Cutoff')).toHaveProperty('disabled', false)
     expect(screen.queryByLabelText('Filter cutoff')).toBeNull()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+    expect(updateLink()).toBeTruthy()
   })
 })
 
@@ -117,6 +121,7 @@ describe('Older firmware', () => {
     const describedBy = led.getAttribute('aria-describedby')!
     expect(document.getElementById(describedBy)?.textContent).toMatch(/firmware update/)
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+    expect(updateLink()?.getAttribute('href')).toBe('https://machdevices.com/pages/firmware-update')
   })
 
   it('says an update is needed when the MD-7 doesn’t answer at all', async () => {
@@ -158,6 +163,7 @@ describe('Settings screen', () => {
     const ids = channel.getAttribute('aria-describedby')!.split(' ')
     const description = ids.map((id) => document.getElementById(id)?.textContent).join(' ')
     expect(description).toMatch(/doesn’t have the MIDI and volume settings yet/)
+    expect(updateLink()).toBeTruthy()
     expect(await control('Speaker volume')).toHaveProperty('disabled', true)
   })
 
@@ -167,6 +173,7 @@ describe('Settings screen', () => {
     expect(channel.value).toBe('1')
     fireEvent.change(channel, { target: { value: '10' } })
     await waitFor(() => expect(unit.params.get('midiChannel')).toBe(10))
+    expect(updateLink()).toBeNull()
 
     const feel = await enabled('M0 disc feel')
     await user.selectOptions(feel, 'Free spin')

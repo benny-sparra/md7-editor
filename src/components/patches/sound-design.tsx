@@ -13,6 +13,7 @@ import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { useParams } from '@/hooks/use-params'
 import { PAGE_SOUND } from '@/lib/params/definitions'
 import { MD7_FILTER_TYPES, md7FilterTypeValue, type Md7SoundControl } from '@/lib/midi/md7-control'
+import { FirmwareUpdateLink } from '@/components/gated/firmware-note'
 import { ParamPanels } from '@/components/params/params-screen'
 import { FloatingWindow } from '@/components/shell/floating-window'
 import { Button } from '@/components/ui/controls'
@@ -124,6 +125,7 @@ function SoundDesign({ monitor }: { monitor: { state: MonitorState; actions: Mon
       {live.status === 'unsupported' && (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           <p>{t('md7Control.older')}</p>
+          <FirmwareUpdateLink />
           <Button icon={<RotateCw size={16} aria-hidden />} onClick={live.retry}>
             {t('live.retry')}
           </Button>
