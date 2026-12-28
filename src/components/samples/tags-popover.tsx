@@ -13,8 +13,10 @@ import {
   useState,
   type FocusEventHandler,
   type KeyboardEvent,
+  type ReactNode,
   type RefObject,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { useRovingFocus } from '@/hooks/use-roving-focus'
@@ -75,7 +77,6 @@ export function TagPicker({
   busy = false,
   onTag,
   field,
-  open = true,
   report,
 }: {
   targets: readonly Pick<LibrarySample, 'tags'>[]
@@ -86,8 +87,6 @@ export function TagPicker({
   onTag: TagAction
   /** The New tag field, for the owner to focus. */
   field?: RefObject<HTMLInputElement | null>
-  /** False while a popover holding it is closed: only the field is rendered, ready for focus. */
-  open?: boolean
   /** What to say after a change, for targets that aren't samples; counts samples by default. */
   report?: TagReport
 }) {
@@ -96,13 +95,7 @@ export function TagPicker({
   const [text, setText] = useState('')
   const [working, setWorking] = useState(false)
   const [said, setSaid] = useState('')
-  // Each opening starts afresh.
-  useEffect(() => {
-    if (open) return
-    setText('')
-    setSaid('')
-  }, [open])
-  const listed = open ? tagStates(tags, targets, text) : []
+  const listed = tagStates(tags, targets, text)
   const roving = useRovingFocus(listed.length)
   const typed = text.trim()
   const exact = typed ? listed.find(({ tag }) => tagKey(tag) === tagKey(typed)) : undefined
@@ -147,62 +140,43 @@ export function TagPicker({
         onChange={(event) => setText(event.target.value)}
         onKeyDown={onFieldKey}
       />
-      {open && (
-        <>
-          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-            {t('tagPicker.hint')}
-          </p>
-          {typed && !exact && (
-            <Button
-              variant="quiet"
-              className="self-start px-1.5"
-              icon={<Plus size={14} aria-hidden />}
-              onClick={() => void addTyped()}
-            >
-              {t('tagPicker.add', { tag: typed })}
-            </Button>
-          )}
-          {listed.length > 0 ? (
-            <fieldset className="flex max-h-60 flex-col overflow-y-auto">
-              <legend className="sr-only">{t('tagPicker.list')}</legend>
-              {listed.map(({ tag, state }, index) => (
-                <TagBox
-                  key={tagKey(tag)}
-                  tag={tag}
-                  state={state}
-                  roving={roving.item(index)}
-                  onChange={(on) => void apply(tag, on)}
-                />
-              ))}
-            </fieldset>
-          ) : (
-            !typed && <p className="text-xs text-muted-foreground">{t('tagPicker.none')}</p>
-          )}
-          <p role="status" className="text-xs text-muted-foreground">
-            {said}
-          </p>
-        </>
+      <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+        {t('tagPicker.hint')}
+      </p>
+      {typed && !exact && (
+        <Button
+          variant="quiet"
+          className="self-start px-1.5"
+          icon={<Plus size={14} aria-hidden />}
+          onClick={() => void addTyped()}
+        >
+          {t('tagPicker.add', { tag: typed })}
+        </Button>
       )}
+      {listed.length > 0 ? (
+        <fieldset className="flex max-h-60 flex-col overflow-y-auto">
+          <legend className="sr-only">{t('tagPicker.list')}</legend>
+          {listed.map(({ tag, state }, index) => (
+            <TagBox
+              key={tagKey(tag)}
+              tag={tag}
+              state={state}
+              roving={roving.item(index)}
+              onChange={(on) => void apply(tag, on)}
+            />
+          ))}
+        </fieldset>
+      ) : (
+        !typed && <p className="text-xs text-muted-foreground">{t('tagPicker.none')}</p>
+      )}
+      <p role="status" className="text-xs text-muted-foreground">
+        {said}
+      </p>
     </div>
   )
 }
 
-export function TagsPopover({
-  targets,
-  tags,
-  busy,
-  onTag,
-  label,
-  text,
-  variant = 'secondary',
-  className,
-  triggerProps,
-}: {
-  targets: readonly Pick<LibrarySample, 'tags'>[]
-  /** Every tag in the Library. */
-  tags: readonly TagCount[]
-  busy?: boolean | undefined
-  onTag: TagAction
+interface TagsPopoverButtonProps {
   /** Who the tags are for, such as "Tags for Kick 1": the popover's name, and the button's. */
   label: string
   /** The button's text; Tags… by default. */
@@ -212,6 +186,22 @@ export function TagsPopover({
   /** A roving tab stop's props for the button, or its own `tabIndex`. */
   triggerProps?:
     { tabIndex: number; 'data-roving'?: string; onFocus?: FocusEventHandler } | undefined
+}
+
+/**
+ * The Tags… button and its popover. `children` gives the picker, which is there only while the
+ * popover is open: a long list of rows stays cheap, and each opening starts afresh.
+ */
+export function TagsPopoverButton({
+  label,
+  text,
+  variant = 'secondary',
+  className,
+  triggerProps,
+  children,
+}: TagsPopoverButtonProps & {
+  /** The picker, given the ref for its New tag field. */
+  children: (field: RefObject<HTMLInputElement | null>) => ReactNode
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -245,24 +235,42 @@ export function TagsPopover({
         hidden={!POPOVER && !open}
         role="dialog"
         aria-label={label}
+        onBeforeToggle={(event) => {
+          // Rendered before it shows, so it's placed at its full size.
+          if (event.newState === 'open') flushSync(() => setOpen(true))
+        }}
         onToggle={(event) => {
           const opened = event.newState === 'open'
           setOpen(opened)
-          // The field is always there, so it takes the first key pressed after opening.
+          // The field is there by now, so it takes the first key pressed after opening.
           if (opened) field.current?.focus()
         }}
         className="row-menu m-0 w-64 rounded-sm border border-border-strong bg-raised p-2 text-sm text-foreground"
       >
-        {/* Only the field while closed, so a long list of rows stays cheap. */}
-        <TagPicker
-          targets={targets}
-          tags={tags}
-          busy={busy}
-          onTag={onTag}
-          field={field}
-          open={open}
-        />
+        {open && children(field)}
       </div>
     </>
+  )
+}
+
+export function TagsPopover({
+  targets,
+  tags,
+  busy,
+  onTag,
+  ...button
+}: TagsPopoverButtonProps & {
+  targets: readonly Pick<LibrarySample, 'tags'>[]
+  /** Every tag in the Library. */
+  tags: readonly TagCount[]
+  busy?: boolean | undefined
+  onTag: TagAction
+}) {
+  return (
+    <TagsPopoverButton {...button}>
+      {(field) => (
+        <TagPicker targets={targets} tags={tags} busy={busy} onTag={onTag} field={field} />
+      )}
+    </TagsPopoverButton>
   )
 }

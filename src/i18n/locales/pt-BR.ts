@@ -583,7 +583,6 @@ export default {
     title: 'Sets',
     hero: {
       welcome: 'Boas-vindas ao Editor MD-7',
-      lead: 'Molde aqui os sons do seu Mach Devices MD-7 e depois leve-os em um cartão SD.',
       steps: 'Primeiros passos',
       learn: 'Aprenda',
       learnBody: 'Veja cada modo como o MD-7 o mostra, mesmo sem um conectado.',
@@ -593,8 +592,6 @@ export default {
       apply: 'Aplique',
       applyBody: 'Grave o set em um cartão SD. Nada chega a um cartão antes disso.',
       pads: 'Tocar os pads do set ativo',
-      play: 'Toque os pads: clique neles ou pressione as teclas de {{first}} a {{last}}.',
-      nothingToPlay: 'Coloque samples nos pads deste set para tocá-los aqui.',
       pause: 'Pausar a animação',
       resume: 'Reproduzir a animação',
     },

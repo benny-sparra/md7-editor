@@ -97,12 +97,11 @@ describe('SetsScreen', () => {
     await waitFor(() => expect(device.audio[0]?.sources).toHaveLength(1))
   })
 
-  it('says when the active set has no pads to play', async () => {
+  it('marks every pad empty when the active set has none to play', async () => {
     const device = fakeDevice()
     await device.sets.put(emptySet())
     await renderSets(device)
     const toolbar = await screen.findByRole('toolbar', { name: 'Play the active set’s pads' })
-    expect(screen.getByText('Put samples on this set’s pads to play them here.')).toBeTruthy()
     const pads = within(toolbar).getAllByRole('button')
     expect(pads.every((pad) => pad.getAttribute('aria-disabled') === 'true')).toBe(true)
     expect(pads[0]!.textContent).toBe('C4: Empty')
