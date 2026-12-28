@@ -1,11 +1,12 @@
 /**
  * Renames, merges and deletes Library tags on every sample that carries them (docs/plan/tagging.md
- * §4), one `SampleLibrary.update` at a time, with progress to show while it runs.
+ * §4), one `changeSample` at a time, with progress to show while it runs.
  */
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
+import { changeSample } from '@/lib/workspace/change-sample'
 import { removeTag, renameTag } from '@/lib/workspace/tags'
 
 /** `rename` onto a tag that already exists is a merge. */
@@ -54,11 +55,12 @@ export function useTagManager(
         const samples = await library.list({ tags: [change.tag] })
         setRunning({ ...change, done: 0, total: samples.length })
         for (const sample of samples) {
-          const tags =
-            change.kind === 'delete'
-              ? removeTag(sample.tags, change.tag)
-              : renameTag(sample.tags, change.tag, change.to)
-          await library.update(sample.id, { tags })
+          await changeSample(library, sample.id, ({ tags }) => ({
+            tags:
+              change.kind === 'delete'
+                ? removeTag(tags, change.tag)
+                : renameTag(tags, change.tag, change.to),
+          }))
           count++
           setRunning({ ...change, done: count, total: samples.length })
         }

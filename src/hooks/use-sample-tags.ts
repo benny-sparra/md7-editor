@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
+import { changeSample } from '@/lib/workspace/change-sample'
 import { normaliseTags } from '@/lib/workspace/samples-shared'
 import { countTags, knownTag, removeTag, type TagCount } from '@/lib/workspace/tags'
 import type { LibrarySample } from '@/lib/workspace/types'
@@ -46,13 +47,13 @@ export function useSampleTags(sampleId: string) {
       const names = normaliseTags([given]).map((typed) => knownTag(state.tags, typed) ?? typed)
       if (names.length === 0) return 0
       try {
-        const sample = await library.get(sampleId)
-        if (!sample) return 0
-        const next = on
-          ? normaliseTags([...sample.tags, ...names])
-          : names.reduce((left, name) => removeTag(left, name), sample.tags)
-        if (next.length === sample.tags.length) return 0
-        await library.update(sampleId, { tags: next })
+        const updated = await changeSample(library, sampleId, (sample) => {
+          const next = on
+            ? normaliseTags([...sample.tags, ...names])
+            : names.reduce((left, name) => removeTag(left, name), sample.tags)
+          return next.length === sample.tags.length ? null : { tags: next }
+        })
+        if (!updated) return 0
       } catch (failure) {
         setState({ status: 'error', error: toDeviceErrorCode(failure) })
         return 0
