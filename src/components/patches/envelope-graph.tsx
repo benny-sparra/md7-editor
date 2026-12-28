@@ -5,6 +5,7 @@
 import { useRef, type PointerEvent } from 'react'
 
 import { cn } from '@/lib/utils'
+import type { Dial } from './panel-group'
 
 const WIDTH = 400
 const HEIGHT = 180
@@ -18,7 +19,8 @@ export function EnvelopeGraph({
   path,
   points,
   baseline = 156,
-  compact = false,
+  height = 'h-28',
+  stages,
   behind = [],
   onDrag,
 }: {
@@ -28,8 +30,10 @@ export function EnvelopeGraph({
   points: readonly Point[]
   /** The height of silence, or of unchanged pitch, which the fill reaches to. */
   baseline?: number
-  /** Lower, for a small window. */
-  compact?: boolean
+  /** A height utility. */
+  height?: string
+  /** The dial colour of each stage, which ends at the corner of the same number. */
+  stages?: readonly Dial[]
   /** Other envelopes' lines, drawn faintly behind to compare with. */
   behind?: readonly string[]
   /** A corner dragged to a new place. */
@@ -56,7 +60,7 @@ export function EnvelopeGraph({
 
   return (
     <div aria-hidden data-envelope-graph className="rounded-xs bg-well p-1">
-      <div ref={box} className={cn('relative', compact ? 'h-16' : 'h-28')}>
+      <div ref={box} className={cn('relative', height)}>
         <svg
           className="absolute inset-0 size-full"
           preserveAspectRatio="none"
@@ -93,12 +97,31 @@ export function EnvelopeGraph({
             strokeWidth={2}
             vectorEffect="non-scaling-stroke"
           />
+          {stages?.map((stage, index) => {
+            const from = points[index - 1] ?? { x: 8, y: baseline }
+            const to = points[index]
+            return (
+              <line
+                key={stage}
+                data-dial={stage}
+                x1={from.x}
+                y1={from.y}
+                x2={to.x}
+                y2={to.y}
+                stroke="var(--color-glow)"
+                strokeLinecap="round"
+                strokeWidth={2}
+                vectorEffect="non-scaling-stroke"
+              />
+            )
+          })}
         </svg>
         {points.map(({ x, y }, point) => (
           // The square drawn is small, so the area that takes the grab is larger.
           <div
             key={point}
             data-point={point + 1}
+            data-dial={stages?.[point]}
             style={{ left: `${(x / WIDTH) * 100}%`, top: `${(y / HEIGHT) * 100}%` }}
             className="absolute flex size-6 -translate-1/2 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
             onPointerDown={(event) => {

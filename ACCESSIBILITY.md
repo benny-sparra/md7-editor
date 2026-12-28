@@ -240,8 +240,11 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   the MD-7 doesn't play are three more tabs, and the last are described by a note saying that
   changing them isn't heard.
   The Sound design window holds the MD-7's sound controls. Over Bluetooth and with older firmware they
-  are named groups of knobs and a filter type switch instead, which follow the MD-7 in Free Play and
-  may read Not set until they're changed here.
+  follow the MD-7 in Free Play and may read Not set until they're changed here: the knob is grey and
+  points nowhere, with a dash for its value. A line under the controls says what the MD-7 needs until
+  it answers, and a More information button in the title bar says more. `Escape` closes that note
+  before it closes the window. The filter's curve and the envelope draw what the knobs under them
+  say, so assistive technology skips them; each knob's colour is decoration beside its label.
   Each factory patch has a Play button that plays a phrase of about three seconds in the browser;
   it's marked pressed and named Stop while it plays, and its description says the sound is a
   preview from the MD-7's synth engine, not a recording of the instrument. The info button beside
