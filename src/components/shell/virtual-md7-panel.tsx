@@ -59,7 +59,7 @@ export function VirtualMd7Panel({ md7, onClose }: { md7: VirtualMd7; onClose: ()
               <span className="truncate">
                 {last === null ? t('emulator.screenIdle') : kitKeyName(last)}
               </span>
-              <span className="hidden truncate text-glow/70 sm:block">
+              <span className="hidden truncate text-glow/80 sm:block">
                 {t('emulator.screenStatus', { channel: md7.channel, velocity: VELOCITY })}
               </span>
             </>

@@ -11,6 +11,11 @@ const enGB = {
     tagline: 'An editor for the Mach Devices MD-7.',
     skip: 'Skip to content',
     loadingScreen: 'Loading…',
+    failed: {
+      title: 'This part of the editor didn’t open',
+      body: 'The editor may have been updated since you opened this page. Your sets and samples are safe. Reload to carry on.',
+      reload: 'Reload',
+    },
     deviceToggle: 'Virtual MD-7',
     editorSettings: 'Editor settings',
     dragWindow: 'Drag to move',

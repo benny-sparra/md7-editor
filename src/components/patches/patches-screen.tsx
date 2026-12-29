@@ -497,7 +497,7 @@ export function PatchesScreen({
                     : tKey(t, PATCH_BANK_LABEL_KEYS[name])}
                 {sizes[name] !== null && (
                   // A block of its own, so the tab is read as "User 9" and not "User9".
-                  <span className="ml-1.5 inline-block font-mono font-normal tracking-normal opacity-70">
+                  <span className="ml-1.5 inline-block font-mono font-normal tracking-normal opacity-85">
                     {sizes[name]}
                   </span>
                 )}

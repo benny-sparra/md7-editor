@@ -10,8 +10,8 @@
  * The side grille's rounded slots (`Grille` in `src/components/ui/grille.tsx`) mark grips and meters.
  */
 @theme {
-  --font-sans: 'Sora', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Sora', 'Sora Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Chakra Petch', 'Chakra Petch Fallback', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
   --radius-xs: 2px;
@@ -221,6 +221,8 @@
   html {
     color-scheme: dark;
     scrollbar-color: #2e2e31 var(--color-background);
+    /* Room for the scrollbar always, so the page doesn't move sideways when it grows past the window. */
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -651,6 +653,15 @@
   position-area: bottom span-left;
   position-try-fallbacks: flip-block, flip-inline;
   box-shadow: 0 6px 16px rgb(0 0 0 / 0.5);
+}
+
+/* The first frame in the HTML, fitted to this browser by public/first-frame.js. */
+html[data-first-frame='hidden'] #root {
+  visibility: hidden;
+}
+
+html[data-card-picker] [data-unsupported] {
+  display: none;
 }
 
 /* Focus moving up the page scrolls clear of a panel header that stays at its top (WCAG 2.4.11). */

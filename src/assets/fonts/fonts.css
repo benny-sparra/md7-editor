@@ -2,8 +2,48 @@
  * The editor's three typefaces, served from this origin so no stylesheet from another site blocks
  * the first paint. Latin and Latin Extended subsets only, cut by Google Fonts; each loads only when
  * the page uses a character in its unicode-range. Licensed under the SIL Open Font License (OFL.txt).
- * index.html preloads the Sora Latin file, the body face.
+ * index.html preloads the Sora Latin file, the body face, and Chakra Petch 700, the headings'.
  */
+/*
+ * What the page is drawn in until Chakra Petch and Sora arrive: the system's Arial, or its equal, at
+ * their size, so nothing moves as they swap. Kept to those faces' own Latin characters, so other
+ * scripts still get the system's face.
+ */
+@font-face {
+  font-family: 'Chakra Petch Fallback';
+  font-style: normal;
+  font-weight: 700;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold');
+  size-adjust: 98.5%;
+  ascent-override: 100.5%;
+  descent-override: 31.5%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'Sora Fallback';
+  font-style: normal;
+  font-weight: 400 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Roboto');
+  size-adjust: 113%;
+  ascent-override: 86%;
+  descent-override: 25.5%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'Sora Fallback';
+  font-style: normal;
+  font-weight: 600 700;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold');
+  size-adjust: 108%;
+  ascent-override: 90%;
+  descent-override: 27%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212;
+}
 /* Chakra Petch 500, latin-ext */
 @font-face {
   font-family: 'Chakra Petch';

@@ -18,7 +18,7 @@ import { useKitPlayer } from '@/hooks/use-kit-player'
 import { useSetSamples } from '@/hooks/use-set-samples'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { usePadRipples } from '@/hooks/use-pad-ripples'
-import { usePeaks } from '@/hooks/use-peaks'
+import { useTilePeaks } from '@/hooks/use-peaks'
 import { useSlots, type SlotsState } from '@/hooks/use-slots'
 import { ownValue } from '@/lib/own-value'
 import { KIT_FIRST_NOTE, KIT_KEYS, type SlotNumber } from '@/lib/card/types'
@@ -102,7 +102,7 @@ export function KitScreen(props: KitScreenProps) {
 
 /** A tile's waveform, drawn once the slot's file has been read. */
 function TileWave({ set, row }: { set: SetController; row: SlotRow & { record: object } }) {
-  const { peaks, failed } = usePeaks(set, row.record, row.wav, TILE_BUCKETS)
+  const { peaks, failed } = useTilePeaks(set, row.record, row.wav, TILE_BUCKETS)
   return (
     <svg
       aria-hidden
@@ -413,10 +413,10 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
               screen={
                 <>
                   <span>{selectedNote}</span>
-                  <span className="truncate text-glow/70">{selectedName}</span>
+                  <span className="truncate text-glow/80">{selectedName}</span>
                   {/* The octave the lit keys' colour stands for, while the device plays shifted. */}
                   {deviceOctave ? (
-                    <span className="truncate text-glow/70">
+                    <span className="truncate text-glow/80">
                       {t('kit.screenOctave', { octave: signed.format(deviceOctave) })}
                     </span>
                   ) : null}
@@ -476,7 +476,10 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
                           className="pointer-events-none absolute inset-0 rounded-[inherit] bg-glow/40 opacity-0 motion-safe:animate-land"
                         />
                       )}
-                      <span className="font-mono opacity-70">{note}</span>
+                      {/* An empty pad's ink is already muted, so it isn't dimmed further. */}
+                      <span className={cn('font-mono', item.slot !== null && 'opacity-70')}>
+                        {note}
+                      </span>
                       <span
                         className={cn(
                           'line-clamp-3 w-full break-words',
@@ -493,7 +496,10 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
                       )}
                       <kbd
                         aria-hidden
-                        className="absolute right-1.5 bottom-1.5 font-mono opacity-70"
+                        className={cn(
+                          'absolute right-1.5 bottom-1.5 font-mono',
+                          item.slot !== null && 'opacity-70',
+                        )}
                       >
                         {letter}
                       </kbd>
@@ -607,7 +613,7 @@ function KitEditor({ set, monitor, subscribeMidi }: KitScreenProps) {
               label: (
                 <>
                   {t(`kit.crate.${name}`)}
-                  <span className="ml-1.5 inline-block font-mono font-normal tracking-normal opacity-70">
+                  <span className="ml-1.5 inline-block font-mono font-normal tracking-normal opacity-85">
                     {crates[name].length}
                   </span>
                 </>

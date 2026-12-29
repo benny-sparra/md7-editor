@@ -1,6 +1,7 @@
 // Cloudflare Workers static assets: the built editor in dist/, with no Worker code.
-// Screen addresses (/kit) are rewritten to the editor in public/_redirects; any other path that has
-// no file gets public/404.html with a 404 status.
+// Each screen's address (/kit) is served by its own page (kit.html, from scripts/prerender.ts), or
+// rewritten to one in public/_redirects; any other path that has no file gets public/404.html with a
+// 404 status.
 {
   "name": "md7-editor",
   "compatibility_date": "2026-12-01",

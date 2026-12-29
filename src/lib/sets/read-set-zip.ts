@@ -3,7 +3,7 @@
  * or a card folder zipped whole. The zip is untrusted, so its directory is checked before anything
  * is inflated, and only the manifest and the files it uses are inflated at all.
  */
-import { unzipSync, type UnzipFileInfo } from 'fflate'
+import type { UnzipFileInfo } from 'fflate'
 
 import type { CardEntry } from '@/lib/card/card-store'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
@@ -74,7 +74,9 @@ export function safePath(name: string): string | null {
 }
 
 /** Calls `unzipSync`, turning anything it throws other than our own refusals into `not-a-zip`. */
-function unzip(bytes: Uint8Array, filter: (file: UnzipFileInfo) => boolean) {
+async function unzip(bytes: Uint8Array, filter: (file: UnzipFileInfo) => boolean) {
+  // Loaded with the first zip, so the zip code stays out of the main chunk.
+  const { unzipSync } = await import('fflate')
   try {
     return unzipSync(bytes, { filter })
   } catch (error) {
@@ -84,9 +86,12 @@ function unzip(bytes: Uint8Array, filter: (file: UnzipFileInfo) => boolean) {
 }
 
 /** Lists the zip's directory without inflating anything, refusing it if it isn't safe. */
-export function listEntries(bytes: Uint8Array, limit = SET_ZIP_LIMITS.entries): ZipEntry[] {
+export async function listEntries(
+  bytes: Uint8Array,
+  limit = SET_ZIP_LIMITS.entries,
+): Promise<ZipEntry[]> {
   const entries: ZipEntry[] = []
-  unzip(bytes, (file) => {
+  await unzip(bytes, (file) => {
     if (entries.length >= limit) throw new SetZipError('too-many-files')
     const path = safePath(file.name)
     if (path === null) throw new SetZipError('unsafe-path')
@@ -131,7 +136,7 @@ export interface SetZipContents {
  */
 export async function readSetZip(bytes: Uint8Array, label: string): Promise<SetZipContents> {
   if (bytes.byteLength > SET_ZIP_LIMITS.zipBytes) throw new SetZipError('too-large')
-  const entries = listEntries(bytes)
+  const entries = await listEntries(bytes)
   const root = findRoot(entries)
   if (root === null) throw new SetZipError('no-manifest')
   const prefix = root === '' ? '' : `${root.toLowerCase()}/`
@@ -144,7 +149,10 @@ export async function readSetZip(bytes: Uint8Array, label: string): Promise<SetZ
 
   const manifest = files.get(MANIFEST_PATH)!
   if (manifest.bytes > LIMITS.manifestMaxBytes) throw new SetZipError('invalid-manifest')
-  const manifestBytes = unzip(bytes, (file) => file.name === manifest.name)[manifest.name]
+  const { [manifest.name]: manifestBytes } = await unzip(
+    bytes,
+    (file) => file.name === manifest.name,
+  )
   const { info, issues } = parseLoadInfo(new TextDecoder().decode(manifestBytes))
   if (issues.some((issue) => issue.severity === 'error' && issue.code.startsWith('manifest.'))) {
     throw new SetZipError('invalid-manifest')
@@ -160,7 +168,7 @@ export async function readSetZip(bytes: Uint8Array, label: string): Promise<SetZ
     total += entry.bytes
   }
   if (total > SET_ZIP_LIMITS.usedBytes) throw new SetZipError('too-large')
-  const inflated = unzip(bytes, (file) => used.has(file.name))
+  const inflated = await unzip(bytes, (file) => used.has(file.name))
 
   const store = new MemoryCardStore(
     [

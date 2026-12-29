@@ -3,7 +3,7 @@
  * `load_info.json` at the root and each WAV the manifest uses at its card path, built from the
  * Library's MD-7 copies.
  */
-import { zipSync, type Zippable } from 'fflate'
+import type { Zippable } from 'fflate'
 
 import { ownValue } from '@/lib/own-value'
 import { serialiseLoadInfo } from '@/lib/card/serialise'
@@ -29,5 +29,7 @@ export async function exportSetZip(set: SetRecord, library: SampleLibrary): Prom
       throw new SetSyncError('sample-missing', 'export', path, { cause: error })
     }
   }
+  // Loaded with the first zip, so the zip code stays out of the main chunk.
+  const { zipSync } = await import('fflate')
   return zipSync(files)
 }

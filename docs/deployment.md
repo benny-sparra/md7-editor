@@ -4,8 +4,13 @@ The site is served by Cloudflare Workers static assets, set up in `wrangler.json
 Builds building `main` from GitHub. Use `npm run build` as the build command, `npx wrangler deploy`
 as the deploy command, and `dist/` is what gets published. There is no Worker code.
 
-- **Screen addresses:** `public/_redirects` serves the editor for each screen's address (`/kit`,
-  `/samples`). A unit test checks it lists every screen.
+- **Screen addresses:** each screen has a page of its own, `kit.html` for `/kit`, which Cloudflare
+  serves at its address. `public/_redirects` serves the old addresses of screens since moved. A unit
+  test checks every screen has one or the other.
+- **First frame:** the build draws each screen as it first looks and puts it in that screen's page
+  (`scripts/prerender.ts`, `src/prerender.tsx`), so the header and headings show before the app has
+  loaded, and React then draws over it. `public/first-frame.js` hides it from readers of other
+  languages, as it is in English. The build fails if a screen can't be drawn without a browser.
 - **Not found:** any other path that has no file gets `public/404.html` with a 404 status, so a
   request for a chunk an old deployment named never gets the editor back in its place.
 - **Headers:** `public/_headers` sets the security headers, allowing Web MIDI and no other

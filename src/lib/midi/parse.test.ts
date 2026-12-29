@@ -101,6 +101,18 @@ describe('MidiParser', () => {
     expect(parser.push([100, 0x80, 60, 0])).toHaveLength(1)
   })
 
+  it('drops a SysEx that never ends, then carries on', () => {
+    const parser = new MidiParser()
+    parser.push([0xf0])
+    const chunk = new Uint8Array(64 * 1024).fill(0x01)
+    for (let i = 0; i < 17; i++) expect(parser.push(chunk)).toEqual([])
+    // Its late end is a stray byte, not a message holding all of the above.
+    expect(parser.push([0xf7]).every((event) => event.bytes.length === 1)).toBe(true)
+    expect(strip(parser.push([0x90, 60, 100]))).toEqual([
+      { type: 'note-on', channel: 1, note: 60, velocity: 100 },
+    ])
+  })
+
   describe.each(byteStreamFixtures)('fixture: $name', (fixture) => {
     it('parses the same whether delivered per message or as one stream', () => {
       const perMessage = new MidiParser()

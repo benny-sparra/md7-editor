@@ -1,11 +1,8 @@
-# Each screen's address serves the editor; it reads the path to pick the screen. Any other path
-# that has no file gets 404.html (wrangler.jsonc), so a missing chunk is never answered with the app.
-# Home is / itself. Keep in step with SCREEN_PATHS in src/components/shell/route.ts (checked by route.test.ts).
+# Each screen has a page of its own at its address: /kit is served by kit.html (scripts/prerender.ts).
+# These are the old addresses of screens since moved, served by the page that took over; the app
+# then shows its address. Any other path that has no file gets 404.html (wrangler.jsonc), so a
+# missing chunk is never answered with the app. Keep in step with src/components/shell/route.ts and
+# src/prerender.tsx (checked by route.test.ts).
 /card / 200
-/samples / 200
-/kit / 200
-/patches / 200
-/monitor / 200
-/sound / 200
-/effects / 200
-/settings / 200
+/monitor /kit 200
+/sound /patches 200

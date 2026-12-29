@@ -32,6 +32,14 @@ describe('MidiLogDialog', () => {
     expect(screen.queryByRole('button', { name: 'Save as JSON' })).toBeNull()
   })
 
+  it('lets the keyboard reach the log, to scroll it', async () => {
+    renderLog([[0x90, 60, 100]])
+    const log = screen.getByRole('region', { name: 'MIDI message log' })
+    screen.getByRole('button', { name: 'Close' }).focus()
+    await userEvent.tab()
+    expect(document.activeElement).toBe(log)
+  })
+
   it('saves the log as a JSON capture from the keyboard', async () => {
     const device = renderLog([
       [0x90, 60, 100],

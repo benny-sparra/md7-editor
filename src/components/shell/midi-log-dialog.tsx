@@ -32,6 +32,7 @@ export function MidiLogDialog({
   const log = useSyncExternalStore(
     open ? store.subscribe : noSubscription,
     open ? store.entries : noEntries,
+    noEntries,
   )
 
   return (
