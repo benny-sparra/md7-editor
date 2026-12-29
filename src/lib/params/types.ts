@@ -1,5 +1,5 @@
 /** Which editor screen a parameter belongs to (spec §9). */
-type ParamGroup = 'sound' | 'effects' | 'settings'
+type ParamGroup = 'sound' | 'effects' | 'settings' | 'looper'
 
 /**
  * What the firmware still needs before the editor can drive a parameter (spec §9). The UI shows

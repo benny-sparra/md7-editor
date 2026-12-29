@@ -75,9 +75,21 @@ export default {
       controls: {
         'free-play':
           'Faites glisser une commande vers le haut ou le bas, choisissez un autre son ou une octave. Votre MD-7 change aussi.',
+        'drum-looper':
+          'Cliquez sur une case pour ajouter ou retirer un coup, faites glisser le tempo vers le haut ou le bas, ou cliquez sur Lecture ou Pause. Cliquez sur le nom d’une percussion pour changer sa sonorité. Votre MD-7 change aussi.',
         midi: 'Cliquez sur une ligne pour la modifier. Votre MD-7 change aussi.',
         settings:
           'Cliquez sur USB-Audio ou Dual Out pour l’activer ou le désactiver, ou faites glisser LED Bright vers le haut ou le bas. Les autres lignes se modifient sur le MD-7.',
+      },
+      looper: {
+        soundKept:
+          'Le MD-7 a gardé le son qu’il avait. Fermez son menu des sons s’il est ouvert et vérifiez que le sample est sur sa carte.',
+        play: 'Lecture',
+        pause: 'Pause',
+        voice: '{{number}}. {{name}}',
+        step: '{{number}}. {{name}}, pas {{step}}',
+        builtIn: 'Percussions intégrées',
+        keys: 'Les flèches passent d’un pas ou d’une percussion à l’autre.',
       },
       bendSprings: 'Revient au centre quand vous relâchez ou passez à une autre commande.',
       cantSwitch:
@@ -2189,6 +2201,15 @@ export default {
     octave: 'Octave',
     arpBpm: 'Tempo de l’arpégiateur',
     micGain: 'Gain du micro',
+    looper: {
+      pattern: 'Motif',
+      playing: 'Lecture',
+      tempo: 'Tempo',
+      sound: 'Son',
+      volume: 'Volume',
+      pan: 'Panoramique',
+      pitch: 'Hauteur',
+    },
     option: {
       off: 'Désactivé',
       on: 'Activé',

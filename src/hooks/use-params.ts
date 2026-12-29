@@ -8,6 +8,7 @@ import type { MonitorState } from '@/hooks/use-monitor'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { connectedUsbPort } from '@/lib/midi/detect'
+import { PAGE_MIDI, PAGE_VOLUMES } from '@/lib/params/definitions'
 import { createParamSync, type ParamSnapshot, type ParamSync } from '@/lib/params/sync'
 import type { ParamDef } from '@/lib/params/types'
 import { shareMd7 } from '@/lib/sysex/shared'
@@ -28,8 +29,8 @@ const connecting = (): Link => ({
   snapshot: { values: new Map(), problem: null },
 })
 
-/** Pages from this one on came after the first firmware with parameters. */
-const FIRST_LATER_PAGE = 2
+/** The pages with a capability of their own. A later one is asked for, and may not be found. */
+const OPTIONAL_PAGES = [PAGE_MIDI, PAGE_VOLUMES]
 
 export function useParams(pages: readonly number[], monitor: MonitorState) {
   const device = useDevice()
@@ -82,11 +83,12 @@ export function useParams(pages: readonly number[], monitor: MonitorState) {
       })
       // Pages 2 and 3 are asked for only if this firmware has them; the rest are shown unread.
       const has = session.device.capabilities.paramPages
-      const read = pages.filter((page) => page < FIRST_LATER_PAGE || has)
+      const read = pages.filter((page) => has || !OPTIONAL_PAGES.includes(page))
       if (live) setOlderPages(read.length < pages.length)
       sync = createParamSync(session, read, (snapshot) => change({ snapshot }))
       syncRef.current = sync
-      await sync.start()
+      const complete = await sync.start()
+      if (live && !complete) setOlderPages(true)
       change({ status: 'ready' })
     })().catch((error: unknown) => {
       change({ status: 'failed', error: toDeviceErrorCode(error) })

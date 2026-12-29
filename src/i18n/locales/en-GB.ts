@@ -74,9 +74,21 @@ const enGB = {
       controls: {
         'free-play':
           'Drag a dial up or down, pick another sound or choose an octave. Your MD-7 changes too.',
+        'drum-looper':
+          'Click a square to add or take away a hit, drag the tempo up or down, or click Play or Pause. Click a drum’s name to change how it sounds. Your MD-7 changes too.',
         midi: 'Click a row to change it. Your MD-7 changes too.',
         settings:
           'Click USB-Audio or Dual Out to switch it, or drag LED Bright up or down. Change the other rows on the MD-7.',
+      },
+      looper: {
+        soundKept:
+          'The MD-7 kept the sound it had. Close its sound menu if that’s open, and check the sample is on its card.',
+        play: 'Play',
+        pause: 'Pause',
+        voice: '{{number}}. {{name}}',
+        step: '{{number}}. {{name}}, step {{step}}',
+        builtIn: 'Built-in drums',
+        keys: 'The arrow keys move between steps and drums.',
       },
       bendSprings: 'It returns to centre when you let go or move to another control.',
       cantSwitch:
@@ -2113,6 +2125,15 @@ const enGB = {
     octave: 'Octave',
     arpBpm: 'Arpeggiator tempo',
     micGain: 'Microphone gain',
+    looper: {
+      pattern: 'Pattern',
+      playing: 'Play',
+      tempo: 'Tempo',
+      sound: 'Sound',
+      volume: 'Volume',
+      pan: 'Pan',
+      pitch: 'Pitch',
+    },
     option: {
       off: 'Off',
       on: 'On',

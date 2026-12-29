@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   EFFECTS_PARAMS,
+  LOOPER,
+  LOOPER_DRUMS,
+  LOOPER_PARAMS,
+  PAGE_LOOPER,
   PAGE_MIDI,
   PAGE_SETTINGS,
   PAGE_SOUND,
@@ -18,7 +22,7 @@ import {
 } from './scaling'
 import type { ParamDef } from './types'
 
-const ALL = [...SOUND_PARAMS, ...EFFECTS_PARAMS, ...SETTINGS_PARAMS]
+const ALL = [...SOUND_PARAMS, ...EFFECTS_PARAMS, ...SETTINGS_PARAMS, ...LOOPER_PARAMS]
 const byId = (id: string): ParamDef => {
   const param = ALL.find((p) => p.id === id)
   if (!param) throw new Error(`no param ${id}`)
@@ -131,7 +135,7 @@ describe('definitions', () => {
     )
   })
 
-  it('addresses the four pages the firmware has, ids as md7_protocol.h lists them', () => {
+  it('addresses the pages the firmware has, ids as md7_protocol.h lists them', () => {
     const page = (number: number) =>
       ALL.filter((p) => p.address?.page === number)
         .sort((a, b) => a.address!.id - b.address!.id)
@@ -173,6 +177,17 @@ describe('definitions', () => {
       [1, 'headphoneVolume', 0, 100],
       [2, 'usbVolume', 0, 100],
     ])
+    const run = (from: number, count: number, id: string, min: number, max: number) =>
+      Array.from({ length: count }, (_, i) => [from + i, `${id}${i + 1}`, min, max])
+    expect(page(PAGE_LOOPER)).toEqual([
+      ...run(0, 16, 'looperStep', 0, 127),
+      [16, 'looperPlaying', 0, 1],
+      [17, 'looperTempo', 60, 400],
+      ...run(18, 7, 'looperSound', 0, 359),
+      ...run(25, 7, 'looperVolume', 0, 127),
+      ...run(32, 7, 'looperPan', 0, 127),
+      ...run(39, 7, 'looperPitch', -12, 12),
+    ])
   })
 
   it('says what every parameter without an address is waiting for', () => {
@@ -182,7 +197,7 @@ describe('definitions', () => {
   it('has unique ids, valid ranges and i18n keys rather than text', () => {
     expect(new Set(ALL.map((p) => p.id)).size).toBe(ALL.length)
     for (const p of ALL) {
-      expect(p.labelKey).toMatch(/^params\.[a-zA-Z0-9]+$/)
+      expect(p.labelKey).toMatch(/^params\.(looper\.)?[a-zA-Z0-9]+$/)
       expect(p.default).toBeGreaterThanOrEqual(p.min)
       expect(p.default).toBeLessThanOrEqual(p.max)
       p.format(p.min)
@@ -203,11 +218,32 @@ describe('definitions', () => {
       'm1Feature',
       'usbAudio',
       'dualOut',
+      'looperPlaying',
     ])
     for (const p of enumerated) {
       const options = p.options ?? []
       expect(options).toHaveLength(p.max - p.min + 1)
       for (const key of options) expect(key).toMatch(/^params\.option\.[a-zA-Z0-9.]+$/)
     }
+  })
+})
+
+describe('the Drum Looper', () => {
+  it('has the MD-7’s 21 drums, and starts with its first seven and its own beat', () => {
+    expect(LOOPER_DRUMS).toHaveLength(21)
+    expect(LOOPER.voices.map(({ sound }) => LOOPER_DRUMS[sound.default])).toEqual(
+      'Kick Snare CHH OHH HiTom LoTom Clap'.split(' '),
+    )
+    const hits = (voice: number) =>
+      LOOPER.steps.flatMap(({ default: beat }, step) => ((beat >> voice) & 1 ? [step + 1] : []))
+    expect(hits(0)).toEqual([1, 5, 9, 13])
+    expect(hits(1)).toEqual([5, 13])
+    expect(hits(2)).toEqual([1, 3, 5, 7, 9, 11, 13, 15])
+  })
+
+  it('shows pan and pitch either side of the middle', () => {
+    expect(shown('looperPan1', 0)).toMatchObject({ value: -64, signed: true })
+    expect(shown('looperPan1', 64)).toMatchObject({ value: 0 })
+    expect(shown('looperPitch7', -12)).toMatchObject({ value: -12, signed: true })
   })
 })
