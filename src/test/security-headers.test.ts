@@ -85,15 +85,18 @@ describe('security headers', () => {
   })
 
   it('loads nothing from index.html that the policy blocks', () => {
-    expect(indexHtml).not.toMatch(/<style[\s>]/)
-    expect(indexHtml).not.toMatch(/\son[a-z]+=/i)
-    for (const [, attributes] of indexHtml.matchAll(/<script\b([^>]*)>/g)) {
-      expect(attributes, 'inline script').toMatch(/\ssrc=/)
-    }
-    const remoteStyles = [...indexHtml.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/g)]
-      .map(([tag]) => tag.match(/href="([^"]+)"/)?.[1] ?? '')
-      .filter((href) => href.startsWith('http'))
-      .map((href) => new URL(href).origin)
+    const page = new DOMParser().parseFromString(indexHtml, 'text/html')
+    const handlers = [...page.querySelectorAll('*')]
+      .flatMap((element) => element.getAttributeNames())
+      .filter((name) => name.startsWith('on'))
+    expect(page.querySelectorAll('style')).toHaveLength(0)
+    expect(handlers).toEqual([])
+    expect(page.querySelectorAll('script').length).toBeGreaterThan(0)
+    expect(page.querySelectorAll('script:not([src])'), 'inline script').toHaveLength(0)
+    const remoteStyles = [...page.querySelectorAll('link[rel~="stylesheet" i]')]
+      .map((link) => link.getAttribute('href') ?? '')
+      .filter((href) => /^(https?:)?\/\//i.test(href))
+      .map((href) => new URL(href, 'https://localhost').origin)
     expect(allowed('style-src')).toEqual(expect.arrayContaining(remoteStyles))
   })
 })
