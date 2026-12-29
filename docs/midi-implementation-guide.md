@@ -516,7 +516,7 @@ MD-7 can't apply it at that moment, the reply carries the old one.
 | 1   | Headphones | 0–100 |
 | 2   | USB        | 0–100 |
 
-**Page 4, Drum Looper (not in released firmware yet) †**
+**Page 4, Drum Looper (not in released firmware yet)**
 
 | Id    | Parameter                                               | Range                                            |
 | ----- | ------------------------------------------------------- | ------------------------------------------------ |
