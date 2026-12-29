@@ -88,6 +88,48 @@ describe('useCard over USB', () => {
     expect(plan!.writes).toEqual([])
   })
 
+  it('saves the card as a new set, reading only the WAVs the Library lacks', async () => {
+    const fixture = typicalCard()
+    const paths = [...new Set(cardInfo(fixture).slots.map(({ file }) => file))]
+    const [differs] = paths
+    // As long as the Library's copy, so only the hash tells them apart.
+    const edited = (fixture.files.find(([path]) => path === differs)![1] as Uint8Array).slice()
+    edited[edited.length - 1] ^= 1
+    const encoder = new TextEncoder()
+    const { result, device, card, set } = await setup({
+      files: Object.fromEntries(
+        fixture.files.map(([path, data]) => [
+          path,
+          path === differs ? edited : typeof data === 'string' ? encoder.encode(data) : data,
+        ]),
+      ),
+    })
+    // The Library's samples count whichever set holds them, or none.
+    await device.sets.remove(set.id)
+    await act(async () => {
+      await result.current.actions.openDevice()
+    })
+    await waitFor(() => expect(result.current.state.probing).toBe(0))
+    const before = card.requests.length
+    let imported: Awaited<ReturnType<typeof result.current.actions.importAsSet>> = null
+    await act(async () => {
+      imported = await result.current.actions.importAsSet('Live')
+    })
+
+    const read = card.requests
+      .slice(before)
+      .flatMap((request) => (request.command === 'read' ? [request.data.path] : []))
+      .filter((path) => /\.wav$/i.test(path))
+    expect(new Set(read)).toEqual(new Set([differs]))
+    expect(imported).toEqual({ setId: expect.any(String), issues: [] })
+    const { files } = (await device.sets.get(imported!.setId))!
+    expect(Object.keys(files)).toHaveLength(paths.length)
+    expect(await device.library.readMd7(files[differs.toLowerCase()])).toEqual(edited)
+    for (const path of paths.slice(1).map((name) => name.toLowerCase())) {
+      expect(files[path]).toBe(set.files[path])
+    }
+  })
+
   it('stops at the next file when cancelled, leaving the old manifest', async () => {
     const { result, card, set } = await setup({ delayMs: 15 })
     await act(async () => {

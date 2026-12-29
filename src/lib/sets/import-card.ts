@@ -52,6 +52,29 @@ export function knownSamples(
   }
 }
 
+/**
+ * `known` for a card that hashes its own files (the MD-7's): any Library sample whose MD-7 copy has
+ * the file's size and hash, whatever set or path it came from. A file it can't match is read. For a
+ * card in a folder it matches nothing, as hashing there means reading the file anyway.
+ */
+export async function librarySamples(
+  store: CardStore,
+  library: SampleLibrary,
+): Promise<ImportOptions['known']> {
+  if (!isHashingStore(store)) return undefined
+  const samples = await library.list()
+  return async (_path, entry) => {
+    const sameSize = samples.filter(({ md7 }) => md7.sha256 && md7.bytes === entry.size)
+    if (sameSize.length === 0) return undefined
+    // A file the card won't hash is read like any other, which reports it if that fails too.
+    const hash = await store.hash(entry.path).catch(() => undefined)
+    if (hash === undefined) return undefined
+    const same = sameSize.filter(({ md7 }) => md7.sha256 === hash)
+    // The sample adding the file again would reuse, else one converted to these bytes.
+    return (same.find(({ id }) => id === hash) ?? same[0])?.id
+  }
+}
+
 const sampleName = (path: string) => baseName(path).replace(/\.wav$/i, '')
 
 export async function importCard(

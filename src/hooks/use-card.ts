@@ -45,7 +45,7 @@ import {
   type CardSets,
 } from '@/lib/sets/card-sets'
 import { readCardManifest } from '@/lib/sets/drift'
-import { importCard, knownSamples } from '@/lib/sets/import-card'
+import { importCard, knownSamples, librarySamples } from '@/lib/sets/import-card'
 import {
   planActivate,
   planApply,
@@ -838,6 +838,7 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
         const listed = card.cardSets.sets.find((set) => set.id === active.id)
         const unknown = listed && !(await device.sets.get(listed.id)) ? listed : undefined
         const { set, issues } = await importCard(store, card.entries, manifest, device.library, {
+          known: await librarySamples(store, device.library),
           ...(unknown && { id: unknown.id, name: unknown.name }),
           ...(name !== undefined && { name }),
         })
