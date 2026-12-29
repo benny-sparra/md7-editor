@@ -8,6 +8,7 @@ import { DeviceProvider } from '@/lib/device/device-provider'
 import { giveCard } from '@/lib/device/virtual-md7-card'
 import { demoTree, drumLooperTree, midiTree, sequencerTree, settingsTree } from '@/lib/screen/demo'
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '@/lib/screen/tree'
+import '@/test/all-screens'
 
 const putImageData = vi.fn()
 

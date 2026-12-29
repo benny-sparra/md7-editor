@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /* oxlint-disable no-underscore-dangle -- Cloudflare's script names its global `__cfBeacon`. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

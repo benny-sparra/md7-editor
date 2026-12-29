@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { deviceWithSetOnUnit, editOnUnit } from '@/test/device-drift'
+import '@/test/all-screens'
 
 async function connect() {
   const { device, unit, set } = await deviceWithSetOnUnit()

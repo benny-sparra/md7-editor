@@ -9,7 +9,7 @@ import type { FakeMd7 } from '@/lib/sysex/fake-md7'
 import type { MemorySampleLibrary } from '@/lib/workspace/memory-sample-library'
 import { sha256Hex } from '@/lib/workspace/samples-shared'
 
-import { typicalCard } from './fixtures/cards'
+import { shortCard } from './fixtures/cards'
 import { typicalSet } from './fixtures/sets'
 
 const bytesOf = (data: Uint8Array | string) =>
@@ -17,14 +17,16 @@ const bytesOf = (data: Uint8Array | string) =>
 
 export async function deviceWithSetOnUnit() {
   const device = fakeDevice()
-  const { set } = await typicalSet(device.library as MemorySampleLibrary)
+  // Keeping the unit's card as a new set reads every file over the fake MIDI, so they are short.
+  const card = shortCard()
+  const { set } = await typicalSet(device.library as MemorySampleLibrary, card)
   const text = serialiseLoadInfo(set.info)
   const applied: SetRecord = {
     ...set,
     applied: { cardLabel: 'MD7', at: 1, manifestHash: await sha256Hex(text) },
   }
   await device.sets.put(applied)
-  const files = Object.fromEntries(typicalCard().files.map(([path, data]) => [path, bytesOf(data)]))
+  const files = Object.fromEntries(card.files.map(([path, data]) => [path, bytesOf(data)]))
   files[MANIFEST_PATH] = bytesOf(text)
   files[setFilePath(set.id)] = bytesOf(serialiseSetFile(set))
   files[ACTIVE_PATH] = bytesOf(set.id)

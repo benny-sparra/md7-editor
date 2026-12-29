@@ -15,6 +15,7 @@ import { emptySet } from '@/test/fixtures/sets'
 import { md7Wav } from '@/test/fixtures/wav'
 import { openSlot } from '@/test/open-slot'
 import App from './App'
+import '@/test/all-screens'
 
 /** Waits for the lazily loaded screen to replace its loading status. */
 async function screenLoaded() {
@@ -98,6 +99,35 @@ describe('App shell', () => {
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
     expect(screen.queryByRole('complementary', { name: 'Virtual MD-7' })).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('leaves the page alone when it closes before the starter set is made', async () => {
+    const device = fakeDevice()
+    const add = device.library.add.bind(device.library)
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const adding = vi.spyOn(device.library, 'add').mockImplementation(async (sample) => {
+      await held
+      return add(sample)
+    })
+    const { unmount } = await renderApp(device)
+    await waitFor(() => expect(adding).toHaveBeenCalled())
+    unmount()
+
+    // As when a test file ends. React throws at an update once the page has gone, which nothing
+    // catches, so Vitest fails the run.
+    vi.stubGlobal('window', undefined)
+    try {
+      release()
+      // Nine sounds are synthesised, one after another.
+      await vi.waitFor(() => expect(adding).toHaveBeenCalledTimes(9), 5_000)
+      await new Promise((resolve) => setTimeout(resolve))
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    expect(await device.sets.list()).toEqual([])
   })
 
   it('loads each screen when it is first visited', async () => {

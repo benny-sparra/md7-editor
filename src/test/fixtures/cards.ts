@@ -104,6 +104,30 @@ export function firmwareExampleCard(): CardFixture {
  * samples are synthesised drums (`drums.ts`), so the emulator's demo card sounds like a real kit.
  */
 export function typicalCard(): CardFixture {
+  return copyOf((typical ??= drumCard('typical')))
+}
+
+/**
+ * `typicalCard()` with every sound cut to a few milliseconds: the same paths, slots, kit and tuning
+ * in 20 KB rather than 1.2 MB. For tests that read a whole card through the fake MD-7, which sends
+ * 384 bytes a message. Each file still takes several messages.
+ */
+export function shortCard(): CardFixture {
+  return copyOf((short ??= drumCard('short', 600)))
+}
+
+// Synthesising the sounds takes about 200 ms of CPU and most tests that render the app want them, so
+// each card is made once and handed out as copies, which a test can change.
+let typical: CardFixture | undefined
+let short: CardFixture | undefined
+
+const copyOf = ({ name, files }: CardFixture): CardFixture => ({
+  name,
+  files: files.map(([path, data]) => [path, typeof data === 'string' ? data : data.slice()]),
+})
+
+/** The drum card, with sounds of at most `maxFrames`. */
+function drumCard(name: string, maxFrames = Infinity): CardFixture {
   const drums: [string, DrumVoice][] = [
     ['KICK', 'kick'],
     ['SNARE', 'snare'],
@@ -124,24 +148,24 @@ export function typicalCard(): CardFixture {
     ['808', drums],
     ['perc', percussion],
   ] as const) {
-    for (const [name, voice] of kit) {
-      const path = `kits/${folder}/${name}.wav`
-      const samples = drum(voice)
+    for (const [file, voice] of kit) {
+      const path = `kits/${folder}/${file}.wav`
+      const samples = drum(voice).slice(0, maxFrames)
       files.push([path, audioWav([samples])])
       slots.push(slotRecord(slot++, path, samples.length))
     }
   }
 
   // Two bars at 96 BPM, trimmed in a little at each end.
-  const loop = breakbeat(96, 44_100)
+  const loop = breakbeat(96, 44_100).map((channel) => channel.slice(0, maxFrames))
   const loopFrames = loop[0].length
   files.push(['loops/BREAK_96.wav', audioWav(loop, 44_100)])
   slots.push(
     slotRecord(slot++, 'loops/BREAK_96.wav', loopFrames, {
       sample_rate_hz: 44_100,
       channels: 2,
-      start: 2205,
-      end: loopFrames - 4410,
+      start: Math.min(2205, loopFrames >> 3),
+      end: loopFrames - Math.min(4410, loopFrames >> 3),
       duration_ms: Math.floor((loopFrames * 1000) / 44_100),
     }),
   )
@@ -149,7 +173,7 @@ export function typicalCard(): CardFixture {
   // Tune the conga down a fourth and slightly flat.
   slots[5] = { ...slots[5], pitch: { mode: 'original', base_note: 55, fine_cents: -12 } }
   // An unassigned file that isn't in any slot yet.
-  files.push(['kits/perc/COWBELL.wav', audioWav([drum('cowbell')])])
+  files.push(['kits/perc/COWBELL.wav', audioWav([drum('cowbell').slice(0, maxFrames)])])
 
   const info: LoadInfo = {
     version: 3,
@@ -157,7 +181,7 @@ export function typicalCard(): CardFixture {
     kit: kitOf([258, 259, 260, 261, 262, 263, 266]),
     slots,
   }
-  return { name: 'typical', files: [[MANIFEST_PATH, firmwareManifest(info)], ...files] }
+  return { name, files: [[MANIFEST_PATH, firmwareManifest(info)], ...files] }
 }
 
 /**

@@ -8,6 +8,7 @@ import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { typicalCard } from '@/test/fixtures/cards'
 import { openSlot } from '@/test/open-slot'
+import '@/test/all-screens'
 
 async function openEditAudio(slot = 258) {
   const device: FakeDevice = fakeDevice({

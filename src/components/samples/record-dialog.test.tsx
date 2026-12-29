@@ -10,6 +10,7 @@ import { fakeBrowserInputs } from '@/lib/record/test/fake-browser-inputs'
 import type { FakeInputs } from '@/lib/record/test/fake-inputs'
 import { WorkspaceError } from '@/lib/workspace/errors'
 import { md7Wav } from '@/test/fixtures/wav'
+import '@/test/all-screens'
 
 let inputs: FakeInputs
 

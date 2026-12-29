@@ -81,16 +81,17 @@ export function emptySet(overrides: Partial<SetRecord> = {}): SetRecord {
 /**
  * The Set an import of `typicalCard()` gives, with a library holding its WAVs. `files` covers
  * exactly the paths the manifest uses, so the unassigned `COWBELL.wav` is in the library but not
- * the Set.
+ * the Set. Another `card`, such as `shortCard()`, gives the Set an import of that one would.
  */
 export function typicalSet(): Promise<{ set: SetRecord; library: MemorySampleLibrary }>
 export function typicalSet<T extends SampleLibrary>(
   library: T,
+  card?: CardFixture,
 ): Promise<{ set: SetRecord; library: T }>
 export async function typicalSet(
   library: SampleLibrary = new MemorySampleLibrary({ now: () => SET_FIXTURE_TIME }),
+  card = typicalCard(),
 ): Promise<{ set: SetRecord; library: SampleLibrary }> {
-  const card = typicalCard()
   const all = await libraryFromCard(card, library)
   const info = cardInfo(card)
   const files: Record<string, string> = {}
