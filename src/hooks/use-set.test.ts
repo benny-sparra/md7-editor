@@ -117,17 +117,11 @@ describe('useSet', () => {
     expect(result.current.set.state.dirty).toBe(false)
   })
 
-  it('saves when the page is hidden for good, and on unmount', async () => {
+  it('saves on unmount', async () => {
     const { result, device, set, unmount } = await renderTypical()
     act(() => result.current.set.actions.edit((info) => clearKitKey(info, 0)))
-    act(() => {
-      window.dispatchEvent(new Event('pagehide'))
-    })
-    await waitFor(async () => expect((await device.sets.get(set.id))?.info.kit[0]).toBe(KIT_EMPTY))
-
-    act(() => result.current.set.actions.edit((info) => clearKitKey(info, 1)))
     unmount()
-    await waitFor(async () => expect((await device.sets.get(set.id))?.info.kit[1]).toBe(KIT_EMPTY))
+    await waitFor(async () => expect((await device.sets.get(set.id))?.info.kit[0]).toBe(KIT_EMPTY))
   })
 
   it('keeps a rename made while edits wait, and drops files the manifest no longer uses', async () => {

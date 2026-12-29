@@ -13,6 +13,7 @@ import { importSetZip, type SetZipSource } from '@/lib/sets/read-set-zip'
 import { setNameFromFile, setZipFileName, uniqueSetName } from '@/lib/sets/set-names'
 import type { Issue } from '@/lib/card/types'
 import type { SetId, SetRecord } from '@/lib/sets/types'
+import { saveKeptEdits } from '@/lib/sets/unsaved-edits'
 
 /** Where the active Set's id is kept between visits. */
 export const ACTIVE_SET_KEY = 'md7-editor.active-set'
@@ -35,6 +36,11 @@ export interface SetsState {
   /** The active Set as last saved; `useSet` layers edits not saved yet over it. */
   active: SetRecord | null
   error: { action: SetsAction; code: DeviceErrorCode } | null
+  /**
+   * What stopped edits an earlier page kept from being saved as they were, for `useSet` to report:
+   * a newer save (`conflict`), or a failure, after which the next load tries again.
+   */
+  keptError: { action: 'save' | 'conflict'; code: DeviceErrorCode } | null
 }
 
 export interface SetsActions {
@@ -83,11 +89,14 @@ export function writeActiveId(id: SetId | null) {
 
 export function useSets(): { state: SetsState; actions: SetsActions } {
   const device = useDevice()
-  const { sets: store, library } = device
+  const { kind, sets: store, library } = device
   const [status, setStatus] = useState<SetsState['status']>('loading')
   const [sets, setSets] = useState<SetRecord[]>([])
   const [activeId, setActiveId] = useState<SetId | null>(readActiveId)
   const [error, setError] = useState<SetsState['error']>(null)
+  const [keptError, setKeptError] = useState<SetsState['keptError']>(null)
+  // Saving the edits an earlier page kept: once, though Strict Mode runs effects twice.
+  const kept = useRef<{ saving: Promise<void> | null } | null>(null)
   // The latest list, so actions see it without waiting for a render.
   const latest = useRef<SetRecord[]>([])
 
@@ -100,9 +109,20 @@ export function useSets(): { state: SetsState; actions: SetsActions } {
     let live = true
     // Each change starts a new read; only the newest one is kept.
     let reads = 0
+    const saveKept = async () => {
+      // Those are for the real Sets; the emulator has its own.
+      if (kind !== 'real') return
+      const { conflict, failure } = await saveKeptEdits(store)
+      if (conflict) setKeptError({ action: 'conflict', code: 'workspace.conflict' })
+      else if (failure) setKeptError({ action: 'save', code: toDeviceErrorCode(failure) })
+    }
     const reload = async () => {
       const read = ++reads
       try {
+        // First, so that the Sets are never shown, or edited, without them.
+        kept.current ??= { saving: saveKept() }
+        if (kept.current.saving) await kept.current.saving
+        kept.current.saving = null
         const list = await store.list()
         if (!live || read !== reads) return
         latest.current = list
@@ -120,7 +140,7 @@ export function useSets(): { state: SetsState; actions: SetsActions } {
       live = false
       stop()
     }
-  }, [store])
+  }, [kind, store])
 
   // A remembered Set that no longer exists gives way to the most recently updated one.
   useEffect(() => {
@@ -330,7 +350,7 @@ export function useSets(): { state: SetsState; actions: SetsActions } {
       clearError,
     ],
   )
-  return { state: { status, sets, activeId, active, error }, actions }
+  return { state: { status, sets, activeId, active, error, keptError }, actions }
 }
 
 export type SetsController = ReturnType<typeof useSets>
