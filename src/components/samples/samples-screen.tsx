@@ -2,9 +2,10 @@
  * F2: the samples (docs/v1-spec.md §5), laid out as the Pads and Synth screens are: the chosen
  * sample over the list, with its actions and an editor in a dialog. The list holds
  * the active Set's slots and the whole Library, in crates; its Import button opens the Import
- * dialog, and files dropped anywhere on the screen land there too.
+ * dialog, and files dropped anywhere on the screen land there too. Record opens the Record dialog,
+ * and the take it saves opens here in the audio editor, to trim.
  */
-import { Upload, X } from 'lucide-react'
+import { Mic, Upload, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -53,6 +54,7 @@ import { useImporter } from './import-dialog'
 import { LibraryBulk } from './library-bulk'
 import { LibraryAudio, LibrarySampleEditor } from './library-sample-editor'
 import { LoopSlicer } from './loop-slicer'
+import type { RecordedTake } from './record-dialog'
 import { FacetChips, RoleFilter, SampleRolePicker } from './role-filters'
 import { BpmFilter, KeyFilter, MusicFields, musicFacts } from './music-fields'
 import { SampleList, itemFormat, withoutWav, type SampleItem } from './sample-list'
@@ -112,6 +114,9 @@ function Samples({ card, sets, set }: SamplesScreenProps) {
       audition={audition}
       onImport={importer.open}
       added={importer.added}
+      onRecord={importer.record}
+      recorded={importer.recorded}
+      onRecordedOpened={importer.onRecordedOpened}
     />
   )
 }
@@ -132,6 +137,12 @@ interface SamplesViewProps {
   onImport: () => void
   /** Goes up each time files go into the import queue, which then shows in Just imported. */
   added: number
+  /** Opens the Record dialog. */
+  onRecord: () => void
+  /** A take just recorded, to open in the audio editor. */
+  recorded: RecordedTake | null
+  /** Called once it's open. */
+  onRecordedOpened: () => void
 }
 
 /** The screen, given what it shows, so it can be tried with any. */
@@ -144,6 +155,9 @@ export function SamplesView({
   audition,
   onImport,
   added,
+  onRecord,
+  recorded,
+  onRecordedOpened,
 }: SamplesViewProps) {
   const { t, i18n } = useTranslation()
   const device = useDevice()
@@ -190,6 +204,8 @@ export function SamplesView({
   const [clearing, setClearing] = useState<FilledSlotRow | null>(null)
   const [slicing, setSlicing] = useState<LibrarySample | null>(null)
   const [editingSample, setEditingSample] = useState<LibrarySample | null>(null)
+  // Why the take now in the editor stopped by itself, if it did.
+  const [takeEnded, setTakeEnded] = useState<'limit' | 'disconnected' | null>(null)
   // The name the last audio edit was saved as, and what the last slice put on the pads.
   const [edited, setEdited] = useState<string | null>(null)
   const [made, setMade] = useState<{ name: string; count: number; result: PlaceResult } | null>(
@@ -387,6 +403,18 @@ export function SamplesView({
     setLike(null)
     setQuery({})
   }, [added, editing, setQuery])
+
+  // A take just saved opens in the editor, to trim, and is the one chosen behind it.
+  useEffect(() => {
+    if (!recorded) return
+    const { sample, ended } = recorded
+    onRecordedOpened()
+    setEdited(null)
+    setEditorOpen(false)
+    setTakeEnded(ended === 'stopped' ? null : ended)
+    setEditingSample(sample)
+    void importActions.refresh().then(() => setChosenId(sample.id))
+  }, [recorded, onRecordedOpened, importActions])
 
   /** Asks before removing every sample in the library, shown or not, that no Set uses. */
   const askRemoveUnused = async () => {
@@ -741,6 +769,16 @@ export function SamplesView({
             >
               {t('samples.import')}
             </Button>
+            <Button
+              icon={<Mic size={14} aria-hidden />}
+              aria-haspopup="dialog"
+              onClick={() => {
+                audition.actions.stop()
+                onRecord()
+              }}
+            >
+              {t('samples.record')}
+            </Button>
             <input
               type="search"
               aria-label={t('samples.search')}
@@ -994,9 +1032,20 @@ export function SamplesView({
           key={editingSample.id}
           sample={editingSample}
           audition={audition}
-          onClose={() => setEditingSample(null)}
+          notice={
+            takeEnded && (
+              <Toast tone="warning" onDismiss={() => setTakeEnded(null)}>
+                {t(`record.ended.${takeEnded}`, { name: editingSample.name })}
+              </Toast>
+            )
+          }
+          onClose={() => {
+            setEditingSample(null)
+            setTakeEnded(null)
+          }}
           onSaved={(sample) => {
             setEditingSample(null)
+            setTakeEnded(null)
             onSampleSaved(sample)
           }}
         />

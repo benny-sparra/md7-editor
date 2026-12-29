@@ -94,6 +94,27 @@ async function expectBackupFits(page: Page, locale: Locale) {
   await expectFits(page, 'restore dialog')
 }
 
+/** The Record dialog, before the microphone is allowed and with its longest message showing. */
+async function expectRecordFits(page: Page, locale: Locale) {
+  const { samples, record } = locales[locale]
+  await setLanguage(page, locale)
+  await page.goto('/samples?emulator=0')
+  await page.getByRole('button', { name: samples.record }).click()
+  const dialog = page.getByRole('dialog', { name: record.title })
+  await expect(dialog.getByText(record.askHint)).toBeVisible()
+  await expectFits(page, 'record dialog')
+  const place = () => dialog.getByRole('combobox').first().boundingBox()
+  const before = await place()
+  await page.evaluate(() => {
+    const refuse = () => Promise.reject(new DOMException('denied by system', 'NotAllowedError'))
+    navigator.mediaDevices.getUserMedia = refuse
+  })
+  await dialog.getByRole('button', { name: record.turnOn }).click()
+  await expect(dialog.getByText(record.error.blocked)).toBeVisible()
+  await expectFits(page, 'record dialog when blocked')
+  expect.soft(await place(), 'the message moves what is under it').toEqual(before)
+}
+
 for (const locale of Object.keys(locales) as Locale[]) {
   for (const [name, width] of [
     ['desktop', 1280],
@@ -107,6 +128,11 @@ for (const locale of Object.keys(locales) as Locale[]) {
     test(`fits ${locale} backup text on a ${name} screen`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await expectBackupFits(page, locale)
+    })
+
+    test(`fits ${locale} recording text on a ${name} screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await expectRecordFits(page, locale)
     })
   }
 }
@@ -122,5 +148,10 @@ for (const locale of ['de', 'uk'] as const) {
   test(`reflows ${locale} backup text at 320 px`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 })
     await expectBackupFits(page, locale)
+  })
+
+  test(`reflows ${locale} recording text at 320 px`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 })
+    await expectRecordFits(page, locale)
   })
 }

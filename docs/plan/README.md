@@ -16,6 +16,7 @@ facts come from `docs/reference/`.
 | [edited-patch-on-device.md](edited-patch-on-device.md) | Edited Juno-106 and DX7 patches on the card, for the MD-7 to play: built, not tried on a unit |
 | [sequencer.md](sequencer.md)                           | Proposal: edit and keep the MD-7's sequencer and Drum Looper patterns over SysEx              |
 | [power-in-midi-test.md](power-in-midi-test.md)         | Test plan: MIDI over the Power In port, for one cable that carries power and data             |
+| [recording.md](recording.md)                           | Record a microphone or audio interface into the Library: built                                |
 | [unblocked-work.md](unblocked-work.md)                 | Work that needs neither a device nor new firmware                                             |
 | [tagging.md](tagging.md)                               | Proposal: tidy tags, add roles, and build kits from tags                                      |
 | [tagging-comparison.md](tagging-comparison.md)         | Research: how other tools tag, and changes to ours                                            |

@@ -1,5 +1,6 @@
-# Security headers for every response. The policy allows Web MIDI and nothing else that needs
-# permission. HSTS starts at one day: raise it only once the site is HTTPS-only.
+# Security headers for every response. The policy allows Web MIDI and the microphone (for Record on
+# the Samples screen) and nothing else that needs permission.
+# HSTS starts at one day: raise it only once the site is HTTPS-only.
 # The Content Security Policy keeps everything on this origin, fonts included, except Cloudflare Web
 # Analytics (its one script and the address it reports to; see PRIVACY.md), and allows data: images
 # for the turning favicon. src/test/security-headers.test.ts holds each value.
@@ -15,7 +16,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
-  Permissions-Policy: midi=(self), camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=()
+  Permissions-Policy: midi=(self), camera=(), microphone=(self), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=()
 
 # Built files carry a content hash in their names, so they never change.
 /assets/*

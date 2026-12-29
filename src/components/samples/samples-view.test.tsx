@@ -125,6 +125,9 @@ function view(
         actions: library,
       }}
       audition={audition}
+      onRecord={vi.fn()}
+      recorded={null}
+      onRecordedOpened={vi.fn()}
       onImport={onImport}
       added={0}
     />

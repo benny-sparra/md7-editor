@@ -19,7 +19,7 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 6   | Works offline, installable                       | Feature                       | Not started                            |
 | 7   | Firefox card fallback                            | Feature                       | Deferred past v1 by the browser policy |
 | 8   | Import a Set from a zip                          | Feature                       | Built                                  |
-| 9   | Record a sample in the browser                   | Feature                       | Not started                            |
+| 9   | Record a sample in the browser                   | Feature                       | Built                                  |
 | 10  | Printable kit sheet                              | Feature                       | Built, then removed                    |
 | 11  | More languages                                   | Translation                   | Built                                  |
 | 12  | Hear patches without the device                  | Spike, then a feature         | Spike done: adopt, own build           |
@@ -100,12 +100,11 @@ origin, a SET0 change.
 
 ## 9. Record a sample in the browser
 
-Nothing in `src/` records audio yet. A record button would capture the microphone (`getUserMedia`
-with `MediaRecorder`, or an `AudioWorklet` for raw PCM), convert the take like any import, and open
-it in the sample editor to trim. `sample-editing.md` §3 left recording out of v1, so it needs its
-own short plan: input choice, level meter, a count-in, and the permission prompt's wording.
-`public/_headers` sets `microphone=()` in `Permissions-Policy`, which blocks the microphone, so it
-needs to allow `self` (and `src/test/security-headers.test.ts` with it).
+Built 2026-12-29; plan and decisions in [recording.md](recording.md). Record… beside Import… on the
+Samples screen records a microphone or an audio interface through an `AudioWorklet`, in stereo where
+the input has it, with a level meter and a clipping warning. The take goes through the import and
+opens in the sample editor to trim. `public/_headers` now allows `microphone=(self)`. Left out: a
+count-in, hearing the input through the browser, and takes over five minutes.
 
 ## 10. Printable kit sheet
 

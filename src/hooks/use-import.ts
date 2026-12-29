@@ -52,7 +52,12 @@ interface ImportOptions extends ConvertOptions {
    * A file already in the library gets one only if it has none.
    */
   suggestRoles?: boolean
+  /** Told how each file ended, for a caller that must know, such as a recording not saved yet. */
+  onSettled?: (result: ImportResult) => void
 }
+
+/** `sample` is the one in the library, whether this import made it or found it there. */
+export type ImportResult = { sample: LibrarySample } | { error: DeviceErrorCode }
 
 interface ImportItem {
   id: number
@@ -253,6 +258,14 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
       const fileTags = spell(tagsFor(source, options))
       const role = roleFor(source, options)
       patch(id, { status: 'converting' })
+      const settle = (status: 'done' | 'duplicate', sample: LibrarySample) => {
+        patch(id, { status, sample })
+        options.onSettled?.({ sample })
+      }
+      const fail = (code: DeviceErrorCode) => {
+        patch(id, { status: 'error', error: code })
+        options.onSettled?.({ error: code })
+      }
       try {
         const original = new Uint8Array(await source.arrayBuffer())
         // An imported sample's id is its original's hash (`SampleLibrary.add`), so a file already
@@ -272,12 +285,12 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
               ? { tags: merged, ...newRole, ...newMusic }
               : null
           })
-          patch(id, { status: 'duplicate', sample: changed ?? existing })
+          settle('duplicate', changed ?? existing)
           continue
         }
         const prepared = await prepare(original, options)
         if (!prepared.ok) {
-          patch(id, { status: 'error', error: prepared.code })
+          fail(prepared.code)
           continue
         }
         patch(id, { status: 'storing', copied: prepared.copied })
@@ -293,9 +306,9 @@ export function useImport(): { state: ImportState; actions: ImportActions } {
           ...(role ? { role } : {}),
           music: importedMusic(original, stem(source.name), prepared.md7Info),
         })
-        patch(id, { status: 'done', sample })
+        settle('done', sample)
       } catch (failure) {
-        patch(id, { status: 'error', error: toDeviceErrorCode(failure) })
+        fail(toDeviceErrorCode(failure))
       }
     }
     running.current = false
