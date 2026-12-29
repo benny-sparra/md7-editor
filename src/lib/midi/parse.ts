@@ -67,6 +67,8 @@ function systemCommonDataLength(status: number): number {
 
 const SYSEX_START = 0xf0
 const SYSEX_END = 0xf7
+/** Far above any real message. Without a limit, one that never ends would grow until the page ran out of memory. */
+const MAX_SYSEX_BYTES = 1024 * 1024
 
 export class MidiParser {
   /** Status of the message being assembled, or of the last channel message (running status). */
@@ -107,7 +109,9 @@ export class MidiParser {
         return this.other(bytes, timestamp)
       }
       if (byte < 0x80) {
-        this.sysex.push(byte)
+        // Dropped once too long; the rest of its bytes have no status, so they're dropped too.
+        if (this.sysex.length < MAX_SYSEX_BYTES) this.sysex.push(byte)
+        else this.sysex = null
         return null
       }
       // Any other status byte ends an unterminated SysEx; drop it and carry on.

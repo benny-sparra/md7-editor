@@ -10,6 +10,11 @@ export default {
     tagline: 'Mach Devices MD-7 的编辑器。',
     skip: '跳到主要内容',
     loadingScreen: '正在加载…',
+    failed: {
+      title: '编辑器的这一部分未能打开',
+      body: '自你打开此页面后，编辑器可能已更新。你的套组和采样都安全无恙。请重新加载以继续。',
+      reload: '重新加载',
+    },
     deviceToggle: '虚拟 MD-7',
     editorSettings: '编辑器设置',
     dragWindow: '拖动以移动',

@@ -50,7 +50,7 @@ export function SynthKeys({
         screen={
           <>
             <span role="status">{keys.range}</span>
-            <span className="truncate text-glow/70">{name}</span>
+            <span className="truncate text-glow/80">{name}</span>
             {output.connected && (
               <div className="mt-2">
                 <OutputSwitch output={output} />

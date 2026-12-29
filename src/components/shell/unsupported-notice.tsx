@@ -10,7 +10,7 @@ export function UnsupportedNotice() {
   const { cardSupport } = useDevice()
   if (cardSupport.picker) return null
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pt-4">
+    <div data-unsupported className="mx-auto w-full max-w-6xl px-4 pt-4">
       <Notice
         id="card-unsupported"
         tone="warning"

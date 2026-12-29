@@ -10,6 +10,11 @@ export default {
     tagline: 'Ein Editor für den Mach Devices MD-7.',
     skip: 'Zum Inhalt springen',
     loadingScreen: 'Wird geladen…',
+    failed: {
+      title: 'Dieser Teil des Editors ließ sich nicht öffnen',
+      body: 'Der Editor wurde vielleicht aktualisiert, seit du diese Seite geöffnet hast. Deine Sets und Samples sind sicher. Lade die Seite neu, um weiterzumachen.',
+      reload: 'Neu laden',
+    },
     deviceToggle: 'Virtueller MD-7',
     editorSettings: 'Editor-Einstellungen',
     dragWindow: 'Zum Verschieben ziehen',

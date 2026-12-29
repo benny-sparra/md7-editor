@@ -906,17 +906,20 @@ describe('SamplesView More like this', () => {
         .getAllByRole('checkbox', { name: /^Tick / })
         .map((box) => box.getAttribute('aria-label'))
         .filter((name) => name !== 'Tick all shown')
-    expect(names()).toEqual([
-      'Tick B kick',
-      'Tick D kick',
-      expect.stringMatching(/hat$/),
-      expect.stringMatching(/hat$/),
-    ])
+    // The list follows the message, as it is drawn at a lower priority.
+    await waitFor(() =>
+      expect(names()).toEqual([
+        'Tick B kick',
+        'Tick D kick',
+        expect.stringMatching(/hat$/),
+        expect.stringMatching(/hat$/),
+      ]),
+    )
 
     screen.getByRole('button', { name: 'Back to name order' }).focus()
     await user.keyboard('{Enter}')
     expect(screen.queryByText(/Sounds like/)).toBeNull()
-    expect(names()).toHaveLength(5)
+    await waitFor(() => expect(names()).toHaveLength(5))
   })
 
   it('says why a loop can’t be compared', async () => {

@@ -162,9 +162,13 @@ const asSaved = ({ info, files }: SetContent): SetContent => ({
 
 export function useSet(
   sets: SetsController,
-  options: { saveDelayMs?: number } = {},
+  options: {
+    saveDelayMs?: number
+    /** The Sets are still being read, or the first one made: with none active, it is on its way. */
+    waiting?: boolean
+  } = {},
 ): { state: SetState; actions: SetActions } {
-  const { saveDelayMs = SET_SAVE_DELAY_MS } = options
+  const { saveDelayMs = SET_SAVE_DELAY_MS, waiting = false } = options
   const { sets: store, library } = useDevice()
   const base = sets.state.active
   const activeId = sets.state.activeId
@@ -535,7 +539,14 @@ export function useSet(
   const clearError = useCallback(() => setError(null), [])
 
   const state: SetState = {
-    status: !base ? 'none' : loading && loadedId !== base.id ? 'loading' : 'ready',
+    status: base
+      ? loading && loadedId !== base.id
+        ? 'loading'
+        : 'ready'
+      : // One just made is active a moment before the list holds it.
+        waiting || activeId !== null
+        ? 'loading'
+        : 'none',
     id: base?.id ?? null,
     record,
     info: info ?? emptyInfo,

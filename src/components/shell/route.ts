@@ -35,7 +35,8 @@ function parse(segment: string): Route | undefined {
   return (SCREEN_PATHS as readonly string[]).includes(name) ? (name as Route) : undefined
 }
 
-function read(): Route {
+/** The screen the address asks for. */
+export function currentRoute(): Route {
   const path = globalThis.location?.pathname ?? ''
   return parse(path.startsWith(BASE) ? path.slice(BASE.length) : path) ?? HOME
 }
@@ -70,7 +71,7 @@ export function followLink(event: MouseEvent<HTMLAnchorElement>, route: Route) {
 }
 
 export function useRoute(): [Route, typeof navigate] {
-  const route = useSyncExternalStore(subscribe, read, () => HOME)
+  const route = useSyncExternalStore(subscribe, currentRoute, currentRoute)
   // Old `#patches` links still work: they move to `/patches`.
   useEffect(() => {
     const legacy = parse(window.location.hash.replace(/^#/, ''))

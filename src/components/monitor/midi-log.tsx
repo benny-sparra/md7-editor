@@ -36,7 +36,14 @@ export function MidiLog({ log }: { log: MidiLogEntry[] }) {
     return <p className="text-sm text-muted-foreground">{t('monitor.logEmpty')}</p>
   }
   return (
-    <div className="max-h-[60vh] overflow-y-auto rounded-xs well">
+    // Takes focus so the arrow keys can scroll it: nothing inside does.
+    <div
+      role="region"
+      aria-label={t('monitor.log')}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+      className="max-h-[60vh] overflow-y-auto rounded-xs well"
+    >
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{t('monitor.log')}</caption>
         <thead className="sticky top-0 bg-raised text-xs text-muted-foreground">

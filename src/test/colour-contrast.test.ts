@@ -168,6 +168,22 @@ describe('colour contrast', () => {
     },
   )
 
+  // Text dimmed with an opacity: a window's readout of what is chosen, in each screen's tone, and
+  // the counts on the tabs.
+  it.each([
+    ...['glow', 'tone-samples', 'tone-kit', 'tone-patches'].map((ink) => ({ ink, alpha: 0.8 })),
+    { ink: 'muted-foreground', alpha: 0.85 },
+  ])('keeps $ink at $alpha readable in a well', ({ ink, alpha }) => {
+    const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16))
+    const well = channels(colour('well'))
+    const mixed = channels(colour(ink)).map((value, i) =>
+      Math.round(well[i] + (value - well[i]) * alpha)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    expect(contrast(`#${mixed.join('')}`, colour('well'))).toBeGreaterThanOrEqual(TEXT)
+  })
+
   // The key dish runs under the legends, so it may only raise their contrast: it darkens behind
   // light ink, and the lit key, whose ink is dark, swaps every dish colour for a light one.
   it('only lightens the dish behind the dark ink of a lit key', () => {

@@ -302,9 +302,10 @@ describe('accessibility', () => {
       music: { bpm: 93.5, key: { tonic: 9, minor: true } },
     })
     await renderApp(device, 'samples')
-    await userEvent
-      .setup()
-      .click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
+    // The pad chosen before stays chosen until another is picked.
+    await user.click(await screen.findByRole('radio', { name: /Snare/ }))
     await screen.findByRole('heading', { name: 'Snare' })
     // With the kind, tempo and key filters open.
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
@@ -328,6 +329,7 @@ describe('accessibility', () => {
     await renderApp(device, 'samples')
     const user = userEvent.setup()
     await user.click(await screen.findByRole('tab', { name: /^Library/ }, { timeout: 10_000 }))
+    await user.click(await screen.findByRole('radio', { name: /Snare/ }))
     await user.click(await screen.findByRole('button', { name: 'Snare actions' }))
     await user.click(screen.getByRole('menuitem', { name: 'Remove…' }))
     await screen.findByRole('dialog', { name: 'Remove Snare?' })

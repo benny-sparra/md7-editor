@@ -2,7 +2,7 @@
  * Samples in bulk: the library exported as one zip of MD-7 WAVs, and imports that arrive as zips
  * or folders expanded into the audio files they hold.
  */
-import { unzipSync, zipSync, type Zippable } from 'fflate'
+import type { Zippable } from 'fflate'
 
 import { listEntries, SET_ZIP_LIMITS } from '@/lib/sets/read-set-zip'
 
@@ -82,10 +82,11 @@ async function unzipAudio(source: BundleSource, limits: typeof SET_ZIP_LIMITS) {
   const bytes = new Uint8Array(await source.arrayBuffer())
   if (bytes.byteLength > limits.zipBytes) throw tooLarge()
   let total = 0
-  for (const entry of listEntries(bytes, limits.entries)) {
+  for (const entry of await listEntries(bytes, limits.entries)) {
     if (wanted(entry.name)) total += entry.bytes
   }
   if (total > limits.usedBytes) throw tooLarge()
+  const { unzipSync } = await import('fflate')
   return unzipSync(bytes, { filter: (file) => wanted(file.name) })
 }
 
@@ -140,6 +141,8 @@ export async function buildLibraryZip(
     // WAVs barely compress; storing them keeps the zip quick to build.
     files[name] = [await library.readMd7(sample.id), { level: 0 }]
   }
+  // Loaded with the first zip, so the zip code stays out of the main chunk.
+  const { zipSync } = await import('fflate')
   return zipSync(files)
 }
 

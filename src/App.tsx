@@ -1,15 +1,28 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { FirmwareToast } from '@/components/gated/firmware-toast'
 import { AppFooter } from '@/components/shell/app-footer'
 import { AppHeader } from '@/components/shell/app-header'
 import { AppNav } from '@/components/shell/app-nav'
+import { LoadBoundary } from '@/components/shell/load-boundary'
 import { MidiLogDialog } from '@/components/shell/midi-log-dialog'
 import { useRoute } from '@/components/shell/route'
+import {
+  GatedScreen,
+  ImportScope,
+  KitScreen,
+  ParamsScreen,
+  PatchesScreen,
+  SamplesScreen,
+  ScreenMirrorWindow,
+  SetsScreen,
+  SoundDesignWindow,
+} from '@/components/shell/screens'
 import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
 import { VirtualMd7Panel } from '@/components/shell/virtual-md7-panel'
 import { ScreenLoading } from '@/components/shell/screen-loading'
+import { cn } from '@/lib/utils'
 import { errorMessage } from '@/components/messages'
 import { Toast, ToastRegion } from '@/components/ui/toast'
 import { useCard } from '@/hooks/use-card'
@@ -21,43 +34,15 @@ import { usePatchOutput, type ChosenPatch } from '@/hooks/use-patch-output'
 import { useTurningFavicon } from '@/hooks/use-turning-favicon'
 import { useDevice } from '@/lib/device/device-provider'
 
-// Each screen is its own chunk, loaded when first visited, so the main chunk stays small.
-const SetsScreen = lazy(() =>
-  import('@/components/sets/sets-screen').then((m) => ({ default: m.SetsScreen })),
-)
-const SamplesScreen = lazy(() =>
-  import('@/components/samples/samples-screen').then((m) => ({ default: m.SamplesScreen })),
-)
-const KitScreen = lazy(() =>
-  import('@/components/kit/kit-screen').then((m) => ({ default: m.KitScreen })),
-)
-const PatchesScreen = lazy(() =>
-  import('@/components/patches/patches-screen').then((m) => ({ default: m.PatchesScreen })),
-)
-const ParamsScreen = lazy(() =>
-  import('@/components/params/params-screen').then((m) => ({ default: m.ParamsScreen })),
-)
-const ScreenMirrorWindow = lazy(() =>
-  import('@/components/screen/screen-mirror-window').then((m) => ({
-    default: m.ScreenMirrorWindow,
-  })),
-)
-const SoundDesignWindow = lazy(() =>
-  import('@/components/patches/sound-design').then((m) => ({ default: m.SoundDesignWindow })),
-)
-// The Import dialog the Samples and Pads screens share, loaded with the first of them visited.
-const ImportScope = lazy(() =>
-  import('@/components/samples/import-dialog').then((m) => ({ default: m.ImportScope })),
-)
-const GatedScreen = lazy(() =>
-  import('@/components/gated/gated-screen').then((m) => ({ default: m.GatedScreen })),
-)
-
 export default function App() {
   const { t } = useTranslation()
   const device = useDevice()
   const sets = useSets()
-  const set = useSet(sets)
+  // A first visit starts with a set holding an example drum kit, so every screen works, and
+  // makes a sound, before the user has to learn what a set is. Only checked once, on load: deleting
+  // the last set leaves none until the next visit.
+  const [checkedForSets, setCheckedForSets] = useState(false)
+  const set = useSet(sets, { waiting: !checkedForSets })
   const card = useCard(sets.actions)
   const standings = useCardStatus(card.state, sets.state.sets, set.state.record)
   // The real device waits for Connect MIDI unless access was granted before, so the browser
@@ -65,6 +50,13 @@ export default function App() {
   const monitor = useMonitor({ autoConnect: device.kind === 'emulated' })
   useTurningFavicon(monitor.state.connection === 'connected')
   const [route, navigate] = useRoute()
+  // The first screen is in the page's HTML already (src/prerender.tsx), so only later ones enter.
+  const [shownRoute, setShownRoute] = useState(route)
+  const [moved, setMoved] = useState(false)
+  if (route !== shownRoute) {
+    setShownRoute(route)
+    setMoved(true)
+  }
   const importing = route === 'samples' || route === 'kit'
   // Once wanted, the Import dialog stays mounted, so its queue and tray outlast a change of screen.
   const [importWanted, setImportWanted] = useState(importing)
@@ -72,17 +64,16 @@ export default function App() {
   const [logOpen, setLogOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
-  // A first visit starts with a set holding an example drum kit, so every screen works, and
-  // makes a sound, before the user has to learn what a set is. Only checked once, on load: deleting
-  // the last set leaves none until the next visit.
-  const checkedForSets = useRef(false)
+  // The ref stops Strict Mode's second effect run making it twice.
+  const askedForSets = useRef(false)
   const { status: setsStatus, sets: setList, error: setsError } = sets.state
   const { createStarter } = sets.actions
   useEffect(() => {
-    if (setsStatus !== 'ready' || checkedForSets.current) return
-    checkedForSets.current = true
+    if (setsStatus !== 'ready' || askedForSets.current) return
+    askedForSets.current = true
     // A list that couldn't be read looks empty, but isn't known to be.
-    if (setList.length === 0 && !setsError) void createStarter(t('sets.firstName'))
+    const starter = setList.length === 0 && !setsError ? createStarter(t('sets.firstName')) : null
+    void Promise.resolve(starter).finally(() => setCheckedForSets(true))
   }, [setsStatus, setList, setsError, createStarter, t])
 
   // The emulator opens its demo card straight away, so there is something to edit on arrival.
@@ -141,34 +132,43 @@ export default function App() {
       key={route}
       // Tints the screen's accent to match its bar in the nav (see `data-tone` in index.css).
       data-tone={route}
-      className="flex min-w-0 flex-1 flex-col pb-(--device-pad,0px) motion-safe:animate-enter"
+      className={cn(
+        'flex min-w-0 flex-1 flex-col pb-(--device-pad,0px)',
+        moved && 'motion-safe:animate-enter',
+      )}
     >
-      <Suspense fallback={<ScreenLoading />}>
-        {route === 'home' && (
-          <SetsScreen
-            sets={sets}
-            set={set}
-            card={card}
-            standings={standings}
-            onOpenGuide={() => setScreenOpen(true)}
-          />
-        )}
-        {route === 'samples' && <SamplesScreen card={card} sets={sets} set={set} />}
-        {route === 'kit' && (
-          <KitScreen set={set} monitor={monitor.state} subscribeMidi={monitor.actions.subscribe} />
-        )}
-        {route === 'patches' && (
-          <PatchesScreen
-            card={card}
-            set={set}
-            chosenPatch={chosenPatch}
-            output={patchOutput}
-            onChoosePatch={setChosenPatch}
-          />
-        )}
-        {route === 'settings' && <ParamsScreen monitor={monitor} />}
-        {route === 'effects' && <GatedScreen />}
-      </Suspense>
+      <LoadBoundary>
+        <Suspense fallback={<ScreenLoading />}>
+          {route === 'home' && (
+            <SetsScreen
+              sets={sets}
+              set={set}
+              card={card}
+              standings={standings}
+              onOpenGuide={() => setScreenOpen(true)}
+            />
+          )}
+          {route === 'samples' && <SamplesScreen card={card} sets={sets} set={set} />}
+          {route === 'kit' && (
+            <KitScreen
+              set={set}
+              monitor={monitor.state}
+              subscribeMidi={monitor.actions.subscribe}
+            />
+          )}
+          {route === 'patches' && (
+            <PatchesScreen
+              card={card}
+              set={set}
+              chosenPatch={chosenPatch}
+              output={patchOutput}
+              onChoosePatch={setChosenPatch}
+            />
+          )}
+          {route === 'settings' && <ParamsScreen monitor={monitor} />}
+          {route === 'effects' && <GatedScreen />}
+        </Suspense>
+      </LoadBoundary>
     </main>
   )
 
@@ -212,15 +212,17 @@ export default function App() {
         <AppNav route={route} monitor={monitor} onShowSettings={() => setSettingsOpen(true)} />
         <UnsupportedNotice />
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-10">
-          {importWanted ? (
-            <Suspense fallback={<ScreenLoading />}>
-              <ImportScope card={card} set={set} dropHere={importing} autoSlot={route === 'kit'}>
-                {screen}
-              </ImportScope>
-            </Suspense>
-          ) : (
-            screen
-          )}
+          <LoadBoundary resetKey={route}>
+            {importWanted ? (
+              <Suspense fallback={<ScreenLoading />}>
+                <ImportScope card={card} set={set} dropHere={importing} autoSlot={route === 'kit'}>
+                  {screen}
+                </ImportScope>
+              </Suspense>
+            ) : (
+              screen
+            )}
+          </LoadBoundary>
         </div>
         <AppFooter route={route} onOpenLog={() => setLogOpen(true)} />
         <MidiLogDialog
@@ -232,18 +234,22 @@ export default function App() {
           onClose={() => setLogOpen(false)}
         />
         {soundOpen && (
-          <Suspense fallback={null}>
-            <SoundDesignWindow monitor={monitor} onClose={closeSound} />
-          </Suspense>
+          <LoadBoundary floating>
+            <Suspense fallback={null}>
+              <SoundDesignWindow monitor={monitor} onClose={closeSound} />
+            </Suspense>
+          </LoadBoundary>
         )}
         {screenOpen && (
-          <Suspense fallback={null}>
-            <ScreenMirrorWindow
-              monitor={monitor}
-              slots={set.state.info.slots}
-              onClose={() => setScreenOpen(false)}
-            />
-          </Suspense>
+          <LoadBoundary floating>
+            <Suspense fallback={null}>
+              <ScreenMirrorWindow
+                monitor={monitor}
+                slots={set.state.info.slots}
+                onClose={() => setScreenOpen(false)}
+              />
+            </Suspense>
+          </LoadBoundary>
         )}
         {device.emulator && deviceOpen && (
           <VirtualMd7Panel md7={device.emulator.md7} onClose={() => setDeviceOpen(false)} />

@@ -221,7 +221,14 @@ export function SamplesView({
   }
   const everySlot: SampleItem[] = usedRows.map((row) => {
     const id = sampleIdOf(row)
-    const sample = id === undefined ? undefined : (listedById.get(id) ?? setSamples.samples.get(id))
+    // The Set's own copy is there from the start, so the stage doesn't grow as the others are read.
+    const sample =
+      id === undefined
+        ? undefined
+        : (listedById.get(id) ??
+          setSamples.samples.get(id) ??
+          set.state.samples.get(id) ??
+          undefined)
     return { id: sample?.id ?? `slot:${row.slot}`, name: row.displayName ?? '', sample, row }
   })
   // The Library's query narrows the slots too: the words by slot, name and file, and the other
@@ -762,7 +769,7 @@ export function SamplesView({
                   label: (
                     <>
                       {t(`samples.crate.${name}`)}
-                      <span className="ml-1.5 inline-block font-mono font-normal tracking-normal opacity-70">
+                      <span className="ml-1.5 inline-block font-mono font-normal tracking-normal opacity-85">
                         {crates[name].length}
                       </span>
                     </>

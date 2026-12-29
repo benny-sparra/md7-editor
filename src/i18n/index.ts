@@ -30,6 +30,8 @@ function readStoredLocale() {
 }
 
 function applyDocumentLanguage(locale: string) {
+  // The build draws each screen's first frame without a page (src/prerender.tsx).
+  if (typeof document === 'undefined') return
   document.documentElement.lang = locale
   document.title = i18n.t('meta.title')
   document

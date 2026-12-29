@@ -1,4 +1,4 @@
-import { act, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { clearKitKey, clearSlot, setTrim } from '@/lib/card/model'
@@ -8,9 +8,11 @@ import { WorkspaceError } from '@/lib/workspace/errors'
 import { brokenCard, typicalCard } from '@/test/fixtures/cards'
 import { emptySet } from '@/test/fixtures/sets'
 import { md7Wav } from '@/test/fixtures/wav'
-import { fakeDevice } from './test/fake-device'
-import { renderWithSet, setFromCard } from './test/set-harness'
+import { fakeDevice, withDevice } from './test/fake-device'
+import { forgetActiveSet, renderWithSet, setFromCard } from './test/set-harness'
 import { useKit } from './use-kit'
+import { useSet } from './use-set'
+import { useSets } from './use-sets'
 
 async function renderTypical(options: { saveDelayMs?: number } = {}) {
   const device = fakeDevice()
@@ -28,6 +30,22 @@ describe('useSet', () => {
     // Edits have nowhere to go.
     act(() => result.current.set.actions.edit((info) => clearKitKey(info, 0)))
     expect(result.current.set.state.dirty).toBe(false)
+  })
+
+  it('is loading, not without a Set, while the first one may still be on its way', async () => {
+    forgetActiveSet()
+    const { result, rerender } = renderHook(
+      ({ waiting }) => {
+        const sets = useSets()
+        return { sets, set: useSet(sets, { waiting }) }
+      },
+      { wrapper: withDevice(fakeDevice()), initialProps: { waiting: true } },
+    )
+    expect(result.current.set.state.status).toBe('loading')
+    await waitFor(() => expect(result.current.sets.state.status).toBe('ready'))
+    expect(result.current.set.state.status).toBe('loading')
+    rerender({ waiting: false })
+    expect(result.current.set.state.status).toBe('none')
   })
 
   it('reads the Library samples the Set uses and validates it as a card', async () => {
