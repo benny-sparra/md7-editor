@@ -6,6 +6,7 @@ import App from '@/App'
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { emptySet, SET_FIXTURE_TIME } from '@/test/fixtures/sets'
+import '@/test/all-screens'
 
 /** The app with no card and three Sets, Bass the most recently updated. */
 async function renderWithSets() {

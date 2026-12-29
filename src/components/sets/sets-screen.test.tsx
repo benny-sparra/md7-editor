@@ -11,6 +11,7 @@ import { DeviceProvider } from '@/lib/device/device-provider'
 import { brokenCard, typicalCard } from '@/test/fixtures/cards'
 import { exportSetZip } from '@/lib/sets/export-zip'
 import { emptySet, SET_FIXTURE_TIME, typicalSet } from '@/test/fixtures/sets'
+import '@/test/all-screens'
 
 async function renderSets(device: FakeDevice) {
   window.history.replaceState(null, '', '/')

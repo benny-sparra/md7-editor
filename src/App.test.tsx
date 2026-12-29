@@ -15,6 +15,7 @@ import { emptySet } from '@/test/fixtures/sets'
 import { md7Wav } from '@/test/fixtures/wav'
 import { openSlot } from '@/test/open-slot'
 import App from './App'
+import '@/test/all-screens'
 
 /** Waits for the lazily loaded screen to replace its loading status. */
 async function screenLoaded() {

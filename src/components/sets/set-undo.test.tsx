@@ -7,6 +7,7 @@ import { fakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { typicalCard } from '@/test/fixtures/cards'
+import '@/test/all-screens'
 
 async function renderScreen(route: 'kit' | 'samples') {
   window.history.replaceState(null, '', `/${route}`)

@@ -9,6 +9,7 @@ import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { suggestSampleRole } from '@/lib/workspace/roles'
 import { typicalCard } from '@/test/fixtures/cards'
+import '@/test/all-screens'
 
 // jsdom has no Web Audio, so conversion is replaced; its own tests live in `src/lib/wav/`.
 const convert = vi.hoisted(() => vi.fn())

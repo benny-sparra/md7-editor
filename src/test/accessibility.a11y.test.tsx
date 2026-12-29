@@ -22,6 +22,8 @@ import { KIT_EMPTY } from '@/lib/card/types'
 import { emptySet } from '@/test/fixtures/sets'
 import { md7Wav } from '@/test/fixtures/wav'
 import { openSlot } from './open-slot'
+import { controlTime, giveUpOnMd7, skipTime } from './skip-time'
+import './all-screens'
 
 /*
  * axe over representative rendered states of every screen and the shell's windows. Colour is
@@ -125,12 +127,15 @@ describe('accessibility', () => {
 
   it('has no axe violations warning that the MD-7’s firmware is too old', async () => {
     const device = fakeDevice()
-    giveCard(device.md7, { capabilities: 3 })
+    const unit = giveCard(device.md7, { capabilities: 3 })
+    controlTime()
     await renderApp(device, 'home')
-    // It asks more than once before it says so.
-    await screen.findByText(/firmware is too old/, {}, { timeout: 12_000 })
+    await waitFor(() => expect(unit.requests).not.toHaveLength(0))
+    // It asks three times, four seconds apart, before it says so.
+    await skipTime(8500)
+    screen.getByText(/firmware is too old/)
     await expectNoAxeViolations()
-  }, 25_000)
+  })
 
   it('has no axe violations asking before USB audio is turned on', async () => {
     const device = fakeDevice()
@@ -350,9 +355,13 @@ describe('accessibility', () => {
   })
 
   it('has no axe violations on Sound design with its plain MIDI controls', async () => {
-    await renderApp(withCard(), 'sound')
+    const device = withCard()
+    controlTime()
+    await renderApp(device, 'sound')
+    await screen.findByRole('complementary', { name: 'Sound design' }, { timeout: 10_000 })
     // An MD-7 that doesn't answer SysEx is waited for first.
-    await screen.findByRole('slider', { name: 'Cutoff' }, { timeout: 10_000 })
+    await giveUpOnMd7(device)
+    screen.getByRole('slider', { name: 'Cutoff' })
     await expectNoAxeViolations()
   })
 

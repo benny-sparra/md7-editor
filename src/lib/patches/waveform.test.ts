@@ -24,11 +24,24 @@ describe('scopeTrace', () => {
   })
 })
 
-describe('waveforms', () => {
-  it('fill the drawing for every factory patch that sounds, with no bad numbers', () => {
-    for (let index = 0; index < 128; index++) {
-      const juno = junoWaveform(junoFactoryPatch(index))
-      const dx7 = dx7Waveform(dx7FactoryVoice(128 + index))
+/** Each factory patch's two waveforms, by its number in the bank. Worked out once: it's slow. */
+const factoryWaveforms = new Map<number, { juno: number[]; dx7: number[] }>()
+function factoryWaveform(index: number) {
+  const made = factoryWaveforms.get(index) ?? {
+    juno: junoWaveform(junoFactoryPatch(index)),
+    dx7: dx7Waveform(dx7FactoryVoice(128 + index)),
+  }
+  factoryWaveforms.set(index, made)
+  return made
+}
+
+// A test for each quarter, so none has long to run when the computer is busy.
+describe.each([0, 32, 64, 96])('waveforms of factory patches from %i', (first) => {
+  const patches = Array.from({ length: 32 }, (_, i) => first + i)
+
+  it('fill the drawing for every patch that sounds, with no bad numbers', () => {
+    for (const index of patches) {
+      const { juno, dx7 } = factoryWaveform(index)
       expect([...juno, ...dx7].every(Number.isFinite)).toBe(true)
       for (const samples of [juno, dx7]) {
         const [low, high] = spans(samples)
@@ -43,17 +56,16 @@ describe('waveforms', () => {
   it('loop without a seam, even with noise or operators out of tune', () => {
     const steps = (samples: readonly number[]) =>
       samples.map((sample, i) => Math.abs(samples[(i + 1) % samples.length] - sample))
-    for (let index = 0; index < 128; index++) {
-      for (const samples of [
-        junoWaveform(junoFactoryPatch(index)),
-        dx7Waveform(dx7FactoryVoice(128 + index)),
-      ]) {
+    for (const index of patches) {
+      for (const samples of Object.values(factoryWaveform(index))) {
         const all = steps(samples)
         expect(all.at(-1)).toBeLessThanOrEqual(Math.max(...all.slice(0, -1)) + 1e-9)
       }
     }
   })
+})
 
+describe('waveforms', () => {
   it('draws a Juno saw rounder as the filter closes, and nothing with the VCA shut', () => {
     const saw = {
       ...junoFactoryPatch(0),

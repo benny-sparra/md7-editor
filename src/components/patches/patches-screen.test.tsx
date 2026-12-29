@@ -14,6 +14,7 @@ import { junoToAmy } from '@/lib/patches/juno-amy'
 import { factoryPatchWire } from '@/lib/patches/wire'
 import { typicalCard } from '@/test/fixtures/cards'
 import { openDetails } from '@/test/open-patch'
+import '@/test/all-screens'
 
 const patchesDevice = ({ withCard = true } = {}) =>
   fakeDevice({
