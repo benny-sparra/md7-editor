@@ -58,7 +58,7 @@ export function SetsHero({ set, onOpenGuide }: { set: SetController; onOpenGuide
       <div className="border-b border-border bg-surface/50 p-6 md:px-8">
         <h2
           id="sets-title"
-          className="font-display text-4xl leading-none font-bold text-wrap text-heading md:text-[2.75rem]"
+          className="font-display text-3xl leading-none font-bold text-wrap text-heading min-[22.5rem]:text-4xl md:text-[2.75rem]"
         >
           {t('sets.hero.welcome')}
         </h2>
