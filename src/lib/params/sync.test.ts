@@ -4,6 +4,7 @@ import { createFakeMd7, type FakeMd7 } from '@/lib/sysex/fake-md7'
 import { encodeErrorReply, encodeNotice, encodeReply } from '@/lib/sysex/protocol'
 import { connectMd7 } from '@/lib/sysex/session'
 import {
+  PAGE_LOOPER,
   PAGE_MIDI,
   PAGE_SETTINGS,
   PAGE_SOUND,
@@ -35,17 +36,13 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('parameter sync of several pages', () => {
-  async function several(capabilities: number) {
+  async function several(capabilities: number, pages = [PAGE_SETTINGS, PAGE_MIDI, PAGE_VOLUMES]) {
     const md7 = createFakeMd7({ capabilities })
     const connecting = connectMd7(md7.transport)
     await vi.advanceTimersByTimeAsync(10)
     const session = await connecting
     let latest: ParamSnapshot = { values: new Map(), problem: null }
-    const sync = createParamSync(
-      session,
-      [PAGE_SETTINGS, PAGE_MIDI, PAGE_VOLUMES],
-      (snapshot) => (latest = snapshot),
-    )
+    const sync = createParamSync(session, pages, (snapshot) => (latest = snapshot))
     const started = sync.start()
     started.catch(() => undefined)
     await vi.advanceTimersByTimeAsync(10)
@@ -69,9 +66,20 @@ describe('parameter sync of several pages', () => {
     expect(latest().values.get('m1Feature')).toBe(4)
   })
 
-  it('fails with not-found on firmware without pages 2 and 3', async () => {
-    const { started } = await several(7)
-    await expect(started).rejects.toMatchObject({ code: 'not-found' })
+  it('reads what older firmware has, and says that isn’t all of it', async () => {
+    const { started, latest } = await several(7)
+    expect(await started).toBe(false)
+    expect([...latest().values.keys()].sort()).toEqual(
+      'dualOut ledBrightness micGain usbAudio'.split(' '),
+    )
+  })
+
+  it('reads the Drum Looper’s page, which takes two replies', async () => {
+    const { started, latest, md7 } = await several(39, [PAGE_LOOPER])
+    expect(await started).toBe(true)
+    expect(latest().values.size).toBe(46)
+    expect(latest().values.get('looperPitch7')).toBe(0)
+    expect(md7.requests.filter((request) => request.command === 'paramDump')).toHaveLength(2)
   })
 })
 

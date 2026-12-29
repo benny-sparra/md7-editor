@@ -50,7 +50,8 @@ or on the whole file when nothing is selected.
 | Convert mono  | none     | =      | `mixToMono` already exists                                         |
 
 Out of scope for v1: loops (§2), time-stretch and pitch-shift (tuning already covers pitch
-non-destructively), EQ and effects, recording, and pasting audio from another sample.
+non-destructively), EQ and effects, recording (built since, [recording.md](recording.md)), and
+pasting audio from another sample.
 
 ## 4. Model
 

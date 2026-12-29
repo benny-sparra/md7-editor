@@ -211,8 +211,26 @@ const VOICES: [string, number, string, number[]][] = [
   ['Clap', 32, 'ff6b35', []],
 ]
 
-/** The Drum Looper as it opens, paused on step 16, laid out as the device reports it. */
-function drumLooperObjects(): DemoObject[] {
+/** What the Drum Looper page shows that can be changed. */
+interface DemoLooper {
+  /** For each step, a bit for each voice that plays on it. */
+  steps: readonly number[]
+  playing: number
+  tempo: number
+  names: readonly string[]
+}
+
+const DEMO_LOOPER: DemoLooper = {
+  steps: Array.from({ length: 16 }, (_, step) =>
+    VOICES.reduce((mask, [, , , hits], voice) => mask | (+hits.includes(step + 1) << voice), 0),
+  ),
+  playing: 0,
+  tempo: 120,
+  names: VOICES.map(([name]) => name),
+}
+
+/** The Drum Looper on step 16, laid out as the device reports it: paused, as it opens. */
+function drumLooperObjects({ steps, playing, tempo, names }: DemoLooper): DemoObject[] {
   const objects: DemoObject[] = [
     {
       parent: -1,
@@ -232,11 +250,11 @@ function drumLooperObjects(): DemoObject[] {
       text: words,
     })
   heading(0, 108, '00ffcc', 'Drum Looper')
-  heading(232, 273, 'cccccc', '120', 2)
+  heading(232, 273, 'cccccc', `${tempo}`, 2)
   heading(270, 307, 'cccccc', 'BPM')
   heading(320, 345, 'cccccc', '16', 2)
-  heading(345, 414, 'ff3333', 'PAUSE', 2)
-  VOICES.forEach(([name, width, colour, hits], row) => {
+  heading(345, 414, playing ? '00ff44' : 'ff3333', playing ? 'PLAY' : 'PAUSE', 2)
+  VOICES.forEach(([, width, colour], row) => {
     const y = 23 + row * 17
     const line = objects.length
     objects.push(
@@ -252,7 +270,7 @@ function drumLooperObjects(): DemoObject[] {
         cls: 'L',
         box: [2, y + 1, 1 + width, y + 16],
         textColour: colour,
-        text: name,
+        text: names[row],
       },
     )
     for (let step = 1; step <= 16; step++) {
@@ -263,7 +281,7 @@ function drumLooperObjects(): DemoObject[] {
         box: [x, y, x + 22, y + 16],
         radius: 5,
         border: [1, '334455'],
-        background: hits.includes(step) ? colour : step === 16 ? '1e3a2e' : '000000',
+        background: (steps[step - 1] >> row) & 1 ? colour : step === 16 ? '1e3a2e' : '000000',
       })
     }
   })
@@ -649,7 +667,8 @@ export const demoTree = (sound?: DemoSound): ScreenTree =>
   readDump(demoTreeDump(demoObjects(sound)))
 
 /** The sample Drum Looper page as a tree, for the guide. */
-export const drumLooperTree = (): ScreenTree => readDump(demoTreeDump(drumLooperObjects()))
+export const drumLooperTree = (looper = DEMO_LOOPER): ScreenTree =>
+  readDump(demoTreeDump(drumLooperObjects(looper)))
 
 /** The sample Beat & Sampler page as a tree, for the guide. */
 export const beatSamplerTree = (): ScreenTree => readDump(demoTreeDump(beatSamplerObjects()))

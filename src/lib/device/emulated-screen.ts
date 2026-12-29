@@ -1,9 +1,11 @@
 /**
  * The emulator's MD-7 screen for the mirror. It starts in Free Play and shows whichever mode the
- * editor switches it to; Free Play, MIDI / USB and Settings show its own values. It sends the demo
- * trees as objects; a host that asks for pixels gets each mode's colour with the text in white, in
- * four shades at most, so it encodes as the firmware's tiles do.
+ * editor switches it to; Free Play, Drum Looper, MIDI / USB and Settings show its own values. It
+ * sends the demo trees as objects; a host that asks for pixels gets each mode's colour with the text
+ * in white, in four shades at most, so it encodes as the firmware's tiles do.
  */
+import { LOOPER, LOOPER_DRUMS } from '@/lib/params/definitions'
+import type { ParamDef } from '@/lib/params/types'
 import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import {
   beatSamplerTree,
@@ -47,6 +49,16 @@ function freePlayTree({ params }: FakeMd7) {
   })
 }
 
+function looperPageTree({ params }: FakeMd7) {
+  const value = (def: ParamDef) => params.get(def.id) ?? def.default
+  return drumLooperTree({
+    steps: LOOPER.steps.map(value),
+    playing: value(LOOPER.playing),
+    tempo: value(LOOPER.tempo),
+    names: LOOPER.voices.map(({ sound }) => LOOPER_DRUMS[value(sound)] ?? `${value(sound)}`),
+  })
+}
+
 function midiPageTree({ params }: FakeMd7) {
   const value = (id: string) => params.get(id) ?? 0
   return midiTree({
@@ -72,7 +84,7 @@ function settingsPageTree({ params }: FakeMd7) {
 /** Each of `SCREENS`, drawn; the ones that show no values ignore the MD-7. */
 const TREES: ((md7: FakeMd7) => ScreenTree)[] = [
   freePlayTree,
-  () => drumLooperTree(),
+  looperPageTree,
   () => beatSamplerTree(),
   () => sequencerTree(),
   () => turntableTree(),

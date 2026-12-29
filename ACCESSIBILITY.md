@@ -146,6 +146,16 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   dialog's corner rather than behind it. It keeps its tray and options while closed, and a queue keeps running, so
   opening it again from either screen finds them as they were. Once files are in, the list behind
   it turns to Just imported with the newest chosen.
+- **Recording.** Record…, beside Import…, opens a modal that starts on its one main button, which
+  keeps its place and focus as it goes from Turn on input to Record to Stop. If the browser hasn't
+  allowed the microphone yet, the dialog says what it will ask before the button asks it. The input
+  and channel selects are disabled, with the reason as their description, until the input is on and
+  while a take runs. The level is a meter for each channel, read in dB, which isn't announced as it
+  moves; it moves with reduced motion too, as the movement is the reading. What to do next, and a
+  warning in words when the input clips, are statuses, in space kept for them. A failure is an alert
+  with Try again. `Escape` or Close with a take not saved asks first, in a dialog that starts on
+  keeping it. A saved take opens in the audio editor, and closing that returns focus to Record…; if
+  the take was cut short, a toast over the editor says why.
 - **Sets on a card.** With a card open, each set in Home's list says in words how it stands on the
   card: "On card", "Active on card" or "Not on card", and "On MD-7" and so on over USB, with
   "On card, edited", "On MD-7, edited" or which side changed when the two copies differ. Sets only on
@@ -355,6 +365,12 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   picture when it is pressed. Turning USB MIDI off or USB audio on takes the MD-7 away from the
   editor, so a dialog asks first. On a narrow screen the rows are less than 24 pixels tall; the
   Settings screen has every one of these controls at full size.
+- **Drum Looper on the MD-7 Screen.** On firmware that shares it, each step of each voice is a toggle
+  button named by its drum and step. They are one tab stop: the arrow keys move across the steps and
+  the voices, `Home` and `End` go to the ends of a row, and Enter or Space adds or takes away the
+  hit. The tempo is a slider and play or pause a button. The drums' names are radio buttons, and the
+  chosen one's sound, volume, pan and pitch are ordinary controls under the picture. On a narrow
+  screen the steps are less than 24 pixels tall. Older firmware leaves the page to look at.
 - **Modes in the MD-7 Screen.** They are vertical tabs: one tab stop, where the up and down arrows,
   `Home` and `End` move, and Enter or Space chooses. Choosing also switches a connected MD-7, which
   the list's description says, so moving along it alone changes nothing. The list follows the MD-7

@@ -39,10 +39,10 @@ afterEach(() => {
 })
 
 /** The app with the MD-7 Screen open and a virtual MD-7 whose firmware has `capabilities`. */
-async function openScreen(capabilities = 31, screenObjects = false) {
+async function openScreen(capabilities = 31, screenObjects = false, looperPage = true) {
   window.history.replaceState(null, '', '/kit')
   const device = fakeDevice()
-  const unit = giveCard(device.md7, { capabilities, screenObjects })
+  const unit = giveCard(device.md7, { capabilities, screenObjects, looperPage })
   unit.showScreen({
     mode: 0,
     page: 1,
@@ -423,5 +423,130 @@ describe('the rows of the live MIDI / USB and Settings pages', () => {
     await waitFor(() => expect(within(guide).queryByText(/Reading/)).toBeNull())
     expect(within(guide).queryByRole('switch', { name: 'USB MIDI' })).toBeNull()
     expect(within(guide).queryByText(/Click a row/)).toBeNull()
+  })
+})
+
+describe('the live Drum Looper page', () => {
+  beforeEach(() => localStorage.setItem('md7.screenHelp', 'off'))
+
+  async function openLooper(looperPage = true) {
+    const opened = await openScreen(63, true, looperPage)
+    const { unit, guide, picture } = opened
+    act(() => unit.showScreen({ mode: 2, page: 6, text: 'LOOPER', tree: drumLooperTree() }))
+    await picture('Your MD-7’s screen: Looper, looper')
+    return {
+      ...opened,
+      step: (name: string) => within(guide).findByRole('button', { name }),
+      sets: () => unit.requests.filter((request) => request.command === 'paramSet').length,
+    }
+  }
+  const pressed = (button: HTMLElement) => button.getAttribute('aria-pressed') === 'true'
+
+  it('adds and takes away hits, and follows the MD-7', async () => {
+    const { unit, user, guide, step, sets } = await openLooper()
+    const kick = await step('1. Kick, step 1')
+    expect(pressed(kick)).toBe(true)
+    expect(
+      within(within(guide).getByRole('group', { name: 'Pattern' })).getAllByRole('button'),
+    ).toHaveLength(7 * 16)
+    expect(sets()).toBe(0)
+
+    await user.click(kick)
+    await waitFor(() => expect(unit.params.get('looperStep1')).toBe(4))
+    expect(pressed(kick)).toBe(false)
+    // Two voices on one step, one after the other, both stay.
+    fireEvent.click(await step('2. Snare, step 1'))
+    fireEvent.click(await step('7. Clap, step 1'))
+    await waitFor(() => expect(unit.params.get('looperStep1')).toBe(4 + 2 + 64))
+
+    act(() => unit.turn('looperStep16', 8))
+    const open = await step('4. OHH, step 16')
+    await waitFor(() => expect(pressed(open)).toBe(true))
+  })
+
+  it('is one tab stop, moved with the arrows, Home and End', async () => {
+    const { unit, user, guide, step } = await openLooper()
+    const group = await within(guide).findByRole('group', { name: 'Pattern' })
+    expect(document.getElementById(group.getAttribute('aria-describedby')!)?.textContent).toMatch(
+      /arrow keys/,
+    )
+    const stops = () =>
+      within(group)
+        .getAllByRole('button')
+        .filter((button) => button.tabIndex === 0)
+        .map((button) => button.getAttribute('aria-label'))
+    expect(stops()).toEqual(['1. Kick, step 1'])
+    act(() => within(group).getAllByRole('button')[0].focus())
+    const focused = () => document.activeElement?.getAttribute('aria-label')
+    await user.keyboard('{ArrowUp}{ArrowLeft}')
+    expect(focused()).toBe('1. Kick, step 1')
+    await user.keyboard('{ArrowDown}{ArrowRight}')
+    expect(focused()).toBe('2. Snare, step 2')
+    await user.keyboard('{End}{ArrowRight}')
+    expect(focused()).toBe('2. Snare, step 16')
+    expect(stops()).toEqual(['2. Snare, step 16'])
+    await user.keyboard(' ')
+    await waitFor(() => expect(unit.params.get('looperStep16')).toBe(2))
+    expect(pressed(await step('2. Snare, step 16'))).toBe(true)
+    await user.keyboard('{Home}')
+    expect(focused()).toBe('2. Snare, step 1')
+  })
+
+  it('plays, pauses and sets the tempo', async () => {
+    const { unit, user, guide, step } = await openLooper()
+    await user.click(await step('Play'))
+    await waitFor(() => expect(unit.params.get('looperPlaying')).toBe(1))
+    await user.click(await step('Pause'))
+    await waitFor(() => expect(unit.params.get('looperPlaying')).toBe(0))
+
+    const tempo = within(guide).getByRole<HTMLInputElement>('slider', { name: 'Tempo' })
+    expect(tempo.getAttribute('aria-valuetext')).toBe('120 BPM')
+    fireEvent.change(tempo, { target: { value: '174' } })
+    await waitFor(() => expect(unit.params.get('looperTempo')).toBe(174))
+  })
+
+  it('changes the sound and mix of the voice whose name is chosen', async () => {
+    const { unit, user, guide } = await openLooper()
+    const voices = await within(guide).findByRole('radiogroup', { name: 'Voices' })
+    expect(within(voices).getAllByRole('radio')).toHaveLength(7)
+    await user.click(within(voices).getByRole('radio', { name: '3. CHH' }))
+    const voice = within(guide).getByRole('group', { name: '3. CHH' })
+
+    const sound = within(voice).getByRole<HTMLSelectElement>('combobox', { name: 'Sound' })
+    expect(sound.value).toBe('2')
+    await user.selectOptions(sound, 'Cowbell')
+    await waitFor(() => expect(unit.params.get('looperSound3')).toBe(9))
+    for (const [name, id, value] of [
+      ['Volume', 'looperVolume3', 60],
+      // Full left, which the MD-7 counts from 0.
+      ['Pan', 'looperPan3', -64],
+      ['Pitch', 'looperPitch3', -5],
+    ] as const) {
+      const slider = within(voice).getByRole('slider', { name })
+      fireEvent.change(slider, { target: { value: `${value}` } })
+      const sent = name === 'Pan' ? 0 : value
+      await waitFor(() => expect(unit.params.get(id)).toBe(sent))
+    }
+    expect(unit.params.get('looperVolume1')).toBe(100)
+  })
+
+  it('says why the MD-7 kept its sound', async () => {
+    const { unit, user, guide } = await openLooper()
+    unit.refusesParam = (name) => name === 'looperSound1'
+    const sound = await within(guide).findByRole<HTMLSelectElement>('combobox', { name: 'Sound' })
+    await user.selectOptions(sound, 'Ride')
+    await within(guide).findByText(/Close its sound menu/)
+    expect(sound.value).toBe('0')
+  })
+
+  it('is only to look at on firmware that can’t share it', async () => {
+    const { unit, guide } = await openLooper(false)
+    const dumps = () => unit.requests.filter((request) => request.command === 'paramDump')
+    await waitFor(() => expect(dumps().some((dump) => dump.data.page === 4)).toBe(true))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(within(guide).queryByText(/Click a square/)).toBeNull()
+    expect(within(guide).queryByRole('button', { name: /step/ })).toBeNull()
+    expect(within(guide).queryByRole('button', { name: 'Play' })).toBeNull()
+    expect(within(guide).queryByRole('combobox', { name: 'Sound' })).toBeNull()
   })
 })

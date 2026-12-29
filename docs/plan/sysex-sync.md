@@ -229,8 +229,16 @@ notes find each place, so the controls show only while the notes are off.
 MIDI / USB and Settings work the same way (`row-controls.tsx`), a control over each row found by the
 name the MD-7 draws: all seven MIDI rows, and USB-Audio, Dual Out and LED Bright. Disc Notch Zero,
 Diagnostics, Firmware and MIDI Clock have no parameter, so they are only pictured. The two changes
-that restart Board C without the editor (USB MIDI off, USB audio on) are asked about first. The
-other modes have no parameters to set.
+that restart Board C without the editor (USB MIDI off, USB audio on) are asked about first.
+
+The Drum Looper has parameter page 4, which needs new Board A firmware (tried on
+the unit 2026-12-29, not merged; Board C passes it on as it is). It has 46 values: 16 steps, each a bit per voice; playing; tempo; and a sound, volume,
+pan and pitch for each of the seven voices. The MD-7 takes them only while it shows the Drum Looper,
+since entering the mode loads its saved state, and keeps all but the steps to itself while its sound
+menu is open. The page has no capability bit: Board C would have to pass a new one on. The editor
+asks for it, and `not-found` means older firmware, which leaves the page to look at
+(`drum-looper-controls.tsx`). The step the loop is on follows the disc, so it isn't a parameter. Beat
+& Sampler, the Sequencer and the Turntable have no parameters yet.
 
 ### 7.6 What could change it
 

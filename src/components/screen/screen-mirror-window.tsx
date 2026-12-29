@@ -1,7 +1,7 @@
 /**
  * The "MD-7 Screen" window: the device's mode menu, and beside it the device's screen. With an MD-7
  * on USB it is the real one, live (sysex-sync.md §7): picking a mode switches the MD-7, and what is
- * drawn on Free Play, MIDI / USB and Settings can be changed on it. Otherwise it is an example of the
+ * drawn on Free Play, Drum Looper, MIDI / USB and Settings can be changed on it. Otherwise it is an example of the
  * chosen mode. "Show help" puts notes on either.
  *
  * The live picture is drawn from the MD-7's own list of objects, or from its pixels on firmware
@@ -33,6 +33,7 @@ import { FloatingWindow } from '@/components/shell/floating-window'
 import { Button, Notice } from '@/components/ui/controls'
 import { DetentKnob } from '@/components/ui/disc'
 import { Switch } from '@/components/ui/switch'
+import { DrumLooperScreen } from './drum-looper-controls'
 import { FreePlayScreen } from './free-play-controls'
 import { GuidedScreen } from './guided-screen'
 import { ModeMenu } from './mode-menu'
@@ -281,6 +282,8 @@ export function ScreenMirrorWindow({
               ) : live && tree && helpPage === 'free-play' ? (
                 // The notes and the controls would cover the same things, so it is one or the other.
                 <FreePlayScreen {...picture} tree={tree} monitor={monitor.state} slots={slots} />
+              ) : live && tree && helpPage === 'drum-looper' ? (
+                <DrumLooperScreen {...picture} tree={tree} monitor={monitor.state} slots={slots} />
               ) : live && tree && (helpPage === 'midi' || helpPage === 'settings') ? (
                 <RowScreen
                   key={helpPage}

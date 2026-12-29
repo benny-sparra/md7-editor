@@ -74,9 +74,21 @@ export default {
       switches: '同时会切换你的 MD-7。',
       controls: {
         'free-play': '上下拖动旋钮，或选择其他音色、八度，你的 MD-7 会随之改变。',
+        'drum-looper':
+          '点击方格可添加或去掉一次敲击，上下拖动可调节速度，也可点击播放或暂停。点击鼓的名称可更改它的声音。你的 MD-7 会随之改变。',
         midi: '点击某一行即可更改，你的 MD-7 会随之改变。',
         settings:
           '点击 USB-Audio 或 Dual Out 可切换开关，上下拖动 LED Bright 可调节亮度。其他行请在 MD-7 上更改。',
+      },
+      looper: {
+        soundKept:
+          'MD-7 保留了原来的声音。如果它的声音菜单开着，请先关闭，并确认采样在它的存储卡上。',
+        play: '播放',
+        pause: '暂停',
+        voice: '{{number}}. {{name}}',
+        step: '{{number}}. {{name}}，第 {{step}} 步',
+        builtIn: '内置鼓声',
+        keys: '使用方向键在步和鼓之间移动。',
       },
       bendSprings: '松开或移到其他控件时会回到中间。',
       cantSwitch:
@@ -898,6 +910,7 @@ export default {
     title: '采样',
     list: '采样',
     import: '导入…',
+    record: '录音…',
     search: '搜索采样',
     crates: '采样箱',
     crate: {
@@ -1129,6 +1142,66 @@ export default {
   },
   audition: {
     stop: '停止',
+  },
+  record: {
+    title: '录制采样',
+    askHint:
+      '网页要收听声音，浏览器会先征求你的同意。它说的“麦克风”也包括音频接口和线路输入。录音只留在此浏览器中。',
+    openingHint: '正在打开输入。如果浏览器询问，请允许使用麦克风。',
+    readyHint: '调整电平，让最响的部分低于 0 dB，然后开始录音。录完后可以再裁剪。',
+    recordingHint: '正在录音。完成后请按“停止”。',
+    savingHint: '正在把录音保存到资料库。',
+    turnOn: '打开输入',
+    start: '录音',
+    stop: '停止',
+    saving: '正在保存…',
+    tryAgain: '重试',
+    input: '输入',
+    inputOff: '尚未打开',
+    unnamedInput: '输入 {{number}}',
+    channels: '声道',
+    channel: {
+      both: '立体声',
+      left: '仅左声道',
+      right: '仅右声道',
+      mono: '单声道',
+    },
+    lockedUntilOn: '请先打开输入。',
+    lockedWhileRecording: '录音保存之前无法更改。',
+    lockedMono: '此输入只有一个声道。',
+    level: '电平',
+    levelLeft: '左声道电平',
+    levelRight: '右声道电平',
+    levelValue: '{{level}} dB',
+    clipping: '声音太大：输入已削波。请调低音源的音量。',
+    clippedTake: '这段录音已削波。请调低音源的音量，再录一次以得到干净的版本。',
+    name: '名称',
+    // In Latin letters, as the MD-7 can’t show others and the name goes on the card.
+    takeName: 'Take {{number}}',
+    elapsedLabel: '已录制',
+    limit: '/ {{limit}}',
+    notSaved: '这段录音还没有存入资料库。',
+    download: '下载录音',
+    discardTitle: '放弃这段录音？',
+    discard: '放弃录音',
+    discardKeep: '保留录音',
+    discardRecording: '仍在录音。现在关闭会停止录音且不保存。',
+    discardUnsaved: '它不在资料库中。现在关闭就会丢失。',
+    ended: {
+      limit: '{{name}} 已达到单次录音的最长时间，录音到此停止，并已保存。',
+      disconnected: '输入已断开，{{name}} 到此为止，并已保存。',
+    },
+    error: {
+      blocked:
+        '麦克风已被阻止。请在浏览器设置中允许此网站使用麦克风，并确认电脑允许浏览器使用它，然后重试。',
+      dismissed: '未允许使用麦克风。请重试，并在浏览器询问时选择允许。',
+      'no-input': '没有找到麦克风或音频接口。请连接一个，然后重试。',
+      busy: '无法打开输入。可能有其他程序正在使用它。',
+      unsupported: '此浏览器无法在这里录音。请使用 Chrome 或 Edge，并通过网站的 https 地址打开。',
+      disconnected: '输入已断开。请重新连接或选择其他输入，然后重试。',
+      empty: '没有录到任何声音。请重试。',
+      failed: '录音失败。请重试，或选择其他输入。',
+    },
   },
   import: {
     title: '导入采样',
@@ -1948,6 +2021,15 @@ export default {
     octave: '八度',
     arpBpm: '琶音速度',
     micGain: '麦克风增益',
+    looper: {
+      pattern: '节奏型',
+      playing: '播放',
+      tempo: '速度',
+      sound: '声音',
+      volume: '音量',
+      pan: '声像',
+      pitch: '音高',
+    },
     option: {
       off: '关',
       on: '开',

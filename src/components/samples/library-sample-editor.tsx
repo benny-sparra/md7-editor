@@ -3,7 +3,7 @@
  * caller's, or `LibrarySampleEditor` in its own. Saving adds the result to the Library as a new
  * sample made from this one, which stays as it is, so the Sets that use it don't change.
  */
-import { useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useLibrarySampleEdit } from '@/hooks/use-sample-edit'
@@ -90,7 +90,13 @@ export function LibraryAudio({
   )
 }
 
-export function LibrarySampleEditor(props: LibrarySampleEditorProps) {
+export function LibrarySampleEditor({
+  notice,
+  ...props
+}: LibrarySampleEditorProps & {
+  /** A toast about the sample, shown over the editor, such as why its recording stopped. */
+  notice?: ReactNode
+}) {
   const { t } = useTranslation()
   const closeEditor = useRef<() => void>(null)
   return (
@@ -104,6 +110,7 @@ export function LibrarySampleEditor(props: LibrarySampleEditorProps) {
       <div className="p-4">
         <LibraryAudio {...props} closeRef={closeEditor} />
       </div>
+      {notice}
     </Dialog>
   )
 }
