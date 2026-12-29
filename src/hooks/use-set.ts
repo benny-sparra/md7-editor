@@ -3,7 +3,8 @@
  * file, validated as if it were on a card, with edits saved automatically and versions for undo.
  *
  * Edits go into a pending copy layered over the stored Set and are saved after a short pause, when
- * another Set is selected, when the page is hidden for good (`pagehide`) and on unmount.
+ * another Set is selected and on unmount. A page that goes away first can't finish a save, so it
+ * keeps them for the next load (`@/lib/sets/unsaved-edits`), which `useSets` starts by saving.
  *
  * If the stored Set changed after the edits were begun (another tab saved it), they don't replace
  * it: they are kept as a version and reported as a `conflict`.
@@ -23,6 +24,7 @@ import { validate } from '@/lib/card/validate'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { manifestPaths } from '@/lib/sets/plan-apply'
+import { saveEdits } from '@/lib/sets/save-edits'
 import {
   contentKey,
   EMPTY_HISTORY,
@@ -35,7 +37,8 @@ import {
   type SetContent,
   type SetHistory,
 } from '@/lib/sets/set-history'
-import type { SetId, SetRecord, SetStore, SetVersion } from '@/lib/sets/types'
+import type { SetId, SetRecord, SetVersion } from '@/lib/sets/types'
+import { forgetUnsavedEdits, keepUnsavedEdits } from '@/lib/sets/unsaved-edits'
 import type { WavInfo } from '@/lib/wav/types'
 import { WorkspaceError } from '@/lib/workspace/errors'
 import type { LibrarySample } from '@/lib/workspace/types'
@@ -123,26 +126,12 @@ interface Pending {
   files: Record<string, string>
   /** `contentKey()` of the Set the edits were begun on. */
   from: string
+  /** When the last of them was made. */
+  at: number
   /** Saved to the store, but the stored Set the hook has may not show it yet. */
   saved: boolean
   /** `updatedAt` it was saved with. */
   updatedAt?: number
-}
-
-const isConflict = (failure: unknown) =>
-  failure instanceof WorkspaceError && failure.code === 'conflict'
-
-/** Puts `theirs` back on top of the just saved `mine`, which stays in the versions. */
-async function keepNewer(store: SetStore, mine: SetRecord, theirs: SetRecord) {
-  const written = await store.get(mine.id)
-  // Written again since: that write stands, and both of these are in the versions.
-  if (!written || contentKey(written) !== contentKey(mine)) return
-  const updatedAt = written.updatedAt + 1
-  try {
-    await store.put({ ...written, info: theirs.info, files: theirs.files, updatedAt })
-  } catch (failure) {
-    if (!isConflict(failure)) throw failure
-  }
 }
 
 /** The history, and the Set it is for: its id and `contentKey()`. */
@@ -169,7 +158,7 @@ export function useSet(
   } = {},
 ): { state: SetState; actions: SetActions } {
   const { saveDelayMs = SET_SAVE_DELAY_MS, waiting = false } = options
-  const { sets: store, library } = useDevice()
+  const { kind, sets: store, library } = useDevice()
   const base = sets.state.active
   const activeId = sets.state.activeId
   const [pending, setPendingState] = useState<Pending | null>(null)
@@ -183,6 +172,10 @@ export function useSet(
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // The save in flight, so a flush waits for it rather than saving the same edits twice.
   const inFlight = useRef<Promise<boolean> | null>(null)
+  /** `contentKey()` of what it is saving. */
+  const writing = useRef<string | null>(null)
+  /** Names this page's edits among those kept for the next load. */
+  const [page] = useState(() => crypto.randomUUID())
   const [tracked, setTrackedState] = useState(UNTRACKED)
   const trackedRef = useRef(UNTRACKED)
   // The action `asOneStep` is running, if any, and how many it has run.
@@ -211,47 +204,31 @@ export function useSet(
     const edits = pendingRef.current
     if (!edits || edits.saved) return true
     setSaving(true)
+    const saved = contentKey(asSaved(edits))
+    writing.current = saved
     try {
-      for (let attempt = 1; ; attempt++) {
-        try {
-          const stored = await store.get(edits.id)
-          // The Set was deleted: its edits have nowhere to go.
-          if (!stored) {
-            if (pendingRef.current === edits) setPending(null)
-            return false
-          }
-          const files = usedFiles(edits)
-          const saved = contentKey({ info: edits.info, files })
-          const theirs = contentKey(stored)
-          const outdated = theirs !== edits.from && theirs !== saved
-          const updatedAt = Math.max(Date.now(), stored.updatedAt + 1)
-          // Built on the stored Set, so a rename or an apply recorded meanwhile is kept. The store
-          // refuses it if the Set is written between the read above and this.
-          const mine = { ...stored, info: edits.info, files, updatedAt }
-          await store.put(mine)
-          if (outdated) {
-            await keepNewer(store, mine, stored)
-            if (pendingRef.current === edits) setPending(null)
-            setError({ action: 'conflict', code: 'workspace.conflict' })
-            return false
-          }
-          const later = pendingRef.current
-          if (later === edits) {
-            setPending({ ...edits, files, saved: true, updatedAt })
-          } else if (later?.id === edits.id && later.from === edits.from) {
-            // Edited during the save: those edits now build on what it wrote.
-            setPending({ ...later, from: saved })
-          }
-          return true
-        } catch (failure) {
-          if (attempt < 3 && isConflict(failure)) continue
-          throw failure
+      const outcome = await saveEdits(store, { ...edits, from: [edits.from] })
+      if (outcome.status !== 'saved') {
+        if (pendingRef.current === edits) setPending(null)
+        if (outcome.status === 'conflict') {
+          setError({ action: 'conflict', code: 'workspace.conflict' })
         }
+        return false
       }
+      const { files, updatedAt } = outcome
+      const later = pendingRef.current
+      if (later === edits) {
+        setPending({ ...edits, files, saved: true, updatedAt })
+      } else if (later?.id === edits.id && later.from === edits.from) {
+        // Edited during the save: those edits now build on what it wrote.
+        setPending({ ...later, from: saved })
+      }
+      return true
     } catch (failure) {
       setError({ action: 'save', code: toDeviceErrorCode(failure) })
       return false
     } finally {
+      writing.current = null
       setSaving(false)
     }
   }, [setPending, store])
@@ -308,6 +285,7 @@ export function useSet(
         info: after.info,
         files: { ...after.files },
         from: basis(now),
+        at: Date.now(),
         saved: false,
       })
       schedule()
@@ -354,7 +332,14 @@ export function useSet(
       const { info, files } = moved.content
       setTracked({ id: now.id, key: contentKey(moved.content), history: moved.history })
       rereadSamples(now.files, files)
-      setPending({ id: now.id, info, files: { ...files }, from: basis(now), saved: false })
+      setPending({
+        id: now.id,
+        info,
+        files: { ...files },
+        from: basis(now),
+        at: Date.now(),
+        saved: false,
+      })
       schedule()
       return moved.change
     },
@@ -394,15 +379,36 @@ export function useSet(
     }
   }, [base, pending, setPending])
 
-  // Save when the page goes away, and when the hook unmounts.
+  // Save when the hook unmounts.
+  useEffect(() => () => void flush(), [flush])
+
+  // Keep edits for the next load when the page goes away. No save is started: it could be cut off
+  // between its writes. A page that comes back still has its timer, and saves them itself.
   useEffect(() => {
-    const onHide = () => void flush()
-    window.addEventListener('pagehide', onHide)
-    return () => {
-      window.removeEventListener('pagehide', onHide)
-      void flush()
+    const onHide = () => {
+      const edits = pendingRef.current
+      if (!edits || edits.saved) return
+      const { id, info, files, at } = edits
+      // They may build on a save that lands without this page hearing of it.
+      const from = writing.current === null ? [edits.from] : [edits.from, writing.current]
+      // The emulator's Sets go with the page, so there would be nothing to save them to.
+      const kept = kind === 'real' && keepUnsavedEdits(page, { id, info, files, from, at })
+      if (!kept) void flush()
     }
-  }, [flush])
+    window.addEventListener('pagehide', onHide)
+    return () => window.removeEventListener('pagehide', onHide)
+  }, [flush, kind, page])
+
+  // A page that was only set aside, and came back, may have kept edits it has saved since.
+  useEffect(() => {
+    if (!pending || pending.saved) forgetUnsavedEdits(page)
+  }, [page, pending])
+
+  // Edits an earlier page kept that couldn't be saved as they were.
+  const { keptError } = sets.state
+  useEffect(() => {
+    if (keptError) setError(keptError)
+  }, [keptError])
 
   // The versions follow the store, so a save anywhere updates them.
   useEffect(() => {
