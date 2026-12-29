@@ -8,6 +8,9 @@ import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { deviceWithSetOnUnit, editOnUnit } from './device-drift'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { RecordError } from '@/lib/record/inputs'
+import { fakeBrowserInputs } from '@/lib/record/test/fake-browser-inputs'
+import { WorkspaceError } from '@/lib/workspace/errors'
 import { BackupError } from '@/lib/workspace/backup-errors'
 import { demoTree, midiTree, settingsTree } from '@/lib/screen/demo'
 import { giveCard } from '@/lib/device/virtual-md7-card'
@@ -275,6 +278,43 @@ describe('accessibility', () => {
     await user.click(await screen.findByRole('radio', { name: /, slot 259$/ }, { timeout: 10_000 }))
     await user.click(screen.getByRole('button', { name: 'Import…' }))
     screen.getByRole('dialog', { name: 'Import samples' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations asking for the microphone, recording, clipping and asking before a take is lost', async () => {
+    const inputs = fakeBrowserInputs()
+    inputs.state = 'prompt'
+    await renderApp(fakeDevice(), 'samples')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Record…' }, { timeout: 10_000 }))
+    await screen.findByText(/^Your browser asks before a page can listen/)
+    await expectNoAxeViolations()
+    await user.click(screen.getByRole('button', { name: 'Turn on input' }))
+    await user.click(await screen.findByRole('button', { name: 'Record' }))
+    act(() => inputs.hear(1, 1))
+    screen.getByText(/^This take has clipped/)
+    await expectNoAxeViolations()
+    const dialog = screen.getByRole('dialog', { name: 'Record a sample' })
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await screen.findByRole('dialog', { name: 'Discard this take?' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations when a take can’t be recorded or saved', async () => {
+    const inputs = fakeBrowserInputs()
+    inputs.failWith = new RecordError('no-input')
+    const device = fakeDevice()
+    vi.spyOn(device.library, 'add').mockRejectedValue(new WorkspaceError('quota'))
+    await renderApp(device, 'samples')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Record…' }, { timeout: 10_000 }))
+    await screen.findByText(/^No microphone or audio interface/)
+    await expectNoAxeViolations()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await user.click(await screen.findByRole('button', { name: 'Record' }))
+    act(() => inputs.hear(1))
+    await user.click(screen.getByRole('button', { name: 'Stop' }))
+    await screen.findByRole('button', { name: 'Download take' })
     await expectNoAxeViolations()
   })
 

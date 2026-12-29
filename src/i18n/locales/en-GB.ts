@@ -929,6 +929,7 @@ const enGB = {
     title: 'Samples',
     list: 'Samples',
     import: 'Import…',
+    record: 'Record…',
     search: 'Search samples',
     crates: 'Sample crates',
     crate: {
@@ -1181,6 +1182,70 @@ const enGB = {
   },
   audition: {
     stop: 'Stop',
+  },
+  record: {
+    title: 'Record a sample',
+    askHint:
+      'Your browser asks before a page can listen. It says “microphone”, which covers audio interfaces and line inputs too. Recordings stay in this browser.',
+    openingHint: 'Turning the input on. If your browser asks, allow the microphone.',
+    readyHint:
+      'Set the level so the loudest part stays below 0 dB, then record. You can trim the take afterwards.',
+    recordingHint: 'Recording. Press Stop when you’re done.',
+    savingHint: 'Saving the take to the Library.',
+    turnOn: 'Turn on input',
+    start: 'Record',
+    stop: 'Stop',
+    saving: 'Saving…',
+    tryAgain: 'Try again',
+    input: 'Input',
+    inputOff: 'Not on yet',
+    unnamedInput: 'Input {{number}}',
+    channels: 'Channels',
+    channel: {
+      both: 'Stereo',
+      left: 'Left only',
+      right: 'Right only',
+      mono: 'Mono',
+    },
+    lockedUntilOn: 'Turn the input on first.',
+    lockedWhileRecording: 'This can’t change until the take is saved.',
+    lockedMono: 'This input has one channel.',
+    level: 'Level',
+    levelLeft: 'Left level',
+    levelRight: 'Right level',
+    levelValue: '{{level}} dB',
+    clipping: 'Too loud: the input is clipping. Turn it down at the source.',
+    clippedTake:
+      'This take has clipped. Turn the source down and record it again for a clean copy.',
+    name: 'Name',
+    takeName: 'Take {{number}}',
+    elapsedLabel: 'Recorded',
+    limit: 'of {{limit}}',
+    notSaved: 'The take isn’t in the Library yet.',
+    download: 'Download take',
+    discardTitle: 'Discard this take?',
+    discard: 'Discard take',
+    discardKeep: 'Keep the take',
+    discardRecording: 'It’s still recording. Closing now stops it without saving.',
+    discardUnsaved: 'It isn’t in the Library. Closing now loses it.',
+    ended: {
+      limit: '{{name}} reached the longest a take can be, so recording stopped there. It’s saved.',
+      disconnected: 'The input was disconnected, so {{name}} stops there. It’s saved.',
+    },
+    error: {
+      blocked:
+        'The microphone is blocked. Allow it for this site in your browser’s settings, and check that your computer lets the browser use it. Then try again.',
+      dismissed:
+        'The microphone wasn’t allowed. Try again, and choose Allow when your browser asks.',
+      'no-input': 'No microphone or audio interface was found. Plug one in and try again.',
+      busy: 'The input couldn’t be opened. Another program may be using it.',
+      unsupported:
+        'This browser can’t record here. Use Chrome or Edge, at the site’s https address.',
+      disconnected:
+        'The input was disconnected. Plug it back in, or choose another, and try again.',
+      empty: 'Nothing was recorded. Try again.',
+      failed: 'Recording didn’t work. Try again, or choose another input.',
+    },
   },
   import: {
     title: 'Import samples',

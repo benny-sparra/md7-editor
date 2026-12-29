@@ -955,6 +955,7 @@ export default {
     title: 'Samples',
     list: 'Samples',
     import: 'Importar…',
+    record: 'Gravar…',
     search: 'Buscar samples',
     crates: 'Caixas de samples',
     crate: {
@@ -1209,6 +1210,72 @@ export default {
   },
   audition: {
     stop: 'Parar',
+  },
+  record: {
+    title: 'Gravar um sample',
+    askHint:
+      'O navegador pede permissão antes que uma página possa ouvir. Ele diz “microfone”, o que inclui também interfaces de áudio e entradas de linha. As gravações ficam neste navegador.',
+    openingHint: 'Ligando a entrada. Se o navegador pedir, permita o microfone.',
+    readyHint:
+      'Ajuste o nível para que a parte mais alta fique abaixo de 0 dB e grave. Depois você pode cortar a tomada.',
+    recordingHint: 'Gravando. Pressione Parar quando terminar.',
+    savingHint: 'Salvando a tomada na biblioteca.',
+    turnOn: 'Ligar entrada',
+    start: 'Gravar',
+    stop: 'Parar',
+    saving: 'Salvando…',
+    tryAgain: 'Tentar de novo',
+    input: 'Entrada',
+    inputOff: 'Ainda desligada',
+    unnamedInput: 'Entrada {{number}}',
+    channels: 'Canais',
+    channel: {
+      both: 'Estéreo',
+      left: 'Só o esquerdo',
+      right: 'Só o direito',
+      mono: 'Mono',
+    },
+    lockedUntilOn: 'Ligue a entrada primeiro.',
+    lockedWhileRecording: 'Não dá para mudar até a tomada ser salva.',
+    lockedMono: 'Esta entrada tem um só canal.',
+    level: 'Nível',
+    levelLeft: 'Nível esquerdo',
+    levelRight: 'Nível direito',
+    levelValue: '{{level}} dB',
+    clipping: 'Alto demais: a entrada está saturando. Abaixe o nível na fonte.',
+    clippedTake:
+      'Esta tomada saturou. Abaixe o nível na fonte e grave de novo para ter uma cópia limpa.',
+    name: 'Nome',
+    takeName: 'Tomada {{number}}',
+    elapsedLabel: 'Tempo gravado',
+    limit: 'de {{limit}}',
+    notSaved: 'A tomada ainda não está na biblioteca.',
+    download: 'Baixar a tomada',
+    discardTitle: 'Descartar esta tomada?',
+    discard: 'Descartar a tomada',
+    discardKeep: 'Manter a tomada',
+    discardRecording: 'A gravação ainda está em andamento. Fechar agora a interrompe sem salvar.',
+    discardUnsaved: 'Ela não está na biblioteca. Fechar agora faz com que ela se perca.',
+    ended: {
+      limit:
+        '{{name}} chegou à duração máxima de uma tomada, e a gravação parou ali. Ela está salva.',
+      disconnected: 'A entrada foi desconectada, e {{name}} termina ali. A tomada está salva.',
+    },
+    error: {
+      blocked:
+        'O microfone está bloqueado. Permita-o para este site nas configurações do navegador e confira se o computador deixa o navegador usá-lo. Depois tente de novo.',
+      dismissed:
+        'O microfone não foi permitido. Tente de novo e escolha Permitir quando o navegador pedir.',
+      'no-input':
+        'Nenhum microfone ou interface de áudio foi encontrado. Conecte um e tente de novo.',
+      busy: 'Não foi possível abrir a entrada. Outro programa pode estar usando-a.',
+      unsupported:
+        'Este navegador não consegue gravar aqui. Use o Chrome ou o Edge, no endereço https do site.',
+      disconnected:
+        'A entrada foi desconectada. Conecte-a de novo ou escolha outra, e tente de novo.',
+      empty: 'Nada foi gravado. Tente de novo.',
+      failed: 'A gravação não funcionou. Tente de novo ou escolha outra entrada.',
+    },
   },
   import: {
     title: 'Importar samples',

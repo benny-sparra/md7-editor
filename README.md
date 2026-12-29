@@ -25,8 +25,8 @@ faking it.
 
 - **Card:** open the root folder of the MD-7's SD card, check it the way the firmware will read it
   at boot, fix the problems it finds, and save the changes back in place.
-- **Samples:** import WAVs one at a time, as zips or as whole folders, convert them to the format
-  the MD-7 plays, and assign them to the user slots (258–359). The sample library is kept in the
+- **Samples:** import WAVs one at a time, as zips or as whole folders, or record a microphone or an
+  audio interface, convert them to the format the MD-7 plays, and assign them to the user slots (258–359). The sample library is kept in the
   browser and can be exported as one zip.
 - **Pads:** assign the 13 keys (C4–C5) to slots on a drawing of the device, and play them. With the
   MD-7 plugged in over USB, the keys light as you play the hardware, with velocity and channel.

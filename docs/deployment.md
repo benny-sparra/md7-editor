@@ -13,8 +13,8 @@ as the deploy command, and `dist/` is what gets published. There is no Worker co
   languages, as it is in English. The build fails if a screen can't be drawn without a browser.
 - **Not found:** any other path that has no file gets `public/404.html` with a 404 status, so a
   request for a chunk an old deployment named never gets the editor back in its place.
-- **Headers:** `public/_headers` sets the security headers, allowing Web MIDI and no other
-  permission, and caches the hashed files in `assets/` for a year. Its Content Security Policy
+- **Headers:** `public/_headers` sets the security headers, allowing Web MIDI, the
+  microphone and no other permission, and caches the hashed files in `assets/` for a year. Its Content Security Policy
   keeps scripts, styles, fonts, images and requests on the site's own origin, except for Cloudflare
   Web Analytics; the fonts are served from `src/assets/fonts`.
   `src/test/security-headers.test.ts` holds every value, so a new remote origin means changing

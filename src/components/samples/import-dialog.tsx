@@ -3,11 +3,13 @@
  * so a queue still running, the tray and the options for the next files stay put when the dialog
  * closes or the screen changes. Each screen's Import button opens it, and so does audio dragged
  * onto either screen; the Samples screen lists the import queue and the Library through it.
+ * The Record dialog sits here too, so a take carries on if the screen changes under it, and it goes
+ * through the same queue (docs/plan/recording.md).
  */
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useImport } from '@/hooks/use-import'
+import { useImport, type ImportResult } from '@/hooks/use-import'
 import type { CardController } from '@/hooks/use-card'
 import type { SetController } from '@/hooks/use-set'
 import { useSlots } from '@/hooks/use-slots'
@@ -16,10 +18,11 @@ import { useWorkspace } from '@/hooks/use-workspace'
 import { fillEmptyKeys } from '@/lib/card/model'
 import { KIT_EMPTY } from '@/lib/card/types'
 import type { BundleSource } from '@/lib/workspace/sample-bundle'
-import { navigate } from '@/components/shell/route'
+import { currentRoute, navigate } from '@/components/shell/route'
 import { Dialog } from '@/components/ui/dialog'
 import { carriesFiles, droppedFiles } from './dropped-files'
 import { ImportPanel } from './import-panel'
+import { RecordDialog, type RecordedTake } from './record-dialog'
 
 export interface Importer {
   /** The import queue, and the Library it adds to. */
@@ -28,6 +31,12 @@ export interface Importer {
   open: () => void
   /** How many times files have gone into the queue: it goes up with each batch. */
   added: number
+  /** Opens the Record dialog. */
+  record: () => void
+  /** The take just recorded and saved, for the Samples screen to open in the editor. */
+  recorded: RecordedTake | null
+  /** Called once it's open, so it isn't opened again. */
+  onRecordedOpened: () => void
 }
 
 const ImporterContext = createContext<Importer | null>(null)
@@ -59,6 +68,8 @@ export function ImportScope({ card, set, dropHere, autoSlot, children }: ImportS
   const [over, setOver] = useState(false)
   const [incoming, setIncoming] = useState<{ key: number; sources: BundleSource[] } | null>(null)
   const [added, setAdded] = useState(0)
+  const [recording, setRecording] = useState(false)
+  const [recorded, setRecorded] = useState<RecordedTake | null>(null)
   const ready = set.state.status === 'ready'
   const { info, files } = set.state
   // The Library samples the Set's slots already play, by id.
@@ -75,8 +86,32 @@ export function ImportScope({ card, set, dropHere, autoSlot, children }: ImportS
     requestAnimationFrame(() => document.getElementById('main')?.focus())
   }
 
+  /** Asks once for storage the browser won't clear by itself, when there's first something to keep. */
+  const askPersist = () => {
+    if (askedPersist.current || workspace.state.usage?.persisted) return
+    askedPersist.current = true
+    void workspace.actions.requestPersistence()
+  }
+
+  /** Saves a take as any other file is imported. */
+  const saveTake = (file: File) =>
+    new Promise<ImportResult>((resolve) => {
+      askPersist()
+      imports.actions.add([file], { suggestRoles: true, onSettled: resolve })
+      setAdded((count) => count + 1)
+    })
+
   return (
-    <ImporterContext value={{ imports, open: () => setOpen(true), added }}>
+    <ImporterContext
+      value={{
+        imports,
+        open: () => setOpen(true),
+        added,
+        record: () => setRecording(true),
+        recorded,
+        onRecordedOpened: () => setRecorded(null),
+      }}
+    >
       <div
         className="contents"
         {...(dropHere
@@ -123,11 +158,7 @@ export function ImportScope({ card, set, dropHere, autoSlot, children }: ImportS
               slots={ready ? slots.state.rows : null}
               slotActions={slots.actions}
               onPutOnPads={ready && set.state.info.kit.includes(KIT_EMPTY) ? putOnPads : null}
-              onFirstImport={() => {
-                if (askedPersist.current || workspace.state.usage?.persisted) return
-                askedPersist.current = true
-                void workspace.actions.requestPersistence()
-              }}
+              onFirstImport={askPersist}
               turntable={turntable}
               incoming={incoming}
               over={over}
@@ -138,6 +169,18 @@ export function ImportScope({ card, set, dropHere, autoSlot, children }: ImportS
           </div>
         </Dialog>
       </div>
+      {recording && (
+        <RecordDialog
+          save={saveTake}
+          onClose={() => setRecording(false)}
+          onSaved={(take) => {
+            setRecording(false)
+            setRecorded(take)
+            // Back to the screen that opens it, if the browser's Back button left it.
+            if (currentRoute() !== 'samples') navigate('samples')
+          }}
+        />
+      )}
     </ImporterContext>
   )
 }
