@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { offlineWorker } from './scripts/offline.ts'
 import { prerenderScreens } from './scripts/prerender.ts'
 
 /** The only branch that may be deployed: Cloudflare Workers Builds publishes every build it makes. */
@@ -54,7 +55,7 @@ export default defineConfig(({ mode }) => {
       : undefined
 
   return {
-    plugins: [react(), tailwindcss(), deployBranchGuard(), prerenderScreens()],
+    plugins: [react(), tailwindcss(), deployBranchGuard(), prerenderScreens(), offlineWorker()],
     preview: {
       host: '127.0.0.1',
       headers: isolationHeaders,

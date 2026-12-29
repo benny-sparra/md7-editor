@@ -15,6 +15,8 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     locale: 'en-GB',
     screenshot: 'only-on-failure',
+    // Files a service worker answers with never reach `page.route`. offline.e2e.ts allows it.
+    serviceWorkers: 'block',
     trace: 'retain-on-failure',
     video: 'retain-on-failure',
   },

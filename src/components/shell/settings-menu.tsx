@@ -1,9 +1,18 @@
 /**
  * Editor settings, dropped down from the header: the nuts and bolts rather than the MD-7's own
  * settings (the Settings screen): the MD-7 link, language, the open card's backups, the local
- * workspace's storage and whether visits are counted.
+ * workspace's storage, whether visits are counted and whether the editor opens offline.
  */
-import { Archive, ChartNoAxesColumn, Cog, HardDrive, Languages, Usb, X } from 'lucide-react'
+import {
+  Archive,
+  ChartNoAxesColumn,
+  Cog,
+  HardDrive,
+  Languages,
+  Usb,
+  WifiOff,
+  X,
+} from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -17,6 +26,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useBackup, type BackupController } from '@/hooks/use-backup'
 import type { CardController } from '@/hooks/use-card'
+import { useOffline } from '@/hooks/use-offline'
 import type { SetController } from '@/hooks/use-set'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { changeLocale } from '@/i18n'
@@ -30,6 +40,7 @@ import { SweepGauge } from '@/components/ui/disc'
 import { Switch } from '@/components/ui/switch'
 import { CardBackup } from '@/components/card/card-backup'
 import { Md7Link } from './md7-link'
+import { LoadUpdateButton } from './update-notice'
 import { BackupButtons, BackupStatus } from './workspace-backup'
 
 type SectionIcon = ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean }>
@@ -188,6 +199,25 @@ function VisitsSection() {
   )
 }
 
+/** Last in the panel, so nothing moves when a new version arrives while it's open. */
+function OfflineSection({ set }: { set: SetController }) {
+  const { t } = useTranslation()
+  const { status, update, load } = useOffline(set.actions.flush)
+  if (status === 'off') return null
+  return (
+    <Section icon={WifiOff} title={t('editorSettings.offline')}>
+      <p className="text-xs text-muted-foreground">{t(`editorSettings.offlineStatus.${status}`)}</p>
+      {update !== 'none' && (
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-heading">{t('app.update.ready')}</p>
+          <p className="text-xs text-muted-foreground">{t('app.update.body')}</p>
+          <LoadUpdateButton load={load} />
+        </div>
+      )}
+    </Section>
+  )
+}
+
 /** The header button and, while open, the panel that drops down from it. */
 export function SettingsMenu({
   open,
@@ -317,6 +347,7 @@ export function SettingsMenu({
             )}
             <StorageSection backup={backup} onStart={close} />
             {canCountPageViews() && <VisitsSection />}
+            <OfflineSection set={set} />
           </div>
         </div>
       )}

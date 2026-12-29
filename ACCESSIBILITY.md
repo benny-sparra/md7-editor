@@ -59,6 +59,13 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   heard, the region's state is a button that opens them, where numbered steps say how to connect
   it. Windows narrower than
   768px leave the region out, and the editor settings hold the Connect MIDI button instead.
+- **Offline use and new versions.** After the first visit the editor opens with no connection, and
+  Chrome and Edge offer to install it as an app. The settings' Offline use section says in words
+  whether it is ready. When a new version is ready, a toast says so as a status, without taking
+  focus, and stays until it is dismissed. Its Load new version button saves the set, then reloads the
+  page; the settings hold the same button, and nothing reloads by itself. If the editor was updated in
+  another tab and this one can no longer save, a dialog says so and starts on its Close button. Once
+  closed, the message stays as an alert with a Reload button.
 - **Sets.** The header names the active set on a button that opens a list of every set: the
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
   or the button again closes it and returns focus to the button. When the active set isn't on a card yet, or has
@@ -387,7 +394,7 @@ Every change runs `npm run check`, which includes:
 - Oxlint's JSX accessibility rules for roles, names, labels, and keyboard patterns.
 - [axe-core](https://github.com/dequelabs/axe-core) against representative rendered states:
   every screen with a card open, a broken card's issues, no card, the Home screen with its
-  versions, name and new-set-from-card dialogs, the open set switcher, the card panel's import offer, the apply
+  versions, name and new-set-from-card dialogs, the offer of a new version and the out-of-date tab's dialog, the open set switcher, the card panel's import offer, the apply
   dialog, the slot editor's Edit audio
   tab with its Effects menu and an effect dialog, a Library sample's editor and its discard
   question, the loop slicer, the Library's role, kind, tempo and key filters, with the Role menu open, the

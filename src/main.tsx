@@ -5,12 +5,14 @@ import { i18nReady } from './i18n'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { loadDevice } from '@/lib/device/load-device'
 import { startPageViews } from '@/lib/device/page-views'
+import { startOffline } from '@/lib/offline/app-worker'
 import { LoadBoundary } from '@/components/shell/load-boundary'
 import { currentRoute } from '@/components/shell/route'
 import { preloadScreen } from '@/components/shell/screens'
 import App from './App.tsx'
 
 startPageViews()
+startOffline()
 
 const root = document.getElementById('root')!
 

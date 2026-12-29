@@ -8,6 +8,8 @@ import { fakeDevice, type FakeDevice } from '@/hooks/test/fake-device'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { deviceWithSetOnUnit, editOnUnit } from './device-drift'
 import { DeviceProvider } from '@/lib/device/device-provider'
+import { offline } from '@/lib/offline/app-worker'
+import { databaseOutdated } from '@/lib/workspace/db'
 import { BackupError } from '@/lib/workspace/backup-errors'
 import { demoTree, midiTree, settingsTree } from '@/lib/screen/demo'
 import { giveCard } from '@/lib/device/virtual-md7-card'
@@ -814,6 +816,22 @@ describe('accessibility', () => {
 
   it('has no axe violations on the card screen with no card open', async () => {
     await renderApp(fakeDevice(), 'home')
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations offering a new version, and in a tab it has left behind', async () => {
+    const state = { status: 'ready', update: 'waiting' } as const
+    vi.spyOn(offline, 'getState').mockReturnValue(state)
+    await renderApp(withCard(), 'kit')
+    screen.getByRole('button', { name: 'Load new version' })
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Editor settings' }))
+    screen.getByRole('region', { name: 'Offline use' })
+    await expectNoAxeViolations()
+
+    cleanup()
+    vi.spyOn(databaseOutdated, 'get').mockReturnValue(true)
+    await renderApp(withCard(), 'kit')
+    screen.getByRole('dialog', { name: 'This tab is out of date' })
     await expectNoAxeViolations()
   })
 

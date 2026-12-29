@@ -16,7 +16,7 @@ and tested with the fakes, fixtures and the emulated device alone (`testing.md`)
 | 3   | Mic takes into the Library                       | Decision, then a small build  | Open question in `sets.md` §9          |
 | 4   | Keep or convert 44.1 kHz imports                 | Decision                      | Open question in `v1-spec.md` §12 Q3   |
 | 5   | Playwright journey backlog                       | Tests                         | Done, PR #52                           |
-| 6   | Works offline, installable                       | Feature                       | Not started                            |
+| 6   | Works offline, installable                       | Feature                       | Built                                  |
 | 7   | Firefox card fallback                            | Feature                       | Deferred past v1 by the browser policy |
 | 8   | Import a Set from a zip                          | Feature                       | Built                                  |
 | 9   | Record a sample in the browser                   | Feature                       | Not started                            |
@@ -73,13 +73,13 @@ screens and the trim editor. New UI still adds its own journey.
 
 ## 6. Works offline, installable
 
-The app runs entirely in the browser and keeps its data in IndexedDB and OPFS, so a service worker
-that caches the build would let it open with no connection, and a manifest would make it
-installable. Two things to change on the way:
-
-- `public/_headers` sets `worker-src 'none'`, which blocks a service worker. Widen it to `'self'`
-  and update `src/test/security-headers.test.ts`.
-- A PWA plugin is a new dependency, which only WP0 adds. A small hand-written worker avoids that.
+Built 2026-12-29. After one visit the editor opens and works with no connection, in every language,
+and Chromium offers to install it. A small service worker of our own, with no new dependency, keeps
+each version of the site whole (`src/lib/offline/service-worker.ts`, written into the build by
+`scripts/offline.ts`), and the AMY engine from the first time a patch is played. A new version is
+offered in a toast and in the editor settings, and loads only when the user asks or reloads. How
+versions, tabs and database upgrades fit together, and how to take a bad worker away, is in
+[`../deployment.md`](../deployment.md).
 
 ## 7. Firefox card fallback
 

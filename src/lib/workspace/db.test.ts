@@ -1,10 +1,11 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { deleteDB, type IDBPDatabase } from 'idb'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DB_NAME,
   MIGRATIONS,
+  databaseOutdated,
   openWorkspaceDb,
   tagKeysOf,
   type Migration,
@@ -282,9 +283,19 @@ describe('openWorkspaceDb', () => {
   })
 
   it('closes when another tab opens a newer version, so the upgrade is not blocked', async () => {
+    const told = vi.fn()
+    const stop = databaseOutdated.subscribe(told)
+    // Deleting the database closes it too, but leaves nothing newer behind.
+    await openWorkspaceDb()
+    await deleteDB(DB_NAME)
+    expect(databaseOutdated.get()).toBe(false)
+
     const old = await openWorkspaceDb({ migrations: MIGRATIONS })
     const newer = await openWorkspaceDb({ migrations: [...MIGRATIONS, () => undefined] })
     expect(newer.version).toBe(MIGRATIONS.length + 1)
+    expect(databaseOutdated.get()).toBe(true)
+    expect(told).toHaveBeenCalledTimes(1)
+    stop()
     newer.close()
     old.close()
   })
