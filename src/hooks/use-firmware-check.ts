@@ -11,9 +11,12 @@ import { connectedUsbPort } from '@/lib/midi/detect'
 import { SessionError, type DeviceInfo } from '@/lib/sysex/session'
 import { shareMd7 } from '@/lib/sysex/shared'
 
+/** The first release that can do everything in `RELEASED`, for telling people what to install. */
+export const MINIMUM_FIRMWARE = '1.0.1'
+
 /**
- * What the released firmware (1.0.1) can do, so an update always brings it. `patchEdits` isn't in
- * a release yet: add it when it is.
+ * What `MINIMUM_FIRMWARE` can do, so an update always brings it. `patchEdits` isn't in a release
+ * yet: when it is, add it and raise the version.
  */
 const RELEASED = [
   'cardRead',

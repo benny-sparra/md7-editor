@@ -2078,7 +2078,8 @@ export default {
     },
   },
   firmware: {
-    outdated: 'Le firmware de ce MD-7 est trop ancien pour certaines fonctions de l’éditeur.',
+    outdated:
+      'Le firmware de ce MD-7 est trop ancien pour certaines fonctions de l’éditeur. Il faut la version {{version}} ou une version ultérieure.',
     needed: 'Mise à jour du firmware requise',
     body: 'Le firmware actuel du MD-7 ne peut pas être contrôlé depuis l’éditeur : ces commandes sont donc désactivées.',
     update: 'Mettre à jour le MD-7 sur le site de Mach Devices',

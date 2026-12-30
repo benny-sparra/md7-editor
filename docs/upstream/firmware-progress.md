@@ -1,6 +1,6 @@
 # Firmware progress
 
-Status: 2026-12-28 for what is released; the tables below date from 2026-12-09. What has changed upstream since the commits `docs/reference/` cites
+Status: 2026-12-30 for what is released; the tables below date from 2026-12-09. What has changed upstream since the commits `docs/reference/` cites
 (sound engine `a169f97`), and what it means for the editor. The request that started it is
 [moriarty486/md7_sound_engine_amy#1](https://github.com/moriarty486/md7_sound_engine_amy/issues/1)
 (`firmware-editor-support-issue.md`). We have write access to all four firmware repos (sound
@@ -15,6 +15,12 @@ display #1 to #10, with protocol #1 to #9. Edited patches on the card
 ([`../plan/edited-patch-on-device.md`](../plan/edited-patch-on-device.md)) aren't in it. The images
 were checked by their stamps and text, not yet run on a unit. The editor keeps its warnings for
 older firmware, which owners may still have.
+
+[1.0.3](https://github.com/moriarty486/md7_firmware/releases/tag/v1.0.3) (2026-12-30) is the current
+release, and what new units ship with. Merged later that day, and due in 1.0.4: MIDI over Power In
+(protocol #10, display #12, sound engine #19) and the Drum Looper's parameter page (protocol #11,
+display #13, sound engine #20). The owner is testing it. When it is out, take "not released yet" off
+the README's firmware table.
 
 ## Merged into the sound engine `main`
 

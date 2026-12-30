@@ -1900,7 +1900,7 @@ export default {
     },
   },
   firmware: {
-    outdated: '此 MD-7 的固件过旧，无法使用编辑器的部分功能。',
+    outdated: '此 MD-7 的固件过旧，无法使用编辑器的部分功能。需要 {{version}} 或更高版本。',
     needed: '需要更新固件',
     body: 'MD-7 当前的固件不能由编辑器控制，因此这些控件已关闭。',
     update: '前往 Mach Devices 网站更新 MD-7',

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useFirmwareCheck } from '@/hooks/use-firmware-check'
+import { MINIMUM_FIRMWARE, useFirmwareCheck } from '@/hooks/use-firmware-check'
 import type { MonitorState } from '@/hooks/use-monitor'
 import { Toast } from '@/components/ui/toast'
 import { FirmwareUpdateLink } from './firmware-note'
@@ -17,7 +17,7 @@ export function FirmwareToast({ monitor }: { monitor: MonitorState }) {
   if (!outdated || dismissed) return null
   return (
     <Toast tone="warning" onDismiss={() => setDismissed(true)}>
-      <p>{t('firmware.outdated')}</p>
+      <p>{t('firmware.outdated', { version: MINIMUM_FIRMWARE })}</p>
       <p className="mt-1.5">
         <FirmwareUpdateLink />
       </p>
