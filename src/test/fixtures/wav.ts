@@ -35,18 +35,19 @@ const SUBFORMAT_GUID_TAIL = [
 ]
 
 class ByteWriter {
-  readonly #bytes: number[] = []
+  #bytes = new Uint8Array(64)
+  #length = 0
 
   get length() {
-    return this.#bytes.length
+    return this.#length
   }
 
   ascii(text: string) {
-    for (const char of text) this.#bytes.push(char.charCodeAt(0))
+    for (const char of text) this.u8(char.charCodeAt(0))
   }
 
   u8(value: number) {
-    this.#bytes.push(value & 0xff)
+    this.append([value & 0xff])
   }
 
   u16(value: number) {
@@ -60,11 +61,18 @@ class ByteWriter {
   }
 
   append(values: ArrayLike<number>) {
-    for (let index = 0; index < values.length; index++) this.#bytes.push(values[index])
+    const end = this.#length + values.length
+    if (end > this.#bytes.length) {
+      const larger = new Uint8Array(Math.max(end, this.#bytes.length * 2))
+      larger.set(this.#bytes)
+      this.#bytes = larger
+    }
+    this.#bytes.set(values, this.#length)
+    this.#length = end
   }
 
   toBytes() {
-    return Uint8Array.from(this.#bytes)
+    return this.#bytes.slice(0, this.#length)
   }
 }
 

@@ -4,7 +4,7 @@
  * Nothing on screen says the pads play: finding that out is meant as a surprise, and the first press
  * then brings up the computer keys that play them.
  */
-import { HardDriveUpload, Monitor, Pause, Play, SlidersHorizontal } from 'lucide-react'
+import { Pause, Play } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -18,11 +18,7 @@ import { ModeSignpost } from '@/components/ui/mode-signpost'
 import { Toast, useDismissable } from '@/components/ui/toast'
 import { Md7Stage, type Md7StageHandle } from './md7-stage'
 
-const STEPS = [
-  { key: 'learn', icon: Monitor },
-  { key: 'build', icon: SlidersHorizontal },
-  { key: 'apply', icon: HardDriveUpload },
-] as const
+const STEPS = ['learn', 'build', 'apply'] as const
 
 export function SetsHero({ set, onOpenGuide }: { set: SetController; onOpenGuide: () => void }) {
   const { t } = useTranslation()
@@ -69,13 +65,12 @@ export function SetsHero({ set, onOpenGuide }: { set: SetController; onOpenGuide
           aria-label={t('sets.hero.steps')}
           className="flex flex-col divide-y divide-border border-border bg-surface/65 max-md:border-t md:border-r"
         >
-          {STEPS.map(({ key, icon: Icon }, index) => (
+          {STEPS.map((key, index) => (
             <li key={key} className="flex grow flex-col justify-center gap-1 px-6 py-4 md:pl-8">
               <span className="flex items-center gap-2 font-display text-sm font-bold tracking-[0.06em] text-heading uppercase">
                 <span aria-hidden className="text-glow tabular-nums">
                   {String(index + 1).padStart(2, '0')}
                 </span>
-                <Icon size={16} aria-hidden className="text-glow" />
                 {t(`sets.hero.${key}`)}
               </span>
               <span className="text-sm text-foreground">{t(`sets.hero.${key}Body`)}</span>

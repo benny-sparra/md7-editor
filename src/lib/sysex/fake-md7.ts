@@ -5,7 +5,7 @@
  *
  * It doesn't hash: `fakeSha` stands in for SHA-256, which a test can't await under fake timers.
  */
-import { SETTINGS_PARAMS, SOUND_PARAMS } from '@/lib/params/definitions'
+import { LOOPER_PARAMS, PAGE_LOOPER, SETTINGS_PARAMS, SOUND_PARAMS } from '@/lib/params/definitions'
 import type { ParamDef } from '@/lib/params/types'
 import { crc32 } from '@/lib/sysex/encoding'
 import { encodeObjects } from '@/lib/screen/objects'
@@ -45,6 +45,8 @@ export interface FakeMd7Options {
   screenObjects?: boolean
   /** Card read and write by default; add 4 for parameters, 8 and 16 for screen state and tiles, 32 for parameter pages 2 and 3. */
   capabilities?: number
+  /** Whether it has the Drum Looper's parameter page, which no capability tells. */
+  looperPage?: boolean
   maxChunk?: number
   /** Most entries in one `LIST` page. */
   pageSize?: number
@@ -111,6 +113,9 @@ export interface FakeScreen {
   tree: ScreenTree
 }
 
+/** The most values the firmware puts in one `PARAM_DUMP` reply. */
+const DUMP_ENTRIES = 40
+
 /** The largest tile the firmware sends. */
 const TILE_WIDTH = 128
 const TILE_HEIGHT = 16
@@ -153,6 +158,7 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
   const {
     capabilities = 3,
     screenObjects = false,
+    looperPage = true,
     maxChunk = MAX_CHUNK,
     pageSize = 8,
     delayMs = 1,
@@ -168,7 +174,9 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
   let heard = 0
   let syncing = false
   let cancelled = false
-  const paramDefs = [...SOUND_PARAMS, ...SETTINGS_PARAMS].filter((def) => def.address)
+  const paramDefs = [...SOUND_PARAMS, ...SETTINGS_PARAMS, ...LOOPER_PARAMS].filter(
+    (def) => def.address,
+  )
   // USB MIDI is on: the editor reaches the unit over it, so a unit that answers has it on.
   const params = new Map(paramDefs.map((def) => [def.id, def.id === 'usbMidi' ? 1 : def.default]))
   let watching = false
@@ -227,8 +235,9 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
       frame = (frame + 1) % 0x4000
     }
   }
-  /** Firmware from before pages 2 and 3 answers `not-found` for them. */
-  const hasPage = (page: number) => page < 2 || (capabilities & 32) !== 0
+  /** Firmware from before a page answers `not-found` for it. */
+  const hasPage = (page: number) =>
+    page === PAGE_LOOPER ? looperPage : page < 2 || (capabilities & 32) !== 0
   const defAt = (page: number, id: number): ParamDef =>
     paramDefs.find(
       (def) => hasPage(page) && def.address!.page === page && def.address!.id === id,
@@ -344,14 +353,14 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
       }
       case 'paramDump': {
         needParams()
-        const defs = paramPage(data.page)
+        const defs = paramPage(data.page).filter((def) => def.address!.id >= data.first)
         if (defs.length === 0) refuse('not-found')
         return encodeReply(seq, command, {
           page: data.page,
           entries: defs
-            .filter((def) => def.address!.id >= data.first)
+            .slice(0, DUMP_ENTRIES)
             .map((def) => ({ id: def.address!.id, value: params.get(def.id)! })),
-          next: DUMP_DONE,
+          next: defs[DUMP_ENTRIES]?.address!.id ?? DUMP_DONE,
         })
       }
       case 'cardInfo':

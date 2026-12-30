@@ -83,9 +83,21 @@ export default {
       controls: {
         'free-play':
           'Zieh einen Regler nach oben oder unten, wähle einen anderen Sound oder eine Oktave. Dein MD-7 ändert sich mit.',
+        'drum-looper':
+          'Klicke ein Feld an, um einen Schlag zu setzen oder zu entfernen, zieh das Tempo nach oben oder unten oder klicke auf Start oder Pause. Klicke den Namen einer Drum an, um ihren Klang zu ändern. Dein MD-7 ändert sich mit.',
         midi: 'Klicke eine Zeile an, um sie zu ändern. Dein MD-7 ändert sich mit.',
         settings:
           'Klicke USB-Audio oder Dual Out an, um es umzuschalten, oder zieh LED Bright nach oben oder unten. Die anderen Zeilen änderst du am MD-7.',
+      },
+      looper: {
+        soundKept:
+          'Der MD-7 hat seinen Sound behalten. Schließe sein Sound-Menü, falls es offen ist, und prüfe, ob das Sample auf seiner Karte ist.',
+        play: 'Start',
+        pause: 'Pause',
+        voice: '{{number}}. {{name}}',
+        step: '{{number}}. {{name}}, Step {{step}}',
+        builtIn: 'Eingebaute Drums',
+        keys: 'Mit den Pfeiltasten wechselst du zwischen Steps und Drums.',
       },
       bendSprings:
         'Kehrt zur Mitte zurück, wenn du loslässt oder zu einem anderen Bedienelement wechselst.',
@@ -978,6 +990,7 @@ export default {
     title: 'Samples',
     list: 'Samples',
     import: 'Importieren…',
+    record: 'Aufnehmen…',
     search: 'Samples suchen',
     crates: 'Sample-Kisten',
     crate: {
@@ -1234,6 +1247,75 @@ export default {
   },
   audition: {
     stop: 'Stopp',
+  },
+  record: {
+    title: 'Sample aufnehmen',
+    askHint:
+      'Dein Browser fragt, bevor eine Seite mithören darf. Er nennt es „Mikrofon“, das gilt auch für Audio-Interfaces und Line-Eingänge. Aufnahmen bleiben in diesem Browser.',
+    openingHint: 'Der Eingang wird eingeschaltet. Wenn dein Browser fragt, erlaube das Mikrofon.',
+    readyHint:
+      'Stelle den Pegel so ein, dass die lauteste Stelle unter 0 dB bleibt, und nimm dann auf. Zuschneiden kannst du danach.',
+    recordingHint: 'Aufnahme läuft. Drücke Stopp, wenn du fertig bist.',
+    savingHint: 'Die Aufnahme wird in der Bibliothek gespeichert.',
+    turnOn: 'Eingang einschalten',
+    start: 'Aufnehmen',
+    stop: 'Stopp',
+    saving: 'Speichern…',
+    tryAgain: 'Erneut versuchen',
+    input: 'Eingang',
+    inputOff: 'Noch nicht an',
+    unnamedInput: 'Eingang {{number}}',
+    channels: 'Kanäle',
+    channel: {
+      both: 'Stereo',
+      left: 'Nur links',
+      right: 'Nur rechts',
+      mono: 'Mono',
+    },
+    lockedUntilOn: 'Schalte zuerst den Eingang ein.',
+    lockedWhileRecording: 'Das lässt sich erst ändern, wenn die Aufnahme gespeichert ist.',
+    lockedMono: 'Dieser Eingang hat einen Kanal.',
+    level: 'Pegel',
+    levelLeft: 'Pegel links',
+    levelRight: 'Pegel rechts',
+    levelValue: '{{level}} dB',
+    clipping: 'Zu laut: Der Eingang übersteuert. Regle die Quelle herunter.',
+    clippedTake:
+      'Diese Aufnahme ist übersteuert. Regle die Quelle herunter und nimm sie für eine saubere Fassung noch einmal auf.',
+    name: 'Name',
+    takeName: 'Aufnahme {{number}}',
+    elapsedLabel: 'Aufgenommen',
+    limit: 'von {{limit}}',
+    notSaved: 'Die Aufnahme ist noch nicht in der Bibliothek.',
+    download: 'Aufnahme herunterladen',
+    discardTitle: 'Diese Aufnahme verwerfen?',
+    discard: 'Aufnahme verwerfen',
+    discardKeep: 'Aufnahme behalten',
+    discardRecording:
+      'Die Aufnahme läuft noch. Wenn du jetzt schließt, endet sie, ohne gespeichert zu werden.',
+    discardUnsaved: 'Sie ist nicht in der Bibliothek. Wenn du jetzt schließt, geht sie verloren.',
+    ended: {
+      limit:
+        '{{name}} hat die längste mögliche Dauer erreicht, deshalb endet die Aufnahme dort. Sie ist gespeichert.',
+      disconnected:
+        'Der Eingang wurde getrennt, deshalb endet {{name}} dort. Die Aufnahme ist gespeichert.',
+    },
+    error: {
+      blocked:
+        'Das Mikrofon ist blockiert. Erlaube es für diese Seite in den Browsereinstellungen und prüfe, ob dein Computer es dem Browser erlaubt. Versuche es dann erneut.',
+      dismissed:
+        'Das Mikrofon wurde nicht erlaubt. Versuche es erneut und wähle „Zulassen“, wenn dein Browser fragt.',
+      'no-input':
+        'Es wurde kein Mikrofon oder Audio-Interface gefunden. Schließe eines an und versuche es erneut.',
+      busy: 'Der Eingang ließ sich nicht öffnen. Vielleicht nutzt ihn ein anderes Programm.',
+      unsupported:
+        'Dieser Browser kann hier nicht aufnehmen. Nutze Chrome oder Edge und die https-Adresse der Seite.',
+      disconnected:
+        'Der Eingang wurde getrennt. Schließe ihn wieder an oder wähle einen anderen und versuche es erneut.',
+      empty: 'Es wurde nichts aufgenommen. Versuche es erneut.',
+      failed:
+        'Die Aufnahme hat nicht geklappt. Versuche es erneut oder wähle einen anderen Eingang.',
+    },
   },
   import: {
     title: 'Samples importieren',
@@ -2131,6 +2213,15 @@ export default {
     octave: 'Oktave',
     arpBpm: 'Arpeggiator-Tempo',
     micGain: 'Mikrofonverstärkung',
+    looper: {
+      pattern: 'Pattern',
+      playing: 'Start',
+      tempo: 'Tempo',
+      sound: 'Sound',
+      volume: 'Lautstärke',
+      pan: 'Panorama',
+      pitch: 'Tonhöhe',
+    },
     option: {
       off: 'Aus',
       on: 'Ein',

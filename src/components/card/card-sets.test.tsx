@@ -12,6 +12,7 @@ import { giveCard } from '@/lib/device/virtual-md7-card'
 import { ACTIVE_PATH, serialiseSetFile } from '@/lib/sets/card-sets'
 import { typicalCard } from '@/test/fixtures/cards'
 import { cardInfo, emptySet } from '@/test/fixtures/sets'
+import '@/test/all-screens'
 
 const full = cardInfo(typicalCard())
 const bare = emptySet().info

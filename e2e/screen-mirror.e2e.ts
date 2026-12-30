@@ -120,3 +120,34 @@ test('changes the MIDI / USB and Settings pages on the picture', async ({ page }
   await page.keyboard.press('End')
   await expect(settings.getByText('100%')).toBeVisible()
 })
+
+test('builds a beat on the Drum Looper’s picture', async ({ page }) => {
+  await page.goto('/kit?emulator=1')
+  await page.getByRole('button', { name: 'MD-7 Screen', exact: true }).click()
+  const window = page.getByRole('complementary', { name: 'MD-7 Screen' })
+  await window.getByRole('tab', { name: 'Drum Looper' }).click()
+  const picture = window.getByRole('img', { name: /^Your MD-7’s screen: Looper/ })
+
+  const hit = window.getByRole('button', { name: '2. Snare, step 2', exact: true })
+  await expect(hit).toHaveAttribute('aria-pressed', 'false')
+  await hit.click()
+  await expect(hit).toHaveAttribute('aria-pressed', 'true')
+  // Down two rows, and on from the keyboard.
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  const below = window.getByRole('button', { name: '4. OHH, step 2', exact: true })
+  await expect(below).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(below).toHaveAttribute('aria-pressed', 'true')
+
+  await window.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(picture.getByText('PLAY')).toBeVisible()
+  await window.getByRole('slider', { name: 'Tempo' }).focus()
+  await page.keyboard.press('Home')
+  await expect(picture.getByText('60', { exact: true })).toBeVisible()
+
+  await window.getByRole('radio', { name: '7. Clap' }).click()
+  await window.getByRole('combobox', { name: 'Sound' }).selectOption('Cowbell')
+  await expect(picture.getByText('Cowbell')).toBeVisible()
+  await expect(window.getByRole('group', { name: '7. Cowbell' })).toBeVisible()
+})

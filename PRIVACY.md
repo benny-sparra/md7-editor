@@ -4,6 +4,12 @@ The MD-7 Editor runs entirely in your browser. Your cards, samples, sets, patche
 in the browser's own storage and in the folders you open, and what your MD-7 sends over MIDI stays
 in the page. None of it is uploaded.
 
+## Recording
+
+Record on the Samples screen uses your microphone or audio interface. The editor turns it on only
+after you press Record, once your browser has your permission, and turns it off when the take ends
+or the window closes. What you record is saved with your other samples, in this browser's storage.
+
 ## Page views
 
 The live site counts page views with

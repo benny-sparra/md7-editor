@@ -12,6 +12,7 @@ import {
   emptyCard,
   firmwareExampleCard,
   oversizedManifestCard,
+  shortCard,
   testSignalCard,
   typicalCard,
 } from './cards'
@@ -111,8 +112,8 @@ describe('card fixtures', () => {
     })
   })
 
-  it('keeps every typical-card slot consistent with its WAV', async () => {
-    const card = typicalCard()
+  it.each([typicalCard, shortCard])('keeps every %o slot consistent with its WAV', async (make) => {
+    const card = make()
     const store = new MemoryCardStore(card.files)
     const manifest = JSON.parse(await manifestOf(card.files))
     for (const slot of manifest.slots) {
@@ -122,6 +123,12 @@ describe('card fixtures', () => {
       expect(data.getUint32(24, true)).toBe(slot.sample_rate_hz)
       expect(data.getUint32(40, true)).toBe(slot.frames * slot.channels * 2)
     }
+  })
+
+  it('hands out a typical card that a test can change without changing the next', () => {
+    const [, data] = typicalCard().files[1]
+    ;(data as Uint8Array).fill(0)
+    expect(typicalCard().files[1][1]).not.toEqual(data)
   })
 
   it('points every broken-card trigger at something on the card', async () => {

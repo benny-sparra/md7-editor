@@ -30,6 +30,7 @@ export const PAGE_SOUND = 0
 export const PAGE_SETTINGS = 1
 export const PAGE_MIDI = 2
 export const PAGE_VOLUMES = 3
+export const PAGE_LOOPER = 4
 
 const EFFECTS_NEEDS: readonly FirmwareRequirement[] = ['boardCEffects', 'midiInput']
 const SETTINGS_NEEDS: readonly FirmwareRequirement[] = ['settingsPage']
@@ -475,4 +476,108 @@ export const SETTINGS_PARAMS: readonly ParamDef[] = [
     wire: { kind: 'boardA' },
     format: percentOf(100),
   }),
+]
+
+export const LOOPER_STEPS = 16
+
+/**
+ * The drums the Drum Looper has built in, by number, in the MD-7's own words. Its voices start as
+ * the first seven. Numbers from 258 are the user sample slots; those between are nothing.
+ */
+export const LOOPER_DRUMS: readonly string[] = (
+  'Kick Snare CHH OHH HiTom LoTom Clap Crash Ride Cowbell Cabasa ' +
+  'SideStk ElecSnr HiFloor PedalHH LoMidTm Chinese RideBl HiAgogo LoAgogo Maracas'
+).split(' ')
+
+/** The beat of an MD-7 that has never saved one: bit v is voice v, from the top row. */
+const FACTORY_BEAT = [5, 0, 4, 0, 7, 0, 4, 0, 5, 0, 4, 0, 7, 0, 4, 0]
+
+/** The Drum Looper page's ids come in runs, one for each step or voice. */
+function looper(id: number, spec: Omit<ParamSpec, 'address' | 'wire'>): ParamDef {
+  return define('looper', [], {
+    ...spec,
+    address: { page: PAGE_LOOPER, id },
+    wire: { kind: 'boardA' },
+  })
+}
+
+const signedAbout =
+  (centre: number): Formatter =>
+  (v) => ({ kind: 'number', value: v - centre, fractionDigits: 0, signed: true })
+
+export interface LooperVoice {
+  readonly sound: ParamDef
+  readonly volume: ParamDef
+  readonly pan: ParamDef
+  readonly pitch: ParamDef
+}
+
+/** The Drum Looper's own values, which the MD-7 changes only while it shows that mode. */
+export const LOOPER = {
+  /** One per step, a bit for each voice that plays on it. */
+  steps: FACTORY_BEAT.map((beat, step) =>
+    looper(step, {
+      id: `looperStep${step + 1}`,
+      labelKey: 'params.looper.pattern',
+      min: 0,
+      max: 127,
+      default: beat,
+    }),
+  ),
+  playing: looper(16, {
+    id: 'looperPlaying',
+    labelKey: 'params.looper.playing',
+    min: 0,
+    max: 1,
+    default: 0,
+    options: TOGGLE,
+  }),
+  tempo: looper(17, {
+    id: 'looperTempo',
+    labelKey: 'params.looper.tempo',
+    min: 60,
+    max: 400,
+    default: 120,
+    format: scaled((v) => v, 'bpm', 0),
+  }),
+  voices: Array.from({ length: 7 }, (_, voice): LooperVoice => ({
+    sound: looper(18 + voice, {
+      id: `looperSound${voice + 1}`,
+      labelKey: 'params.looper.sound',
+      min: 0,
+      max: 359,
+      default: voice,
+    }),
+    volume: looper(25 + voice, {
+      id: `looperVolume${voice + 1}`,
+      labelKey: 'params.looper.volume',
+      min: 0,
+      max: 127,
+      default: 100,
+      format: percentOf(127),
+    }),
+    pan: looper(32 + voice, {
+      id: `looperPan${voice + 1}`,
+      labelKey: 'params.looper.pan',
+      min: 0,
+      max: 127,
+      default: 64,
+      format: signedAbout(64),
+    }),
+    pitch: looper(39 + voice, {
+      id: `looperPitch${voice + 1}`,
+      labelKey: 'params.looper.pitch',
+      min: -12,
+      max: 12,
+      default: 0,
+      format: signedAbout(0),
+    }),
+  })),
+}
+
+export const LOOPER_PARAMS: readonly ParamDef[] = [
+  ...LOOPER.steps,
+  LOOPER.playing,
+  LOOPER.tempo,
+  ...LOOPER.voices.flatMap((voice) => [voice.sound, voice.volume, voice.pan, voice.pitch]),
 ]

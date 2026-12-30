@@ -65,6 +65,15 @@ export default function App() {
   const [logOpen, setLogOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
+  // The starter Set takes a moment to make, and the app may be gone by the time it is.
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
   // The ref stops Strict Mode's second effect run making it twice.
   const askedForSets = useRef(false)
   const { status: setsStatus, sets: setList, error: setsError } = sets.state
@@ -74,7 +83,9 @@ export default function App() {
     askedForSets.current = true
     // A list that couldn't be read looks empty, but isn't known to be.
     const starter = setList.length === 0 && !setsError ? createStarter(t('sets.firstName')) : null
-    void Promise.resolve(starter).finally(() => setCheckedForSets(true))
+    void Promise.resolve(starter).finally(() => {
+      if (mounted.current) setCheckedForSets(true)
+    })
   }, [setsStatus, setList, setsError, createStarter, t])
 
   // The emulator opens its demo card straight away, so there is something to edit on arrival.

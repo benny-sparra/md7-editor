@@ -6,6 +6,8 @@ import App from '@/App'
 import { fakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { giveCard } from '@/lib/device/virtual-md7-card'
+import { controlTime, giveUpOnMd7 } from '@/test/skip-time'
+import '@/test/all-screens'
 
 // Old `/sound` links open the Sound design window over Synth.
 vi.setConfig({ testTimeout: 20_000 })
@@ -125,15 +127,20 @@ describe('Older firmware', () => {
   })
 
   it('says an update is needed when the MD-7 doesn’t answer at all', async () => {
+    controlTime()
+    const device = fakeDevice()
     window.history.replaceState(null, '', '/settings')
     render(
-      <DeviceProvider device={fakeDevice()}>
+      <DeviceProvider device={device}>
         <App />
       </DeviceProvider>,
     )
-    await screen.findByText(/firmware can’t share these/, {}, { timeout: 8000 })
+    await control('LED brightness')
+    expect(screen.queryByText(/firmware can’t share these/)).toBeNull()
+    await giveUpOnMd7(device)
+    screen.getByText(/firmware can’t share these/)
     expect(screen.queryByRole('alert')).toBeNull()
-  }, 15_000)
+  })
 })
 
 describe('Settings screen', () => {

@@ -5,7 +5,7 @@
  * clamped to the parameter's range.
  */
 import { SessionError, type Md7Session, type SessionErrorCode } from '@/lib/sysex/session'
-import { SETTINGS_PARAMS, SOUND_PARAMS } from './definitions'
+import { LOOPER_PARAMS, SETTINGS_PARAMS, SOUND_PARAMS } from './definitions'
 import type { ParamDef } from './types'
 
 type ParamProblem =
@@ -41,7 +41,7 @@ export function createParamSync(
 ) {
   const key = (page: number, id: number) => page * 128 + id
   const defs = new Map(
-    [...SOUND_PARAMS, ...SETTINGS_PARAMS]
+    [...SOUND_PARAMS, ...SETTINGS_PARAMS, ...LOOPER_PARAMS]
       .filter((def) => def.address && pages.includes(def.address.page))
       .map((def) => [key(def.address!.page, def.address!.id), def]),
   )
@@ -97,8 +97,12 @@ export function createParamSync(
   }
 
   return {
-    /** Reads the page, then follows it. Rejects with a `SessionError`. */
-    async start(): Promise<void> {
+    /**
+     * Reads the pages, then follows them. Resolves to whether all of them are in this firmware;
+     * what isn't has no values. Rejects with a `SessionError`.
+     */
+    async start(): Promise<boolean> {
+      let complete = true
       // Listening first, so nothing turned while the dump travels is missed.
       detach = session.on((event) => {
         if (event.type !== 'paramChanged') return
@@ -109,12 +113,18 @@ export function createParamSync(
         publish()
       })
       for (const page of pages) {
-        for (const { id, value } of await unlessBusy(() => session.paramDump(page))) {
+        const entries = await unlessBusy(() => session.paramDump(page)).catch((error: unknown) => {
+          if (codeOf(error) !== 'not-found') throw error
+          complete = false
+          return []
+        })
+        for (const { id, value } of entries) {
           const def = defs.get(key(page, id))
           if (def) confirmed.set(def.id, clamp(def, value))
         }
       }
       publish()
+      return complete
     },
 
     set(def: ParamDef, value: number): void {

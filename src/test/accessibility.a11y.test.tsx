@@ -10,8 +10,11 @@ import { deviceWithSetOnUnit, editOnUnit } from './device-drift'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { offline } from '@/lib/offline/app-worker'
 import { databaseOutdated } from '@/lib/workspace/db'
+import { RecordError } from '@/lib/record/inputs'
+import { fakeBrowserInputs } from '@/lib/record/test/fake-browser-inputs'
+import { WorkspaceError } from '@/lib/workspace/errors'
 import { BackupError } from '@/lib/workspace/backup-errors'
-import { demoTree, midiTree, settingsTree } from '@/lib/screen/demo'
+import { demoTree, drumLooperTree, midiTree, settingsTree } from '@/lib/screen/demo'
 import { giveCard } from '@/lib/device/virtual-md7-card'
 import { dx7FactoryVoice, dx7ToHex } from '@/lib/patches/dx7'
 import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
@@ -24,6 +27,8 @@ import { KIT_EMPTY } from '@/lib/card/types'
 import { emptySet } from '@/test/fixtures/sets'
 import { md7Wav } from '@/test/fixtures/wav'
 import { openSlot } from './open-slot'
+import { controlTime, giveUpOnMd7, skipTime } from './skip-time'
+import './all-screens'
 
 /*
  * axe over representative rendered states of every screen and the shell's windows. Colour is
@@ -127,12 +132,15 @@ describe('accessibility', () => {
 
   it('has no axe violations warning that the MD-7’s firmware is too old', async () => {
     const device = fakeDevice()
-    giveCard(device.md7, { capabilities: 3 })
+    const unit = giveCard(device.md7, { capabilities: 3 })
+    controlTime()
     await renderApp(device, 'home')
-    // It asks more than once before it says so.
-    await screen.findByText(/firmware is too old/, {}, { timeout: 12_000 })
+    await waitFor(() => expect(unit.requests).not.toHaveLength(0))
+    // It asks three times, four seconds apart, before it says so.
+    await skipTime(8500)
+    screen.getByText(/firmware is too old/)
     await expectNoAxeViolations()
-  }, 25_000)
+  })
 
   it('has no axe violations asking before USB audio is turned on', async () => {
     const device = fakeDevice()
@@ -280,6 +288,43 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations asking for the microphone, recording, clipping and asking before a take is lost', async () => {
+    const inputs = fakeBrowserInputs()
+    inputs.state = 'prompt'
+    await renderApp(fakeDevice(), 'samples')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Record…' }, { timeout: 10_000 }))
+    await screen.findByText(/^Your browser asks before a page can listen/)
+    await expectNoAxeViolations()
+    await user.click(screen.getByRole('button', { name: 'Turn on input' }))
+    await user.click(await screen.findByRole('button', { name: 'Record' }))
+    act(() => inputs.hear(1, 1))
+    screen.getByText(/^This take has clipped/)
+    await expectNoAxeViolations()
+    const dialog = screen.getByRole('dialog', { name: 'Record a sample' })
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await screen.findByRole('dialog', { name: 'Discard this take?' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations when a take can’t be recorded or saved', async () => {
+    const inputs = fakeBrowserInputs()
+    inputs.failWith = new RecordError('no-input')
+    const device = fakeDevice()
+    vi.spyOn(device.library, 'add').mockRejectedValue(new WorkspaceError('quota'))
+    await renderApp(device, 'samples')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Record…' }, { timeout: 10_000 }))
+    await screen.findByText(/^No microphone or audio interface/)
+    await expectNoAxeViolations()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await user.click(await screen.findByRole('button', { name: 'Record' }))
+    act(() => inputs.hear(1))
+    await user.click(screen.getByRole('button', { name: 'Stop' }))
+    await screen.findByRole('button', { name: 'Download take' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations on an empty library', async () => {
     await renderApp(fakeDevice(), 'samples')
     await userEvent
@@ -352,9 +397,13 @@ describe('accessibility', () => {
   })
 
   it('has no axe violations on Sound design with its plain MIDI controls', async () => {
-    await renderApp(withCard(), 'sound')
+    const device = withCard()
+    controlTime()
+    await renderApp(device, 'sound')
+    await screen.findByRole('complementary', { name: 'Sound design' }, { timeout: 10_000 })
     // An MD-7 that doesn't answer SysEx is waited for first.
-    await screen.findByRole('slider', { name: 'Cutoff' }, { timeout: 10_000 })
+    await giveUpOnMd7(device)
+    screen.getByRole('slider', { name: 'Cutoff' })
     await expectNoAxeViolations()
   })
 
@@ -926,6 +975,17 @@ describe('accessibility', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'MD-7 Screen' }))
     const guide = await screen.findByRole('complementary', { name: 'MD-7 Screen' })
     await within(guide).findByRole('slider', { name: 'Filter cutoff' }, { timeout: 5000 })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations with the Drum Looper’s controls on the live screen', async () => {
+    const device = fakeDevice()
+    const unit = giveCard(device.md7, { capabilities: 63, screenObjects: true })
+    unit.showScreen({ mode: 2, page: 6, row: 0x7f, text: 'LOOPER', tree: drumLooperTree() })
+    await renderApp(device, 'kit')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'MD-7 Screen' }))
+    const guide = await screen.findByRole('complementary', { name: 'MD-7 Screen' })
+    await within(guide).findByRole('group', { name: '1. Kick' }, { timeout: 5000 })
     await expectNoAxeViolations()
   })
 

@@ -83,9 +83,21 @@ export default {
       controls: {
         'free-play':
           'Arrastra un control hacia arriba o abajo, elige otro sonido o una octava. Tu MD-7 también cambia.',
+        'drum-looper':
+          'Haz clic en un cuadro para añadir o quitar un golpe, arrastra el tempo hacia arriba o abajo, o haz clic en Reproducir o Pausar. Haz clic en el nombre de un sonido de batería para cambiar cómo suena. Tu MD-7 también cambia.',
         midi: 'Haz clic en una fila para cambiarla. Tu MD-7 también cambia.',
         settings:
           'Haz clic en USB-Audio o Dual Out para activarlo o desactivarlo, o arrastra LED Bright hacia arriba o abajo. Las demás filas se cambian en el MD-7.',
+      },
+      looper: {
+        soundKept:
+          'El MD-7 mantuvo el sonido que tenía. Cierra su menú de sonidos si está abierto y comprueba que el sample esté en su tarjeta.',
+        play: 'Reproducir',
+        pause: 'Pausar',
+        voice: '{{number}}. {{name}}',
+        step: '{{number}}. {{name}}, paso {{step}}',
+        builtIn: 'Batería integrada',
+        keys: 'Las flechas mueven entre pasos y sonidos.',
       },
       bendSprings: 'Vuelve al centro al soltarlo o al pasar a otro control.',
       cantSwitch:
@@ -974,6 +986,7 @@ export default {
     title: 'Samples',
     list: 'Samples',
     import: 'Importar…',
+    record: 'Grabar…',
     search: 'Buscar samples',
     crates: 'Cajas de samples',
     crate: {
@@ -1231,6 +1244,72 @@ export default {
   },
   audition: {
     stop: 'Detener',
+  },
+  record: {
+    title: 'Grabar un sample',
+    askHint:
+      'El navegador pide permiso antes de que una página pueda escuchar. Dice «micrófono», que incluye también las interfaces de audio y las entradas de línea. Las grabaciones se quedan en este navegador.',
+    openingHint: 'Activando la entrada. Si el navegador lo pide, permite el micrófono.',
+    readyHint:
+      'Ajusta el nivel para que lo más fuerte quede por debajo de 0 dB y graba. Después puedes recortar la toma.',
+    recordingHint: 'Grabando. Pulsa Detener cuando termines.',
+    savingHint: 'Guardando la toma en la biblioteca.',
+    turnOn: 'Activar entrada',
+    start: 'Grabar',
+    stop: 'Detener',
+    saving: 'Guardando…',
+    tryAgain: 'Reintentar',
+    input: 'Entrada',
+    inputOff: 'Aún sin activar',
+    unnamedInput: 'Entrada {{number}}',
+    channels: 'Canales',
+    channel: {
+      both: 'Estéreo',
+      left: 'Solo izquierdo',
+      right: 'Solo derecho',
+      mono: 'Mono',
+    },
+    lockedUntilOn: 'Activa primero la entrada.',
+    lockedWhileRecording: 'No se puede cambiar hasta que se guarde la toma.',
+    lockedMono: 'Esta entrada tiene un solo canal.',
+    level: 'Nivel',
+    levelLeft: 'Nivel izquierdo',
+    levelRight: 'Nivel derecho',
+    levelValue: '{{level}} dB',
+    clipping: 'Demasiado fuerte: la entrada satura. Baja el nivel en la fuente.',
+    clippedTake:
+      'Esta toma ha saturado. Baja el nivel en la fuente y grábala otra vez para tener una copia limpia.',
+    name: 'Nombre',
+    takeName: 'Toma {{number}}',
+    elapsedLabel: 'Tiempo grabado',
+    limit: 'de {{limit}}',
+    notSaved: 'La toma aún no está en la biblioteca.',
+    download: 'Descargar la toma',
+    discardTitle: '¿Descartar esta toma?',
+    discard: 'Descartar la toma',
+    discardKeep: 'Conservar la toma',
+    discardRecording: 'Todavía se está grabando. Si cierras ahora, se detiene sin guardarse.',
+    discardUnsaved: 'No está en la biblioteca. Si cierras ahora, se pierde.',
+    ended: {
+      limit:
+        '{{name}} ha llegado a la duración máxima de una toma y la grabación se ha detenido ahí. Está guardada.',
+      disconnected: 'La entrada se ha desconectado y {{name}} termina ahí. Está guardada.',
+    },
+    error: {
+      blocked:
+        'El micrófono está bloqueado. Permítelo para este sitio en los ajustes del navegador y comprueba que tu ordenador deja que el navegador lo use. Después, reinténtalo.',
+      dismissed:
+        'No se ha permitido el micrófono. Reinténtalo y elige Permitir cuando el navegador lo pida.',
+      'no-input':
+        'No se ha encontrado ningún micrófono ni interfaz de audio. Conecta uno y reinténtalo.',
+      busy: 'No se ha podido abrir la entrada. Puede que otro programa la esté usando.',
+      unsupported:
+        'Este navegador no puede grabar aquí. Usa Chrome o Edge, en la dirección https del sitio.',
+      disconnected:
+        'La entrada se ha desconectado. Vuelve a conectarla o elige otra, y reinténtalo.',
+      empty: 'No se ha grabado nada. Reinténtalo.',
+      failed: 'La grabación no ha funcionado. Reinténtalo o elige otra entrada.',
+    },
   },
   import: {
     title: 'Importar samples',
@@ -2126,6 +2205,15 @@ export default {
     octave: 'Octava',
     arpBpm: 'Tempo del arpegiador',
     micGain: 'Ganancia del micrófono',
+    looper: {
+      pattern: 'Patrón',
+      playing: 'Reproducir',
+      tempo: 'Tempo',
+      sound: 'Sonido',
+      volume: 'Volumen',
+      pan: 'Panorama',
+      pitch: 'Tono',
+    },
     option: {
       off: 'Desactivado',
       on: 'Activado',

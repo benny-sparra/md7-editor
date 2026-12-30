@@ -10,6 +10,7 @@ import { readWavInfo } from '@/lib/wav/read'
 import { typicalCard } from '@/test/fixtures/cards'
 import { md7Wav } from '@/test/fixtures/wav'
 import { openSlot } from '@/test/open-slot'
+import '@/test/all-screens'
 
 beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})

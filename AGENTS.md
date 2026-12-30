@@ -21,7 +21,9 @@ Use Node.js 24.18.0 and npm 11.16.0, as pinned by `.node-version` and `package.j
   rather than UI components.
 - `idb` (IndexedDB) and OPFS for the local workspace; `fflate` for zips.
 - Vitest with Testing Library for unit tests (`*.test.ts(x)` beside the code); Playwright for
-  browser journeys in `e2e/*.e2e.ts`.
+  browser journeys in `e2e/*.e2e.ts`. Tests in `src/lib/` run without a page; one that needs it starts
+  with `// @vitest-environment jsdom`. Tests that render `App` import `@/test/all-screens`, and skip
+  long waits with `src/test/skip-time.ts`.
 
 ## Browser support
 

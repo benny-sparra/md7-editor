@@ -83,9 +83,21 @@ export default {
       controls: {
         'free-play':
           'Faites glisser une commande vers le haut ou le bas, choisissez un autre son ou une octave. Votre MD-7 change aussi.',
+        'drum-looper':
+          'Cliquez sur une case pour ajouter ou retirer un coup, faites glisser le tempo vers le haut ou le bas, ou cliquez sur Lecture ou Pause. Cliquez sur le nom d’une percussion pour changer sa sonorité. Votre MD-7 change aussi.',
         midi: 'Cliquez sur une ligne pour la modifier. Votre MD-7 change aussi.',
         settings:
           'Cliquez sur USB-Audio ou Dual Out pour l’activer ou le désactiver, ou faites glisser LED Bright vers le haut ou le bas. Les autres lignes se modifient sur le MD-7.',
+      },
+      looper: {
+        soundKept:
+          'Le MD-7 a gardé le son qu’il avait. Fermez son menu des sons s’il est ouvert et vérifiez que le sample est sur sa carte.',
+        play: 'Lecture',
+        pause: 'Pause',
+        voice: '{{number}}. {{name}}',
+        step: '{{number}}. {{name}}, pas {{step}}',
+        builtIn: 'Percussions intégrées',
+        keys: 'Les flèches passent d’un pas ou d’une percussion à l’autre.',
       },
       bendSprings: 'Revient au centre quand vous relâchez ou passez à une autre commande.',
       cantSwitch:
@@ -981,6 +993,7 @@ export default {
     title: 'Samples',
     list: 'Samples',
     import: 'Importer…',
+    record: 'Enregistrer…',
     search: 'Rechercher des samples',
     crates: 'Bacs de samples',
     crate: {
@@ -1238,6 +1251,72 @@ export default {
   },
   audition: {
     stop: 'Arrêter',
+  },
+  record: {
+    title: 'Enregistrer un sample',
+    askHint:
+      'Votre navigateur demande l’autorisation avant qu’une page puisse écouter. Il parle de « micro », ce qui comprend aussi les interfaces audio et les entrées ligne. Les enregistrements restent dans ce navigateur.',
+    openingHint: 'Activation de l’entrée. Si votre navigateur le demande, autorisez le micro.',
+    readyHint:
+      'Réglez le niveau pour que le passage le plus fort reste sous 0 dB, puis enregistrez. Vous pourrez couper la prise ensuite.',
+    recordingHint: 'Enregistrement en cours. Appuyez sur Arrêter quand vous avez fini.',
+    savingHint: 'La prise est enregistrée dans la bibliothèque.',
+    turnOn: 'Activer l’entrée',
+    start: 'Enregistrer',
+    stop: 'Arrêter',
+    saving: 'Sauvegarde…',
+    tryAgain: 'Réessayer',
+    input: 'Entrée',
+    inputOff: 'Pas encore activée',
+    unnamedInput: 'Entrée {{number}}',
+    channels: 'Canaux',
+    channel: {
+      both: 'Stéréo',
+      left: 'Gauche seul',
+      right: 'Droite seul',
+      mono: 'Mono',
+    },
+    lockedUntilOn: 'Activez d’abord l’entrée.',
+    lockedWhileRecording: 'Ce réglage reste fixe tant que la prise n’est pas sauvegardée.',
+    lockedMono: 'Cette entrée n’a qu’un canal.',
+    level: 'Niveau',
+    levelLeft: 'Niveau gauche',
+    levelRight: 'Niveau droit',
+    levelValue: '{{level}} dB',
+    clipping: 'Trop fort : l’entrée sature. Baissez le niveau à la source.',
+    clippedTake:
+      'Cette prise a saturé. Baissez le niveau à la source et recommencez pour une version propre.',
+    name: 'Nom',
+    takeName: 'Prise {{number}}',
+    elapsedLabel: 'Durée enregistrée',
+    limit: 'sur {{limit}}',
+    notSaved: 'La prise n’est pas encore dans la bibliothèque.',
+    download: 'Télécharger la prise',
+    discardTitle: 'Abandonner cette prise ?',
+    discard: 'Abandonner la prise',
+    discardKeep: 'Garder la prise',
+    discardRecording:
+      'L’enregistrement est en cours. Fermer maintenant l’arrête sans le sauvegarder.',
+    discardUnsaved: 'Elle n’est pas dans la bibliothèque. Fermer maintenant la fait perdre.',
+    ended: {
+      limit:
+        '{{name}} a atteint la durée maximale d’une prise : l’enregistrement s’est arrêté là. La prise est sauvegardée.',
+      disconnected: 'L’entrée a été débranchée : {{name}} s’arrête là. La prise est sauvegardée.',
+    },
+    error: {
+      blocked:
+        'Le micro est bloqué. Autorisez-le pour ce site dans les réglages du navigateur, et vérifiez que votre ordinateur laisse le navigateur l’utiliser. Puis réessayez.',
+      dismissed:
+        'Le micro n’a pas été autorisé. Réessayez et choisissez Autoriser quand votre navigateur le demande.',
+      'no-input': 'Aucun micro ni interface audio trouvé. Branchez-en un et réessayez.',
+      busy: 'Impossible d’ouvrir l’entrée. Un autre programme l’utilise peut-être.',
+      unsupported:
+        'Ce navigateur ne peut pas enregistrer ici. Utilisez Chrome ou Edge, à l’adresse https du site.',
+      disconnected:
+        'L’entrée a été débranchée. Rebranchez-la ou choisissez-en une autre, puis réessayez.',
+      empty: 'Rien n’a été enregistré. Réessayez.',
+      failed: 'L’enregistrement n’a pas fonctionné. Réessayez ou choisissez une autre entrée.',
+    },
   },
   import: {
     title: 'Importer des samples',
@@ -2138,6 +2217,15 @@ export default {
     octave: 'Octave',
     arpBpm: 'Tempo de l’arpégiateur',
     micGain: 'Gain du micro',
+    looper: {
+      pattern: 'Motif',
+      playing: 'Lecture',
+      tempo: 'Tempo',
+      sound: 'Son',
+      volume: 'Volume',
+      pan: 'Panoramique',
+      pitch: 'Hauteur',
+    },
     option: {
       off: 'Désactivé',
       on: 'Activé',

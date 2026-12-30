@@ -70,12 +70,32 @@ export default defineConfig(({ mode }) => {
       },
     },
     test: {
-      environment: 'jsdom',
       // Agent worktrees under .claude/ hold other branches' tests, which must not run here, and
       // .amy-build/ holds Emscripten's own test files (scripts/build-amy.sh).
       exclude: [...configDefaults.exclude, '.claude/**', '.amy-build/**', 'e2e/**'],
       // Repairs the Node 26 / jsdom Web Storage collision. See the setup file.
       setupFiles: ['./src/test/web-storage.ts', './src/test/test-locale.ts'],
+      // Making a page costs each test file half a second of CPU, more than most of `src/lib` takes to
+      // test, so only what renders gets one. A file in `src/lib` that needs a page asks for it with
+      // a `@vitest-environment jsdom` comment.
+      projects: [
+        {
+          test: {
+            name: 'lib',
+            environment: 'node',
+            include: ['src/lib/**/*.test.{ts,tsx}', '{conformance,scripts}/**/*.test.ts'],
+          },
+        },
+        {
+          test: {
+            name: 'ui',
+            environment: 'jsdom',
+            include: ['src/**/*.test.{ts,tsx}'],
+            exclude: ['src/lib/**'],
+            setupFiles: ['./src/test/testing-library.ts'],
+          },
+        },
+      ],
       coverage: {
         provider: 'v8',
         include: ['src/**/*.{ts,tsx}'],
