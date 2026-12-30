@@ -1,7 +1,8 @@
 /** Applying a set to the MD-7's card over a (fake) USB link: one sync, and only what changed. */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { DeviceCardStore } from '@/lib/card/adapters/device-card-store'
+import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { createFakeMd7 } from '@/lib/sysex/fake-md7'
 import { sha256Sync } from '@/lib/sysex/sha256'
 import { connectMd7 } from '@/lib/sysex/session'
@@ -11,7 +12,7 @@ import { md7Wav } from '@/test/fixtures/wav'
 import { readWavInfo } from '@/lib/wav/read'
 
 import { applyPlan, type ApplyProgress } from './apply'
-import { importCard, knownSamples } from './import-card'
+import { importCard, knownSamples, librarySamples } from './import-card'
 import { planApply, readCardState, renameSetPaths } from './plan-apply'
 
 async function setup() {
@@ -99,5 +100,41 @@ describe('importing from the device card', () => {
         (request) => request.command === 'read' && /\.wav$/i.test(request.data.path),
       ),
     ).toEqual([])
+  })
+
+  it('uses a sample converted to the card’s bytes, rather than adding it again', async () => {
+    const { set, library, store } = await setup()
+    const path = set.info.slots[0].file
+    const id = set.files[path.toLowerCase()]
+    const { name, md7 } = (await library.get(id))!
+    const bytes = await library.readMd7(id)
+    await library.remove(id)
+    const converted = await library.add({
+      name,
+      fileName: `${name}.mp3`,
+      original: new Uint8Array([1, 2, 3]),
+      originalInfo: null,
+      md7: bytes,
+      md7Info: md7.info,
+    })
+    const known = await librarySamples(store, library)
+    const { entries } = await readCardState(store)
+    const imported = await importCard(store, entries, set.info, library, { known })
+    expect(imported.set.files[path.toLowerCase()]).toBe(converted.id)
+  })
+
+  it('reads a file the unit will not hash', async () => {
+    const { set, library, store } = await setup()
+    vi.spyOn(store, 'hash').mockRejectedValue(new Error('refused'))
+    const known = await librarySamples(store, library)
+    const { entries } = await readCardState(store)
+    const imported = await importCard(store, entries, set.info, library, { known })
+    expect(imported.issues).toEqual([])
+    expect(imported.set.files).toEqual(set.files)
+  })
+
+  it('leaves a card opened from a folder to be read', async () => {
+    const { library } = await setup()
+    expect(await librarySamples(new MemoryCardStore(typicalCard().files), library)).toBeUndefined()
   })
 })
