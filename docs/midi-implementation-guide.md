@@ -527,9 +527,12 @@ MD-7 can't apply it at that moment, the reply carries the old one.
 | 25–31 | Volume of voices 1–7                                    | 0–127                                            |
 | 32–38 | Pan of voices 1–7                                       | 0–127, 64 is the centre                          |
 | 39–45 | Pitch of voices 1–7                                     | −12 to 12                                        |
+| 46    | Swing: the first step's share of each pair              | 50–75%, 50 is straight                           |
 
 The MD-7 takes these only while it shows the Drum Looper, and only the steps while its sound menu is
-open. Firmware without the page answers `not-found`.
+open. Firmware without the page answers `not-found`. Swing came after the rest: firmware without it
+ends the page at 45. At fast tempos the MD-7 plays less swing than is set, to leave its disc 50 ms
+to reach the next step.
 
 `PARAM_CHANGED` notices start after your first parameter request over USB, at most one every 20 ms.
 A value you set isn't reported back to you.

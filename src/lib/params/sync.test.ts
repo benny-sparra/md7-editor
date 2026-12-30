@@ -77,7 +77,7 @@ describe('parameter sync of several pages', () => {
   it('reads the Drum Looper’s page, which takes two replies', async () => {
     const { started, latest, md7 } = await several(39, [PAGE_LOOPER])
     expect(await started).toBe(true)
-    expect(latest().values.size).toBe(46)
+    expect(latest().values.size).toBe(47)
     expect(latest().values.get('looperPitch7')).toBe(0)
     expect(md7.requests.filter((request) => request.command === 'paramDump')).toHaveLength(2)
   })

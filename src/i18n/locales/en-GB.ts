@@ -75,20 +75,23 @@ const enGB = {
         'free-play':
           'Drag a dial up or down, pick another sound or choose an octave. Your MD-7 changes too.',
         'drum-looper':
-          'Click a square to add or take away a hit, drag the tempo up or down, or click Play or Pause. Click a drum’s name to change how it sounds. Your MD-7 changes too.',
+          'Click squares to add or remove hits, drag the tempo, or click a drum’s name to edit it.',
         midi: 'Click a row to change it. Your MD-7 changes too.',
         settings:
           'Click USB-Audio or Dual Out to switch it, or drag LED Bright up or down. Change the other rows on the MD-7.',
       },
       looper: {
         soundKept:
-          'The MD-7 kept the sound it had. Close its sound menu if that’s open, and check the sample is on its card.',
+          'The MD-7 kept its sound. Close its sound menu, and check the sample is on its card.',
         play: 'Play',
         pause: 'Pause',
         voice: '{{number}}. {{name}}',
         step: '{{number}}. {{name}}, step {{step}}',
         builtIn: 'Built-in drums',
         keys: 'The arrow keys move between steps and drums.',
+        swingAbout: 'About swing',
+        swingHelp:
+          'Plays every second step of every drum late. 50% is straight and 67% is a triplet feel. At fast tempos the MD-7 plays less swing than you set. On the MD-7, C♯ turns it down and D♯ turns it up.',
       },
       bendSprings: 'It returns to centre when you let go or move to another control.',
       cantSwitch:
@@ -2129,6 +2132,7 @@ const enGB = {
       pattern: 'Pattern',
       playing: 'Play',
       tempo: 'Tempo',
+      swing: 'Swing',
       sound: 'Sound',
       volume: 'Volume',
       pan: 'Pan',

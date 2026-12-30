@@ -76,20 +76,23 @@ export default {
         'free-play':
           'Arraste um controle para cima ou para baixo, escolha outro som ou uma oitava. Seu MD-7 também muda.',
         'drum-looper':
-          'Clique em um quadrado para pôr ou tirar uma batida, arraste o andamento para cima ou para baixo, ou clique em Tocar ou Pausar. Clique no nome de uma peça de bateria para mudar o som dela. Seu MD-7 também muda.',
+          'Clique nos quadrados para pôr ou tirar batidas, arraste o andamento ou clique em uma peça.',
         midi: 'Clique em uma linha para mudá-la. Seu MD-7 também muda.',
         settings:
           'Clique em USB-Audio ou Dual Out para ligar ou desligar, ou arraste LED Bright para cima ou para baixo. As outras linhas são alteradas no MD-7.',
       },
       looper: {
         soundKept:
-          'O MD-7 manteve o som que tinha. Feche o menu de sons dele se estiver aberto e confira se o sample está no cartão.',
+          'O MD-7 manteve o som. Feche o menu de sons dele e confira se o sample está no cartão.',
         play: 'Tocar',
         pause: 'Pausar',
         voice: '{{number}}. {{name}}',
         step: '{{number}}. {{name}}, passo {{step}}',
         builtIn: 'Bateria interna',
         keys: 'As setas movem entre passos e peças de bateria.',
+        swingAbout: 'Sobre o swing',
+        swingHelp:
+          'Atrasa um passo a cada dois em todas as peças da bateria. 50% é reto e 67% soa como tercina. Em andamentos rápidos, o MD-7 aplica menos swing do que você ajustou. No MD-7, C♯ diminui e D♯ aumenta.',
       },
       bendSprings: 'Volta ao centro quando você solta ou passa para outro controle.',
       cantSwitch:
@@ -2180,6 +2183,7 @@ export default {
       pattern: 'Padrão',
       playing: 'Tocar',
       tempo: 'Andamento',
+      swing: 'Swing',
       sound: 'Som',
       volume: 'Volume',
       pan: 'Panorâmica',

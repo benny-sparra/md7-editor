@@ -968,6 +968,7 @@ describe('accessibility', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'MD-7 Screen' }))
     const guide = await screen.findByRole('complementary', { name: 'MD-7 Screen' })
     await within(guide).findByRole('group', { name: '1. Kick' }, { timeout: 5000 })
+    within(guide).getByRole('slider', { name: 'Swing' })
     await expectNoAxeViolations()
   })
 

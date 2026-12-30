@@ -76,20 +76,23 @@ export default {
         'free-play':
           'Zieh einen Regler nach oben oder unten, wähle einen anderen Sound oder eine Oktave. Dein MD-7 ändert sich mit.',
         'drum-looper':
-          'Klicke ein Feld an, um einen Schlag zu setzen oder zu entfernen, zieh das Tempo nach oben oder unten oder klicke auf Start oder Pause. Klicke den Namen einer Drum an, um ihren Klang zu ändern. Dein MD-7 ändert sich mit.',
+          'Klicke Felder für Schläge an, zieh das Tempo oder klicke zum Bearbeiten auf eine Drum.',
         midi: 'Klicke eine Zeile an, um sie zu ändern. Dein MD-7 ändert sich mit.',
         settings:
           'Klicke USB-Audio oder Dual Out an, um es umzuschalten, oder zieh LED Bright nach oben oder unten. Die anderen Zeilen änderst du am MD-7.',
       },
       looper: {
         soundKept:
-          'Der MD-7 hat seinen Sound behalten. Schließe sein Sound-Menü, falls es offen ist, und prüfe, ob das Sample auf seiner Karte ist.',
+          'Der MD-7 behielt seinen Sound. Schließe sein Sound-Menü und prüfe das Sample auf der Karte.',
         play: 'Start',
         pause: 'Pause',
         voice: '{{number}}. {{name}}',
         step: '{{number}}. {{name}}, Step {{step}}',
         builtIn: 'Eingebaute Drums',
         keys: 'Mit den Pfeiltasten wechselst du zwischen Steps und Drums.',
+        swingAbout: 'Über Swing',
+        swingHelp:
+          'Spielt bei allen Drums jeden zweiten Step verspätet. 50 % ist gerade, 67 % klingt triolisch. Bei hohem Tempo spielt der MD-7 weniger Swing, als eingestellt ist. Am MD-7 verringert C♯ den Swing und D♯ erhöht ihn.',
       },
       bendSprings:
         'Kehrt zur Mitte zurück, wenn du loslässt oder zu einem anderen Bedienelement wechselst.',
@@ -2201,6 +2204,7 @@ export default {
       pattern: 'Pattern',
       playing: 'Start',
       tempo: 'Tempo',
+      swing: 'Swing',
       sound: 'Sound',
       volume: 'Lautstärke',
       pan: 'Panorama',

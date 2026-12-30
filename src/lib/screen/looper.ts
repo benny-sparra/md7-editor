@@ -11,6 +11,8 @@ const STEPS = 16
 export interface LooperRow {
   /** The drum's name as the MD-7 shows it, which may be cut short. */
   name: string
+  /** The colour it shows the name and hits in, `rrggbb`. */
+  colour: string
   /** The space the name has, up to the first step. */
   voice: GuideBox
   steps: GuideBox[]
@@ -43,7 +45,14 @@ export function findLooperRows({ nodes }: ScreenTree): LooperRow[] | null {
       .map(boxOf)
     if (steps.length !== STEPS) return []
     const whole = boxOf(row)
-    return [{ name: label.text.trim(), voice: { ...whole, width: steps[0].x - whole.x }, steps }]
+    return [
+      {
+        name: label.text.trim(),
+        colour: label.textColour,
+        voice: { ...whole, width: steps[0].x - whole.x },
+        steps,
+      },
+    ]
   })
   return rows.length === VOICES ? rows.sort((a, b) => a.voice.y - b.voice.y) : null
 }

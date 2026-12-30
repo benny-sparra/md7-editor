@@ -1,10 +1,10 @@
 /**
  * The MD-7's Drum Looper page, live: a button over each step of each voice, the tempo and
- * play/pause. Choosing a voice by its name shows its sound, volume, pan and pitch under the
- * picture, as the page itself has no room for them. The step the MD-7 is on follows its disc, so it
- * is only pictured.
+ * play/pause. Under the picture, as the page itself has no room for them, are the sound, volume, pan
+ * and pitch of the voice chosen by its name, and the whole loop's swing. The step the MD-7 is on
+ * follows its disc, so it is only pictured.
  */
-import { memo, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { memo, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { MonitorState } from '@/hooks/use-monitor'
@@ -24,6 +24,7 @@ import { GUIDE_NOTES, findGuideBoxes } from '@/lib/screen/guide'
 import { findLooperRows, type LooperRow } from '@/lib/screen/looper'
 import { tKey } from '@/components/messages'
 import { inputClass } from '@/components/ui/controls'
+import { InfoTip } from '@/components/ui/info-tip'
 import { Knob } from '@/components/ui/knob'
 import { cn } from '@/lib/utils'
 import {
@@ -167,16 +168,19 @@ function VoiceSound({
   )
 }
 
-function VoiceKnob({
+function LabelledKnob({
   def,
   value,
   middle = 0,
+  tip,
   set,
 }: {
   def: ParamDef
   value: number
   /** The value the knob lights from, either side. */
   middle?: number
+  /** A note on what it does, beside its name. */
+  tip?: ReactNode
   set: SetParam
 }) {
   const { t } = useTranslation()
@@ -184,9 +188,12 @@ function VoiceKnob({
   const text = useValueText(def, value)
   return (
     <div className="flex w-20 flex-col items-center gap-1 text-center text-sm">
-      <label htmlFor={id} className="text-heading">
-        {tKey(t, def.labelKey)}
-      </label>
+      <div className="flex items-center">
+        <label htmlFor={id} className="text-heading">
+          {tKey(t, def.labelKey)}
+        </label>
+        {tip}
+      </div>
       <Knob
         id={id}
         size={48}
@@ -203,15 +210,18 @@ function VoiceKnob({
   )
 }
 
-/** The chosen voice's sound and mix. */
+/** The chosen voice's sound and mix, laid out in the row it is given so the swing can follow on. */
 function VoiceSettings({
   name,
+  colour,
   voice: { sound, volume, pan, pitch },
   values,
   slots,
   set,
 }: {
   name: string
+  /** The drum's colour in the picture, `rrggbb`. */
+  colour: string
   voice: LooperVoice
   values: Values
   slots: readonly SlotRecord[]
@@ -220,27 +230,30 @@ function VoiceSettings({
   const headingId = useId()
   const plays = values.get(sound.id)
   return (
-    <div role="group" aria-labelledby={headingId} className="mt-2 flex flex-col gap-2">
-      <h3 id={headingId} className="text-sm font-medium text-heading">
+    <div role="group" aria-labelledby={headingId} className="contents">
+      {/* Raised where it is too dark to read here, as LoTom's violet is; the hue stays. */}
+      <h3
+        id={headingId}
+        style={{ color: `oklch(from #${colour} max(l, 0.65) c h)` }}
+        className="w-full text-sm font-medium text-heading"
+      >
         {name}
       </h3>
-      <div className="flex flex-wrap items-start gap-4">
-        {plays !== undefined && <VoiceSound def={sound} value={plays} slots={slots} set={set} />}
-        {[volume, pan, pitch].map((def) => {
-          const value = values.get(def.id)
-          return (
-            value !== undefined && (
-              <VoiceKnob
-                key={def.id}
-                def={def}
-                value={value}
-                middle={def === pan ? PAN_CENTRE : 0}
-                set={set}
-              />
-            )
+      {plays !== undefined && <VoiceSound def={sound} value={plays} slots={slots} set={set} />}
+      {[volume, pan, pitch].map((def) => {
+        const value = values.get(def.id)
+        return (
+          value !== undefined && (
+            <LabelledKnob
+              key={def.id}
+              def={def}
+              value={value}
+              middle={def === pan ? PAN_CENTRE : 0}
+              set={set}
+            />
           )
-        })}
-      </div>
+        )
+      })}
     </div>
   )
 }
@@ -266,6 +279,7 @@ export function DrumLooperScreen({
   const boxes = findGuideBoxes(picture.tree, GUIDE_NOTES['drum-looper'])
   const tempo = values.get(LOOPER.tempo.id)
   const playing = values.get(LOOPER.playing.id)
+  const swing = values.get(LOOPER.swing.id)
   const tempoBox = boxes.get('tempo')
   const stateBox = boxes.get('state')
   const nameOf = (voice: number) =>
@@ -281,6 +295,7 @@ export function DrumLooperScreen({
         params={LOOPER_PARAMS}
         hint={values.size > 0 ? t('screen.live.controls.drum-looper') : null}
         note={soundKept ? t('screen.live.looper.soundKept') : null}
+        room="min-h-10 sm:min-h-5"
       >
         {tempoBox && tempo !== undefined && (
           <DialSpot
@@ -326,13 +341,29 @@ export function DrumLooperScreen({
         )}
       </LiveControls>
       {status === 'ready' && rows && values.size > 0 && (
-        <VoiceSettings
-          name={nameOf(chosen)}
-          voice={LOOPER.voices[chosen]}
-          values={values}
-          slots={slots}
-          set={set}
-        />
+        <div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-2">
+          <VoiceSettings
+            name={nameOf(chosen)}
+            colour={rows[chosen].colour}
+            voice={LOOPER.voices[chosen]}
+            values={values}
+            slots={slots}
+            set={set}
+          />
+          {/* The whole loop's, so outside the voice's group. */}
+          {swing !== undefined && (
+            <LabelledKnob
+              def={LOOPER.swing}
+              value={swing}
+              tip={
+                <InfoTip label={t('screen.live.looper.swingAbout')} className="-my-0.5">
+                  {t('screen.live.looper.swingHelp')}
+                </InfoTip>
+              }
+              set={set}
+            />
+          )}
+        </div>
       )}
     </>
   )

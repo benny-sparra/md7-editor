@@ -8,6 +8,7 @@ import { DeviceProvider } from '@/lib/device/device-provider'
 import { giveCard } from '@/lib/device/virtual-md7-card'
 import { demoTree, drumLooperTree, midiTree, sequencerTree, settingsTree } from '@/lib/screen/demo'
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '@/lib/screen/tree'
+import type { FakeMd7Options } from '@/lib/sysex/fake-md7'
 import '@/test/all-screens'
 
 const putImageData = vi.fn()
@@ -39,10 +40,14 @@ afterEach(() => {
 })
 
 /** The app with the MD-7 Screen open and a virtual MD-7 whose firmware has `capabilities`. */
-async function openScreen(capabilities = 31, screenObjects = false, looperPage = true) {
+async function openScreen(
+  capabilities = 31,
+  screenObjects = false,
+  looper: Pick<FakeMd7Options, 'looperPage' | 'looperSwing'> = {},
+) {
   window.history.replaceState(null, '', '/kit')
   const device = fakeDevice()
-  const unit = giveCard(device.md7, { capabilities, screenObjects, looperPage })
+  const unit = giveCard(device.md7, { capabilities, screenObjects, ...looper })
   unit.showScreen({
     mode: 0,
     page: 1,
@@ -429,8 +434,8 @@ describe('the rows of the live MIDI / USB and Settings pages', () => {
 describe('the live Drum Looper page', () => {
   beforeEach(() => localStorage.setItem('md7.screenHelp', 'off'))
 
-  async function openLooper(looperPage = true) {
-    const opened = await openScreen(63, true, looperPage)
+  async function openLooper(looper?: Parameters<typeof openScreen>[2]) {
+    const opened = await openScreen(63, true, looper)
     const { unit, guide, picture } = opened
     act(() => unit.showScreen({ mode: 2, page: 6, text: 'LOOPER', tree: drumLooperTree() }))
     await picture('Your MD-7’s screen: Looper, looper')
@@ -505,6 +510,34 @@ describe('the live Drum Looper page', () => {
     await waitFor(() => expect(unit.params.get('looperTempo')).toBe(174))
   })
 
+  it('sets the swing, follows the MD-7’s own keys and says what it does', async () => {
+    const { unit, user, guide } = await openLooper()
+    const swing = await within(guide).findByRole<HTMLInputElement>('slider', { name: 'Swing' })
+    expect([swing.min, swing.max, swing.value]).toEqual(['50', '75', '50'])
+    fireEvent.change(swing, { target: { value: '66' } })
+    await waitFor(() => expect(unit.params.get('looperSwing')).toBe(66))
+    expect(swing.getAttribute('aria-valuetext')).toMatch(/^66\s?%$/)
+
+    act(() => unit.turn('looperSwing', 68))
+    await waitFor(() => expect(swing.value).toBe('68'))
+
+    await user.click(within(guide).getByRole('button', { name: 'About swing' }))
+    within(guide).getByText(/67% is a triplet feel/)
+
+    // It is the whole loop's, so it isn't among the chosen drum's settings.
+    const kick = within(guide).getByRole('group', { name: '1. Kick' })
+    within(kick).getByRole('slider', { name: 'Volume' })
+    expect(within(kick).queryByRole('slider', { name: 'Swing' })).toBeNull()
+  })
+
+  it('has no swing on firmware from before it, and everything else', async () => {
+    const { guide, step } = await openLooper({ looperSwing: false })
+    await step('1. Kick, step 1')
+    within(guide).getByRole('slider', { name: 'Tempo' })
+    within(guide).getByRole('combobox', { name: 'Sound' })
+    expect(within(guide).queryByRole('slider', { name: 'Swing' })).toBeNull()
+  })
+
   it('changes the sound and mix of the voice whose name is chosen', async () => {
     const { unit, user, guide } = await openLooper()
     const voices = await within(guide).findByRole('radiogroup', { name: 'Voices' })
@@ -540,13 +573,14 @@ describe('the live Drum Looper page', () => {
   })
 
   it('is only to look at on firmware that can’t share it', async () => {
-    const { unit, guide } = await openLooper(false)
+    const { unit, guide } = await openLooper({ looperPage: false })
     const dumps = () => unit.requests.filter((request) => request.command === 'paramDump')
     await waitFor(() => expect(dumps().some((dump) => dump.data.page === 4)).toBe(true))
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
-    expect(within(guide).queryByText(/Click a square/)).toBeNull()
+    expect(within(guide).queryByText(/Click squares/)).toBeNull()
     expect(within(guide).queryByRole('button', { name: /step/ })).toBeNull()
     expect(within(guide).queryByRole('button', { name: 'Play' })).toBeNull()
     expect(within(guide).queryByRole('combobox', { name: 'Sound' })).toBeNull()
+    expect(within(guide).queryByRole('slider', { name: 'Swing' })).toBeNull()
   })
 })

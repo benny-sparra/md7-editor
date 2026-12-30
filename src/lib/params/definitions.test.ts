@@ -187,6 +187,7 @@ describe('definitions', () => {
       ...run(25, 7, 'looperVolume', 0, 127),
       ...run(32, 7, 'looperPan', 0, 127),
       ...run(39, 7, 'looperPitch', -12, 12),
+      [46, 'looperSwing', 50, 75],
     ])
   })
 
