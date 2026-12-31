@@ -15,6 +15,14 @@ export default {
       body: 'Puede que el editor se haya actualizado desde que abriste esta página. Tus sets y tus samples están a salvo. Recarga la página para continuar.',
       reload: 'Recargar',
     },
+    update: {
+      ready: 'Hay una nueva versión del editor lista',
+      body: 'Al cargarla se recarga esta página. Antes se guarda tu set, pero deja que termine cualquier importación o copia en curso.',
+      load: 'Cargar la nueva versión',
+      outdatedTitle: 'Esta pestaña está desactualizada',
+      outdatedBody:
+        'El editor se ha actualizado en otra pestaña, así que esta ya no puede guardar cambios. Si está copiando a una tarjeta o al MD-7, deja que termine y luego recarga.',
+    },
     deviceToggle: 'MD-7 virtual',
     editorSettings: 'Ajustes del editor',
     dragWindow: 'Arrastra para mover',
@@ -551,6 +559,14 @@ export default {
     countVisits: 'Contar mis visitas',
     visitsHelp:
       'Las páginas vistas, anónimas, muestran qué pantallas se usan. Tus archivos nunca se envían.',
+    offline: 'Uso sin conexión',
+    offlineStatus: {
+      saving: 'Guardando el editor en este ordenador…',
+      ready:
+        'El editor se abre sin conexión. Los patches también suenan en el navegador, una vez que hayas reproducido uno con conexión.',
+      failed:
+        'No se ha podido guardar el editor en este ordenador, así que necesita conexión. Lo intentará de nuevo la próxima vez que lo abras.',
+    },
   },
   workspaceBackup: {
     help: 'Un solo archivo con todos los samples, sets, etiquetas y sonidos editados, para guardarlo en un lugar seguro o abrirlo en otro navegador.',

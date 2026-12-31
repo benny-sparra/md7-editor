@@ -190,6 +190,21 @@ export const MIGRATIONS: readonly Migration[] = [
   },
 ]
 
+let outdated = false
+const outdatedListeners = new Set<() => void>()
+
+/**
+ * Whether a newer version of the editor, in another tab, has upgraded the database since this page
+ * opened it. This page can then no longer read or save anything there until it is reloaded.
+ */
+export const databaseOutdated = {
+  get: () => outdated,
+  subscribe: (listener: () => void) => {
+    outdatedListeners.add(listener)
+    return () => void outdatedListeners.delete(listener)
+  },
+}
+
 /**
  * Opens (creating or upgrading) the workspace database. `migrations` and `name` are for tests;
  * the version is always the number of migrations. `onClose` is told when the connection closes
@@ -206,9 +221,13 @@ export function openWorkspaceDb(
       }
     },
     // Another tab wants a newer schema: let it, rather than block it until this tab closes.
-    blocking(_currentVersion, _blockedVersion, event) {
+    blocking(_currentVersion, blockedVersion, event) {
       ;(event.target as IDBDatabase).close()
       options.onClose?.()
+      // No version means the database is being deleted, and will be made afresh.
+      if (blockedVersion === null) return
+      outdated = true
+      outdatedListeners.forEach((listener) => listener())
     },
     // The browser closed it, as when the user clears the site's data.
     terminated() {

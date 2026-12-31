@@ -15,6 +15,14 @@ export default {
       body: 'L’éditeur a peut-être été mis à jour depuis l’ouverture de cette page. Vos sets et vos samples sont en sécurité. Rechargez la page pour continuer.',
       reload: 'Recharger',
     },
+    update: {
+      ready: 'Une nouvelle version de l’éditeur est prête',
+      body: 'La charger recharge cette page. Votre set est d’abord enregistré, mais laissez se terminer une importation ou une copie en cours.',
+      load: 'Charger la nouvelle version',
+      outdatedTitle: 'Cet onglet n’est plus à jour',
+      outdatedBody:
+        'L’éditeur a été mis à jour dans un autre onglet : celui-ci ne peut plus enregistrer de modifications. S’il copie vers une carte ou le MD-7, laissez la copie se terminer, puis rechargez.',
+    },
     deviceToggle: 'MD-7 virtuel',
     editorSettings: 'Réglages de l’éditeur',
     dragWindow: 'Glisser pour déplacer',
@@ -556,6 +564,14 @@ export default {
     countVisits: 'Compter mes visites',
     visitsHelp:
       'Des pages vues anonymes montrent quels écrans sont utilisés. Vos fichiers ne sont jamais envoyés.',
+    offline: 'Utilisation hors ligne',
+    offlineStatus: {
+      saving: 'Enregistrement de l’éditeur sur cet ordinateur…',
+      ready:
+        'L’éditeur s’ouvre sans connexion. Les patches se jouent aussi dans le navigateur, une fois que vous en avez joué un en ligne.',
+      failed:
+        'L’éditeur n’a pas pu être enregistré sur cet ordinateur : il lui faut une connexion. Il réessaiera à la prochaine ouverture.',
+    },
   },
   workspaceBackup: {
     help: 'Un seul fichier avec tous les samples, sets, tags et sons modifiés, à garder en lieu sûr ou à ouvrir dans un autre navigateur.',

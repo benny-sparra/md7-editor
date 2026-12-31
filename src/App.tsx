@@ -20,6 +20,7 @@ import {
   SoundDesignWindow,
 } from '@/components/shell/screens'
 import { UnsupportedNotice } from '@/components/shell/unsupported-notice'
+import { UpdateNotice } from '@/components/shell/update-notice'
 import { VirtualMd7Panel } from '@/components/shell/virtual-md7-panel'
 import { ScreenLoading } from '@/components/shell/screen-loading'
 import { cn } from '@/lib/utils'
@@ -192,6 +193,7 @@ export default function App() {
         </Toast>
       )}
       <FirmwareToast monitor={monitor.state} />
+      <UpdateNotice flush={set.actions.flush} />
       <div className="flex min-h-screen flex-col">
         <a
           href="#main"

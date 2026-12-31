@@ -15,6 +15,14 @@ export default {
       body: 'Der Editor wurde vielleicht aktualisiert, seit du diese Seite geöffnet hast. Deine Sets und Samples sind sicher. Lade die Seite neu, um weiterzumachen.',
       reload: 'Neu laden',
     },
+    update: {
+      ready: 'Eine neue Version des Editors ist bereit',
+      body: 'Zum Laden wird diese Seite neu geladen. Dein Set wird vorher gespeichert, aber warte, bis ein laufender Import oder Kopiervorgang fertig ist.',
+      load: 'Neue Version laden',
+      outdatedTitle: 'Dieser Tab ist veraltet',
+      outdatedBody:
+        'Der Editor wurde in einem anderen Tab aktualisiert, deshalb kann dieser keine Änderungen mehr speichern. Wenn er gerade auf eine Karte oder den MD-7 kopiert, warte, bis das fertig ist, und lade dann neu.',
+    },
     deviceToggle: 'Virtueller MD-7',
     editorSettings: 'Editor-Einstellungen',
     dragWindow: 'Zum Verschieben ziehen',
@@ -549,6 +557,14 @@ export default {
     countVisits: 'Meine Besuche zählen',
     visitsHelp:
       'Anonyme Seitenaufrufe zeigen, welche Ansichten genutzt werden. Deine Dateien werden nie gesendet.',
+    offline: 'Offline-Nutzung',
+    offlineStatus: {
+      saving: 'Der Editor wird auf diesem Computer gespeichert…',
+      ready:
+        'Der Editor öffnet sich auch ohne Verbindung. Patches klingen im Browser ebenfalls, sobald du einmal online einen abgespielt hast.',
+      failed:
+        'Der Editor konnte nicht auf diesem Computer gespeichert werden und braucht deshalb eine Verbindung. Beim nächsten Öffnen versucht er es erneut.',
+    },
   },
   workspaceBackup: {
     help: 'Eine Datei mit allen Samples, Sets, Tags und bearbeiteten Sounds, zum Aufbewahren oder zum Öffnen in einem anderen Browser.',

@@ -24,7 +24,7 @@ const expectedPolicy = {
   'img-src': ["'self'", 'data:'],
   'font-src': ["'self'"],
   'media-src': ["'self'"],
-  'worker-src': ["'none'"],
+  'worker-src': ["'self'"],
   'upgrade-insecure-requests': [],
 }
 
@@ -66,7 +66,8 @@ function parsePolicy(value: string) {
   )
 }
 
-const everyRoute = parseHeaders(headers).get('/*') ?? new Map<string, string>()
+const rules = parseHeaders(headers)
+const everyRoute = rules.get('/*') ?? new Map<string, string>()
 const policy = parsePolicy(everyRoute.get('Content-Security-Policy') ?? '')
 const allowed = (directive: keyof typeof expectedPolicy) =>
   policy[directive] ?? policy['default-src'] ?? []
@@ -82,6 +83,10 @@ describe('security headers', () => {
 
   it('sends the expected Content Security Policy', () => {
     expect(policy).toEqual(expectedPolicy)
+  })
+
+  it('has browsers ask for the service worker every time, so they see a new one', () => {
+    expect(Object.fromEntries(rules.get('/sw.js') ?? [])).toEqual({ 'Cache-Control': 'no-cache' })
   })
 
   it('loads nothing from index.html that the policy blocks', () => {

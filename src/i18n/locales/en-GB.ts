@@ -16,6 +16,14 @@ const enGB = {
       body: 'The editor may have been updated since you opened this page. Your sets and samples are safe. Reload to carry on.',
       reload: 'Reload',
     },
+    update: {
+      ready: 'A new version of the editor is ready',
+      body: 'Loading it reloads this page. Your set is saved first, but let an import or copy that’s running finish.',
+      load: 'Load new version',
+      outdatedTitle: 'This tab is out of date',
+      outdatedBody:
+        'The editor was updated in another tab, so this one can’t save changes any more. If it’s copying to a card or the MD-7, let that finish, then reload.',
+    },
     deviceToggle: 'Virtual MD-7',
     editorSettings: 'Editor settings',
     dragWindow: 'Drag to move',
@@ -527,6 +535,14 @@ const enGB = {
     visits: 'Visits',
     countVisits: 'Count my visits',
     visitsHelp: 'Anonymous page views show which screens are used. Your files are never sent.',
+    offline: 'Offline use',
+    offlineStatus: {
+      saving: 'Saving the editor to this computer…',
+      ready:
+        'The editor opens without a connection. Patches play in the browser too, once you’ve played one online.',
+      failed:
+        'The editor couldn’t be saved to this computer, so it needs a connection. It tries again next time you open it.',
+    },
   },
   workspaceBackup: {
     help: 'One file with every sample, set, tag and patch edit, to keep safe or open in another browser.',

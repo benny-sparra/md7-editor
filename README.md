@@ -38,6 +38,8 @@ faking it.
 - **MD-7 Screen:** see each of the MD-7's modes as its own screen shows them, live from a connected
   MD-7 or as a guide without one.
 - **MIDI log:** see every message the MD-7 sends.
+- **Offline:** after one visit the editor opens with no internet connection, and Chrome and Edge
+  can install it as an app from the address bar.
 
 The card reader and writer are tested against the MD-7 firmware's own code, so what the editor shows
 is what the device will do. [conformance/README.md](conformance/README.md) explains how.

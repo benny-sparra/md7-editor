@@ -10,15 +10,22 @@ import { DeviceProvider } from '@/lib/device/device-provider'
 import { MidiAccessError } from '@/lib/midi/midi-access'
 import { HeaderMidiStatus } from '@/components/shell/header-midi-status'
 import { SettingsMenu } from '@/components/shell/settings-menu'
+import { offline } from '@/lib/offline/app-worker'
 
 afterEach(() => {
   cleanup()
   vi.unstubAllEnvs()
+  vi.restoreAllMocks()
   localStorage.clear()
 })
 
 const card = { state: { status: 'closed' } } as unknown as CardController
-const set = {} as SetController
+const flush = vi.fn(async () => true)
+const set = { actions: { flush } } as unknown as SetController
+
+// Kept the same between renders, as the store's own state is.
+const READY = { status: 'ready', update: 'none' } as const
+const WAITING = { status: 'ready', update: 'waiting' } as const
 
 function Shell() {
   const monitor = useMonitor({ autoConnect: false })
@@ -87,5 +94,37 @@ describe('SettingsMenu visits', () => {
     vi.stubEnv('VITE_CF_BEACON_TOKEN', '')
     open()
     expect(screen.queryByRole('region', { name: 'Visits' })).toBeNull()
+  })
+})
+
+describe('SettingsMenu offline use', () => {
+  const open = () =>
+    render(
+      <DeviceProvider device={fakeDevice()}>
+        <Shell />
+      </DeviceProvider>,
+    )
+  const region = () => screen.queryByRole('region', { name: 'Offline use' })
+
+  it('says nothing where there is no worker, such as the dev server', () => {
+    open()
+    expect(region()).toBeNull()
+  })
+
+  it('says the editor is ready to open offline', () => {
+    vi.spyOn(offline, 'getState').mockReturnValue(READY)
+    open()
+    expect(region()!.textContent).toContain('The editor opens without a connection.')
+    expect(within(region()!).queryByRole('button')).toBeNull()
+  })
+
+  it('still offers a new version once its toast is gone', async () => {
+    vi.spyOn(offline, 'getState').mockReturnValue(WAITING)
+    const load = vi.spyOn(offline, 'load').mockResolvedValue()
+    open()
+    within(region()!).getByRole('button', { name: 'Load new version' }).focus()
+    await userEvent.setup().keyboard('{Enter}')
+    expect(flush).toHaveBeenCalled()
+    expect(load).toHaveBeenCalled()
   })
 })

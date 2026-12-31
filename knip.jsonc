@@ -2,10 +2,13 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "src/main.tsx",
+    "src/service-worker.ts",
     "src/prerender.tsx",
     "src/**/*.test.{ts,tsx}",
     "vite.config.ts",
     "e2e/**/*.e2e.ts",
+    // Named on a command line in e2e/support/site.ts.
+    "e2e/support/next-version.config.ts",
   ],
   "project": ["src/**/*.{ts,tsx}", "vite.config.ts", "scripts/**/*.{ts,mjs}", "e2e/**/*.ts"],
   "ignoreDependencies": [

@@ -24,10 +24,17 @@ screen you open, it receives:
 - your browser and operating system, their versions, and how much memory the page uses;
 - your IP address, as any web request carries. Cloudflare reports the country.
 
-It sets no cookies and stores nothing in your browser. The editor adds no events of its own, and
+The counting sets no cookies and stores nothing in your browser. The editor adds no events of its own, and
 file, sample, set and MIDI device names are never sent.
 
-## Turning it off
+## Offline use
+
+Your browser keeps a copy of the editor's own files, so it opens with no connection. That copy holds
+nothing of yours, and nothing about you is sent to make it. With a connection, the browser asks the
+site whether there is a newer version. Pages opened without a connection aren't counted, then or
+later.
+
+## Turning page views off
 
 Open the editor's **Settings** and switch off **Count my visits**. It stops at once, and the browser
 remembers your choice for later visits. If your browser has Do Not Track on, it starts switched off.
