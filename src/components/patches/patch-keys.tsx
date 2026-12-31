@@ -268,6 +268,12 @@ export function OctaveButton({
   )
 }
 
+/** What says where patches play, and which version of them. */
+export function previewNoteKey(output: PatchOutput, onMd7: boolean) {
+  if (!onMd7) return 'patches.previewNote'
+  return output.live ? 'patches.previewNoteLive' : 'patches.previewNoteMd7'
+}
+
 /** Chooses between the browser and a connected MD-7; nothing with no MD-7 to choose. */
 export function OutputSwitch({ output }: { output: PatchOutput }) {
   const { t } = useTranslation()
@@ -284,7 +290,7 @@ export function OutputSwitch({ output }: { output: PatchOutput }) {
         onChange={output.setOutput}
       />
       <InfoTip hover label={t('patches.keyboard.outputInfo')}>
-        {t(output.toMd7 ? 'patches.previewNoteMd7' : 'patches.previewNote')}
+        {t(previewNoteKey(output, output.toMd7))}
       </InfoTip>
     </div>
   )

@@ -1787,6 +1787,8 @@ export default {
       '„Abspielen“ und die Klaviatur spielen einen Sound in deinem Browser so, wie AMY, die Synth-Engine des MD-7, ihn spielt. Es ist keine Aufnahme des MD-7.',
     previewNoteMd7:
       '„Abspielen“ und die Tasten spielen einen Sound auf dem MD-7, der dafür in Free Play sein muss. Er spielt die Bearbeitungen, die auf seiner Karte gespeichert sind; neuere und Samples hörst du nur im Browser.',
+    previewNoteLive:
+      '„Abspielen“ und die Tasten spielen einen Sound auf dem MD-7, der dafür in Free Play sein muss. Deine Bearbeitungen klingen dort sofort; damit sie auf dem MD-7 bleiben, speichere sie auf seiner Karte. Samples hörst du nur im Browser.',
     synthLoading: 'Synth wird geladen…',
     now: {
       number: 'Nr. {{number}}',
@@ -1832,7 +1834,7 @@ export default {
     yours: {
       about: 'Über deine Version von {{name}}',
       edited:
-        'Deine Version dieses Sounds, in diesem Browser gespeichert. Um sie auf dem MD-7 zu spielen, nutze „Änderungen auf SD-Karte“ über der Liste.',
+        'Deine Version dieses Sounds, in diesem Browser gespeichert. Um sie auf dem MD-7 zu behalten, nutze „Änderungen auf SD-Karte“ über der Liste.',
       reset: 'Auf Werkseinstellung',
       resetTitle: '{{name}} zurücksetzen?',
       resetBody:

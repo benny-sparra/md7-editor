@@ -447,6 +447,8 @@ describe('accessibility', () => {
 
   it('has no axe violations while a patch’s synth loads, plays and fails', async () => {
     const device = withCard()
+    // Patches play on an MD-7 while there is one.
+    device.md7.disconnect()
     device.synth.slow = true
     await renderApp(device, 'patches')
     const user = userEvent.setup()

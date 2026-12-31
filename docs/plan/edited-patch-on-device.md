@@ -1,8 +1,11 @@
 # Playing edited patches on the MD-7
 
-Status: built 2026-12-20, not yet tried on a unit. The editor side is in this repository. The
-firmware side is the branch `claude/patch-edits-card` of `md7_sound_engine_amy`; until the owner
-merges and releases it, the MD-7 ignores the file and plays its factory patches.
+Status: built 2026-12-20; playing edits while they're made was added 2026-12-31. Checks 1, 2, 5, 6,
+7 and 10 below passed on a unit 2026-12-31; 3, 4, 8 and 9 are still to do. The editor side is in this
+repository. The firmware side is `md7_sound_engine_amy`: reading the file is on its branch
+`claude/patch-edits-card`, and playing edits as they're made isn't published yet. Until the owner
+merges and releases both, the MD-7 ignores the file and plays its factory patches, and the editor
+plays a patch being edited in the browser.
 
 ## 1. What it does
 
@@ -27,6 +30,21 @@ The file's format and the rules a patch must pass are in the engine's `doc/patch
 
 Bit 6 of the capabilities in `HELLO` says the firmware reads the file. Over USB the editor warns
 when it's missing. A card opened as a folder can't say, so the dialog always mentions the firmware.
+
+### While editing
+
+With an MD-7 on USB, the editor also sends the patch being edited to the MD-7's memory, so its own
+keys, the on-screen ones and the computer keyboard play the edit at once. Nothing is written to the
+card.
+
+| Step                                                                                         | Where                                                         |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| The chosen patch goes over as `PATCH_EDIT`, again 80 ms after a change rests, latest winning | `src/hooks/use-md7-notes.ts`, `src/lib/patches/live-patch.ts` |
+| The text is put together and checked by the same rules as the file                           | engine `main/patch_live.c`, `main/patch_text.c`               |
+| It stands in for the card's version until another is sent, a sync ends or power goes         | engine `main/patch_edits.c`                                   |
+
+Bit 7 of the capabilities says the firmware can. Without it, a patch being edited plays in the
+browser.
 
 ## 3. Choices
 
@@ -57,12 +75,14 @@ Flash only the sound engine board. Then, with a few Juno-106 and DX7 patches edi
 8. Stop all notes, and leave Free Play and come back, with an edited patch chosen.
 9. Damage one line of `patches.txt` by hand. Only that patch goes back to the factory sound.
 
+10. With the editor connected, change a control and play the MD-7's keys: the edit is heard without
+    saving. Switch off and on without saving, and the card's version is back.
+
 Free Play's own filter and envelope controls still sit on top of every patch once touched, so an
 edited filter may not be heard after the MD-7's cutoff has been moved.
 
 ## 5. Later, if wanted
 
-- Hear an edit on the MD-7 while a control moves, with a SysEx command that shares this checker.
 - Show on the MD-7's screen that a patch is edited, or give edits names and numbers of their own.
   Both need the display firmware.
 - Bring edits from a card back into the editor. The file would also need the Juno or DX7 bytes, as

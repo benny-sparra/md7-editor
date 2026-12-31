@@ -218,11 +218,9 @@ test('switches the keys between the browser and a connected MD-7', async ({ page
   await page.getByRole('link', { name: 'Synth' }).click()
   const browser = page.getByRole('radio', { name: 'Browser' })
   const md7 = page.getByRole('radio', { name: 'MD-7' })
-  await expect(browser).toBeChecked()
-
-  await browser.focus()
-  await page.keyboard.press('ArrowRight')
   await expect(md7).toBeChecked()
+
+  await md7.focus()
   // The computer keys play with focus on the switch.
   const key = page.getByRole('button', { name: 'Key C4', exact: true })
   await page.keyboard.down('a')

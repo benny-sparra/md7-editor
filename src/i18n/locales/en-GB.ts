@@ -1733,6 +1733,8 @@ const enGB = {
       'Play and the keyboard sound a patch in your browser, as AMY, the MD-7’s synth engine, plays it. It isn’t a recording of the MD-7.',
     previewNoteMd7:
       'Play and the keys sound a patch on the MD-7, which needs to be in Free Play. It plays the edits saved on its card; newer ones, and samples, are heard only in the browser.',
+    previewNoteLive:
+      'Play and the keys sound a patch on the MD-7, which needs to be in Free Play. Your edits play there as you make them; to keep them on the MD-7, save them to its card. Samples are heard only in the browser.',
     synthLoading: 'Loading the synth…',
     /** The chosen patch, over the list. */
     now: {
@@ -1776,7 +1778,7 @@ const enGB = {
     yours: {
       about: 'About your version of {{name}}',
       edited:
-        'Your version of this patch, saved in this browser. To play it on the MD-7, use Save edits to SD card, above the list.',
+        'Your version of this patch, saved in this browser. To keep it on the MD-7, use Save edits to SD card, above the list.',
       reset: 'Reset to factory',
       resetTitle: 'Reset {{name}}?',
       resetBody: 'This deletes your version of the patch and goes back to the factory settings.',

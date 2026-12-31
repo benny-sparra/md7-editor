@@ -38,7 +38,7 @@ import { FactoryPatchRow } from './factory-patch-row'
 import { JunoPanel } from './juno-panel'
 import { Dx7Art, JunoArt, NowPlaying, SAMPLE_EDITOR_SIZE, SampleArt, WaveArt } from './now-playing'
 import { PatchTags } from './patch-tags'
-import type { KeySound } from './patch-keys'
+import { previewNoteKey, type KeySound } from './patch-keys'
 import { SavePatches } from './save-patches'
 import { PatchReset } from './patch-reset'
 import { SynthKeys } from './synth-keys'
@@ -119,16 +119,16 @@ export function PatchesScreen({
   )
   const { play } = preview
   const { toMd7, open: openMd7 } = output
-  // The MD-7 can't play an edit until it's on its card, so a patch being edited always plays in
-  // the browser.
+  // Older firmware can't play an edit until it's on its card, so there a patch being edited plays
+  // in the browser.
   const shownBank = FACTORY_PATCHES.find((patch) => patch.index === shown)?.bank
   const nothingToEdit = shownBank === 'piano' || shownBank === 'amyboard'
-  const playOnMd7 = toMd7 && (!details.open || nothingToEdit)
+  const playOnMd7 = toMd7 && (output.live || !details.open || nothingToEdit)
   const playPatch = useCallback(
     (index: number, wire: string) => {
       setChosen(index)
       follow(index)
-      void play(index, playOnMd7 ? () => openMd7(index) : wire)
+      void play(index, playOnMd7 ? () => openMd7({ id: index, wire }) : wire)
     },
     [play, follow, playOnMd7, openMd7],
   )
@@ -161,9 +161,13 @@ export function PatchesScreen({
   useEffect(() => stop, [toMd7, stop])
   const { edits } = actions
   const isSilent = chosenSilent !== null
+  const chosenWire =
+    chosenPatch && (chosenPatch.bank === 'juno106' || chosenPatch.bank === 'dx7')
+      ? factoryPatchWire(chosenPatch, edits(chosen))
+      : null
   useEffect(
-    () => onChoosePatch({ id: chosen, silent: isSilent }),
-    [chosen, isSilent, onChoosePatch],
+    () => onChoosePatch({ id: chosen, wire: chosenWire, silent: isSilent }),
+    [chosen, chosenWire, isSilent, onChoosePatch],
   )
   /** Every patch with a version of the user's own, for the card. */
   const editedPatches = () =>
@@ -174,7 +178,7 @@ export function PatchesScreen({
     })
   const tabsId = useId()
   const previewNoteId = useId()
-  const previewNote = t(playOnMd7 ? 'patches.previewNoteMd7' : 'patches.previewNote')
+  const previewNote = t(previewNoteKey(output, playOnMd7))
   const listTitleId = useId()
   const [error, dismissError] = useDismissable(state.error ?? preview.error)
   const [slotError, dismissSlotError] = useDismissable(slots.state.error)
@@ -361,13 +365,11 @@ export function PatchesScreen({
     ) : (
       <WaveArt />
     )
+    const wire = factoryPatchWire(patch, { juno: junoEdit, dx7: dx7Edit })
     const sound: KeySound = {
       silent: why,
       destination: `${playOnMd7 ? 'md7' : 'browser'}:${index}`,
-      to: () =>
-        playOnMd7
-          ? () => openMd7(index)
-          : factoryPatchWire(patch, { juno: junoEdit, dx7: dx7Edit }),
+      to: () => (playOnMd7 ? () => openMd7({ id: index, wire }) : wire),
       onPlay: () => setChosen(index),
     }
     return (

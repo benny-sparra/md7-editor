@@ -1621,6 +1621,8 @@ export default {
       '播放按钮和键盘会在浏览器中按 AMY（MD-7 的合成引擎）的方式播放音色。这不是 MD-7 本身的录音。',
     previewNoteMd7:
       '播放按钮和琴键会在 MD-7 上播放音色，MD-7 须处于 Free Play。它会播放你保存到其存储卡上的编辑；更新的编辑和采样只在浏览器中播放。',
+    previewNoteLive:
+      '播放按钮和琴键会在 MD-7 上播放音色，MD-7 须处于 Free Play。你的编辑会立即在上面发声；要保留在 MD-7 上，请保存到其存储卡。采样只在浏览器中播放。',
     synthLoading: '正在加载合成器…',
     now: {
       number: '编号 {{number}}',
@@ -1665,7 +1667,7 @@ export default {
     yours: {
       about: '关于你的 {{name}} 版本',
       edited:
-        '这是你的音色版本，保存在此浏览器中。要在 MD-7 上演奏，请使用列表上方的“保存到 SD 卡”。',
+        '这是你的音色版本，保存在此浏览器中。要保留在 MD-7 上，请使用列表上方的“保存到 SD 卡”。',
       reset: '恢复出厂音色',
       resetTitle: '重置 {{name}}？',
       resetBody: '这会删除你的音色版本，并恢复出厂参数。',

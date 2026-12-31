@@ -1769,6 +1769,8 @@ export default {
       'Tocar e o teclado reproduzem um som no seu navegador como o AMY, o motor de síntese do MD-7, o toca. Não é uma gravação do MD-7.',
     previewNoteMd7:
       'Tocar e as teclas reproduzem um som no MD-7, que precisa estar em Free Play. Ele toca as edições salvas no cartão; as mais novas e os samples só são ouvidos no navegador.',
+    previewNoteLive:
+      'Tocar e as teclas reproduzem um som no MD-7, que precisa estar em Free Play. Suas edições tocam nele conforme você as faz; para mantê-las no MD-7, salve-as no cartão. Os samples só são ouvidos no navegador.',
     synthLoading: 'Carregando o synth…',
     now: {
       number: 'Nº {{number}}',
@@ -1814,7 +1816,7 @@ export default {
     yours: {
       about: 'Sobre a sua versão de {{name}}',
       edited:
-        'Sua versão deste som, salva neste navegador. Para tocá-la no MD-7, use “Salvar no cartão SD”, acima da lista.',
+        'Sua versão deste som, salva neste navegador. Para mantê-la no MD-7, use “Salvar no cartão SD”, acima da lista.',
       reset: 'Restaurar o de fábrica',
       resetTitle: 'Redefinir {{name}}?',
       resetBody: 'Exclui a sua versão do som e volta aos ajustes de fábrica.',

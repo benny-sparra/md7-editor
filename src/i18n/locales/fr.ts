@@ -1791,6 +1791,8 @@ export default {
       'Lire et le clavier jouent un son dans votre navigateur tel que le joue AMY, le moteur de synthèse du MD-7. Ce n’est pas un enregistrement du MD-7.',
     previewNoteMd7:
       'Lire et les touches jouent un son sur le MD-7, qui doit être en Free Play. Il joue les modifications enregistrées sur sa carte ; les plus récentes et les samples ne s’entendent que dans le navigateur.',
+    previewNoteLive:
+      'Lire et les touches jouent un son sur le MD-7, qui doit être en Free Play. Vos modifications s’y entendent au fur et à mesure ; pour les garder sur le MD-7, enregistrez-les sur sa carte. Les samples ne s’entendent que dans le navigateur.',
     synthLoading: 'Chargement du synthé…',
     now: {
       number: 'N° {{number}}',
@@ -1836,7 +1838,7 @@ export default {
     yours: {
       about: 'À propos de votre version de {{name}}',
       edited:
-        'Votre version de ce son, enregistrée dans ce navigateur. Pour la jouer sur le MD-7, utilisez « Enregistrer sur la carte SD », au-dessus de la liste.',
+        'Votre version de ce son, enregistrée dans ce navigateur. Pour la garder sur le MD-7, utilisez « Enregistrer sur la carte SD », au-dessus de la liste.',
       reset: 'Rétablir l’original',
       resetTitle: 'Réinitialiser {{name}} ?',
       resetBody: 'Supprime votre version du son et rétablit les réglages d’usine.',

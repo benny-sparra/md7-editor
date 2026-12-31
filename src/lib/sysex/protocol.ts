@@ -101,6 +101,23 @@ const text: Codec<string> = {
   write: (out, value) => blob(MAX_MESSAGE).write(out, new TextEncoder().encode(value)),
 }
 
+/** Printable ASCII up to the end of the message, as it is. */
+const restOfText: Codec<string> = {
+  read(reader) {
+    let value = ''
+    while (!reader.done) {
+      const byte = reader.byte()
+      if (byte < 0x20 || byte > 0x7e) throw new DecodeFailure('bad-value')
+      value += String.fromCharCode(byte)
+    }
+    return value
+  },
+  write(out, value) {
+    if (!/^[\x20-\x7e]*$/.test(value)) throw new EncodeFailure('bad-argument')
+    for (let i = 0; i < value.length; i++) out.push(value.charCodeAt(i))
+  },
+}
+
 const chunk = checkedBlob(MAX_CHUNK)
 const param = struct({ page: u7, id: u7, value: s14 })
 const sha256 = packed(32)
@@ -169,6 +186,15 @@ export const COMMANDS = {
   rename: { code: 0x29, request: struct({ from: str, to: str }), reply: empty },
   syncBegin: { code: 0x2a, request: empty, reply: empty },
   syncEnd: { code: 0x2b, request: empty, reply: empty },
+  /**
+   * Plays an edited patch from memory, without the card. `text` is a piece of the AMY wire text,
+   * `total` characters long; the MD-7 takes it up once it has all of it.
+   */
+  patchEdit: {
+    code: 0x2c,
+    request: struct({ patch: u14, total: u14, offset: u14, text: restOfText }),
+    reply: empty,
+  },
 } as const
 
 /** Largest screen area: the whole 428 × 142 screen. */

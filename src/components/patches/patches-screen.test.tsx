@@ -12,15 +12,20 @@ import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
 import { junoToAmy } from '@/lib/patches/juno-amy'
 import { factoryPatchWire } from '@/lib/patches/wire'
+import { giveCard } from '@/lib/device/virtual-md7-card'
 import { typicalCard } from '@/test/fixtures/cards'
 import { openDetails } from '@/test/open-patch'
 import '@/test/all-screens'
 
-const patchesDevice = ({ withCard = true } = {}) =>
-  fakeDevice({
+/** With no MD-7 plugged in, unless asked: patches play on it while there is one. */
+const patchesDevice = ({ withCard = true, withMd7 = false } = {}) => {
+  const device = fakeDevice({
     seedSet: true,
     card: withCard ? new MemoryCardStore(typicalCard().files) : null,
   })
+  if (!withMd7) device.md7.disconnect()
+  return device
+}
 
 async function renderPatches({ withCard = true, device = patchesDevice({ withCard }) } = {}) {
   window.history.replaceState(null, '', '/patches')
@@ -1206,20 +1211,34 @@ describe('PatchesScreen', () => {
         .map((bytes) => [...bytes])
         .filter((bytes) => bytes[1] !== 119 && bytes[0] !== 0xf0)
 
-    async function openWithMd7() {
-      const device = patchesDevice()
+    /** `capabilities` gives it firmware that answers SysEx: 128 plays edits from memory. */
+    async function openWithMd7(capabilities?: number) {
+      const device = patchesDevice({ withMd7: true })
+      const unit =
+        capabilities === undefined ? null : giveCard(device.md7, { capabilities, delayMs: 0 })
+      // A device that listens isn't recorded, so what it hears is kept here too.
+      const { receive } = device.md7
+      if (unit) {
+        device.md7.receive = (bytes) => {
+          device.midi.sent.push(bytes)
+          receive?.(bytes)
+        }
+      }
       await renderPatches({ device })
       const keyboard = await focusKeys()
       const md7 = await within(keyboard).findByRole('radio', { name: 'MD-7' })
       const browser = within(keyboard).getByRole('radio', { name: 'Browser' })
-      return { device, keyboard, md7, browser, user: userEvent.setup() }
+      return { device, unit, keyboard, md7, browser, user: userEvent.setup() }
     }
 
-    it('is the browser until the MD-7 is chosen', async () => {
+    it('is a connected MD-7 until the browser is chosen', async () => {
       const { device, keyboard, md7, browser, user } = await openWithMd7()
       expect(within(keyboard).getByRole('radiogroup', { name: 'Play on' })).toBeTruthy()
-      expect((browser as HTMLInputElement).checked).toBe(true)
+      expect((md7 as HTMLInputElement).checked).toBe(true)
 
+      await user.click(browser)
+      device.midi.sent.length = 0
+      within(keyboard).getByRole('button', { name: 'Key C4' }).focus()
       await user.keyboard('{a>}')
       await waitFor(() => expect([...device.synth.sounding]).toEqual([60]))
       await user.keyboard('{/a}')
@@ -1330,7 +1349,29 @@ describe('PatchesScreen', () => {
       expect(screen.getByRole<HTMLInputElement>('radio', { name: 'MD-7' }).checked).toBe(true)
     })
 
-    it('plays a patch being edited in the browser, as the MD-7 can’t play the edit', async () => {
+    it('plays an edit on the MD-7 as it’s made, from its own keys too', async () => {
+      const { device, unit, user } = await openWithMd7(128)
+      await waitFor(() =>
+        expect(unit!.livePatch).toEqual({ patch: 0, text: factoryWire('Juno A11 Brass Set 1') }),
+      )
+      await openDetails(user, 'Juno A11 Brass Set 1')
+      device.midi.sent.length = 0
+      await user.click(screen.getByRole('radio', { name: '4′' }))
+      const edited = junoToAmy({ ...junoFactoryPatch(0), range: 4 })
+      await waitFor(() => expect(unit!.livePatch).toEqual({ patch: 0, text: edited }))
+      // It has the patch loaded, and takes up the edit by itself.
+      expect(sent(device)).toEqual([])
+
+      await user.keyboard('{a>}')
+      await waitFor(() => expect(sent(device)).toEqual([[0x90, 60, 100]]))
+      await user.keyboard('{/a}')
+      expect(device.synth.notes).toEqual([])
+      expect(
+        screen.getAllByText(/^Play and the keys sound .* as you make them/).length,
+      ).toBeGreaterThan(0)
+    })
+
+    it('plays a patch being edited in the browser when the MD-7 can’t play the edit', async () => {
       const { device, md7, user } = await openWithMd7()
       await user.click(md7)
       await openDetails(user, 'DX7 BRASS 1')

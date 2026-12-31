@@ -80,6 +80,7 @@ describe('connecting', () => {
         screenTiles: false,
         paramPages: false,
         patchEdits: false,
+        patchLive: false,
       },
       maxMessage: 512,
       maxChunk: 384,
@@ -103,6 +104,7 @@ describe('connecting', () => {
       session.screenSubscribe({ state: true, tiles: false }),
       session.screenSubscribe({ state: false, tiles: false }),
       session.modeSet(2),
+      session.patchEdit(0, 'v0Z'),
     ].map(code)
     expect(await Promise.all(refused)).toEqual(refused.map(() => 'not-supported'))
     expect(commands(fake)).toEqual(['hello'])
@@ -436,6 +438,39 @@ describe('parameters and the screen', () => {
     await run(session.screenSubscribe({ state: false, tiles: false }))
     await vi.advanceTimersByTimeAsync(3500)
     expect(commands(fake).filter((c) => c === 'ping')).toHaveLength(3)
+  })
+})
+
+describe('an edited patch', () => {
+  it('goes in pieces that fit a message, and plays once whole', async () => {
+    const fake = createFakeMd7({ capabilities: 128 })
+    const { session } = await connect(fake)
+    const text = 'v0'.padEnd(700, '1')
+    await run(session.patchEdit(200, text))
+    expect(
+      fake.requests.flatMap((r) =>
+        r.command === 'patchEdit' ? [[r.data.offset, r.data.text.length]] : [],
+      ),
+    ).toEqual([
+      [0, 498],
+      [498, 202],
+    ])
+    expect(fake.livePatch).toEqual({ patch: 200, text })
+  })
+
+  it('survives a lost piece and a lost reply', async () => {
+    const fake = createFakeMd7({ capabilities: 128 })
+    const { session } = await connect(fake)
+    fake.loseRequest = first((r) => r.command === 'patchEdit')
+    fake.loseReply = first((r) => r.command === 'patchEdit' && r.data.offset > 0)
+    const text = 'v0'.padEnd(700, '1')
+    await run(session.patchEdit(3, text))
+    expect(fake.livePatch).toEqual({ patch: 3, text })
+  })
+
+  it('refuses text the wire can’t carry', async () => {
+    const { session } = await connect(createFakeMd7({ capabilities: 128 }))
+    expect(await code(session.patchEdit(0, 'v0é'))).toBe('bad-argument')
   })
 })
 
