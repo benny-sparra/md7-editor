@@ -136,6 +136,7 @@ export function LiveControls({
   params,
   hint,
   note,
+  room = 'min-h-15 sm:min-h-10',
   children,
 }: {
   picture: LivePicture
@@ -146,6 +147,8 @@ export function LiveControls({
   hint: string | null
   /** Said in place of the hint, such as why a control is locked. */
   note?: string | null
+  /** The height kept for the hint and any message in its place. */
+  room?: string
   children: ReactNode
 }) {
   const { t, i18n } = useTranslation()
@@ -161,7 +164,7 @@ export function LiveControls({
         overlay={ready && <div className="absolute inset-0">{children}</div>}
       />
       {/* Room for a message is kept, so one arriving moves nothing. */}
-      <div className="mt-2 min-h-15 text-sm text-muted-foreground sm:min-h-10">
+      <div className={cn('mt-2 text-sm text-muted-foreground', room)}>
         <p role="status" className="text-foreground empty:hidden">
           {message}
         </p>

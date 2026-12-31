@@ -11,6 +11,7 @@ describe('findLooperRows', () => {
     const names = ['My sample', 'Kick', 'Kick', '- empty -', 'Ride', '12', 'Clap']
     const rows = findLooperRows(looper(names))!
     expect(rows.map((row) => row.name)).toEqual(names)
+    expect(rows.map((row) => row.colour).slice(0, 2)).toEqual(['00ffcc', 'ff4466'])
     expect(rows.map((row) => row.steps.length)).toEqual(Array.from({ length: 7 }, () => 16))
     expect(rows[0].voice).toEqual({ x: 0, y: 23, width: 58, height: 17 })
     expect(rows[0].steps[0]).toEqual({ x: 58, y: 23, width: 23, height: 17 })

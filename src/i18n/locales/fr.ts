@@ -84,20 +84,23 @@ export default {
         'free-play':
           'Faites glisser une commande vers le haut ou le bas, choisissez un autre son ou une octave. Votre MD-7 change aussi.',
         'drum-looper':
-          'Cliquez sur une case pour ajouter ou retirer un coup, faites glisser le tempo vers le haut ou le bas, ou cliquez sur Lecture ou Pause. Cliquez sur le nom d’une percussion pour changer sa sonorité. Votre MD-7 change aussi.',
+          'Cliquez sur les cases pour les coups, faites glisser le tempo ou cliquez sur une percussion.',
         midi: 'Cliquez sur une ligne pour la modifier. Votre MD-7 change aussi.',
         settings:
           'Cliquez sur USB-Audio ou Dual Out pour l’activer ou le désactiver, ou faites glisser LED Bright vers le haut ou le bas. Les autres lignes se modifient sur le MD-7.',
       },
       looper: {
         soundKept:
-          'Le MD-7 a gardé le son qu’il avait. Fermez son menu des sons s’il est ouvert et vérifiez que le sample est sur sa carte.',
+          'Le MD-7 a gardé son son. Fermez son menu des sons et vérifiez le sample sur sa carte.',
         play: 'Lecture',
         pause: 'Pause',
         voice: '{{number}}. {{name}}',
         step: '{{number}}. {{name}}, pas {{step}}',
         builtIn: 'Percussions intégrées',
         keys: 'Les flèches passent d’un pas ou d’une percussion à l’autre.',
+        swingAbout: 'À propos du swing',
+        swingHelp:
+          'Joue un pas sur deux en retard, pour toutes les percussions. 50 % est droit et 67 % donne une impression de triolet. Aux tempos rapides, le MD-7 applique moins de swing que la valeur réglée. Sur le MD-7, C♯ le diminue et D♯ l’augmente.',
       },
       bendSprings: 'Revient au centre quand vous relâchez ou passez à une autre commande.',
       cantSwitch:
@@ -2222,6 +2225,7 @@ export default {
       pattern: 'Motif',
       playing: 'Lecture',
       tempo: 'Tempo',
+      swing: 'Swing',
       sound: 'Son',
       volume: 'Volume',
       pan: 'Panoramique',

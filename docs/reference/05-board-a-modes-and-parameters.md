@@ -423,6 +423,17 @@ One fixed-size blob, NVS `synth/loop1`, version 1. In order: version · `pattern
 
 The setting is in §4.7. In External, Start and Continue both start a paused looper and Stop pauses it, as AUX3 would; the steps follow the disc, so Start does not return to step 1 of the page (`:1200-1221`). With the sound menu open, AUX3 means "restore the default drum", so a Start from the host does that to the selected voice and closes the menu (`:1014-1019,1223-1229`). In Send, PLAY sends Start on a step and PAUSE or leaving the mode sends Stop (`:542,1234,1258`).
 
+### 5.6 Swing (not merged yet)
+
+From [md7_display pull request 14](https://github.com/moriarty486/md7_display/pull/14), tried on the unit 2026-12-30. The rules are in `main/modes/looper_swing.h`.
+
+- **Amount:** 50 to 75 %, the first 16th's share of each pair. 50, the default, is straight.
+- **Control:** C# and D# step it down and up to the next even value, on the page and in the tempo editor. In the sound menu they stay the volume keys. "SWING n%" takes the title's place for 2 s after a press, and all the time the tempo editor is open; the two keys light with it.
+- **Timing:** a step sounds when the disc reaches it, so Board A holds back `CMD_BEAT_PULSE` to Board B before every second step. It goes by the disc's step, not Board C's count, so nudging the disc doesn't move the swing. The delay is cut to leave the disc 50 ms for the next step: 75 % gives way above 150 BPM, 60 % above 240, and from 300 BPM the loop is straight.
+- **Silent while the tempo is edited:** the tempo editor turns the cascade off, and Board B ignores `CMD_BEAT_PULSE` without it (page 07), so the loop stops until it closes.
+- **Persistence:** its own key, NVS `synth/loop1sw` (u8), written with `loop1`. The blob is unchanged, so older firmware still reads the pattern.
+- **SysEx:** id 46 of parameter page 4.
+
 ---
 
 ## 6. Beat & Sampler

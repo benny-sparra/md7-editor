@@ -540,6 +540,15 @@ export const LOOPER = {
     default: 120,
     format: scaled((v) => v, 'bpm', 0),
   }),
+  /** The first step's share of each pair. Firmware from before it leaves it out of the page. */
+  swing: looper(46, {
+    id: 'looperSwing',
+    labelKey: 'params.looper.swing',
+    min: 50,
+    max: 75,
+    default: 50,
+    format: percentOf(100),
+  }),
   voices: Array.from({ length: 7 }, (_, voice): LooperVoice => ({
     sound: looper(18 + voice, {
       id: `looperSound${voice + 1}`,
@@ -579,5 +588,6 @@ export const LOOPER_PARAMS: readonly ParamDef[] = [
   ...LOOPER.steps,
   LOOPER.playing,
   LOOPER.tempo,
+  LOOPER.swing,
   ...LOOPER.voices.flatMap((voice) => [voice.sound, voice.volume, voice.pan, voice.pitch]),
 ]

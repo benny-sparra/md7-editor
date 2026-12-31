@@ -5,7 +5,13 @@
  *
  * It doesn't hash: `fakeSha` stands in for SHA-256, which a test can't await under fake timers.
  */
-import { LOOPER_PARAMS, PAGE_LOOPER, SETTINGS_PARAMS, SOUND_PARAMS } from '@/lib/params/definitions'
+import {
+  LOOPER,
+  LOOPER_PARAMS,
+  PAGE_LOOPER,
+  SETTINGS_PARAMS,
+  SOUND_PARAMS,
+} from '@/lib/params/definitions'
 import type { ParamDef } from '@/lib/params/types'
 import { crc32 } from '@/lib/sysex/encoding'
 import { encodeObjects } from '@/lib/screen/objects'
@@ -47,6 +53,8 @@ export interface FakeMd7Options {
   capabilities?: number
   /** Whether it has the Drum Looper's parameter page, which no capability tells. */
   looperPage?: boolean
+  /** Whether that page has swing, which came after it. */
+  looperSwing?: boolean
   maxChunk?: number
   /** Most entries in one `LIST` page. */
   pageSize?: number
@@ -159,6 +167,7 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
     capabilities = 3,
     screenObjects = false,
     looperPage = true,
+    looperSwing = true,
     maxChunk = MAX_CHUNK,
     pageSize = 8,
     delayMs = 1,
@@ -175,7 +184,7 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
   let syncing = false
   let cancelled = false
   const paramDefs = [...SOUND_PARAMS, ...SETTINGS_PARAMS, ...LOOPER_PARAMS].filter(
-    (def) => def.address,
+    (def) => def.address && (looperSwing || def !== LOOPER.swing),
   )
   // USB MIDI is on: the editor reaches the unit over it, so a unit that answers has it on.
   const params = new Map(paramDefs.map((def) => [def.id, def.id === 'usbMidi' ? 1 : def.default]))

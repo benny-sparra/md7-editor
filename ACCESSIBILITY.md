@@ -376,8 +376,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   button named by its drum and step. They are one tab stop: the arrow keys move across the steps and
   the voices, `Home` and `End` go to the ends of a row, and Enter or Space adds or takes away the
   hit. The tempo is a slider and play or pause a button. The drums' names are radio buttons, and the
-  chosen one's sound, volume, pan and pitch are ordinary controls under the picture. On a narrow
-  screen the steps are less than 24 pixels tall. Older firmware leaves the page to look at.
+  chosen one's sound, volume, pan and pitch are ordinary controls under the picture. So is the
+  loop's swing, a slider with its value in percent and a note beside it on what that means, on
+  firmware that has it. On a narrow screen the steps are less than 24 pixels tall. Older firmware
+  leaves the page to look at.
 - **Modes in the MD-7 Screen.** They are vertical tabs: one tab stop, where the up and down arrows,
   `Home` and `End` move, and Enter or Space chooses. Choosing also switches a connected MD-7, which
   the list's description says, so moving along it alone changes nothing. The list follows the MD-7

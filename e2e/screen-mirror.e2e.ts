@@ -146,6 +146,13 @@ test('builds a beat on the Drum Looper’s picture', async ({ page }) => {
   await page.keyboard.press('Home')
   await expect(picture.getByText('60', { exact: true })).toBeVisible()
 
+  const swing = window.getByRole('slider', { name: 'Swing' })
+  await swing.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(swing).toHaveValue('51')
+  await page.keyboard.press('End')
+  await expect(swing).toHaveValue('75')
+
   await window.getByRole('radio', { name: '7. Clap' }).click()
   await window.getByRole('combobox', { name: 'Sound' }).selectOption('Cowbell')
   await expect(picture.getByText('Cowbell')).toBeVisible()
