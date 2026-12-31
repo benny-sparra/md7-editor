@@ -24,7 +24,7 @@ async function show(device: FakeDevice) {
   await wait(0)
 }
 
-const message = () => screen.queryByText(/firmware is too old/)
+const message = () => screen.queryByText(/firmware is too old.*needs version 1\.0\.1 or later/)
 /** Longer than every attempt takes, answered or not. */
 const LONG_ENOUGH = 60_000
 

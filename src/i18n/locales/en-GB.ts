@@ -2024,7 +2024,8 @@ const enGB = {
     },
   },
   firmware: {
-    outdated: 'This MD-7’s firmware is too old for some of what the editor does.',
+    outdated:
+      'This MD-7’s firmware is too old for some of what the editor does. It needs version {{version}} or later.',
     needed: 'Needs firmware update',
     body: 'The MD-7’s current firmware can’t be controlled from the editor, so these controls are disabled.',
     update: 'Update the MD-7 on Mach Devices’ site',

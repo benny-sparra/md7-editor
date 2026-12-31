@@ -51,16 +51,17 @@ card in place of hardware. On any copy of the editor, add `?emulator=1` to the a
 
 ## Which firmware you need
 
-Preparing a card in your computer and playing patches in the browser work whatever firmware the
-MD-7 runs. The rest needs firmware 1.0.1 or later, which you can install from
-[Mach Devices' updater](https://machdevices.com/pages/firmware-update). With it, over USB, the
-editor can:
+**Use firmware 1.0.1 or later.** Units that come with 1.0.3 are ready to use. To see what yours has,
+open Settings → Firmware on the MD-7: Board A and Board C are the ones the editor needs. You can
+update them from [Mach Devices' updater](https://machdevices.com/pages/firmware-update).
 
-- play the MD-7, and read and change its sound and settings live;
-- read the SD card and save changes to it without taking it out;
-- show the MD-7's screen and switch its mode.
+| Firmware                         | What the editor can do                                                                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any                              | Prepare a card in your computer, and play patches in the browser                                                                                                                            |
+| 1.0.1 or later                   | Over USB: play the MD-7, read and change its sound and settings live, read and save its SD card without taking it out, show its screen and switch its mode                                  |
+| 1.0.4 or later, not released yet | Build beats on the Drum Looper from the MD-7 Screen window, and connect with one USB lead: Power In then carries both power and MIDI. Until then, the editor connects through the Data port |
 
-No released firmware can do these yet:
+No firmware can do these yet:
 
 - **Edited patches:** you can save them to the card, but the MD-7 goes on playing the factory
   versions.
