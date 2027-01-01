@@ -15,6 +15,11 @@ Exception: sections 4 (Sequencer) and 5 (Drum Looper) of doc 05 were updated on 
 display `39b57053` (protocol `114a790`), with the related NVS keys, editor notes and MIDI clock
 details. Everything else in those docs still describes the older commits unless it says otherwise.
 
+**Names since firmware 1.0.5** (display `5d9a887c`). The Fn menu calls the Free Play mode
+**Synthesizer** (`main/ui/ui_mode_nav.c:98-101`). These docs keep "Free Play", which is still the name
+in the source and of the mode's first disc mode. Some Settings rows were renamed too: see doc 05
+section 10.
+
 | Doc                                                                      | Contents                                                                                                                     |
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | [01-product-and-hardware.md](01-product-and-hardware.md)                 | Product, marketing claims, hardware spec, ports, modes and controls, firmware flasher                                        |

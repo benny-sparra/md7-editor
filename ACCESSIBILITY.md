@@ -257,7 +257,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   the MD-7 doesn't play are three more tabs, and the last are described by a note saying that
   changing them isn't heard.
   The Sound design window holds the MD-7's sound controls. Over Bluetooth and with older firmware they
-  follow the MD-7 in Free Play and may read Not set until they're changed here: the knob is grey and
+  follow the MD-7 in its Synthesizer mode and may read Not set until they're changed here: the knob is grey and
   points nowhere, with a dash for its value. A line under the controls says what the MD-7 needs until
   it answers, and a More information button in the title bar says more. `Escape` closes that note
   before it closes the window. The filter's curve and the envelope draw what the knobs under them
@@ -358,8 +358,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   by the words on it. While it is live, a change of mode, page or highlighted row is announced
   politely; other changes, such as a value moving, are not, so turning a disc doesn't talk over the
   user.
-- **Free Play on the MD-7 Screen.** With help off and firmware that shares its values, the live
-  Free Play page has controls over the six dials, the volume, the sound and the octave. The sound is
+- **The Synthesizer page on the MD-7 Screen.** With help off and firmware that shares its values,
+  the live page has controls over the six dials, the volume, the sound and the octave. The sound is
   a native select; the rest are native sliders, named in full and giving their value in real units.
   The arrow keys, `Page Up`, `Page Down`, `Home` and `End` turn them, and a pointer drags the dials
   up or down, with `Shift` for fine steps, or presses a step of the octave. Pitch bend returns to
@@ -371,7 +371,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   USB MIDI is; its switch keeps its focus, says so in its description, and says it under the
   picture when it is pressed. Turning USB MIDI off or USB audio on takes the MD-7 away from the
   editor, so a dialog asks first. On a narrow screen the rows are less than 24 pixels tall; the
-  Settings screen has every one of these controls at full size.
+  Settings screen has every one of these controls at full size. Since firmware 1.0.5 the MD-7's
+  Settings list scrolls, and a row has its control only while the whole row is in sight.
 - **Drum Looper on the MD-7 Screen.** On firmware that shares it, each step of each voice is a toggle
   button named by its drum and step. They are one tab stop: the arrow keys move across the steps and
   the voices, `Home` and `End` go to the ends of a row, and Enter or Space adds or takes away the

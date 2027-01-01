@@ -4,7 +4,7 @@
  */
 import { SCREEN_HEIGHT, SCREEN_WIDTH, TreeReader, type ScreenTree } from './tree'
 
-interface DemoObject {
+export interface DemoObject {
   parent: number
   cls: 'O' | 'L' | 'N' | 'A' | 'B'
   box: [number, number, number, number]
@@ -553,19 +553,25 @@ interface DemoSettings {
 
 const DEMO_SETTINGS: DemoSettings = { usbAudio: 0, dualOut: 0, ledBrightness: 100 }
 
-/** The Settings rows, top to bottom: name and value. */
+/** The Settings rows, top to bottom: name and value, as firmware 1.0.5 names them. */
 const settingsRows = ({ usbAudio, dualOut, ledBrightness }: DemoSettings) => [
   ['USB-Audio', usbAudio ? 'ON' : 'OFF'],
-  ['Dual Out', dualOut ? 'ON' : 'OFF'],
-  ['LED Bright', `${ledBrightness}%`],
-  ['Disc Notch Zero', 'AUX1'],
+  ['Dual Audio Output', dualOut ? 'ON' : 'OFF'],
+  ['LED Brightness', `${ledBrightness}%`],
+  ['Set Disc Zero Point', 'AUX1'],
   ['Diagnostics', 'AUX1'],
-  ['Firmware', 'AUX1'],
-  ['MIDI Clock', 'Internal'],
+  ['Firmware Update', 'AUX1'],
+  ['Developer', 'AUX1'],
 ]
+const SETTINGS_PITCH = 35
 
-/** Settings with the first row chosen, laid out as the device reports it. */
-function settingsObjects(settings: DemoSettings): DemoObject[] {
+/** Settings with a row chosen, which the list scrolls to the middle, as firmware 1.0.5 lays it out. */
+function settingsObjects(settings: DemoSettings, chosen: number): DemoObject[] {
+  const rows = settingsRows(settings)
+  const length = rows.length * SETTINGS_PITCH
+  const middle = Math.round((chosen + 0.5) * SETTINGS_PITCH - SCREEN_HEIGHT / 2)
+  const scroll = Math.min(Math.max(middle, 0), length - SCREEN_HEIGHT)
+  const top = (row: number) => row * SETTINGS_PITCH - scroll
   const objects: DemoObject[] = [
     {
       parent: -1,
@@ -573,47 +579,36 @@ function settingsObjects(settings: DemoSettings): DemoObject[] {
       box: [0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1],
       background: '0a0a0e',
     },
+    // The window on the list, then the whole list, then the bar behind the chosen row.
+    { parent: 0, cls: 'O', box: [0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1] },
+    { parent: 1, cls: 'O', box: [0, -scroll, SCREEN_WIDTH - 1, length - scroll - 1] },
+    {
+      parent: 2,
+      cls: 'O',
+      box: [2, top(chosen) + 2, 421, top(chosen) + 32],
+      radius: 6,
+      border: [1, '00ffcc'],
+      background: '123a2c',
+    },
   ]
-  settingsRows(settings).forEach(([name, value], index) => {
-    const y = index * 18
-    const chosen = index === 0
-    const colour = chosen ? '00ffcc' : '7a7f8c'
-    const row =
-      objects.push({
-        parent: 0,
-        cls: 'O',
-        box: [4, y, 423, y + 17],
-        radius: 4,
-        border: [1, chosen ? '00ffcc' : '2a2e38'],
-        background: chosen ? '123a2c' : '14161c',
-      }) - 1
+  rows.forEach(([name, value], index) => {
+    const y = top(index) + 5
+    // The MD-7 leaves out a row that is wholly out of sight.
+    if (y + 23 < 0 || y >= SCREEN_HEIGHT) return
+    const text = { parent: 2, cls: 'L', font: 22 } as const
+    const textColour = index === chosen ? '00ffcc' : '7a7f8c'
     objects.push(
-      {
-        parent: row,
-        cls: 'L',
-        box: [13, y, 250, y + 17],
-        font: 16,
-        textColour: colour,
-        text: name,
-      },
-      {
-        parent: row,
-        cls: 'L',
-        box: [300, y, 414, y + 17],
-        font: 16,
-        textColour: colour,
-        align: 3,
-        text: value,
-      },
+      { ...text, box: [10, y, 270, y + 23], textColour, text: name },
+      { ...text, box: [274, y, 413, y + 23], textColour, align: 3, text: value },
     )
   })
+  const thumb = Math.round((scroll * 56) / (length - SCREEN_HEIGHT))
   objects.push({
     parent: 0,
-    cls: 'L',
-    box: [4, 126, 423, 141],
-    textColour: '7a7f8c',
-    align: 2,
-    text: 'AUX1 = act, M1 = adjust',
+    cls: 'O',
+    box: [424, 2 + thumb, 426, 83 + thumb],
+    radius: 2,
+    background: '2f7f6c',
   })
   return objects
 }
@@ -655,7 +650,7 @@ export function demoTreeDump(objects: DemoObject[] = demoObjects()): string {
   return lines.join('\r\n')
 }
 
-function readDump(dump: string): ScreenTree {
+export function readDump(dump: string): ScreenTree {
   for (const event of new TreeReader().push(dump)) {
     if (event.type === 'tree') return event.tree
   }
@@ -682,6 +677,6 @@ export const turntableTree = (): ScreenTree => readDump(demoTreeDump(turntableOb
 /** The sample MIDI / USB page as a tree, for the guide. */
 export const midiTree = (midi = DEMO_MIDI): ScreenTree => readDump(demoTreeDump(midiObjects(midi)))
 
-/** The sample Settings page as a tree, for the guide. */
-export const settingsTree = (settings = DEMO_SETTINGS): ScreenTree =>
-  readDump(demoTreeDump(settingsObjects(settings)))
+/** The sample Settings page as a tree, for the guide and the emulator. */
+export const settingsTree = (settings = DEMO_SETTINGS, chosen = 0): ScreenTree =>
+  readDump(demoTreeDump(settingsObjects(settings, chosen)))

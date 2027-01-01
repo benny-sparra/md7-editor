@@ -16,10 +16,12 @@ interface GuideAnchor {
    * `parent`: the box drawn around the label, if it is a small one.
    * `dial`: the label, the arc under it, and the value under that.
    * `row`: the label and the nearest label to its left on the same line.
+   * `setting`: the small box drawn around the label, or where there is none, the label and its
+   * value to the right. That list scrolls, so a label cut off by the screen's edge has no place.
    * `stack`: the label and the labels under it that start at the same place.
    * `grid`: everything to the right of that stack, up to the edge of the screen.
    */
-  reach?: 'parent' | 'dial' | 'row' | 'stack' | 'grid'
+  reach?: 'parent' | 'dial' | 'row' | 'setting' | 'stack' | 'grid'
 }
 
 type FreePlayNoteId =
@@ -144,21 +146,33 @@ const MIDI: GuideNote<MidiNoteId>[] = [
   { id: 'move', control: 'aux1' },
 ]
 
-/** A Settings row, found by its name. */
-const settingsRow = (name: string): GuideAnchor => ({
-  label: new RegExp(`^${name}$`),
-  reach: 'parent',
+/** A Settings row, found by any of the names it has had. */
+const settingsRow = (...names: string[]): GuideAnchor => ({
+  label: new RegExp(`^(${names.join('|')})$`),
+  reach: 'setting',
 })
 
+/** The Settings rows: the name in firmware before 1.0.5, then the one since, where it changed. */
+export const SETTINGS_ROWS = {
+  usbAudio: settingsRow('USB-Audio'),
+  dualOut: settingsRow('Dual Out', 'Dual Audio Output'),
+  led: settingsRow('LED Bright', 'LED Brightness'),
+  notch: settingsRow('Disc Notch Zero', 'Set Disc Zero Point'),
+  diagnostics: settingsRow('Diagnostics'),
+  firmware: settingsRow('Firmware', 'Firmware Update'),
+  // A row from 17 December 2026. Since 1.0.5 it is on a page of its own, behind the Developer row.
+  midiClock: settingsRow('MIDI Clock', 'Developer'),
+}
+
 const SETTINGS: GuideNote<SettingsNoteId>[] = [
-  { id: 'usbAudio', anchor: settingsRow('USB-Audio'), control: 'aux1' },
-  { id: 'dualOut', anchor: settingsRow('Dual Out'), control: 'aux1' },
-  { id: 'led', anchor: settingsRow('LED Bright'), control: 'm1' },
-  { id: 'notch', anchor: settingsRow('Disc Notch Zero'), control: 'aux1' },
-  { id: 'diagnostics', anchor: settingsRow('Diagnostics'), control: 'aux1' },
-  { id: 'firmware', anchor: settingsRow('Firmware'), control: 'aux1' },
-  // Only on firmware from 17 December 2026.
-  { id: 'midiClock', anchor: settingsRow('MIDI Clock'), control: 'aux1' },
+  { id: 'usbAudio', anchor: SETTINGS_ROWS.usbAudio, control: 'aux1' },
+  { id: 'dualOut', anchor: SETTINGS_ROWS.dualOut, control: 'aux1' },
+  { id: 'led', anchor: SETTINGS_ROWS.led, control: 'm1' },
+  { id: 'notch', anchor: SETTINGS_ROWS.notch, control: 'aux1' },
+  { id: 'diagnostics', anchor: SETTINGS_ROWS.diagnostics, control: 'aux1' },
+  { id: 'firmware', anchor: SETTINGS_ROWS.firmware, control: 'aux1' },
+  { id: 'midiClock', anchor: SETTINGS_ROWS.midiClock, control: 'aux1' },
+  // Firmware 1.0.5 has no such line.
   { id: 'move', anchor: { label: /^AUX1 = act/ }, control: 'm0' },
 ]
 
@@ -268,14 +282,16 @@ function reachFrom(
   label: ScreenNode,
   shown: Edges,
   reach: GuideAnchor['reach'],
-): Edges {
-  if (reach === 'parent') {
+): Edges | null {
+  if (reach === 'parent' || reach === 'setting') {
     const parent = tree.nodes[label.parent]
     const box = parent && visible(tree, parent)
     // A parent that covers much of the screen is the page itself, not a box around the label.
     const small =
       box && (box.right - box.left) * (box.bottom - box.top) < (SCREEN_WIDTH * SCREEN_HEIGHT) / 4
-    return small ? box : shown
+    if (small) return box
+    if (reach === 'parent') return shown
+    if (label.y1 < SCREEN.top || label.y2 >= SCREEN.bottom) return null
   }
   const siblings = tree.nodes.flatMap((node) => {
     if (node.parent !== label.parent || node === label) return []
@@ -289,17 +305,20 @@ function reachFrom(
     const whole = union(shown, arc.edges)
     return value ? union(whole, value.edges) : whole
   }
-  if (reach === 'row') {
-    const [nearest] = siblings
-      .filter(
-        (s) =>
-          s.node.kind === 'label' &&
-          s.node.text.trim() &&
-          s.edges.left < shown.left &&
-          s.edges.top < shown.bottom &&
-          s.edges.bottom > shown.top,
-      )
-      .sort((a, b) => b.edges.right - a.edges.right)
+  if (reach === 'row' || reach === 'setting') {
+    const line = siblings.filter(
+      (s) =>
+        s.node.kind === 'label' &&
+        s.node.text.trim() &&
+        s.edges.top < shown.bottom &&
+        s.edges.bottom > shown.top,
+    )
+    const [nearest] =
+      reach === 'row'
+        ? line
+            .filter((s) => s.edges.left < shown.left)
+            .sort((a, b) => b.edges.right - a.edges.right)
+        : line.filter((s) => s.edges.left > shown.left).sort((a, b) => a.edges.left - b.edges.left)
     return nearest ? union(shown, nearest.edges) : shown
   }
   if (reach === 'stack' || reach === 'grid') {
@@ -380,8 +399,8 @@ export function findGuideBoxes<Id extends string>(
     }
     if (!anchor) continue
     const found = labels.find((label) => anchor.label.test(label.text))
-    if (!found) continue
-    place(id, reachFrom(tree, found.node, found.shown, anchor.reach))
+    const reached = found && reachFrom(tree, found.node, found.shown, anchor.reach)
+    if (reached) place(id, reached)
   }
   return boxes
 }

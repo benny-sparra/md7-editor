@@ -34,7 +34,7 @@ The wire format for each `CMD_*` is in `03-internal-uart-protocol.md`. This page
 
 | Value | Enum                      | Display name (`synthesizer_app_mode_name`, `main/core/synthesizer_app.c:2007-2019`; nav label `main/ui/ui_mode_nav.c:97-100`) | In Fn menu?                                                              | Page                |
 | ----: | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------- |
-|     0 | `SYNTH_MODE_FREE_PLAY`    | "Free Play"                                                                                                                   | yes (row 0)                                                              | `PAGE_MAIN`         |
+|     0 | `SYNTH_MODE_FREE_PLAY`    | "Free Play"; nav "Synthesizer" since 1.0.5                                                                                    | yes (row 0)                                                              | `PAGE_MAIN`         |
 |     1 | `SYNTH_MODE_CHORD`        | "Chord"                                                                                                                       | **no**: retired from the menu, code kept (`main/ui/ui_mode_nav.c:16-28`) | `PAGE_MAIN`         |
 |     2 | `SYNTH_MODE_LOOPER`       | "Looper" / nav "Drum Looper"                                                                                                  | yes (row 1)                                                              | `PAGE_LOOPER`       |
 |     3 | `SYNTH_MODE_BEAT_SAMPLER` | "Beat & Sampler"                                                                                                              | yes (row 2)                                                              | `PAGE_BEAT_SAMPLER` |
@@ -351,7 +351,7 @@ One blob, NVS `synth/seq1`, format version 2 (`:1864-1866`). A version 1 blob, w
 
 ### 4.7 MIDI clock and transport
 
-The setting is Settings → **MIDI Clock**: Internal (default), Send or External (`main/modes/mode_settings.c:31-34,242-245`). Board A stores it in NVS `md7midi/clk` and sends it to Board C as `CMD_MIDI_CLOCK_MODE 0xA0` when it changes or Board C restarts (`main/modes/midi_clock.c:53-69,96-106`). Board C runs the clock itself; the bytes on the wire are in [10](10-midi-implementation.md).
+The setting is Settings → **MIDI Clock** (Settings → Developer → MIDI Clock since 1.0.5, §10): Internal (default), Send or External (`main/modes/mode_settings.c:31-34,242-245`). Board A stores it in NVS `md7midi/clk` and sends it to Board C as `CMD_MIDI_CLOCK_MODE 0xA0` when it changes or Board C restarts (`main/modes/midi_clock.c:53-69,96-106`). Board C runs the clock itself; the bytes on the wire are in [10](10-midi-implementation.md).
 
 - **External.** Start, Continue and Stop from a host act on the page being shown, Sequencer or Drum Looper (`midi_clock.c:116-132`). On the Sequencer, Start plays from step 1, also when already playing. Continue, when stopped, plays on from the heads' positions; as Stop rewinds them, the first step heard is step 2 unless the dial has moved since. All three are ignored while the Fn menu is open (`mode_sequencer.c:1306-1325`).
 - **Tempo shown.** While a clock is locked or lost, the screen shows the followed tempo (`mode_sequencer.c:2493`). The stored BPM is unchanged, and sub-step offsets and note lengths are still timed from it (`:274-278`).
@@ -544,6 +544,21 @@ File: `main/modes/mode_settings.c`. Rows `SETTINGS_ITEM_COUNT 5` (`:29-41`). M0 
 | 2 `SET_ROW_LED`         | "LED Bright" "%u%%" | `led_brightness`    | 0..100 | 80      | M1 notch                                     | local (WS2812)                                                  | NVS `synth/led_bright` u8 (deferred 600 ms) |
 | 3 `SET_ROW_CALIBRATION` | "Disc Notch Zero"   | —                   | —      | —       | AUX1 / C-HIGH frees both motors; Fn confirms | Board B `CMD_CALIBRATE_ZERO 0x18`                               | Board B                                     |
 | 4 `SET_ROW_DIAGNOSTICS` | "Diagnostics"       | —                   | —      | —       | AUX1 / C#                                    | see §11                                                         | —                                           |
+
+**Since firmware 1.0.5** (display `5d9a887c`, `main/modes/mode_settings.c:35-60`) there are seven rows, and some have new names:
+
+| Row | Name before 1.0.5 | Name since          |
+| --: | ----------------- | ------------------- |
+|   0 | USB-Audio         | USB-Audio           |
+|   1 | Dual Out          | Dual Audio Output   |
+|   2 | LED Bright        | LED Brightness      |
+|   3 | Disc Notch Zero   | Set Disc Zero Point |
+|   4 | Diagnostics       | Diagnostics         |
+|   5 | Firmware          | Firmware Update     |
+|   6 | MIDI Clock        | Developer           |
+
+- **Developer** opens a page of its own with two rows, MIDI Clock and Debug Mode. M0 picks the row, AUX1 changes it, and AUX2 or Fn goes back (`:507-512`).
+- **The list scrolls.** Rows are 35 px apart in a clipped 142 px viewport, which keeps the chosen row in the middle, so up to four rows can be read in full and the one at an edge may be cut off (`:64-82,210-216`). Each row is two bare labels, its name and its value; only the chosen row has a box behind it. The "AUX1 = act" line is gone.
 
 The mic gain row was moved to the Beat & Sampler MIC page (§6.2). It is the same `mic_vol` value. At boot Board A replays SPK/HP/USB volume, mic vol, usb_audio and dual_out to Board C (`main/core/synthesizer_app.c:3186-3202`).
 

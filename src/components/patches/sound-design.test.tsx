@@ -145,7 +145,9 @@ describe('SoundDesignWindow', () => {
     const grey = () => cutoff.parentElement!.querySelector('[data-unknown]') !== null
     // The line under the controls; the note behind the icon says it too, with more.
     const hint = () =>
-      panel.queryByText('The MD-7 needs to be in Free Play, with firmware that accepts MIDI.')
+      panel.queryByText(
+        'The MD-7 needs to be in Synthesizer mode (Free Play before firmware 1.0.5), with firmware that accepts MIDI.',
+      )
     expect([graph(), grey()]).toEqual(['unknown', true])
     expect(hint()).toBeTruthy()
 

@@ -16,6 +16,8 @@ Read on 2026-12-27 from the `main` branches:
 boards report version 1.0.1 (`A:core/fw_version.h`, `C:fw_version.h`), but so can older builds, so
 the version doesn't say which of these features a unit has.
 
+Since firmware 1.0.5 the MD-7's menu calls the Free Play mode **Synthesizer**.
+
 **†** marks behaviour read from source and not known to have been tried on a unit. Section 6 lists
 what has been.
 
@@ -69,7 +71,7 @@ the host set isn't sent back to it (`A:modes/midi_in.c:117-150`).
 ### Clock and transport
 
 **MIDI Clock** in Settings is Internal (default), Send or External. In Internal the unit sends and
-follows nothing.
+follows nothing. Since firmware 1.0.5 the row is in Settings → Developer.
 
 - **Send.** Start when the Sequencer or Drum Looper starts playing, on its first step, then Clock at
   24 per quarter note until Stop (`C:midi_clock.c:139-166`). No Clock goes out while stopped, and

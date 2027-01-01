@@ -7,8 +7,9 @@ import { fakeDevice } from '@/hooks/test/fake-device'
 import { DeviceProvider } from '@/lib/device/device-provider'
 import { giveCard } from '@/lib/device/virtual-md7-card'
 import { demoTree, drumLooperTree, midiTree, sequencerTree, settingsTree } from '@/lib/screen/demo'
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from '@/lib/screen/tree'
+import { SCREEN_HEIGHT, SCREEN_WIDTH, type ScreenTree } from '@/lib/screen/tree'
 import type { FakeMd7Options } from '@/lib/sysex/fake-md7'
+import { oldSettingsTree } from '@/test/fixtures/old-settings-screen'
 import '@/test/all-screens'
 
 const putImageData = vi.fn()
@@ -78,7 +79,7 @@ function press(target: HTMLElement, at: { button: number; clientX?: number; clie
   fireEvent.pointerDown(target, at)
 }
 
-const FREE_PLAY = 'Your MD-7’s screen: Free Play, main page'
+const FREE_PLAY = 'Your MD-7’s screen: Synthesizer, main page'
 const SEQUENCER = 'Your MD-7’s screen: Sequencer, sequencer'
 const announced = (guide: HTMLElement) => guide.querySelector('[aria-live]')?.textContent
 
@@ -94,7 +95,7 @@ describe('MD-7 Screen with an MD-7', () => {
       /^Text on screen: FREE PLAY/,
     )
     within(guide).getByRole('button', { name: '5. Filter' })
-    expect(announced(guide)).toBe('MD-7: Free Play, main page')
+    expect(announced(guide)).toBe('MD-7: Synthesizer, main page')
 
     const selected = (name: string) =>
       within(guide).getByRole('tab', { name }).getAttribute('aria-selected')
@@ -113,7 +114,7 @@ describe('MD-7 Screen with an MD-7', () => {
     act(() => unit.showScreen({ mode: 0, page: 5, row: 0x7f, text: 'SOUNDS' }))
     await within(guide).findByText('There’s no help for this page yet.')
     expect(within(guide).queryByRole('toolbar', { name: 'Notes' })).toBeNull()
-    await picture('Your MD-7’s screen: Free Play, sound browser')
+    await picture('Your MD-7’s screen: Synthesizer, sound browser')
   })
 
   it('stops the MD-7 sending when it closes', async () => {
@@ -135,7 +136,7 @@ describe('MD-7 Screen with an MD-7', () => {
         0,
       )
     }
-    const tab = within(guide).getByRole('tab', { name: 'Free Play' })
+    const tab = within(guide).getByRole('tab', { name: 'Synthesizer' })
     expect(
       document.getElementById(tab.parentElement!.getAttribute('aria-describedby')!)?.textContent,
     ).toBe('Also switches your MD-7.')
@@ -201,7 +202,7 @@ describe('MD-7 Screen with an MD-7', () => {
   })
 })
 
-describe('Free Play’s controls on the live screen', () => {
+describe('the Synthesizer page’s controls on the live screen', () => {
   beforeEach(() => localStorage.setItem('md7.screenHelp', 'off'))
 
   /** The capabilities bit 32 is the volume page. */
@@ -326,14 +327,18 @@ describe('Free Play’s controls on the live screen', () => {
 describe('the rows of the live MIDI / USB and Settings pages', () => {
   beforeEach(() => localStorage.setItem('md7.screenHelp', 'off'))
 
-  async function openRows(page: 'midi' | 'settings', capabilities = 63) {
+  async function openRows(
+    page: 'midi' | 'settings',
+    capabilities = 63,
+    settings: ScreenTree = settingsTree(),
+  ) {
     const opened = await openScreen(capabilities, true)
     const { unit, guide, picture } = opened
     act(() =>
       unit.showScreen(
         page === 'midi'
           ? { mode: 6, page: 10, text: 'MIDI / USB', tree: midiTree() }
-          : { mode: 7, page: 4, row: 0, text: 'SETTINGS', tree: settingsTree() },
+          : { mode: 7, page: 4, row: 0, text: 'SETTINGS', tree: settings },
       ),
     )
     await picture(
@@ -400,8 +405,11 @@ describe('the rows of the live MIDI / USB and Settings pages', () => {
     await waitFor(() => expect(unit.params.get('usbMidi')).toBe(0))
   })
 
-  it('switches the Settings rows and drags the brightness, but only those three', async () => {
-    const { unit, user, guide, toggle } = await openRows('settings')
+  it.each([
+    ['1.0.5', settingsTree()],
+    ['older firmware', oldSettingsTree()],
+  ])('switches the Settings rows and drags the brightness on %s', async (_, tree) => {
+    const { unit, user, guide, toggle } = await openRows('settings', 63, tree)
     await user.click(await toggle('Dual output'))
     await waitFor(() => expect(unit.params.get('dualOut')).toBe(1))
 
@@ -421,6 +429,24 @@ describe('the rows of the live MIDI / USB and Settings pages', () => {
     expect(within(live).queryAllByRole('combobox')).toEqual([])
     expect(within(live).getAllByRole('switch')).toHaveLength(2)
     expect(within(live).getAllByRole('slider')).toHaveLength(1)
+  })
+
+  it('takes a Settings control away while its row is scrolled out of sight', async () => {
+    const { unit, guide, toggle } = await openRows('settings')
+    await toggle('USB audio')
+    // Row 2's list cuts USB-Audio off at the top.
+    act(() => unit.showScreen({ tree: settingsTree(undefined, 2) }))
+    await waitFor(() =>
+      expect(within(guide).queryByRole('switch', { name: 'USB audio' })).toBeNull(),
+    )
+    await toggle('Dual output')
+    within(guide).getByRole('slider', { name: 'LED brightness' })
+
+    act(() => unit.showScreen({ tree: settingsTree(undefined, 6) }))
+    await waitFor(() => expect(within(guide).queryByRole('slider')).toBeNull())
+    expect(within(guide).queryByRole('switch', { name: 'Dual output' })).toBeNull()
+    act(() => unit.showScreen({ tree: settingsTree() }))
+    await toggle('USB audio')
   })
 
   it('leaves the MIDI page to look at on firmware that can’t share it', async () => {

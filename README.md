@@ -15,11 +15,11 @@ faking it.
 
 ## A look around
 
-|                                                Pads: put a sample on each key                                                 |                                            Samples: slice a loop into a kit                                             |
-| :---------------------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------: |
-|    ![The Pads screen, with samples on the MD-7's keys and the waveform of a drum break above them](docs/images/pads.webp)     |       ![A drum break cut into 13 pieces on its waveform, one for each key from C4 to C5](docs/images/slice.webp)        |
-|                                             **Synth: play and shape the patches**                                             |                                        **MD-7 Screen: see and control it live**                                         |
-| ![The Synth screen with the Sound design window open, showing filter, envelope and performance dials](docs/images/synth.webp) | ![The MD-7 Screen window showing Free Play's dials, with a list of the MD-7's modes beside it](docs/images/screen.webp) |
+|                                                Pads: put a sample on each key                                                 |                                                  Samples: slice a loop into a kit                                                  |
+| :---------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------: |
+|    ![The Pads screen, with samples on the MD-7's keys and the waveform of a drum break above them](docs/images/pads.webp)     |             ![A drum break cut into 13 pieces on its waveform, one for each key from C4 to C5](docs/images/slice.webp)             |
+|                                             **Synth: play and shape the patches**                                             |                                              **MD-7 Screen: see and control it live**                                              |
+| ![The Synth screen with the Sound design window open, showing filter, envelope and performance dials](docs/images/synth.webp) | ![The MD-7 Screen window showing the Synthesizer page's dials, with a list of the MD-7's modes beside it](docs/images/screen.webp) |
 
 ## What it does
 

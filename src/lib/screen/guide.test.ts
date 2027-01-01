@@ -9,6 +9,7 @@ import {
   settingsTree,
   turntableTree,
 } from './demo'
+import { oldSettingsTree } from '@/test/fixtures/old-settings-screen'
 import { GUIDE_NOTES, findGuideBoxes, type GuideNote } from './guide'
 import { SCREEN_HEIGHT, SCREEN_WIDTH, type ScreenNode, type ScreenTree } from './tree'
 
@@ -138,12 +139,52 @@ describe('findGuideBoxes', () => {
     expect([...boxes.keys()]).toEqual(['bluetooth', 'usb', 'channel', 'rows', 'discs'])
   })
 
-  it('finds every Settings note on its sample page', () => {
+  it('finds every Settings note on firmware before 1.0.5', () => {
     const settings = GUIDE_NOTES.settings
-    const boxes = findGuideBoxes(settingsTree(), settings)
+    const boxes = findGuideBoxes(oldSettingsTree(), settings)
     expect([...boxes.keys()]).toEqual(settings.map((n) => n.id))
     // The whole row, not just its name.
     expect(boxes.get('led')).toEqual({ x: 4, y: 36, width: 420, height: 18 })
+  })
+
+  // The last column is which rows can be read in full with that row chosen.
+  it.each([
+    [0, ['usbAudio', 'dualOut', 'led', 'notch']],
+    [2, ['dualOut', 'led', 'notch']],
+    [3, ['led', 'notch', 'diagnostics']],
+    [4, ['notch', 'diagnostics', 'firmware']],
+    [6, ['notch', 'diagnostics', 'firmware', 'midiClock']],
+  ])('marks only the Settings rows in sight with row %i chosen', (chosen, ids) => {
+    const boxes = findGuideBoxes(settingsTree(undefined, chosen), GUIDE_NOTES.settings)
+    expect([...boxes.keys()]).toEqual(ids)
+    const places = [...boxes.values()]
+    places.forEach((box, index) => {
+      // The name and its value, on the screen and clear of the row above.
+      expect(box).toMatchObject({ x: 10, width: 404, height: 24 })
+      expect(box.y).toBeGreaterThanOrEqual(index && places[index - 1].y + places[index - 1].height)
+      expect(box.y + box.height).toBeLessThanOrEqual(SCREEN_HEIGHT)
+    })
+  })
+
+  it('marks a Settings row at the very edge, but not one a pixel past it', () => {
+    const at = (y: number) =>
+      findGuideBoxes(treeOf(label('LED Brightness', 10, y, 200, y + 23)), GUIDE_NOTES.settings)
+    expect(at(0).get('led')).toEqual({ x: 10, y: 0, width: 191, height: 24 })
+    expect(at(-1).size).toBe(0)
+    expect(at(SCREEN_HEIGHT - 24).size).toBe(1)
+    expect(at(SCREEN_HEIGHT - 23).size).toBe(0)
+  })
+
+  it('finds the MIDI clock on the Developer page of firmware 1.0.5', () => {
+    const page = treeOf(
+      label('MIDI Clock', 10, 41, 140, 64),
+      label('Internal', 274, 41, 413, 64),
+      label('Debug Mode', 10, 76, 140, 99),
+      label('OFF', 274, 76, 413, 99),
+    )
+    expect(Object.fromEntries(findGuideBoxes(page, GUIDE_NOTES.settings))).toEqual({
+      midiClock: { x: 10, y: 41, width: 404, height: 24 },
+    })
   })
 
   it('leaves out a note whose label is missing, and keeps the rest', () => {

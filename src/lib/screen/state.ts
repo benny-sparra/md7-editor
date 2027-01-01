@@ -8,7 +8,7 @@
  */
 import type { GuidePage } from './guide'
 
-/** Board A's modes, by number. */
+/** Board A's modes, by number. Its menu calls `free-play` Synthesizer since firmware 1.0.5. */
 const DEVICE_MODES = [
   'free-play',
   'chord',
