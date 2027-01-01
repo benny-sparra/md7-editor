@@ -59,7 +59,7 @@ update them from [Mach Devices' updater](https://machdevices.com/pages/firmware-
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Any                              | Prepare a card in your computer, and play patches in the browser                                                                                                                            |
 | 1.0.1 or later                   | Over USB: play the MD-7, read and change its sound and settings live, read and save its SD card without taking it out, show its screen and switch its mode                                  |
-| 1.0.4 or later, not released yet | Build beats on the Drum Looper from the MD-7 Screen window, and connect with one USB lead: Power In then carries both power and MIDI. Until then, the editor connects through the Data port |
+| 1.0.5 or later, not released yet | Build beats on the Drum Looper from the MD-7 Screen window, and connect with one USB lead: Power In then carries both power and MIDI. Until then, the editor connects through the Data port |
 
 No firmware can do these yet:
 
