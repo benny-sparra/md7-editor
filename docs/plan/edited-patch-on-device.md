@@ -1,11 +1,12 @@
 # Playing edited patches on the MD-7
 
-Status: built 2026-12-20; playing edits while they're made was added 2026-12-31. Checks 1, 2, 5, 6,
-7 and 10 below passed on a unit 2026-12-31; 3, 4, 8 and 9 are still to do. The editor side is in this
-repository. The firmware side is `md7_sound_engine_amy`: reading the file is on its branch
-`claude/patch-edits-card`, and playing edits as they're made isn't published yet. Until the owner
-merges and releases both, the MD-7 ignores the file and plays its factory patches, and the editor
-plays a patch being edited in the browser.
+Status: built 2026-12-20; playing edits while they're made was added 2026-12-31. Checks 1 to 7 and
+10 below passed on a unit by 2027-01-01. With firmware 1.0.5 merged in, a saved edit, a live edit
+and the computer keys passed again that day. Checks 8 and 9 weren't tried there; host tests cover
+damaged lines. The editor side is in this repository. The firmware side is
+[md7_sound_engine_amy#22](https://github.com/moriarty486/md7_sound_engine_amy/pull/22). Until the
+owner merges and releases it, the MD-7 ignores the file and plays its factory patches, and the
+editor plays a patch being edited in the browser.
 
 ## 1. What it does
 

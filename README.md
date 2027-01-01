@@ -52,8 +52,9 @@ card in place of hardware. On any copy of the editor, add `?emulator=1` to the a
 ## Which firmware you need
 
 **Use firmware 1.0.1 or later.** Units that come with 1.0.3 are ready to use. To see what yours has,
-open Settings → Firmware on the MD-7: Board A and Board C are the ones the editor needs. You can
-update them from [Mach Devices' updater](https://machdevices.com/pages/firmware-update).
+open Settings → Firmware on the MD-7 (Firmware Update since 1.0.5): Board A and Board C are the ones
+the editor needs. You can update them from
+[Mach Devices' updater](https://machdevices.com/pages/firmware-update).
 
 | Firmware                         | What the editor can do                                                                                                                                                                      |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
