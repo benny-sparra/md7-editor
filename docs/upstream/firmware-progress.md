@@ -23,9 +23,11 @@ release, and what new units ship with. Merged since, and due in the next release
 - The Drum Looper's parameter page (protocol #11, display #13, sound engine #20), merged 2026-12-30.
 - The Drum Looper's swing (protocol #12, display #14, sound engine #21), merged 2027-01-01.
 
-Both boards' `main` has been stamped 1.0.5 since 2027-01-01, and there is no public 1.0.4, so the next
-release may be 1.0.5. When it is out, take "not released yet" off the README's firmware table and
-correct the version there if it isn't 1.0.4.
+The next public release will be 1.0.5; there is no public 1.0.4. The firmware's owner confirmed this on
+2027-01-01, and that the Power In port keeps its USB name, `MD-7 MIDI + HID (Power In)`, which
+`src/lib/midi/detect.ts` already takes for USB. When 1.0.5 is out, take "not released yet" off the
+README's firmware table, and change the connection help (`help.cable` in the locale files), which still
+says not to use Power In.
 
 ## Merged into the sound engine `main`
 
