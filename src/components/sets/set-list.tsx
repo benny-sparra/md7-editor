@@ -1,7 +1,7 @@
 /**
  * Every set as one item in a grid: the ones in this browser, then those only on the open card,
  * dashed as they can't be edited here (docs/plan/sets-build.md §2). Items are all one height: each
- * keeps a line for its standing on the card and room beside its gauges for one button, so nothing
+ * keeps a line for its standing on the card and room beside its wheels for one button, so nothing
  * moves as sets are picked, applied or edited.
  */
 import { HardDriveUpload } from 'lucide-react'
@@ -20,29 +20,46 @@ import { useTimeFormat } from '@/components/card/card-backup'
 import { useCardSets, type CardSetActions } from '@/components/card/card-sets'
 import { IssueList, SeverityIcon, setFixes } from '@/components/card/issue-list'
 import { Button } from '@/components/ui/controls'
-import { SweepGauge } from '@/components/ui/disc'
+import { WheelGauge } from '@/components/ui/disc'
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { RowMenu, type RowMenuItem } from '@/components/ui/row-menu'
 import { cardMarkInFull } from './card-mark'
 import { useRelativeTime } from './relative-time'
-import { SetRecordArt } from './set-record-art'
 
-/** One count out of a fixed number, as a knob's sweep with the count in its middle. */
-function Gauge({ label, value, max }: { label: string; value: number; max: number }) {
+/** One count out of a fixed number, as one of the MD-7's wheels with the count in its middle. */
+function Wheel({
+  label,
+  value,
+  max,
+  lit,
+}: {
+  label: string
+  value: number
+  max: number
+  lit: boolean
+}) {
   const { t } = useTranslation()
   return (
-    <div className="flex flex-col items-center gap-1">
-      <dt className="order-last max-w-20 text-center text-xs text-muted-foreground">{label}</dt>
-      {/* The arc's open foot leaves the box's last 9px empty: the negative margin brings the label up to it. */}
-      <dd className="relative -mb-2 grid size-14 place-items-center text-center">
-        <SweepGauge
+    <div className="flex w-16 flex-col items-center gap-1 sm:w-20">
+      <dt className="order-last text-center text-xs text-muted-foreground">{label}</dt>
+      <dd className="relative grid size-16 place-items-center text-center sm:size-20">
+        <WheelGauge
           value={value / max}
-          size={56}
-          className="absolute inset-0 text-accent motion-safe:animate-enter"
+          className={cn(
+            'absolute inset-0 size-full',
+            lit ? 'text-accent' : 'text-muted-foreground',
+          )}
         />
-        <span className="leading-none">
-          <span className="font-display text-lg font-bold text-heading">{value}</span>
+        <span className="relative flex flex-col leading-none">
+          <span
+            className={cn(
+              'font-display text-xl font-bold sm:text-2xl',
+              lit ? 'text-heading' : 'text-foreground',
+            )}
+          >
+            {value}
+          </span>
           <span aria-hidden className="text-[10px] text-muted-foreground">
             {t('card.summary.fraction', { max })}
           </span>{' '}
@@ -53,7 +70,7 @@ function Gauge({ label, value, max }: { label: string; value: number; max: numbe
   )
 }
 
-/** An item's button may take two lines beside the gauges in a longer language, but has one line of its own. */
+/** An item's button may take two lines beside the wheels in a longer language, but has one line of its own. */
 function ActionLabel({ children }: { children: string }) {
   return <span className="whitespace-normal max-[22rem]:whitespace-nowrap">{children}</span>
 }
@@ -61,7 +78,6 @@ function ActionLabel({ children }: { children: string }) {
 /** The frame both kinds of item share, which keeps them one height. */
 function Item({
   info,
-  files,
   look,
   name,
   details,
@@ -71,7 +87,6 @@ function Item({
   children,
 }: {
   info: LoadInfo
-  files: SetRecord['files']
   look: 'selected' | 'plain' | 'cardOnly'
   name: ReactNode
   details: ReactNode
@@ -86,18 +101,13 @@ function Item({
   return (
     <li
       className={cn(
-        'group/set grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-sm border px-4 py-3',
+        'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-sm border px-4 py-3',
         look === 'selected' && 'border-border-strong bg-raised',
         look === 'plain' && 'border-border bg-transparent',
         look === 'cardOnly' && 'border-dashed border-field-edge bg-transparent',
       )}
     >
-      <SetRecordArt
-        set={{ info, files }}
-        active={look === 'selected'}
-        className="size-20 sm:row-span-2 sm:size-32"
-      />
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="col-span-2 flex min-w-0 flex-col gap-1 sm:col-span-1 sm:col-start-2">
         <div className="flex h-7 items-center gap-1">
           <div className="flex min-w-0 flex-1">{name}</div>
           {corner}
@@ -105,17 +115,23 @@ function Item({
         <p className="truncate text-sm text-muted-foreground">{details}</p>
         <div className="flex h-6 items-center gap-1 text-sm text-heading">{standing}</div>
       </div>
-      {/* On the narrowest screens the button's place is under the gauges, kept there too. */}
-      <div className="col-span-2 flex items-center justify-between gap-3 max-[22rem]:flex-col max-[22rem]:items-stretch sm:col-span-1">
-        <dl className="flex shrink-0 gap-4">
-          <Gauge label={t('card.summary.slots')} value={info.slots.length} max={SLOT_COUNT} />
-          <Gauge
-            label={t('card.summary.keys')}
-            value={info.kit.filter((value) => value !== KIT_EMPTY).length}
-            max={KIT_KEYS}
-          />
-        </dl>
-        <div className="flex justify-end max-[22rem]:h-8">{action}</div>
+      <dl className="flex gap-4 max-[22rem]:col-span-2 sm:col-start-1 sm:row-span-2 sm:row-start-1">
+        <Wheel
+          label={t('card.summary.slots')}
+          value={info.slots.length}
+          max={SLOT_COUNT}
+          lit={look === 'selected'}
+        />
+        <Wheel
+          label={t('card.summary.keys')}
+          value={info.kit.filter((value) => value !== KIT_EMPTY).length}
+          max={KIT_KEYS}
+          lit={look === 'selected'}
+        />
+      </dl>
+      {/* The button's place is kept while there's none; on the narrowest screens it's under the wheels. */}
+      <div className="flex min-h-9 items-center justify-end max-[22rem]:col-span-2 max-[22rem]:items-stretch sm:col-start-2">
+        {action}
       </div>
       {children}
     </li>
@@ -205,7 +221,6 @@ function SetItem({
   return (
     <Item
       info={item.info}
-      files={item.files}
       look={selected ? 'selected' : 'plain'}
       name={
         <label className="flex min-w-0 cursor-pointer items-center gap-2 rounded-xs has-focus-visible:outline-2 has-focus-visible:outline-glow">
@@ -384,8 +399,6 @@ function CardOnlyItem({
   return (
     <Item
       info={item.info}
-      // Its samples aren't in the Library, so its record's grooves are even.
-      files={{}}
       look="cardOnly"
       name={
         // Takes the focus of its button, which goes once the set is active.

@@ -126,6 +126,33 @@ export function SweepGauge({ value, ...props }: IconProps & { value: number }) {
 }
 
 /**
+ * A count out of a fixed number as one of the MD-7's wheels: an arc in `currentColor` runs clockwise
+ * from 12 o'clock round the rim, and the wheel's tick marks where it ends. Decoration: the value it
+ * shows must also be said in text.
+ */
+export function WheelGauge({ value, ...props }: IconProps & { value: number }) {
+  const turn = Math.min(Math.max(value, 0), 1)
+  const rim = { cx: 12, cy: 12, r: 11, pathLength: 360, strokeWidth: 1 }
+  return (
+    <Svg strokeLinecap="butt" {...props}>
+      <circle {...rim} className="fill-well stroke-border-strong" />
+      {turn > 0 && (
+        <circle {...rim} strokeDasharray={`${360 * turn} 360`} transform="rotate(-90 12 12)" />
+      )}
+      <line
+        x1="12"
+        y1="3.6"
+        x2="12"
+        y2="1.7"
+        strokeWidth={1}
+        strokeLinecap="round"
+        transform={`rotate(${turn * 360} 12 12)`}
+      />
+    </Svg>
+  )
+}
+
+/**
  * A round play button's platter while its sound plays: one ink tick on the rim that turns at the
  * MD-7's 33⅓ RPM in place of the play mark, like the discs on the device. Still under reduced motion.
  * Sits inside a `relative` button.
