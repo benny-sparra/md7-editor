@@ -175,6 +175,7 @@ export default function App() {
               set={set}
               chosenPatch={chosenPatch}
               output={patchOutput}
+              monitor={monitor}
               onChoosePatch={setChosenPatch}
             />
           )}

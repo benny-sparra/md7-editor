@@ -160,6 +160,11 @@ export interface PatchMeta {
   juno?: string
   /** The same for a DX7 factory patch: its 156-byte voice in hex (`dx7ToHex`). */
   dx7?: string
+  /**
+   * The AMY text of the version this browser last saved to a card. Saving again replaces that one
+   * without asking, and any other only after asking.
+   */
+  saved?: string
 }
 
 export interface PatchMetaStore {

@@ -414,7 +414,7 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on an edited Juno patch, and asking before it is reset', async () => {
+  it('has no axe violations on an edited Juno patch, and after it is reset', async () => {
     const device = withCard()
     const juno = junoToHex({ ...junoFactoryPatch(0), vcfFreq: 5 })
     device.patchMeta.items.set(0, { index: 0, favourite: false, tags: [], juno })
@@ -423,24 +423,48 @@ describe('accessibility', () => {
     await screen.findByText('Edited')
     await showOnly('Brass Set 1')
     await openDetails(user, 'Juno A11 Brass Set 1')
-    await screen.findByRole('button', { name: 'Reset to factory' })
     await expectNoAxeViolations()
-    await user.click(screen.getByRole('button', { name: 'Reset to factory' }))
-    await screen.findByRole('dialog', { name: 'Reset Juno A11 Brass Set 1?' })
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await screen.findByRole('button', { name: 'Undo reset' })
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations saying what saving edited patches to the card changes', async () => {
+  it('has no axe violations saving a patch to the MD-7, asking which version to keep', async () => {
+    const device = withCard()
+    const patches = new TextEncoder().encode('MD7-PATCHES 1\n0 v0a1Z\n')
+    giveCard(device.md7, { capabilities: 67, delayMs: 0, files: { 'patches.txt': patches } })
+    const juno = junoToHex({ ...junoFactoryPatch(0), vcfFreq: 5 })
+    device.patchMeta.items.set(0, { index: 0, favourite: false, tags: [], juno })
+    await renderApp(device, 'patches?edit=0')
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Save to MD-7',
+        description: 'Not on the MD-7 yet',
+      }),
+    )
+    await screen.findByRole('dialog', { name: 'The MD-7 has a different version' })
+    await expectNoAxeViolations()
+    await user.click(screen.getByRole('button', { name: 'Replace it' }))
+    await screen.findByRole('button', { name: 'Saved' })
+    await expectNoAxeViolations()
+  })
+
+  it('has no axe violations saying what making the card match this browser changes', async () => {
     const device = withCard([...typicalCard().files, ['patches.txt', 'MD7-PATCHES 1\n128 v0a1Z\n']])
     const juno = junoToHex({ ...junoFactoryPatch(0), vcfFreq: 5 })
     device.patchMeta.items.set(0, { index: 0, favourite: false, tags: [], juno })
     await renderApp(device, 'patches')
     const user = userEvent.setup()
     await screen.findByText('Edited')
-    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Save edits to SD card' })
+    await user.click(screen.getByRole('button', { name: 'Other ways to save' }))
+    const match = await screen.findByRole('menuitem', { name: 'Make the card match this browser…' })
     // Off while the card is still being read.
-    await waitFor(() => expect(save.disabled).toBe(false), { timeout: 5000 })
-    await user.click(save)
+    await waitFor(() => expect(match.getAttribute('aria-disabled')).not.toBe('true'), {
+      timeout: 5000,
+    })
+    await expectNoAxeViolations()
+    await user.click(match)
     await screen.findByRole('region', { name: 'Going back to the factory sound' })
     await expectNoAxeViolations()
   })
@@ -487,7 +511,7 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
-  it('has no axe violations on an edited DX7 patch, and asking before it is reset', async () => {
+  it('has no axe violations on an edited DX7 patch', async () => {
     const device = withCard()
     const dx7 = dx7ToHex({ ...dx7FactoryVoice(128), algorithm: 5 })
     device.patchMeta.items.set(128, { index: 128, favourite: false, tags: [], dx7 })
@@ -496,8 +520,7 @@ describe('accessibility', () => {
     await screen.findByText('Edited')
     await showOnly('DX7 BRASS 1')
     await openDetails(user, 'DX7 BRASS 1')
-    await user.click(await screen.findByRole('button', { name: 'Reset to factory' }))
-    await screen.findByRole('dialog', { name: 'Reset DX7 BRASS 1?' })
+    await screen.findByRole('button', { name: 'Reset' })
     await expectNoAxeViolations()
   })
 

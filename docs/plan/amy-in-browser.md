@@ -216,7 +216,7 @@ screen silent until MIDI-in firmware ships, and even then only with the unit att
    `usePatchPreview` sends the notes to the MD-7 instead once `PATCH_PREVIEW_SUPPORTED` is on and
    one is connected. The Juno panel is editable. An edit is saved as the user's own version of that
    factory patch (`PatchMeta.juno`, its 18 bytes of tone data in hex, in the `patchMeta` store),
-   and Reset to factory deletes it. Piano and AMYboard patches got Play in item 8, DX7 patches
+   and Reset deletes it. Piano and AMYboard patches got Play in item 8, DX7 patches
    in item 7. Measured in the dev server (Chromium, an
    `AnalyserNode` beside the output): A11 Brass Set 1 peaks at C3 and E3 an octave down (64 Hz and 82 Hz) with a spectral centre of 275 Hz;
    edited to 4′ with the cutoff full up it peaks two octaves higher, centre 1,049 Hz; reset, it is

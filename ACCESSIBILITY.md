@@ -230,21 +230,30 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   of a sample still to play is dimmed. None of this carries anything the controls don't say.
   The list's header, with the search, stays at the top of the window as the page scrolls, and focus
   never lands beneath it.
-  Save edits to SD card, over the list, opens a dialog that lists the patches it will save and any
-  that go back to the factory's before anything is written, with its Close button focused first.
-  When there's nothing to save, the button's description says why it's off.
+  Save, over the list, says how many edits it will save to the MD-7. It and the button beside it, a
+  menu of other ways to save, keep their size as the words change. Save stays focusable while it's
+  off, described by the reason. Make the card match this browser, in that menu, opens a dialog that
+  lists the patches it will save and any that go back to the factory's before anything is written,
+  with its Close button focused first.
   The list's patches are list items; each name is a button that shows its patch there and keeps
   focus, marked as the current one, and playing a patch shows it too. Previous and Next step
   through the patches the list shows, round its ends, keep focus, and announce the patch they
   reach. Edit sound (Edit sample for a user patch; disabled and described by the reason when a patch has
-  no settings) opens the editor in a dialog, where the computer keys still play the patch. A sample's asks first
-  about an unsaved audio edit before it closes. Its Close button and `Escape` close it and return focus to Edit sound. Tag, named for the patch, opens the
+  no settings) opens a synth patch's editor in place of the list, at an address of its own, with
+  focus on its heading. Patches, or the browser's Back, returns to the same place in the list, with
+  focus on Edit sound. The editor's bar stays at the top of the window, and focus never lands
+  beneath it. Its Save to MD-7 button is described by a status line beside it that says where the
+  patch stands: not on the MD-7 yet, on its card, or why it can't be saved. If the card has a
+  version from somewhere else, a named, non-modal dialog opens under the button with focus on
+  keeping the card's, which `Escape` does too, and focus returns to Save. A
+  sample's editor opens in a dialog, and asks first about an unsaved audio edit before it closes.
+  Its Close button and `Escape` close it and return focus to Edit sample. Tag, named for the patch, opens the
   Library's tag picker in a dialog; the patch's tags stand beside it as chips. A Juno-106 patch's settings can be changed: each
   panel section is a named group. Its sliders are vertical faders, native sliders, each named by its label
   and giving its value in real units. Each switch is a group of radio buttons named by its label,
   one tab stop moved with the arrow keys, `Home` and `End`. A change is saved as your own version
-  of the patch, which the list marks Edited in text; Reset to factory asks first, with the
-  dialog's Close button focused, and then returns focus to the settings. A DX7 patch's settings
+  of the patch, which the list and the editor mark Edited in text. Reset goes back to the factory
+  settings at once and becomes Undo reset, keeping focus; both are announced. A DX7 patch's settings
   are changed and saved the same way. Change algorithm opens
   a popover of 32 radio buttons, one tab stop moved with the arrow keys, `Home` and `End`; Enter or
   Escape closes it and returns focus to the button. The diagram beside it is an image whose name
@@ -421,7 +430,7 @@ Every change runs `npm run check`, which includes:
   clear-slot question, the editor settings, the MIDI log, the virtual
   MD-7, the Sound design window offering to connect, that window and the Settings screen reading an MD-7 and after it keeps a value, the USB audio
   question, the Learn the MD-7 guide, a DX7
-  patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
+  patch's settings, an edited Juno-106 and DX7 patch, one being reset, one being saved with its question, the
   Synth screen's keys held, shifted and on a silent patch, and a patch preview loading,
   playing and failing
   (`npm run test:a11y`).

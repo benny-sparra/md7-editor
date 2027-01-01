@@ -1,5 +1,5 @@
 /**
- * Saving edited patches to the card's `patches.txt`: the button with a real card hook, over an
+ * Making the card's `patches.txt` match this browser: the dialogs with a real card hook, over an
  * in-memory card or a virtual MD-7. `e2e/patches.e2e.ts` covers it on the Synth screen.
  */
 import { cleanup, render, screen, within } from '@testing-library/react'
@@ -14,26 +14,31 @@ import { giveCard } from '@/lib/device/virtual-md7-card'
 import { PATCHES_PATH, type EditedPatch } from '@/lib/patches/card-patches'
 import { typicalCard } from '@/test/fixtures/cards'
 import { CardError } from '@/components/card/card-gate'
-import { SavePatches } from './save-patches'
+import { useMatchCard } from './match-card'
 
 const JUNO: EditedPatch = { index: 0, name: 'Juno A11 Brass Set 1', wire: 'v0a0.5Z' }
 const DX7: EditedPatch = { index: 128, name: 'DX7 BRASS 1', wire: 'v2a0.5Z' }
 
-function Harness({ edited }: { edited: EditedPatch[] }) {
+function Harness({ edited, onSaved }: { edited: EditedPatch[]; onSaved: () => void }) {
   const card = useCard()
+  const { start, dialogs } = useMatchCard({ card, edited, onSaved })
   return (
     <>
       <CardError card={card} />
-      <SavePatches card={card} edited={() => edited} disabled={false} />
+      <button type="button" disabled={card.state.busy !== null} onClick={start}>
+        Match
+      </button>
+      {dialogs}
     </>
   )
 }
 
-const renderButton = (device: FakeDevice, edited = [JUNO]) =>
-  render(<Harness edited={edited} />, { wrapper: withDevice(device) })
+const renderButton = (device: FakeDevice, edited = [JUNO], onSaved = vi.fn()) => {
+  render(<Harness edited={edited} onSaved={onSaved} />, { wrapper: withDevice(device) })
+  return onSaved
+}
 
-const pressSave = () =>
-  userEvent.setup().click(screen.getByRole('button', { name: 'Save edits to SD card' }))
+const pressSave = () => userEvent.setup().click(screen.getByRole('button', { name: 'Match' }))
 
 const planDialog = async () =>
   within(await screen.findByRole('dialog', { name: /^Save edited patches to / }))
@@ -59,10 +64,10 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('SavePatches', () => {
+describe('useMatchCard', () => {
   it('asks for the card, says what changes, and writes the edits from the keyboard', async () => {
     const card = cardWith()
-    renderButton(fakeDevice({ card }))
+    const onSaved = renderButton(fakeDevice({ card }))
     const dialog = await openDialog()
     const saving = dialog.getByRole('region', { name: 'Your versions to save' })
     expect(within(saving).getByText('Juno A11 Brass Set 1')).toBeTruthy()
@@ -74,6 +79,7 @@ describe('SavePatches', () => {
     await screen.findByText(/^Edited patches saved\. Eject the card/)
     expect(await text(card)).toBe('MD7-PATCHES 1\n0 v0a0.5Z\n')
     expect(await card.exists(`${PATCHES_PATH}.tmp`)).toBe(false)
+    expect(onSaved).toHaveBeenCalledExactlyOnceWith([JUNO])
 
     // Again, with the card still open: there's nothing new, and the button says why it's off.
     await pressSave()
@@ -110,7 +116,7 @@ describe('SavePatches', () => {
     renderButton(fakeDevice())
     await pressSave()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Choose card…' }))
-    await screen.findByRole('button', { name: 'Save edits to SD card' })
+    await screen.findByRole('button', { name: 'Match' })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

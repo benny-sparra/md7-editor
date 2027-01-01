@@ -7,10 +7,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDevice } from '@/lib/device/device-provider'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
 import { dx7FactoryVoice, dx7FromHex, dx7ToHex, type Dx7Voice } from '@/lib/patches/dx7'
-import type { FactoryPatch, PatchBank } from '@/lib/patches/factory'
+import type { PatchVersionChange } from '@/lib/patches/card-patches'
+import { FACTORY_PATCHES, type FactoryPatch, type PatchBank } from '@/lib/patches/factory'
 import { junoFactoryPatch, junoFromHex, junoToHex, type JunoPatch } from '@/lib/patches/juno'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, searchPatches } from '@/lib/patches/search'
-import type { PatchEdits } from '@/lib/patches/wire'
+import { factoryPatchWire, type PatchEdits } from '@/lib/patches/wire'
 import { normaliseTags } from '@/lib/workspace/samples-shared'
 import { countTags, knownTag, removeTag, type TagCount } from '@/lib/workspace/tags'
 import type { PatchMeta } from '@/lib/workspace/types'
@@ -42,6 +43,11 @@ export interface PatchesState {
   counts: Readonly<Record<PatchBank, number>>
   /** Every tag on a factory patch, with how many carry it: what the tag picker suggests. */
   tags: readonly TagCount[]
+  /**
+   * Each patch that is edited here or that this browser has put on a card, with both versions. A
+   * save has something to do where they differ.
+   */
+  versions: readonly PatchVersionChange[]
   /** Favourites and tags are still being read. */
   loading: boolean
   error: DeviceErrorCode | null
@@ -65,6 +71,8 @@ export interface PatchesActions {
   editJuno: (index: number, patch: JunoPatch | null) => Promise<boolean>
   /** The same for DX7 patch `index`. */
   editDx7: (index: number, voice: Dx7Voice | null) => Promise<boolean>
+  /** Notes that a card now has these versions. */
+  markSaved: (versions: readonly PatchVersionChange[]) => Promise<void>
   /** The user's own version of patch `index` as it is now, whether or not the list shows it. */
   edits: (index: number) => PatchEdits
 }
@@ -84,6 +92,11 @@ function decodedOnce<T>(read: (item: PatchMeta) => T | null) {
 
 const junoEditOf = decodedOnce((item) => (item.juno ? junoFromHex(item.juno) : null))
 const dx7EditOf = decodedOnce((item) => (item.dx7 ? dx7FromHex(item.dx7) : null))
+/** The AMY text of the user's own version. */
+const editWireOf = decodedOnce((item) => {
+  const own = { juno: junoEditOf(item), dx7: dx7EditOf(item) }
+  return own.juno || own.dx7 ? factoryPatchWire(FACTORY_PATCHES[item.index], own) : null
+})
 
 export function usePatches(): { state: PatchesState; actions: PatchesActions } {
   const { patchMeta } = useDevice()
@@ -138,8 +151,8 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
         return false
       }
       // Over whatever is showing now, so an edit made while this was stored isn't undone.
-      const { juno, dx7 } = metaOf(index)
-      show({ ...next, juno, dx7 })
+      const { juno, dx7, saved } = metaOf(index)
+      show({ ...next, juno, dx7, saved })
       return true
     },
     [metaOf, show, patchMeta],
@@ -171,6 +184,22 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     (index: number, voice: Dx7Voice | null) =>
       saveEdit(index, 'dx7', voice && dx7ToHex(voice), dx7ToHex(dx7FactoryVoice(index))),
     [saveEdit],
+  )
+
+  const markSaved = useCallback(
+    async (versions: readonly PatchVersionChange[]) => {
+      try {
+        for (const { index, wire } of versions) {
+          const next = { ...metaOf(index), saved: wire ?? undefined }
+          show(next)
+          await patchMeta.set(next)
+        }
+      } catch (failure) {
+        // The card has them all the same; the next save may ask about them.
+        setError(toDeviceErrorCode(failure))
+      }
+    },
+    [metaOf, show, patchMeta],
   )
 
   const edits = useCallback((index: number): PatchEdits => {
@@ -215,6 +244,15 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     return found
   }, [matches])
 
+  const versions = useMemo(
+    () =>
+      [...meta.values()]
+        .map((item) => ({ index: item.index, wire: editWireOf(item), saved: item.saved }))
+        .filter(({ wire, saved }) => wire !== null || saved !== undefined)
+        .sort((a, b) => a.index - b.index),
+    [meta],
+  )
+
   // The same array while the tags stay the same, so editing a patch doesn't redraw every row.
   const lastTags = useRef<readonly TagCount[]>([])
   const tags = useMemo(() => {
@@ -258,14 +296,15 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
       setFavouritesOnly,
       editJuno,
       editDx7,
+      markSaved,
       edits,
       toggleFavourite,
       tag,
     }),
-    [setQuery, editJuno, editDx7, edits, toggleFavourite, tag],
+    [setQuery, editJuno, editDx7, markSaved, edits, toggleFavourite, tag],
   )
   return {
-    state: { query, bank, favouritesOnly, results, rowOf, counts, tags, loading, error },
+    state: { query, bank, favouritesOnly, results, rowOf, counts, tags, versions, loading, error },
     actions,
   }
 }

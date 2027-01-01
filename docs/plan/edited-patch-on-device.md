@@ -16,20 +16,24 @@ card.
 
 ## 2. How it works
 
-| Step                                                                                                       | Where                                             |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| An edit is kept in the browser, as before                                                                  | `src/hooks/use-patches.ts`                        |
-| **Save edits to SD card**, on the Synth screen, compares the edits with the card and says what will change | `src/components/patches/save-patches.tsx`         |
-| `patches.txt` is written in a folder or over USB, through a temporary file                                 | `savePatches` in `src/hooks/use-card.ts`          |
-| The MD-7 reads it at boot, when a card goes in and after a USB sync                                        | engine `main/patch_edits.c`                       |
-| Each line is checked before the synth sees it                                                              | engine `main/patch_text.c`                        |
-| AMY loads the edit in place of the built-in text                                                           | engine `main/amy/patches.c`, `patches_load_patch` |
+| Step                                                                                                                             | Where                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| An edit is kept in the browser, as before, with the version last saved to a card                                                 | `src/hooks/use-patches.ts`                                             |
+| **Save to MD-7**, in a patch's editor, saves that patch over USB. **Save 3 edits**, over the list, saves every one not saved yet | `src/hooks/use-patch-save.ts`, `src/components/patches/patch-save.tsx` |
+| Only those patches' lines change in the card's file                                                                              | `mergeCardPatches` in `src/lib/patches/card-patches.ts`                |
+| A patch the card has from somewhere else is left, and the editor asks which to keep                                              | `ConflictQuestion` in `patch-save.tsx`                                 |
+| **Make the card match this browser**, in the menu beside Save, says what will change, then writes exactly this browser's edits   | `src/components/patches/match-card.tsx`                                |
+| `patches.txt` is written over USB or in a folder, through a temporary file                                                       | `savePatchEdits` and `savePatches` in `src/hooks/use-card.ts`          |
+| The MD-7 reads it at boot, when a card goes in and after a USB sync                                                              | engine `main/patch_edits.c`                                            |
+| Each line is checked before the synth sees it                                                                                    | engine `main/patch_text.c`                                             |
+| AMY loads the edit in place of the built-in text                                                                                 | engine `main/amy/patches.c`, `patches_load_patch`                      |
 
 The file's format and the rules a patch must pass are in the engine's `doc/patches_file.md`.
 `src/lib/patches/card-patches.ts` writes and reads it.
 
-Bit 6 of the capabilities in `HELLO` says the firmware reads the file. Over USB the editor warns
-when it's missing. A card opened as a folder can't say, so the dialog always mentions the firmware.
+Bit 6 of the capabilities in `HELLO` says the firmware reads the file. Without it, Save is off and
+says why. A card opened as a folder can't say, so the dialog for matching the card always mentions
+the firmware.
 
 ### While editing
 
@@ -50,8 +54,11 @@ browser.
 
 - **One set of edits for the whole card**, not one for each set. Edits belong to the browser's
   workspace, like tags and favourites.
-- **The card ends up with exactly this browser's edits.** Otherwise a patch reset to factory here
-  would stay edited on the card. The dialog lists every patch that will lose its edit first.
+- **Save changes only the patches it's asked to**, so edits saved from another browser stay. A
+  patch reset here comes off the card the same way. Matching the card to this browser is a separate
+  action, as it can remove edits; its dialog lists every patch that will lose one first.
+- **"Saved" is what this browser last wrote**, not a fresh look at the card, which would be slow
+  over USB. After a change of card it can be wrong: the menu's two actions still write everything.
 - **An edit stands in for its factory patch**, so the display firmware needs no change. The MD-7's
   screen goes on showing the factory name.
 - **Text, not the Juno or DX7 bytes**, so the firmware needs no converters of its own. The cost is
@@ -68,7 +75,7 @@ Flash only the sound engine board. Then, with a few Juno-106 and DX7 patches edi
    isn't edited and check it's the factory sound.
 2. Switch off and on. The edit is still there, also when it's the first patch to load.
 3. Save another edit of the patch that's playing, over USB. It changes when the sync ends.
-4. Reset it to factory, save again, and check the factory sound is back.
+4. Reset it, save again, and check the factory sound is back.
 5. Use an edited patch on a sequencer track.
 6. Take the card out, then put it back: factory, then edited.
 7. Hold four notes on a heavy DX7 edit and listen for dropouts.

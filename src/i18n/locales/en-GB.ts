@@ -1775,17 +1775,55 @@ const enGB = {
     untagOne: 'Take {{tag}} off {{name}}',
     showSettings: '{{name}}: settings',
     settingsOf: 'Settings of {{name}}',
-    yours: {
-      about: 'About your version of {{name}}',
-      edited:
-        'Your version of this patch, saved in this browser. To keep it on the MD-7, use Save edits to SD card, above the list.',
-      reset: 'Reset to factory',
-      resetTitle: 'Reset {{name}}?',
-      resetBody: 'This deletes your version of the patch and goes back to the factory settings.',
+    /** A synth patch's editor. */
+    editor: {
+      reset: 'Reset',
+      resetHint: 'Goes back to the factory settings.',
+      undoReset: 'Undo reset',
+      undoHint: 'Brings back your version.',
+      wasReset: '{{name}} is back to the factory settings. Undo reset brings your version back.',
+      wasUndone: 'Your version of {{name}} is back.',
     },
-    /** Putting the user's versions on the SD card. */
+    /** Saving the user's versions to the MD-7. */
+    save: {
+      button: 'Save to MD-7',
+      again: 'Try again',
+      saving: 'Saving…',
+      saved: 'Saved',
+      all_one: 'Save {{count}} edit',
+      all_other: 'Save {{count}} edits',
+      none: 'No edits to save',
+      whyOff: 'Why saving is off',
+      menu: 'Other ways to save',
+      folder: 'Save to a card in a reader…',
+      match: 'Make the card match this browser…',
+      status: {
+        unchanged: 'No changes',
+        unsaved: 'Not on the MD-7 yet',
+        saving: 'You can keep editing',
+        saved: 'On the MD-7’s card',
+        failed: 'Not saved. Your edit is safe in this browser.',
+        noMd7: 'Kept in this browser. Connect the MD-7 by USB.',
+        oldFirmware: 'This MD-7’s firmware can’t play saved edits yet',
+        noCard: 'There’s no SD card in the MD-7',
+        busy: 'The card is in use',
+      },
+      conflict: {
+        title: 'The MD-7 has a different version',
+        titleCard: 'The card has a different version',
+        foreignTitle: 'The card has another patches.txt',
+        body: 'This patch was saved to the card from somewhere else. No other patch is affected.',
+        bodyMany:
+          'These patches were saved to the card from somewhere else. No other patch is affected.',
+        foreign: 'It isn’t from this editor, so nothing was saved. Saving replaces it.',
+        keep: 'Keep the MD-7’s',
+        keepCard: 'Keep the card’s',
+        replace: 'Replace it',
+        replaceMany: 'Replace them',
+      },
+    },
+    /** Making the card's patches the same as the user's versions. */
     toCard: {
-      button: 'Save edits to SD card',
       title: 'Save edited patches to {{card}}',
       save: 'Your versions to save',
       same_one: '{{count}} more is already on the card.',

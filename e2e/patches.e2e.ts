@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { seedCard } from './support/card.ts'
 import { readCardFile } from './support/opfs.ts'
-import { openDetails } from './support/patches.ts'
+import { backToPatches, openDetails } from './support/patches.ts'
 import { openCardAsSet } from './support/sets.ts'
 
 test('lists user patches after the factory ones and edits one under its name', async ({ page }) => {
@@ -57,8 +57,8 @@ test('steps through the patches from the box, before and after editing one', asy
 
   await page.getByRole('button', { name: 'Edit sound' }).click()
   await expect(page.getByRole('region', { name: 'Settings of Juno A12 Brass Swell' })).toBeVisible()
-  await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await backToPatches(page)
   await next.click()
   await expect(
     page.getByRole('list', { name: 'Patches' }).locator('[aria-current="true"]'),
@@ -143,18 +143,83 @@ test('tags factory patches with the tag picker, suggests the tags in use and fin
   await expect(page.getByRole('list', { name: 'Tags for Juno A12 Brass Swell' })).toHaveCount(0)
 })
 
-test('saves an edited patch to the card, then takes it off once it’s reset', async ({ page }) => {
+test('opens a patch’s editor at its own address, and Back returns to the same place in the list', async ({
+  page,
+}) => {
+  await page.goto('/patches?emulator=0')
+  const list = page.getByRole('list', { name: 'Patches' })
+  const piano = list.getByRole('button', { name: 'DX7 PIANO 1', exact: true })
+  await piano.click()
+  await expect(piano).toHaveAttribute('aria-current', 'true')
+  await page.mouse.move(400, 400)
+  await page.mouse.wheel(0, 250)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  const edit = page.getByRole('button', { name: 'Edit sound' })
+  // Without scrolling the button into view first.
+  await edit.evaluate((button: HTMLElement) => button.focus({ preventScroll: true }))
+  const scrolled = await page.evaluate(() => window.scrollY)
+  await page.keyboard.press('Enter')
+  const heading = page.getByRole('heading', { name: 'DX7 PIANO 1' })
+  await expect(heading).toBeFocused()
+  await expect(page).toHaveURL(/edit=135/)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
+  await page.getByRole('button', { name: 'Next patch' }).click()
+  await expect(page).toHaveURL(/edit=136/)
+  await page.goBack()
+  await expect(list).toBeVisible()
+  await expect(page).not.toHaveURL(/edit=/)
+  await expect(edit).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
+
+  await page.goForward()
+  await expect(page.getByRole('region', { name: 'Settings of DX7 PIANO 2' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Settings of DX7 PIANO 2' })).toBeVisible()
+})
+
+test('saves a patch to the MD-7 over USB, and every other edit from the list', async ({ page }) => {
+  await page.goto('/patches?emulator=1')
+  const cutoff = page.getByRole('group', { name: 'VCF' }).getByRole('slider', { name: 'Cutoff' })
+  for (const name of ['Juno A11 Brass Set 1', 'Juno A12 Brass Swell']) {
+    await openDetails(page, name)
+    await cutoff.press('ArrowUp')
+    await expect(page.getByText('Not on the MD-7 yet')).toBeVisible()
+    await backToPatches(page)
+  }
+  await page.getByRole('button', { name: 'Edit sound' }).click()
+  const bar = (await page.locator('[data-sticky-header]').boundingBox())!
+  await page.getByRole('button', { name: 'Save to MD-7' }).click()
+  await expect(page.getByRole('button', { name: 'Saved' })).toHaveAccessibleDescription(
+    'On the MD-7’s card',
+  )
+  // Nothing moved as the words changed.
+  expect(await page.locator('[data-sticky-header]').boundingBox()).toEqual(bar)
+
+  await backToPatches(page)
+  await page.getByRole('button', { name: 'Save 1 edit' }).click()
+  await expect(page.getByRole('button', { name: 'No edits to save' })).toBeVisible()
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Edit sound' }).click()
+  await expect(page.getByText('On the MD-7’s card')).toBeVisible()
+})
+
+test('makes the card match this browser, before and after a patch is reset', async ({ page }) => {
   await seedCard(page, typicalCard())
   await page.goto('/?emulator=0')
   await page.getByRole('link', { name: 'Synth' }).click()
   await openDetails(page, 'Juno A12 Brass Swell')
   const settings = page.getByRole('region', { name: 'Settings of Juno A12 Brass Swell' })
   await settings.getByRole('slider').first().press('ArrowUp')
-  await expect(page.getByRole('button', { name: 'Reset to factory' })).toBeVisible()
+  await expect(page.getByText('Juno-106 · No. 1 · Edited')).toBeVisible()
 
-  await page.keyboard.press('Escape')
-  const save = page.getByRole('button', { name: 'Save edits to SD card' })
-  await save.click()
+  await backToPatches(page)
+  const match = async () => {
+    await page.getByRole('button', { name: 'Other ways to save' }).click()
+    await page.getByRole('menuitem', { name: 'Make the card match this browser…' }).click()
+  }
+  await match()
   await page.getByRole('button', { name: 'Choose card…' }).click()
   const dialog = page.getByRole('dialog', { name: /^Save edited patches to / })
   await expect(dialog.getByRole('region', { name: 'Your versions to save' })).toContainText(
@@ -166,13 +231,11 @@ test('saves an edited patch to the card, then takes it off once it’s reset', a
   expect(await readCardFile(page, 'typical', 'patches.txt')).toMatch(/^MD7-PATCHES 1\n1 v1\S+\n$/)
 
   await page.getByRole('button', { name: 'Edit sound' }).click()
-  await page.getByRole('button', { name: 'Reset to factory' }).click()
-  const reset = page.getByRole('dialog', { name: 'Reset Juno A12 Brass Swell?' })
-  await reset.getByRole('button', { name: 'Reset to factory' }).click()
-  // Focus is on the settings again, once the question has gone.
-  await expect(settings).toBeFocused()
-  await page.keyboard.press('Escape')
-  await save.click()
+  const reset = page.getByRole('button', { name: 'Reset', exact: true })
+  await reset.click()
+  await expect(page.getByRole('button', { name: 'Undo reset' })).toBeFocused()
+  await backToPatches(page)
+  await match()
   await expect(
     dialog.getByRole('region', { name: 'Going back to the factory sound' }),
   ).toContainText('Juno A12 Brass Swell')

@@ -191,7 +191,16 @@ export class LocalWorkspaceBackup implements WorkspaceBackup {
           ...(applied && { applied }),
         })),
         setVersions,
-        patches,
+        // What was saved to a card is this browser's own record, so it stays behind.
+        patches: patches
+          .filter((item) => item.favourite || item.tags.length > 0 || item.juno || item.dx7)
+          .map(({ index, favourite, tags, juno, dx7 }) => ({
+            index,
+            favourite,
+            tags,
+            ...(juno && { juno }),
+            ...(dx7 && { dx7 }),
+          })),
         sampleFavourites,
         cardSnapshots: snapshots.map(({ cardLabel, takenAt, manifestText }) => ({
           cardLabel,
@@ -523,6 +532,7 @@ export class LocalWorkspaceBackup implements WorkspaceBackup {
           tags: normaliseTags([...(here?.tags ?? []), ...patch.tags]),
           ...(juno && { juno }),
           ...(dx7 && { dx7 }),
+          ...(here?.saved && { saved: here.saved }),
         })
       }
     }

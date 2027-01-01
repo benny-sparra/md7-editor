@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { dx7FactoryVoice, dx7ToHex } from '@/lib/patches/dx7'
 import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
+import { factoryPatchWire } from '@/lib/patches/wire'
 import { fakeDevice, withDevice, type FakeDevice } from './test/fake-device'
 import { usePatches } from './use-patches'
 
@@ -115,6 +116,25 @@ describe('usePatches', () => {
     for (const name of ['toggleFavourite', 'tag', 'editJuno'] as const) {
       expect(after.actions[name]).toBe(before.actions[name])
     }
+  })
+
+  it('remembers the version a card was given, through a reset and a reload', async () => {
+    const { device, result } = await renderPatches()
+    const edited = { ...junoFactoryPatch(0), vcfFreq: 5 }
+    await act(() => result.current.actions.editJuno(0, edited))
+    const [version] = result.current.state.versions
+    const wire = factoryPatchWire(FACTORY_PATCHES[0], { juno: edited, dx7: null })
+    expect(version).toEqual({ index: 0, wire, saved: undefined })
+    await act(() => result.current.actions.markSaved([version]))
+    expect(result.current.state.versions).toEqual([{ index: 0, wire, saved: wire }])
+
+    // Reset, it's still on the card, which is something to save.
+    await act(() => result.current.actions.editJuno(0, null))
+    const again = (await renderPatches(device)).result
+    expect(again.current.state.versions).toEqual([{ index: 0, wire: null, saved: wire }])
+    await act(() => again.current.actions.markSaved(again.current.state.versions))
+    expect(again.current.state.versions).toEqual([])
+    expect(device.patchMeta.items.get(0)?.saved).toBeUndefined()
   })
 
   it('forgets an edit put back to the factory settings, or reset', async () => {

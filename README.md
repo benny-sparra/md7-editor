@@ -63,8 +63,8 @@ update them from [Mach Devices' updater](https://machdevices.com/pages/firmware-
 
 No firmware can do these yet:
 
-- **Edited patches:** you can save them to the card, but the MD-7 goes on playing the factory
-  versions.
+- **Edited patches:** you can save them to a card in your computer's reader, but the MD-7 goes on
+  playing the factory versions.
 - **Effects:** the editor can't change them, so its Effects screen isn't in the menu yet.
 
 When you connect, Chrome asks to let the site control and reprogram your MIDI devices. The editor

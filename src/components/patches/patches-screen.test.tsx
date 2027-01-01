@@ -14,7 +14,7 @@ import { junoToAmy } from '@/lib/patches/juno-amy'
 import { factoryPatchWire } from '@/lib/patches/wire'
 import { giveCard } from '@/lib/device/virtual-md7-card'
 import { typicalCard } from '@/test/fixtures/cards'
-import { openDetails } from '@/test/open-patch'
+import { backToPatches, openDetails } from '@/test/open-patch'
 import '@/test/all-screens'
 
 /** With no MD-7 plugged in, unless asked: patches play on it while there is one. */
@@ -154,17 +154,23 @@ describe('PatchesScreen', () => {
     expect(document.querySelector('[data-ripple]')).toBeNull()
 
     const vca = within(screen.getByRole('group', { name: 'VCA' }))
+    expect(screen.getByText(/· Silent$/)).toBeTruthy()
     fireEvent.change(vca.getByRole('slider', { name: 'Level' }), { target: { value: '80' } })
-    expect(play.disabled).toBe(false)
     expect(key.getAttribute('aria-disabled')).toBeNull()
-    expect(within(play.closest('li')!).queryByText('Silent')).toBeNull()
+    expect(screen.queryByText(/· Silent$/)).toBeNull()
+    await backToPatches(user)
+    const sounds = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Play Juno B23 Orchestral Pad',
+    })
+    expect(sounds.disabled).toBe(false)
+    expect(within(sounds.closest('li')!).queryByText('Silent')).toBeNull()
   })
 
   it('plays the first patch on the keyboard until one is chosen', async () => {
     const device = patchesDevice()
     await renderPatches({ device })
     const user = userEvent.setup()
-    const keyboard = await focusKeys()
+    await focusKeys()
     await user.keyboard('{ >}')
     await waitFor(() => expect([...device.synth.sounding]).toEqual([60]))
     expect(device.synth.patches).toEqual([junoToAmy(junoFactoryPatch(0))])
@@ -172,11 +178,11 @@ describe('PatchesScreen', () => {
 
     // Opening a patch chooses it.
     await openDetails(user, 'DX7 BRASS 1')
-    await user.click(screen.getByRole('button', { name: 'Close' }))
-    expect(await patchPlayed(keyboard, device)).toBe(factoryWire('DX7 BRASS 1'))
+    await backToPatches(user)
+    expect(await patchPlayed(await focusKeys(), device)).toBe(factoryWire('DX7 BRASS 1'))
     // So does playing one.
     await user.click(screen.getByRole('button', { name: 'Play dpwe piano' }))
-    expect(await patchPlayed(keyboard, device)).toBe(factoryWire('dpwe piano'))
+    expect(await patchPlayed(await focusKeys(), device)).toBe(factoryWire('dpwe piano'))
   })
 
   it('comes back to the patch last chosen', async () => {
@@ -416,7 +422,7 @@ describe('PatchesScreen', () => {
 
     screen.getByRole('button', { name: 'Key C4' }).focus()
     await user.keyboard('{ >}')
-    expect(play.getAttribute('aria-pressed')).toBe('false')
+    // The preview's note is gone.
     await waitFor(() => expect([...device.synth.sounding]).toEqual([60]))
     expect(device.synth.patches.at(-1)).toBe(junoToAmy({ ...junoFactoryPatch(0), vcfFreq: 9 }))
     await user.keyboard('{/ }')
@@ -505,7 +511,7 @@ describe('PatchesScreen', () => {
     const user = userEvent.setup()
     await openDetails(user, 'Juno A11 Brass Set 1')
     const panel = screen.getByRole('region', { name: 'Settings of Juno A11 Brass Set 1' })
-    expect(screen.queryByRole('button', { name: 'Reset to factory' })).toBeNull()
+    expect(screen.getByText('Juno-106 · No. 0')).toBeTruthy()
 
     // A slider is a native range input, so the browser gives it the arrow keys, Home and End;
     // jsdom doesn't, so the change they make is sent directly.
@@ -556,14 +562,15 @@ describe('PatchesScreen', () => {
     fireEvent.pointerUp(release, { pointerId: 1 })
     expect(within(env).getByRole<HTMLInputElement>('slider', { name: 'Release' }).value).toBe('127')
     edited.envRelease = 127
-    expect(screen.getByText(/^Your version of this patch, saved in this browser\./)).toBeTruthy()
-    expect(screen.getByText('Edited')).toBeTruthy()
+    expect(screen.getByText('Juno-106 · No. 0 · Edited')).toBeTruthy()
 
+    await backToPatches(user)
+    expect(screen.getByText('Edited')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Play Juno A11 Brass Set 1' }))
     await waitFor(() => expect(device.synth.patches).toEqual([junoToAmy(edited)]))
   })
 
-  it('shows a saved edit again, and resets it to the factory patch after asking', async () => {
+  it('shows a saved edit again, resets it at once, and takes that back', async () => {
     const device = patchesDevice()
     const edited = { ...junoFactoryPatch(0), vcfFreq: 5 }
     device.patchMeta.items.set(0, {
@@ -582,15 +589,27 @@ describe('PatchesScreen', () => {
     })
     expect(cutoff).toHaveProperty('value', '5')
 
-    await user.click(screen.getByRole('button', { name: 'Reset to factory' }))
-    const dialog = screen.getByRole('dialog', { name: 'Reset Juno A11 Brass Set 1?' })
-    expect(device.patchMeta.items.get(0)?.juno).toBeDefined()
-    await user.click(within(dialog).getByRole('button', { name: 'Reset to factory' }))
+    const reset = screen.getByRole('button', { name: 'Reset' })
+    reset.focus()
+    await user.keyboard('{Enter}')
     expect(cutoff).toHaveProperty('value', String(junoFactoryPatch(0).vcfFreq))
     await waitFor(() => expect(device.patchMeta.items.get(0)?.juno).toBeUndefined())
-    expect(screen.queryByText('Edited')).toBeNull()
-    // The button is gone, so focus goes to the panel it was in.
-    await waitFor(() => expect(document.activeElement).toBe(panel))
+    expect(screen.getByText('Juno-106 · No. 0')).toBeTruthy()
+    expect(screen.getByText(/^Juno A11 Brass Set 1 is back to the factory settings\./).role).toBe(
+      'status',
+    )
+
+    // The same button takes it back, without moving focus.
+    expect(document.activeElement).toBe(reset)
+    expect(reset.textContent).toMatch(/^Undo reset/)
+    await user.keyboard('{Enter}')
+    expect(cutoff).toHaveProperty('value', '5')
+    await waitFor(() => expect(device.patchMeta.items.get(0)?.juno).toBe(junoToHex(edited)))
+
+    // A change after a reset is a new version, so there's nothing left to take back.
+    await user.keyboard('{Enter}')
+    fireEvent.change(cutoff, { target: { value: '9' } })
+    expect(reset.textContent).toMatch(/^Reset/)
   })
 
   it('lists the card’s user patches after the factory ones, as the MD-7 does', async () => {
@@ -705,10 +724,17 @@ describe('PatchesScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Juno A11 Brass Set 1' }))
     expect(trumpet.getAttribute('aria-current')).toBeNull()
     const edit = screen.getByRole('button', { name: 'Edit sound' })
-    expect(edit.getAttribute('aria-haspopup')).toBe('dialog')
+    expect(edit.getAttribute('aria-haspopup')).toBeNull()
     edit.focus()
     await user.keyboard('{Enter}')
-    const editor = screen.getByRole('dialog', { name: 'Juno A11 Brass Set 1' })
+    expect(window.location.search).toBe('?edit=0')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('tablist', { name: 'Patch banks' })).toBeNull()
+    const editor = screen.getByRole('region', { name: 'Juno A11 Brass Set 1' })
+    // As on a new page, focus is on its heading.
+    expect(document.activeElement).toBe(
+      within(editor).getByRole('heading', { name: 'Juno A11 Brass Set 1' }),
+    )
     const panel = within(editor).getByRole('region', {
       name: 'Settings of Juno A11 Brass Set 1',
     })
@@ -743,25 +769,60 @@ describe('PatchesScreen', () => {
     })
     expect(attack.getAttribute('aria-valuetext')).toBe('30 ms')
 
-    await user.click(within(editor).getByRole('button', { name: 'Close' }))
+    await backToPatches(user)
+    expect(window.location.search).toBe('')
     expect(screen.queryByRole('region', { name: /^Settings of/ })).toBeNull()
-    expect(document.activeElement).toBe(edit)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit sound' }))
   })
 
-  it('plays each typed note once from the editor, which has no keys or steps of its own', async () => {
+  it('plays each typed note once from the editor, and steps to the next patch there', async () => {
     const device = patchesDevice()
     await renderPatches({ device })
     const user = userEvent.setup()
     await openDetails(user, 'DX7 BRASS 1')
-    const editor = within(screen.getByRole('dialog', { name: 'DX7 BRASS 1' }))
-    expect(editor.queryByRole('toolbar', { name: 'Keyboard keys' })).toBeNull()
-    expect(editor.queryByRole('button', { name: 'Next patch' })).toBeNull()
-
     const loads = device.synth.patches.length
     await user.keyboard('{a>}')
     await waitFor(() => expect([...device.synth.sounding]).toEqual([60]))
     await user.keyboard('{/a}')
     expect(device.synth.patches.length).toBe(loads + 1)
+
+    const entries = window.history.length
+    const next = screen.getByRole('button', { name: 'Next patch' })
+    next.focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('region', { name: 'Settings of DX7 BRASS 2' })).toBeTruthy()
+    expect(window.location.search).toBe('?edit=129')
+    expect(document.activeElement).toBe(next)
+    // The first patch before Juno's comes round from the last with settings, past the piano.
+    for (let i = 0; i < 2; i++) {
+      await user.click(screen.getByRole('button', { name: 'Previous patch' }))
+    }
+    expect(screen.getByRole('region', { name: /^Settings of Juno B88/ })).toBeTruthy()
+    // One Back, however many were stepped through.
+    expect(window.history.length).toBe(entries)
+    await backToPatches(user)
+    expect(window.location.search).toBe('')
+  })
+
+  it('opens a patch’s editor from its address, and the list from one it can’t edit', async () => {
+    const open = (address: string) => {
+      window.history.replaceState(null, '', address)
+      render(
+        <DeviceProvider device={patchesDevice()}>
+          <App />
+        </DeviceProvider>,
+      )
+    }
+    open('/patches?edit=135')
+    await screen.findByRole('region', { name: 'Settings of DX7 PIANO 1' }, { timeout: 10_000 })
+    // Nothing to go back to, so Back shows the list in its place.
+    await backToPatches(userEvent.setup())
+    expect(screen.getByRole('region', { name: 'DX7 PIANO 1' })).toBeTruthy()
+    for (const address of ['/patches?edit=256', '/patches?edit=9999', '/patches?edit=x']) {
+      cleanup()
+      open(address)
+      await screen.findByRole('tablist', { name: 'Patch banks' }, { timeout: 10_000 })
+    }
   })
 
   it('steps through the listed patches, round the ends, saying which it reached', async () => {
@@ -814,7 +875,7 @@ describe('PatchesScreen', () => {
     const wave = () =>
       screen
         .getByRole('region', { name: 'Juno A11 Brass Set 1' })
-        .querySelector('svg path')!
+        .querySelector('div[aria-hidden] svg path')!
         .getAttribute('d')
     const before = wave()
     const vcf = within(screen.getByRole('group', { name: 'VCF' }))
@@ -1030,8 +1091,7 @@ describe('PatchesScreen', () => {
       operators: factory.operators.map((op, i) => (i === 0 ? { ...op, coarse: 3 } : op)),
     }
     await waitFor(() => expect(device.patchMeta.items.get(128)?.dx7).toBe(dx7ToHex(edited)))
-    expect(screen.getByText(/^Your version of this patch, saved in this browser\./)).toBeTruthy()
-    expect(screen.getByText('Edited')).toBeTruthy()
+    expect(screen.getByText('DX7 · No. 128 · Edited')).toBeTruthy()
 
     screen.getByRole('button', { name: 'Key C4' }).focus()
     await user.keyboard('{ >}')
@@ -1043,6 +1103,7 @@ describe('PatchesScreen', () => {
     fireEvent.change(within(panel).getByRole('slider', { name: 'Operator 1 level' }), {
       target: { value: '60' },
     })
+    await backToPatches(user)
     await user.click(screen.getByRole('button', { name: 'Play DX7 BRASS 1' }))
     const quieter = {
       ...edited,
@@ -1064,7 +1125,7 @@ describe('PatchesScreen', () => {
     expect(document.activeElement).toBe(change)
   })
 
-  it('shows a saved DX7 edit again, and resets it to the factory voice after asking', async () => {
+  it('shows a saved DX7 edit again, resets it at once, and takes that back', async () => {
     const device = patchesDevice()
     device.patchMeta.items.set(128, {
       index: 128,
@@ -1081,14 +1142,11 @@ describe('PatchesScreen', () => {
       within(panel).getByRole('group', { name: `Algorithm ${number}` })
     expect(algorithm(5)).toBeTruthy()
 
-    await user.click(screen.getByRole('button', { name: 'Reset to factory' }))
-    const dialog = screen.getByRole('dialog', { name: 'Reset DX7 BRASS 1?' })
-    expect(device.patchMeta.items.get(128)?.dx7).toBeDefined()
-    await user.click(within(dialog).getByRole('button', { name: 'Reset to factory' }))
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
     expect(algorithm(22)).toBeTruthy()
     await waitFor(() => expect(device.patchMeta.items.get(128)?.dx7).toBeUndefined())
-    expect(screen.queryByText('Edited')).toBeNull()
-    await waitFor(() => expect(document.activeElement).toBe(panel))
+    await user.click(screen.getByRole('button', { name: 'Undo reset' }))
+    expect(algorithm(5)).toBeTruthy()
   })
 
   it('tags the shown patch from the button beside its number', async () => {
@@ -1375,11 +1433,10 @@ describe('PatchesScreen', () => {
       const { device, md7, user } = await openWithMd7()
       await user.click(md7)
       await openDetails(user, 'DX7 BRASS 1')
-      await user.click(screen.getByRole('button', { name: 'Play DX7 BRASS 1' }))
-      await waitFor(() => expect(device.synth.patches).toEqual([factoryWire('DX7 BRASS 1')]))
       screen.getByRole('button', { name: 'Key C4' }).focus()
       await user.keyboard('{a>}')
       await waitFor(() => expect([...device.synth.sounding]).toEqual([60]))
+      expect(device.synth.patches).toEqual([factoryWire('DX7 BRASS 1')])
       await user.keyboard('{/a}')
       expect(sent(device).filter(([status]) => status === 0x90)).toEqual([])
     })

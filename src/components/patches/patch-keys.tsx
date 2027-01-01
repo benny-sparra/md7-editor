@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils'
 import { KeyRipple } from '@/components/device/key-ripple'
 import { keyCapClass } from '@/components/device/md7-device'
 import { errorMessage, noteName } from '@/components/messages'
+import type { ButtonSize } from '@/components/ui/controls'
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Segmented } from '@/components/ui/segmented'
@@ -147,6 +148,7 @@ export function PatchKey({
   keys,
   index,
   black,
+  flat = false,
   describedBy,
   className,
   children,
@@ -154,6 +156,8 @@ export function PatchKey({
   keys: PlayableKeys
   index: number
   black: boolean
+  /** A cap too short for the key's dish. */
+  flat?: boolean
   /** What says why the keys are off, while they are. */
   describedBy: string
   className: string
@@ -207,7 +211,7 @@ export function PatchKey({
         onContextMenu={(event) => event.preventDefault()}
         className={cn(
           'flex w-full min-w-0 font-mono text-[11px] outline-offset-2 select-none aria-disabled:cursor-not-allowed',
-          keyCapClass(black, held, false, keys.octave),
+          keyCapClass(black, held, false, keys.octave, flat),
           className,
         )}
       >
@@ -225,11 +229,13 @@ export function OctaveButton({
   keys,
   by,
   icon: Icon,
+  size = 'sm',
   className,
 }: {
   keys: PlayableKeys
   by: -1 | 1
   icon: LucideIcon
+  size?: ButtonSize
   className?: string
 }) {
   const { t } = useTranslation()
@@ -240,7 +246,7 @@ export function OctaveButton({
     <>
       <IconButton
         variant="secondary"
-        size="sm"
+        size={size}
         label={t(by < 0 ? 'patches.keyboard.octaveDown' : 'patches.keyboard.octaveUp')}
         icon={
           <>

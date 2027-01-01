@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   PATCHES_MAX_BYTES,
   cardPatchChanges,
+  mergeCardPatches,
   parseCardPatches,
   serialiseCardPatches,
   type EditedPatch,
@@ -56,6 +57,73 @@ describe('cardPatchChanges', () => {
       save: [edited[1], edited[2]],
       same: 1,
       drop: [4, 9],
+    })
+  })
+})
+
+describe('mergeCardPatches', () => {
+  const ADD = { index: 3, wire: 'v0a1Z' }
+
+  it('starts a file on a card with none, in number order', () => {
+    expect(mergeCardPatches(null, [{ index: 128, wire: 'v0Z' }, ADD])).toEqual({
+      text: 'MD7-PATCHES 1\n3 v0a1Z\n128 v0Z\n',
+      conflicts: [],
+      foreign: false,
+    })
+    expect(mergeCardPatches(null, [{ index: 3, wire: null }]).text).toBeNull()
+  })
+
+  it('changes only the patches asked for, and keeps every other line as it is', () => {
+    const text = 'MD7-PATCHES 1\n# mine\n1 v0a0.1Z\n3 v0a0Z\n9 two words\n200 v0Z\n'
+    expect(mergeCardPatches(text, [{ ...ADD, saved: 'v0a0Z' }]).text).toBe(
+      'MD7-PATCHES 1\n# mine\n1 v0a0.1Z\n3 v0a1Z\n9 two words\n200 v0Z\n',
+    )
+    // Back to the factory's.
+    expect(mergeCardPatches(text, [{ index: 3, wire: null, saved: 'v0a0Z' }]).text).toBe(
+      'MD7-PATCHES 1\n# mine\n1 v0a0.1Z\n9 two words\n200 v0Z\n',
+    )
+  })
+
+  it('writes nothing when the card has it all', () => {
+    expect(mergeCardPatches('MD7-PATCHES 1\n3 v0a1Z\n', [ADD])).toEqual({
+      text: null,
+      conflicts: [],
+      foreign: false,
+    })
+  })
+
+  it('leaves a version from elsewhere until told to replace it, saving the rest', () => {
+    const text = 'MD7-PATCHES 1\n3 v0a0.9Z\n'
+    const changes = [
+      { ...ADD, saved: 'v0a0.2Z' },
+      { index: 4, wire: 'v0Z' },
+    ]
+    expect(mergeCardPatches(text, changes)).toEqual({
+      text: 'MD7-PATCHES 1\n3 v0a0.9Z\n4 v0Z\n',
+      conflicts: [3],
+      foreign: false,
+    })
+    expect(mergeCardPatches(text, changes, { replace: true }).text).toBe(
+      'MD7-PATCHES 1\n3 v0a1Z\n4 v0Z\n',
+    )
+    // Taking a patch off is a change like any other.
+    expect(mergeCardPatches(text, [{ index: 3, wire: null }]).conflicts).toEqual([3])
+  })
+
+  it.each(['', 'shopping list\n3 v0a1Z', 'MD7-PATCHES 2\n3 v0a1Z\n', '\0\0\0'])(
+    'never merges into a file that isn’t its own: %j',
+    (text) => {
+      expect(mergeCardPatches(text, [ADD])).toEqual({ text: null, conflicts: [3], foreign: true })
+      expect(mergeCardPatches(text, [ADD], { replace: true }).text).toBe('MD7-PATCHES 1\n3 v0a1Z\n')
+    },
+  )
+
+  it('writes a file the MD-7 reads back, whatever lines it had', () => {
+    const text = `MD7-PATCHES 1\r\n3 v0a0Z\r\n3 v0a0Z\r\n-1 v0Z\r\n999 v0Z\r\n${'x'.repeat(5000)}`
+    const merged = mergeCardPatches(text, [{ ...ADD, saved: 'v0a0Z' }])
+    expect(parseCardPatches(merged.text!)).toEqual({
+      patches: new Map([[3, 'v0a1Z']]),
+      foreign: false,
     })
   })
 })

@@ -5,7 +5,7 @@
  * own version of the patch, which Play then plays; the factory patch is kept, and Reset goes back
  * to it.
  */
-import { useMemo, type Ref } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { junoFactoryPatch, type JunoPatch } from '@/lib/patches/juno'
@@ -146,7 +146,6 @@ export function JunoPanel({
   name,
   edit,
   onChange,
-  ref,
 }: {
   index: number
   name: string
@@ -154,19 +153,12 @@ export function JunoPanel({
   edit: JunoPatch | null
   /** A changed patch to save. */
   onChange: (patch: JunoPatch) => void
-  ref: Ref<HTMLElement>
 }) {
   const { t } = useTranslation()
   const patch = useMemo(() => edit ?? junoFactoryPatch(index), [edit, index])
   const sections = useMemo(() => junoPanel(patch), [patch])
   return (
-    <section
-      ref={ref}
-      // Focused after a reset, as the button that asked for it is gone.
-      tabIndex={-1}
-      aria-label={t('patches.settingsOf', { name })}
-      className="flex flex-col gap-2"
-    >
+    <section aria-label={t('patches.settingsOf', { name })} className="flex flex-col gap-2">
       <div data-panel="juno" className={panelClass}>
         {[sections.slice(0, FIRST_ROW), sections.slice(FIRST_ROW)].map((row) => (
           <div key={row[0].id} className={panelRowClass}>

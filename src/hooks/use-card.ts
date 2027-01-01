@@ -21,16 +21,20 @@ import {
 } from '@/lib/card/types'
 import { validate } from '@/lib/card/validate'
 import { useDevice } from '@/lib/device/device-provider'
+import type { Device } from '@/lib/device/types'
 import { toDeviceErrorCode, type DeviceErrorCode } from '@/lib/device/errors'
-import { findMd7Inputs } from '@/lib/midi/detect'
+import { connectedUsbPort } from '@/lib/midi/detect'
 import {
   PATCHES_MAX_BYTES,
   PATCHES_PATH,
+  mergeCardPatches,
   parseCardPatches,
   serialiseCardPatches,
   type CardPatches,
   type EditedPatch,
+  type PatchVersionChange,
 } from '@/lib/patches/card-patches'
+import type { Md7Session } from '@/lib/sysex/session'
 import { shareMd7, type Md7Handle } from '@/lib/sysex/shared'
 import { probeWav } from '@/lib/device/probe-wav'
 import { applyPlan, type ApplyOptions, type ApplyProgress } from '@/lib/sets/apply'
@@ -94,6 +98,17 @@ interface ImportedSet {
   /** Files the manifest uses that couldn't be added to the Library (`importCard`). */
   issues: Issue[]
 }
+
+/** What `savePatchEdits` did. */
+type PatchSaveResult =
+  | {
+      status: 'done'
+      /** Patches left as the card has them, as their version came from somewhere else. */
+      conflicts: readonly number[]
+      /** The card's `patches.txt` is some other file, so nothing was saved. */
+      foreign: boolean
+    }
+  | { status: 'failed'; code: DeviceErrorCode }
 
 /** The backup zip downloaded before the first write to this card in the session. */
 interface BackupZip {
@@ -191,6 +206,16 @@ export interface CardActions {
    * would hold, so it doesn't take one. Resolves whether it succeeded.
    */
   savePatches: (patches: readonly EditedPatch[]) => Promise<boolean>
+  /**
+   * Saves some patches to the MD-7's own card, leaving the others on it alone (`mergeCardPatches`).
+   * It needn't be open: only `patches.txt` is read, so the Set in use stays. `folder` saves to the
+   * card open as a folder instead; `replace` overwrites versions from elsewhere. A failure is only
+   * returned, not put in `error`.
+   */
+  savePatchEdits: (
+    changes: readonly PatchVersionChange[],
+    options?: { folder?: boolean; replace?: boolean },
+  ) => Promise<PatchSaveResult>
   /** Deletes a stale `load_info.json.tmp` (ref 06 §8). */
   removeStaleTemp: () => Promise<boolean>
   /**
@@ -238,6 +263,42 @@ const closed = (): Core => ({
 })
 
 const decoder = new TextDecoder()
+/** Refuses what isn't text, and keeps a byte order mark, so what it reads can be written back. */
+const exactDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+
+/** The text of `patches.txt`, null when the card has none. One it can't be is `''`. */
+async function readPatchesFile(store: CardStore, file: CardEntry | undefined) {
+  if (!file) return null
+  // Too big for the MD-7 to read, so not one this app wrote.
+  if ((file.size ?? 0) > PATCHES_MAX_BYTES) return ''
+  const bytes = await store.read(file.path)
+  try {
+    return exactDecoder.decode(bytes)
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * Connects to the MD-7's own card through its USB port; null when there is none. Bluetooth is too
+ * slow for files, and the card commands need it off. The caller lets go of `handle`.
+ */
+async function reachDeviceCard(
+  device: Device,
+): Promise<{ handle: Md7Handle; session: Md7Session; store: DeviceCardStore } | null> {
+  const midi = await device.requestMidi()
+  const input = connectedUsbPort(midi.inputs())
+  const output = connectedUsbPort(midi.outputs())
+  if (input === undefined || output === undefined) return null
+  const handle = shareMd7(midi, input, output)
+  try {
+    const session = await handle.session
+    return { handle, session, store: await DeviceCardStore.open(session) }
+  } catch (error) {
+    handle.release()
+    throw error
+  }
+}
 
 async function listCard(store: CardStore): Promise<CardEntry[]> {
   const entries: CardEntry[] = []
@@ -507,35 +568,23 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
   const openDevice = useCallback(async () => {
     const previous = ref.current
     update((current) => ({ ...current, status: 'opening', error: null }))
-    let handle: Md7Handle | null = null
-    let session
-    let store: DeviceCardStore
+    let reached
     try {
-      const midi = await device.requestMidi()
-      // Only the USB port: Bluetooth is too slow for files, and the card commands need it off.
-      const usb = (ports: ReturnType<typeof midi.inputs>) =>
-        findMd7Inputs(ports).find(
-          (port) => port.transport === 'usb' && port.input.state === 'connected',
-        )
-      const input = usb(midi.inputs())
-      const output = usb(midi.outputs())
-      if (!input || !output) {
-        update((current) => ({
-          ...current,
-          status: previous.status,
-          error: { action: 'open', code: 'device.not-connected' },
-        }))
-        return false
-      }
-      handle = shareMd7(midi, input.input.id, output.input.id)
-      session = await handle.session
-      store = await DeviceCardStore.open(session)
+      reached = await reachDeviceCard(device)
     } catch (error) {
-      handle?.release()
       update((current) => ({ ...current, status: previous.status }))
       fail('open', error)
       return false
     }
+    if (!reached) {
+      update((current) => ({
+        ...current,
+        status: previous.status,
+        error: { action: 'open', code: 'device.not-connected' },
+      }))
+      return false
+    }
+    const { handle, session, store } = reached
     endSession()
     sessionRef.current = handle
     generation.current++
@@ -968,6 +1017,63 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
     [fail, load, refuseBusy, update],
   )
 
+  const savePatchEdits = useCallback<CardActions['savePatchEdits']>(
+    async (changes, { folder = false, replace = false } = {}) => {
+      const { store: openStore, status, busy } = ref.current
+      if (busy || status === 'opening' || status === 'loading') {
+        return { status: 'failed', code: 'card.busy' }
+      }
+      const gen = generation.current
+      update((current) => ({ ...current, busy: 'applying', progress: null, error: null }))
+      let handle: Md7Handle | null = null
+      try {
+        let store = openStore && isSyncingStore(openStore) !== folder ? openStore : null
+        if (!store) {
+          const reached = folder ? null : await reachDeviceCard(device)
+          if (!reached) {
+            return { status: 'failed', code: folder ? 'card.changed' : 'device.not-connected' }
+          }
+          handle = reached.handle
+          store = reached.store
+        }
+        // Saved there, they'd be ignored.
+        if (isSyncingStore(store) && !store.playsPatches) {
+          return { status: 'failed', code: 'device.not-supported' }
+        }
+        if (!store.writable) return { status: 'failed', code: 'card.read-only' }
+        const target = store
+        const file = findFile(await target.list(), PATCHES_PATH)
+        const merged = mergeCardPatches(await readPatchesFile(target, file), changes, { replace })
+        const { text, conflicts, foreign } = merged
+        if (text !== null) {
+          const size = new TextEncoder().encode(text).length
+          if (size > PATCHES_MAX_BYTES) throw new CardStoreError('quota', PATCHES_PATH)
+          const path = file?.path ?? PATCHES_PATH
+          const save = () => saveManifest(target, text, path)
+          // One sync over USB, so the MD-7 reloads once, with the finished file.
+          await (isSyncingStore(target) ? target.sync(save) : save())
+          // An open card's listing takes long to read again over USB, and only this has changed.
+          if (ref.current.store === target) {
+            update((current) => ({
+              ...current,
+              entries: [
+                ...current.entries.filter((entry) => entry.path !== path),
+                { path, kind: 'file', size },
+              ],
+            }))
+          }
+        }
+        return { status: 'done', conflicts, foreign: foreign && !replace }
+      } catch (error) {
+        return { status: 'failed', code: toDeviceErrorCode(error) }
+      } finally {
+        handle?.release()
+        if (gen === generation.current) update((current) => ({ ...current, busy: null }))
+      }
+    },
+    [device, update],
+  )
+
   const removeStaleTemp = useCallback(async () => {
     const { store, entries } = ref.current
     if (!store) return false
@@ -1049,6 +1155,7 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       updateFromCard,
       readPatches,
       savePatches,
+      savePatchEdits,
       removeStaleTemp,
       fileSource,
       clearError,
@@ -1067,6 +1174,7 @@ export function useCard(sets?: Pick<SetsActions, 'select' | 'add'>): {
       updateFromCard,
       readPatches,
       savePatches,
+      savePatchEdits,
       removeStaleTemp,
       fileSource,
       clearError,

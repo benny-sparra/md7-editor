@@ -1831,17 +1831,54 @@ export default {
     untagOne: '{{tag}} von {{name}} entfernen',
     showSettings: '{{name}}: Einstellungen',
     settingsOf: 'Einstellungen von {{name}}',
-    yours: {
-      about: 'Über deine Version von {{name}}',
-      edited:
-        'Deine Version dieses Sounds, in diesem Browser gespeichert. Um sie auf dem MD-7 zu behalten, nutze „Änderungen auf SD-Karte“ über der Liste.',
-      reset: 'Auf Werkseinstellung',
-      resetTitle: '{{name}} zurücksetzen?',
-      resetBody:
-        'Das löscht deine Version des Sounds und stellt die Werkseinstellungen wieder her.',
+    editor: {
+      reset: 'Zurücksetzen',
+      resetHint: 'Stellt die Werkseinstellungen wieder her.',
+      undoReset: 'Rückgängig',
+      undoHint: 'Holt deine Version zurück.',
+      wasReset:
+        '{{name}} hat wieder die Werkseinstellungen. „Rückgängig“ holt deine Version zurück.',
+      wasUndone: 'Deine Version von {{name}} ist wieder da.',
+    },
+    save: {
+      button: 'Auf MD-7 speichern',
+      again: 'Erneut versuchen',
+      saving: 'Wird gespeichert…',
+      saved: 'Gespeichert',
+      all_one: '{{count}} Änderung speichern',
+      all_other: '{{count}} Änderungen speichern',
+      none: 'Nichts zu speichern',
+      whyOff: 'Warum Speichern nicht geht',
+      menu: 'Andere Speicherwege',
+      folder: 'Auf Karte im Kartenleser speichern…',
+      match: 'Karte an diesen Browser angleichen…',
+      status: {
+        unchanged: 'Keine Änderungen',
+        unsaved: 'Noch nicht auf dem MD-7',
+        saving: 'Du kannst weiter bearbeiten',
+        saved: 'Auf der Karte des MD-7',
+        failed: 'Nicht gespeichert. Deine Version ist in diesem Browser sicher.',
+        noMd7: 'In diesem Browser gespeichert. Verbinde den MD-7 per USB.',
+        oldFirmware: 'Die Firmware dieses MD-7 kann gespeicherte Änderungen noch nicht spielen',
+        noCard: 'Im MD-7 steckt keine SD-Karte',
+        busy: 'Die Karte wird gerade verwendet',
+      },
+      conflict: {
+        title: 'Der MD-7 hat eine andere Version',
+        titleCard: 'Die Karte hat eine andere Version',
+        foreignTitle: 'Die Karte hat eine andere patches.txt',
+        body: 'Dieser Sound wurde von woanders auf der Karte gespeichert. Andere Sounds sind nicht betroffen.',
+        bodyMany:
+          'Diese Sounds wurden von woanders auf der Karte gespeichert. Andere Sounds sind nicht betroffen.',
+        foreign:
+          'Sie stammt nicht von diesem Editor, deshalb wurde nichts gespeichert. Beim Speichern wird sie ersetzt.',
+        keep: 'Version des MD-7 behalten',
+        keepCard: 'Version der Karte behalten',
+        replace: 'Ersetzen',
+        replaceMany: 'Ersetzen',
+      },
     },
     toCard: {
-      button: 'Änderungen auf SD-Karte',
       title: 'Bearbeitete Sounds auf {{card}} speichern',
       save: 'Deine Versionen, die gespeichert werden',
       same_one: '{{count}} weitere ist schon auf der Karte.',

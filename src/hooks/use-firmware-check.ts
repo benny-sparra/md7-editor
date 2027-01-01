@@ -11,6 +11,8 @@ import { connectedUsbPort } from '@/lib/midi/detect'
 import { SessionError, type DeviceInfo } from '@/lib/sysex/session'
 import { shareMd7 } from '@/lib/sysex/shared'
 
+type Capability = keyof DeviceInfo['capabilities']
+
 /** The first release that can do everything in `RELEASED`, for telling people what to install. */
 export const MINIMUM_FIRMWARE = '1.0.1'
 
@@ -25,7 +27,9 @@ const RELEASED = [
   'screenState',
   'screenTiles',
   'paramPages',
-] as const satisfies readonly (keyof DeviceInfo['capabilities'])[]
+] as const satisfies readonly Capability[]
+
+const PATCH_EDITS = ['patchEdits'] as const satisfies readonly Capability[]
 
 /**
  * An MD-7 that is starting up or busy with its card can be silent for a few seconds, or leave out
@@ -34,7 +38,18 @@ const RELEASED = [
 const ATTEMPTS = 3
 const PAUSE_MS = 4000
 
+/** Whether the MD-7 on USB runs firmware older than the editor needs. */
 export function useFirmwareCheck(monitor: MonitorState): boolean {
+  return useLacks(monitor, RELEASED)
+}
+
+/** Whether the MD-7 on USB can't play the patches saved to its card. */
+export function useLacksPatchEdits(monitor: MonitorState): boolean {
+  return useLacks(monitor, PATCH_EDITS)
+}
+
+/** `names` must be the same array on every render. */
+function useLacks(monitor: MonitorState, names: readonly Capability[]): boolean {
   const device = useDevice()
   const inputId = monitor.access === 'ready' ? connectedUsbPort(monitor.inputs) : undefined
   const [outdated, setOutdated] = useState(false)
@@ -53,7 +68,7 @@ export function useFirmwareCheck(monitor: MonitorState): boolean {
       const handle = shareMd7(midi, inputId, outputId)
       try {
         const session = await handle.session
-        const complete = () => RELEASED.every((name) => session.device.capabilities[name])
+        const complete = () => names.every((name) => session.device.capabilities[name])
         if (!complete()) await session.refresh()
         return complete()
       } catch (error) {
@@ -83,7 +98,7 @@ export function useFirmwareCheck(monitor: MonitorState): boolean {
       live = false
       clearTimeout(timer)
     }
-  }, [device, inputId])
+  }, [device, inputId, names])
 
   return outdated
 }
