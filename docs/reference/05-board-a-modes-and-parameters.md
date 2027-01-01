@@ -423,9 +423,9 @@ One fixed-size blob, NVS `synth/loop1`, version 1. In order: version · `pattern
 
 The setting is in §4.7. In External, Start and Continue both start a paused looper and Stop pauses it, as AUX3 would; the steps follow the disc, so Start does not return to step 1 of the page (`:1200-1221`). With the sound menu open, AUX3 means "restore the default drum", so a Start from the host does that to the selected voice and closes the menu (`:1014-1019,1223-1229`). In Send, PLAY sends Start on a step and PAUSE or leaving the mode sends Stop (`:542,1234,1258`).
 
-### 5.6 Swing (not merged yet)
+### 5.6 Swing (not released yet)
 
-From [md7_display pull request 14](https://github.com/moriarty486/md7_display/pull/14), tried on the unit 2026-12-30. The rules are in `main/modes/looper_swing.h`.
+From [md7_display pull request 14](https://github.com/moriarty486/md7_display/pull/14), tried on the unit 2026-12-30 and merged 2027-01-01. The rules are in `main/modes/looper_swing.h`.
 
 - **Amount:** 50 to 75 %, the first 16th's share of each pair. 50, the default, is straight.
 - **Control:** C# and D# step it down and up to the next even value, on the page and in the tempo editor. In the sound menu they stay the volume keys. "SWING n%" takes the title's place for 2 s after a press, and all the time the tempo editor is open; the two keys light with it.
