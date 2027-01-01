@@ -116,18 +116,21 @@ describe('SetsScreen', () => {
     expect(screen.getByRole('button', { name: 'Play the animation' })).toBe(document.activeElement)
   })
 
-  it('draws each set’s record with a groove for each sample, hidden from screen readers', async () => {
+  it('draws each count as a wheel, hidden from screen readers, with no arc for none', async () => {
     const list = await renderSets(await twoSets())
-    const [typical, empty] = within(list)
+    const wheels = within(list)
       .getAllByRole('listitem')
-      .map((item) => item.querySelector('[data-set-record]')!)
-    expect(typical!.getAttribute('aria-hidden')).toBe('true')
-    expect(typical!.querySelectorAll('[data-groove]').length).toBeGreaterThan(0)
-    expect(empty!.querySelectorAll('[data-groove]')).toHaveLength(0)
-    // The grooves take the samples' shapes once the Library has been read.
-    const drawn = () => typical!.querySelector('[data-groove]')!.getAttribute('d')
-    const before = drawn()
-    await waitFor(() => expect(drawn()).not.toBe(before))
+      .map((item) => [...item.querySelectorAll('dd svg')])
+    expect(wheels.map((pair) => pair.length)).toEqual([2, 2])
+    expect(wheels.flat().every((wheel) => wheel.getAttribute('aria-hidden') === 'true')).toBe(true)
+    // The rim, then the arc along it.
+    const circles = wheels.map((pair) =>
+      pair.map((wheel) => wheel.querySelectorAll('circle').length),
+    )
+    expect(circles).toEqual([
+      [2, 2],
+      [1, 1],
+    ])
   })
 
   it('has only Your sets under the welcome with no card open, with the ways to open one in its menu', async () => {
@@ -209,7 +212,7 @@ describe('SetsScreen', () => {
     expect(
       within(empty)
         .getAllByRole('definition')
-        .map((gauge) => gauge.textContent),
+        .map((count) => count.textContent),
       // The `/102` shown is hidden from screen readers, which hear `0 of 102` instead.
     ).toEqual(['0/102 of 102', '0/13 of 13'])
     expect(

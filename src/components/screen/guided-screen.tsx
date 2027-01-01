@@ -24,6 +24,10 @@ import { ScreenView } from './screen-view'
 const numberClass =
   'flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] leading-none font-bold'
 
+const unmarkedListClass =
+  'col-start-1 row-start-1 flex flex-wrap content-start justify-center gap-2'
+const unmarkedClass = 'flex min-h-7 items-center gap-1.5 rounded-xs border px-2 text-sm'
+
 /** Pixels alone don't say where anything is, so only fixed places get a marker. */
 const NO_TREE: ScreenTree = { nodes: [] }
 
@@ -46,8 +50,9 @@ export function GuidedScreen({
   const [activeId, setActiveId] = useState<string>(notes[0]!.id)
   const control = notes.find((note) => note.id === activeId)?.control
   const roving = useRoving(notes.length)
+  // The MD-7 scrolls this list, which moves notes between the picture and the buttons under it.
+  const scrolls = page === 'settings' && notes.some((note) => !note.box)
 
-  // Marked notes come first in the list, so a note's index is also its place in the toolbar.
   const noteButton = (note: (typeof notes)[number], index: number) => {
     const props = roving.itemProps(index)
     return {
@@ -104,25 +109,39 @@ export function GuidedScreen({
             </div>
           }
         />
-        <div className="flex flex-wrap justify-center gap-2">
-          {notes.map((note, index) =>
-            note.box ? null : (
-              <button
-                key={note.id}
-                type="button"
-                {...noteButton(note, index)}
-                className={cn(
-                  'flex min-h-7 items-center gap-1.5 rounded-xs border px-2 text-sm text-heading',
-                  note.id === activeId ? 'border-accent bg-raised' : 'border-field-edge',
-                )}
-              >
-                <span aria-hidden className={cn(numberClass, 'bg-accent text-on-accent')}>
-                  {note.number}
+        <div className="grid">
+          {/* Room for every note's button, so one coming or going moves nothing. */}
+          {scrolls && (
+            <div aria-hidden className={cn(unmarkedListClass, 'invisible')}>
+              {notes.map((note) => (
+                <span key={note.id} className={unmarkedClass}>
+                  <span className={numberClass}>{note.number}</span>
+                  {note.title}
                 </span>
-                {note.title}
-              </button>
-            ),
+              ))}
+            </div>
           )}
+          <div className={unmarkedListClass}>
+            {notes.map((note, index) =>
+              note.box ? null : (
+                <button
+                  key={note.id}
+                  type="button"
+                  {...noteButton(note, index)}
+                  className={cn(
+                    unmarkedClass,
+                    'text-heading',
+                    note.id === activeId ? 'border-accent bg-raised' : 'border-field-edge',
+                  )}
+                >
+                  <span aria-hidden className={cn(numberClass, 'bg-accent text-on-accent')}>
+                    {note.number}
+                  </span>
+                  {note.title}
+                </button>
+              ),
+            )}
+          </div>
         </div>
       </div>
 

@@ -85,7 +85,7 @@ export default {
         'drum-looper': '点击方格添加或去掉敲击，拖动调节速度，点击鼓的名称可编辑它。',
         midi: '点击某一行即可更改，你的 MD-7 会随之改变。',
         settings:
-          '点击 USB-Audio 或 Dual Out 可切换开关，上下拖动 LED Bright 可调节亮度。其他行请在 MD-7 上更改。',
+          '点击 USB 音频或双路输出可切换开关，上下拖动可调节 LED 亮度。转动 M0 可滚动列表。其他行请在 MD-7 上更改。',
       },
       looper: {
         soundKept: 'MD-7 保留了原来的声音。请关闭它的声音菜单，并确认采样在存储卡上。',
@@ -118,7 +118,7 @@ export default {
       unknownMode: '模式 {{number}}',
       unknownPage: '页面 {{number}}',
       mode: {
-        'free-play': 'Free Play',
+        'free-play': 'Synthesizer',
         chord: 'Chord',
         looper: 'Looper',
         'beat-sampler': 'Beat & Sampler',
@@ -369,7 +369,8 @@ export default {
             shows:
               'Sequencer 和 Drum Looper 跟随谁的速度。Internal 使用 MD-7 自己的速度，Send 还会把它发送给电脑，External 则跟随电脑。较旧的固件没有此行。',
             range: 'Internal、Send 或 External。',
-            change: '选中此行，然后按 AUX1 切换到下一项。',
+            change:
+              '选中此行，然后按 AUX1 切换到下一项。从固件 1.0.5 起，它位于 Developer 行内，按 AUX1 打开。',
           },
           move: {
             title: '移动',
@@ -464,9 +465,10 @@ export default {
           },
           volume: {
             title: '音量',
-            shows: 'Free Play 在当前输出上的音量。SPK VOL 是扬声器。',
+            shows: 'Synthesizer 模式在当前输出上的音量。SPK VOL 是扬声器。',
             range: '0 到 100%。',
-            change: '按住 Fn 打开模式菜单，在选中 Free Play 时转动 M1，然后松开 Fn。',
+            change:
+              '按住 Fn 打开模式菜单，在选中 Synthesizer（固件 1.0.5 之前为 Free Play）时转动 M1，然后松开 Fn。',
           },
           octave: {
             title: '八度',
@@ -496,7 +498,7 @@ export default {
     },
     page: {
       'free-play': {
-        title: 'Free Play',
+        title: 'Synthesizer',
       },
       'drum-looper': {
         title: 'Drum Looper',
@@ -570,7 +572,7 @@ export default {
   },
   deviceModes: {
     name: {
-      freePlay: 'Free Play',
+      freePlay: 'Synthesizer',
       drumLooper: 'Drum Looper',
       beatSampler: 'Beat & Sampler',
       sequencer: 'Sequencer',
@@ -1620,9 +1622,9 @@ export default {
     previewNote:
       '播放按钮和键盘会在浏览器中按 AMY（MD-7 的合成引擎）的方式播放音色。这不是 MD-7 本身的录音。',
     previewNoteMd7:
-      '播放按钮和琴键会在 MD-7 上播放音色，MD-7 须处于 Free Play。它会播放你保存到其存储卡上的编辑；更新的编辑和采样只在浏览器中播放。',
+      '播放按钮和琴键会在 MD-7 上播放音色，MD-7 须处于 Synthesizer 模式（固件 1.0.5 之前为 Free Play）。它会播放你保存到其存储卡上的编辑；更新的编辑和采样只在浏览器中播放。',
     previewNoteLive:
-      '播放按钮和琴键会在 MD-7 上播放音色，MD-7 须处于 Free Play。你的编辑会立即在上面发声；要保留在 MD-7 上，请保存到其存储卡。采样只在浏览器中播放。',
+      '播放按钮和琴键会在 MD-7 上播放音色，MD-7 须处于 Synthesizer 模式（固件 1.0.5 之前为 Free Play）。你的编辑会立即在上面发声；要保留在 MD-7 上，请保存到其存储卡。采样只在浏览器中播放。',
     synthLoading: '正在加载合成器…',
     now: {
       number: '编号 {{number}}',
@@ -1881,11 +1883,11 @@ export default {
     close: '关闭声音设计',
   },
   md7Control: {
-    needs: 'MD-7 需要处于 Free Play，并且固件要能响应 MIDI。',
+    needs: 'MD-7 需要处于 Synthesizer 模式（固件 1.0.5 之前为 Free Play），并且固件要能响应 MIDI。',
     older:
       '此 MD-7 的固件只能通过普通 MIDI 响应这些控件。更新两块电路板的固件后，可使用八度、弯音和琶音速度。如果你刚刚开机，请重试。',
     unread:
-      'MD-7 处于 Free Play 时会从中读取数值。固件较旧时，只有在这里设置之后，控件才会显示数值。',
+      'MD-7 处于 Synthesizer 模式时会从中读取数值。固件较旧时，只有在这里设置之后，控件才会显示数值。',
     unset: '未设置',
     group: {
       filter: '滤波器',
@@ -1983,7 +1985,8 @@ export default {
     unknown: '未读取',
     centre: '弯音回中',
     kept: {
-      octave: 'MD-7 的八度仍为 {{value}}。只有显示 Free Play 时才会改变。',
+      octave:
+        'MD-7 的八度仍为 {{value}}。只有 MD-7 处于 Synthesizer 模式（固件 1.0.5 之前为 Free Play）时才会改变。',
       other: 'MD-7 的“{{name}}”仍为 {{value}}。',
     },
     busy: 'MD-7 正忙，可能正在接收存储卡内容，因此“{{name}}”没有改变。请稍后重试。',

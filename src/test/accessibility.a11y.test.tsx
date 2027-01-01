@@ -992,7 +992,7 @@ describe('accessibility', () => {
     localStorage.removeItem('md7.screenHelp')
   })
 
-  it('has no axe violations with Free Play’s controls on the live screen', async () => {
+  it('has no axe violations with the Synthesizer page’s controls on the live screen', async () => {
     const device = fakeDevice()
     const unit = giveCard(device.md7, { capabilities: 63, screenObjects: true })
     unit.showScreen({ mode: 0, page: 1, row: 0x7f, text: 'FREE PLAY', tree: demoTree() })

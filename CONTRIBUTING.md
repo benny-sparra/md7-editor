@@ -105,7 +105,7 @@ Every other locale is complete, so a new or changed string goes into all of them
 `src/i18n/resources.test.ts` checks the keys, plural forms and placeholders. Corrections from fluent
 speakers are welcome, in a pull request or an issue.
 
-- Keep the MD-7's own names in English in every language: its modes (Free Play, Drum Looper), keys
+- Keep the MD-7's own names in English in every language: its modes (Synthesizer, Drum Looper), keys
   and discs (AUX1, Fn, M0) and what its screen shows (EMPTY, NO WAV FILES).
 - Use one word for one idea, the one the locale already uses. Ukrainian keeps synth parameters in
   English (Cutoff, Attack), without Ukrainian endings.

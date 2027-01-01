@@ -70,7 +70,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   arrow keys, `Home` and `End` move through it, `Enter` or `Space` makes one active, and `Escape`
   or the button again closes it and returns focus to the button. When the active set isn't on a card yet, or has
   changed since it was last applied, the button says so in its accessible description as well as
-  in text (windows narrower than 640px keep only the description). The Home screen welcomes you beside a drawing of the MD-7 whose pads play the active set: click them, use the same computer keys as Pads, or tab to them as one toolbar moved with the arrow keys, `Home` and `End`, where `Enter` or `Space` plays the pad and the drawing outlines the one with focus. Each is named for its note and sample, and the drawing itself is hidden from assistive technology. The first time Home opens after the page loads, the drawing comes together piece by piece, once and in under three seconds; the page's text and controls are there from the start, and playing a pad, tabbing to one, dragging the drawing or pausing it finishes it at once. The drawing sways slowly and has a button to pause it; with reduced motion it is in place from the start and holds still, and a struck pad only lights. The first pad played by mouse or keyboard brings up the letter of the computer key on each pad that has a sample; every pad's button gives its letter to assistive technology from the start. Dragging the drawing turns it for a different look, which does nothing else, so there is no keyboard equivalent. Home then lists every set as an item with its sample count, last update, and how many slots and pads it fills (each set's record is decoration, and turns only while you point at its item; the gauges are a definition list, so each count is read with its name); its radio buttons are one tab stop that picks the active set with the arrow keys. Each item has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete, and for the active set Apply to card and Versions first. The active set also has an Apply to card button while it has something to apply and, when it has problems, an icon button named for their number that shows or hides the list and says whether it is expanded. Each item keeps room for its button, so nothing moves as sets are picked. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
+  in text (windows narrower than 640px keep only the description). The Home screen welcomes you beside a drawing of the MD-7 whose pads play the active set: click them, use the same computer keys as Pads, or tab to them as one toolbar moved with the arrow keys, `Home` and `End`, where `Enter` or `Space` plays the pad and the drawing outlines the one with focus. Each is named for its note and sample, and the drawing itself is hidden from assistive technology. The first time Home opens after the page loads, the drawing comes together piece by piece, once and in under three seconds; the page's text and controls are there from the start, and playing a pad, tabbing to one, dragging the drawing or pausing it finishes it at once. The drawing sways slowly and has a button to pause it; with reduced motion it is in place from the start and holds still, and a struck pad only lights. The first pad played by mouse or keyboard brings up the letter of the computer key on each pad that has a sample; every pad's button gives its letter to assistive technology from the start. Dragging the drawing turns it for a different look, which does nothing else, so there is no keyboard equivalent. Home then lists every set as an item with its sample count, last update, and how many slots and pads it fills (two wheels, a definition list, so each count is read with its name); its radio buttons are one tab stop that picks the active set with the arrow keys. Each item has a menu named for its set, moved with the arrow keys, holding Rename, Duplicate, Export and Delete, and for the active set Apply to card and Versions first. The active set also has an Apply to card button while it has something to apply and, when it has problems, an icon button named for their number that shows or hides the list and says whether it is expanded. Each item keeps room for its button, so nothing moves as sets are picked. Dates read as "Just now" or "2 hours ago", with the full time in a tooltip. New set,
   Rename and Duplicate ask for a name in a dialog whose field takes focus, and `Enter` saves.
   Delete asks first, says the set's audio stays in the Library, and focuses the dialog's Close
   button so `Enter` never deletes by accident. Each save keeps a version; Versions opens a dialog
@@ -266,7 +266,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   the MD-7 doesn't play are three more tabs, and the last are described by a note saying that
   changing them isn't heard.
   The Sound design window holds the MD-7's sound controls. Over Bluetooth and with older firmware they
-  follow the MD-7 in Free Play and may read Not set until they're changed here: the knob is grey and
+  follow the MD-7 in its Synthesizer mode and may read Not set until they're changed here: the knob is grey and
   points nowhere, with a dash for its value. A line under the controls says what the MD-7 needs until
   it answers, and a More information button in the title bar says more. `Escape` closes that note
   before it closes the window. The filter's curve and the envelope draw what the knobs under them
@@ -368,8 +368,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   by the words on it. While it is live, a change of mode, page or highlighted row is announced
   politely; other changes, such as a value moving, are not, so turning a disc doesn't talk over the
   user.
-- **Free Play on the MD-7 Screen.** With help off and firmware that shares its values, the live
-  Free Play page has controls over the six dials, the volume, the sound and the octave. The sound is
+- **The Synthesizer page on the MD-7 Screen.** With help off and firmware that shares its values,
+  the live page has controls over the six dials, the volume, the sound and the octave. The sound is
   a native select; the rest are native sliders, named in full and giving their value in real units.
   The arrow keys, `Page Up`, `Page Down`, `Home` and `End` turn them, and a pointer drags the dials
   up or down, with `Shift` for fine steps, or presses a step of the octave. Pitch bend returns to
@@ -381,7 +381,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   USB MIDI is; its switch keeps its focus, says so in its description, and says it under the
   picture when it is pressed. Turning USB MIDI off or USB audio on takes the MD-7 away from the
   editor, so a dialog asks first. On a narrow screen the rows are less than 24 pixels tall; the
-  Settings screen has every one of these controls at full size.
+  Settings screen has every one of these controls at full size. Since firmware 1.0.5 the MD-7's
+  Settings list scrolls, and a row has its control only while the whole row is in sight.
 - **Drum Looper on the MD-7 Screen.** On firmware that shares it, each step of each voice is a toggle
   button named by its drum and step. They are one tab stop: the arrow keys move across the steps and
   the voices, `Home` and `End` go to the ends of a row, and Enter or Space adds or takes away the

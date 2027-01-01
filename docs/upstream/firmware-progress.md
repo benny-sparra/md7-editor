@@ -1,6 +1,6 @@
 # Firmware progress
 
-Status: 2026-12-30 for what is released; the tables below date from 2026-12-09. What has changed upstream since the commits `docs/reference/` cites
+Status: 2027-01-01 for what is released; the tables below date from 2026-12-09. What has changed upstream since the commits `docs/reference/` cites
 (sound engine `a169f97`), and what it means for the editor. The request that started it is
 [moriarty486/md7_sound_engine_amy#1](https://github.com/moriarty486/md7_sound_engine_amy/issues/1)
 (`firmware-editor-support-issue.md`). We have write access to all four firmware repos (sound
@@ -17,10 +17,17 @@ were checked by their stamps and text, not yet run on a unit. The editor keeps i
 older firmware, which owners may still have.
 
 [1.0.3](https://github.com/moriarty486/md7_firmware/releases/tag/v1.0.3) (2026-12-30) is the current
-release, and what new units ship with. Merged later that day, and due in 1.0.4: MIDI over Power In
-(protocol #10, display #12, sound engine #19) and the Drum Looper's parameter page (protocol #11,
-display #13, sound engine #20). The owner is testing it. When it is out, take "not released yet" off
-the README's firmware table.
+release, and what new units ship with. Merged since, and due in the next release:
+
+- MIDI over Power In (protocol #10, display #12, sound engine #19), merged 2026-12-30.
+- The Drum Looper's parameter page (protocol #11, display #13, sound engine #20), merged 2026-12-30.
+- The Drum Looper's swing (protocol #12, display #14, sound engine #21), merged 2027-01-01.
+
+The next public release will be 1.0.5; there is no public 1.0.4. The firmware's owner confirmed this on
+2027-01-01, and that the Power In port keeps its USB name, `MD-7 MIDI + HID (Power In)`, which
+`src/lib/midi/detect.ts` already takes for USB. When 1.0.5 is out, take "not released yet" off the
+README's firmware table, and change the connection help (`help.cable` in the locale files), which still
+says not to use Power In.
 
 ## Merged into the sound engine `main`
 

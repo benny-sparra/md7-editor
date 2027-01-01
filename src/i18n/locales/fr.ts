@@ -87,7 +87,7 @@ export default {
           'Cliquez sur les cases pour les coups, faites glisser le tempo ou cliquez sur une percussion.',
         midi: 'Cliquez sur une ligne pour la modifier. Votre MD-7 change aussi.',
         settings:
-          'Cliquez sur USB-Audio ou Dual Out pour l’activer ou le désactiver, ou faites glisser LED Bright vers le haut ou le bas. Les autres lignes se modifient sur le MD-7.',
+          'Cliquez sur l’audio USB ou la double sortie, ou faites glisser la luminosité. M0 fait défiler. Le reste se modifie sur le MD-7.',
       },
       looper: {
         soundKept:
@@ -121,7 +121,7 @@ export default {
       unknownMode: 'mode {{number}}',
       unknownPage: 'page {{number}}',
       mode: {
-        'free-play': 'Free Play',
+        'free-play': 'Synthesizer',
         chord: 'Chord',
         looper: 'Looper',
         'beat-sampler': 'Beat & Sampler',
@@ -392,7 +392,8 @@ export default {
             shows:
               'Le tempo que suivent le Sequencer et le Drum Looper. Internal est celui du MD-7, Send le partage aussi avec votre ordinateur et External suit celui de l’ordinateur. Les anciens firmwares n’ont pas cette ligne.',
             range: 'Internal, Send ou External.',
-            change: 'Choisissez cette ligne et appuyez sur AUX1 pour la valeur suivante.',
+            change:
+              'Choisissez cette ligne et appuyez sur AUX1 pour la valeur suivante. Depuis le firmware 1.0.5, elle se trouve dans la ligne Developer, qu’ouvre AUX1.',
           },
           move: {
             title: 'Se déplacer',
@@ -499,10 +500,10 @@ export default {
           volume: {
             title: 'Volume',
             shows:
-              'Le volume de Free Play sur la sortie utilisée. SPK VOL désigne le haut-parleur.',
+              'Le volume du mode Synthesizer sur la sortie utilisée. SPK VOL désigne le haut-parleur.',
             range: 'De 0 à 100 %.',
             change:
-              'Maintenez Fn pour le menu des modes, tournez M1 avec Free Play choisi, puis relâchez Fn.',
+              'Maintenez Fn pour le menu des modes, tournez M1 avec Synthesizer choisi (Free Play avant le firmware 1.0.5), puis relâchez Fn.',
           },
           octave: {
             title: 'Octave',
@@ -532,7 +533,7 @@ export default {
     },
     page: {
       'free-play': {
-        title: 'Free Play',
+        title: 'Synthesizer',
       },
       'drum-looper': {
         title: 'Drum Looper',
@@ -616,7 +617,7 @@ export default {
   },
   deviceModes: {
     name: {
-      freePlay: 'Free Play',
+      freePlay: 'Synthesizer',
       drumLooper: 'Drum Looper',
       beatSampler: 'Beat & Sampler',
       sequencer: 'Sequencer',
@@ -1790,9 +1791,9 @@ export default {
     previewNote:
       'Lire et le clavier jouent un son dans votre navigateur tel que le joue AMY, le moteur de synthèse du MD-7. Ce n’est pas un enregistrement du MD-7.',
     previewNoteMd7:
-      'Lire et les touches jouent un son sur le MD-7, qui doit être en Free Play. Il joue les modifications enregistrées sur sa carte ; les plus récentes et les samples ne s’entendent que dans le navigateur.',
+      'Lire et les touches jouent un son sur le MD-7, qui doit être en mode Synthesizer (Free Play avant le firmware 1.0.5). Il joue les modifications enregistrées sur sa carte ; les plus récentes et les samples ne s’entendent que dans le navigateur.',
     previewNoteLive:
-      'Lire et les touches jouent un son sur le MD-7, qui doit être en Free Play. Vos modifications s’y entendent au fur et à mesure ; pour les garder sur le MD-7, enregistrez-les sur sa carte. Les samples ne s’entendent que dans le navigateur.',
+      'Lire et les touches jouent un son sur le MD-7, qui doit être en mode Synthesizer (Free Play avant le firmware 1.0.5). Vos modifications s’y entendent au fur et à mesure ; pour les garder sur le MD-7, enregistrez-les sur sa carte. Les samples ne s’entendent que dans le navigateur.',
     synthLoading: 'Chargement du synthé…',
     now: {
       number: 'N° {{number}}',
@@ -2066,11 +2067,12 @@ export default {
     close: 'Fermer la conception sonore',
   },
   md7Control: {
-    needs: 'Le MD-7 doit être en Free Play, avec un firmware qui accepte le MIDI.',
+    needs:
+      'Le MD-7 doit être en mode Synthesizer (Free Play avant le firmware 1.0.5), avec un firmware qui accepte le MIDI.',
     older:
       'Le firmware de ce MD-7 n’accepte ces réglages qu’en MIDI simple. Une mise à jour de ses deux cartes électroniques ajoute l’octave, le pitch bend et le tempo de l’arpégiateur. Si vous venez de l’allumer, réessayez.',
     unread:
-      'Les valeurs sont lues sur le MD-7 quand il est en Free Play. Avec un ancien firmware, une commande n’affiche une valeur qu’après son réglage ici.',
+      'Les valeurs sont lues sur le MD-7 quand il est en mode Synthesizer. Avec un ancien firmware, une commande n’affiche une valeur qu’après son réglage ici.',
     unset: 'Non réglé',
     group: {
       filter: 'Filtre',
@@ -2171,7 +2173,7 @@ export default {
     centre: 'Centrer le bend',
     kept: {
       octave:
-        'Le MD-7 a gardé l’octave à {{value}}. Elle ne change que lorsque Free Play est affiché sur le MD-7.',
+        'Le MD-7 a gardé l’octave à {{value}}. Elle ne change que lorsque le MD-7 est en mode Synthesizer (Free Play avant le firmware 1.0.5).',
       other: 'Le MD-7 a gardé « {{name}} » à {{value}}.',
     },
     busy: 'Le MD-7 est occupé, peut-être par une carte ; « {{name}} » n’a donc pas changé. Réessayez dans un instant.',

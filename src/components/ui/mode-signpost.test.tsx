@@ -12,7 +12,7 @@ afterEach(cleanup)
 describe('ModeSignpost', () => {
   it('names the modes as the MD-7 does', () => {
     expect(Object.values(enGB.deviceModes.name)).toEqual([
-      'Free Play',
+      'Synthesizer',
       'Drum Looper',
       'Beat & Sampler',
       'Sequencer',
@@ -24,7 +24,7 @@ describe('ModeSignpost', () => {
   it.each<[DeviceData, string]>([
     [
       'set',
-      'On the MD-7, a set’s samples and kit are used in Free Play, Drum Looper, Beat & Sampler and Sequencer.',
+      'On the MD-7, a set’s samples and kit are used in Synthesizer, Drum Looper, Beat & Sampler and Sequencer.',
     ],
     ['kit', 'On the MD-7, these pads are played in Beat & Sampler.'],
   ])('says where %s is used, as plain text', (data, text) => {
@@ -43,7 +43,7 @@ describe('ModeSignpost', () => {
     const button = screen.getByRole('button', {
       name: 'Where sample slots are used',
       description:
-        'On the MD-7, sample slots are used in Free Play, Drum Looper, Beat & Sampler and Sequencer.',
+        'On the MD-7, sample slots are used in Synthesizer, Drum Looper, Beat & Sampler and Sequencer.',
     })
     const note = screen.getByRole('note', { hidden: true })
     expect(note.getAttribute('popover')).toBe('auto')

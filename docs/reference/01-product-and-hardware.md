@@ -66,6 +66,7 @@ patch dump, or companion app.** The only browser tool is the Web Serial firmware
 ## Controls and modes (from manual)
 
 Fn (hold) opens the mode menu: M0 picks the mode, M1 sets that mode's volume, release Fn to enter.
+Since firmware 1.0.5 the menu calls Free Play **Synthesizer**.
 
 | Mode (UI name) | Internal `SYNTH_MODE_*` | AUX1                                               | AUX2                                  | AUX3                                             |
 | -------------- | ----------------------- | -------------------------------------------------- | ------------------------------------- | ------------------------------------------------ |
@@ -80,7 +81,8 @@ Fn (hold) opens the mode menu: M0 picks the mode, M1 sets that mode's volume, re
 On config pages keys act as shortcuts: C/C# = row fwd/back, D/D# = value back/fwd.
 
 Settings rows: USB-Audio (on/off; reboots Board C), LED Bright (0–100 %), Disc Notch Zero
-(calibration; Fn saves), Diagnostics (factory self-test).
+(calibration; Fn saves), Diagnostics (factory self-test). Firmware 1.0.5 renames some and adds
+others: see section 10 of `05-board-a-modes-and-parameters.md`.
 
 Full per-mode parameter detail: `05-board-a-modes-and-parameters.md`.
 
