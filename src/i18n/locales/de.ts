@@ -87,7 +87,7 @@ export default {
           'Klicke Felder für Schläge an, zieh das Tempo oder klicke zum Bearbeiten auf eine Drum.',
         midi: 'Klicke eine Zeile an, um sie zu ändern. Dein MD-7 ändert sich mit.',
         settings:
-          'Klicke USB-Audio oder Dual Out an, um es umzuschalten, oder zieh LED Bright nach oben oder unten. Die anderen Zeilen änderst du am MD-7.',
+          'Klicke USB-Audio oder Dual Out an oder zieh die LED-Helligkeit nach oben oder unten. M0 scrollt. Andere Zeilen änderst du am MD-7.',
       },
       looper: {
         soundKept:
@@ -122,7 +122,7 @@ export default {
       unknownMode: 'Modus {{number}}',
       unknownPage: 'Seite {{number}}',
       mode: {
-        'free-play': 'Free Play',
+        'free-play': 'Synthesizer',
         chord: 'Chord',
         looper: 'Looper',
         'beat-sampler': 'Beat & Sampler',
@@ -386,7 +386,8 @@ export default {
             shows:
               'Wessen Tempo Sequencer und Drum Looper folgen. Internal ist das eigene des MD-7, Send teilt es zusätzlich mit deinem Computer und External folgt dem deines Computers. Ältere Firmware hat diese Zeile nicht.',
             range: 'Internal, Send oder External.',
-            change: 'Wähle diese Zeile und drücke AUX1 für den nächsten Wert.',
+            change:
+              'Wähle diese Zeile und drücke AUX1 für den nächsten Wert. Seit Firmware 1.0.5 steht sie unter Developer, das du mit AUX1 öffnest.',
           },
           move: {
             title: 'Navigieren',
@@ -492,10 +493,10 @@ export default {
           volume: {
             title: 'Lautstärke',
             shows:
-              'Die Lautstärke von Free Play am genutzten Ausgang. SPK VOL ist der Lautsprecher.',
+              'Die Lautstärke des Modus Synthesizer am genutzten Ausgang. SPK VOL ist der Lautsprecher.',
             range: '0 bis 100 %.',
             change:
-              'Halte Fn für das Modusmenü, drehe M1, während Free Play gewählt ist, und lass Fn los.',
+              'Halte Fn für das Modusmenü, drehe M1, während Synthesizer gewählt ist (vor Firmware 1.0.5: Free Play), und lass Fn los.',
           },
           octave: {
             title: 'Oktave',
@@ -525,7 +526,7 @@ export default {
     },
     page: {
       'free-play': {
-        title: 'Free Play',
+        title: 'Synthesizer',
       },
       'drum-looper': {
         title: 'Drum Looper',
@@ -608,7 +609,7 @@ export default {
   },
   deviceModes: {
     name: {
-      freePlay: 'Free Play',
+      freePlay: 'Synthesizer',
       drumLooper: 'Drum Looper',
       beatSampler: 'Beat & Sampler',
       sequencer: 'Sequencer',
@@ -1786,7 +1787,9 @@ export default {
     previewNote:
       '„Abspielen“ und die Klaviatur spielen einen Sound in deinem Browser so, wie AMY, die Synth-Engine des MD-7, ihn spielt. Es ist keine Aufnahme des MD-7.',
     previewNoteMd7:
-      '„Abspielen“ und die Tasten spielen einen Sound auf dem MD-7, der dafür in Free Play sein muss. Er spielt die Bearbeitungen, die auf seiner Karte gespeichert sind; neuere und Samples hörst du nur im Browser.',
+      '„Abspielen“ und die Tasten spielen einen Sound auf dem MD-7, der dafür im Modus Synthesizer sein muss (vor Firmware 1.0.5: Free Play). Er spielt die Bearbeitungen, die auf seiner Karte gespeichert sind; neuere und Samples hörst du nur im Browser.',
+    previewNoteLive:
+      '„Abspielen“ und die Tasten spielen einen Sound auf dem MD-7, der dafür im Modus Synthesizer sein muss (vor Firmware 1.0.5: Free Play). Deine Bearbeitungen klingen dort sofort; damit sie auf dem MD-7 bleiben, speichere sie auf seiner Karte. Samples hörst du nur im Browser.',
     synthLoading: 'Synth wird geladen…',
     now: {
       number: 'Nr. {{number}}',
@@ -1829,17 +1832,54 @@ export default {
     untagOne: '{{tag}} von {{name}} entfernen',
     showSettings: '{{name}}: Einstellungen',
     settingsOf: 'Einstellungen von {{name}}',
-    yours: {
-      about: 'Über deine Version von {{name}}',
-      edited:
-        'Deine Version dieses Sounds, in diesem Browser gespeichert. Um sie auf dem MD-7 zu spielen, nutze „Änderungen auf SD-Karte“ über der Liste.',
-      reset: 'Auf Werkseinstellung',
-      resetTitle: '{{name}} zurücksetzen?',
-      resetBody:
-        'Das löscht deine Version des Sounds und stellt die Werkseinstellungen wieder her.',
+    editor: {
+      reset: 'Zurücksetzen',
+      resetHint: 'Stellt die Werkseinstellungen wieder her.',
+      undoReset: 'Rückgängig',
+      undoHint: 'Holt deine Version zurück.',
+      wasReset:
+        '{{name}} hat wieder die Werkseinstellungen. „Rückgängig“ holt deine Version zurück.',
+      wasUndone: 'Deine Version von {{name}} ist wieder da.',
+    },
+    save: {
+      button: 'Auf MD-7 speichern',
+      again: 'Erneut versuchen',
+      saving: 'Wird gespeichert…',
+      saved: 'Gespeichert',
+      all_one: '{{count}} Änderung speichern',
+      all_other: '{{count}} Änderungen speichern',
+      none: 'Nichts zu speichern',
+      whyOff: 'Warum Speichern nicht geht',
+      menu: 'Andere Speicherwege',
+      folder: 'Auf Karte im Kartenleser speichern…',
+      match: 'Karte an diesen Browser angleichen…',
+      status: {
+        unchanged: 'Keine Änderungen',
+        unsaved: 'Noch nicht auf dem MD-7',
+        saving: 'Du kannst weiter bearbeiten',
+        saved: 'Auf der Karte des MD-7',
+        failed: 'Nicht gespeichert. Deine Version ist in diesem Browser sicher.',
+        noMd7: 'In diesem Browser gespeichert. Verbinde den MD-7 per USB.',
+        oldFirmware: 'Die Firmware dieses MD-7 kann gespeicherte Änderungen noch nicht spielen',
+        noCard: 'Im MD-7 steckt keine SD-Karte',
+        busy: 'Die Karte wird gerade verwendet',
+      },
+      conflict: {
+        title: 'Der MD-7 hat eine andere Version',
+        titleCard: 'Die Karte hat eine andere Version',
+        foreignTitle: 'Die Karte hat eine andere patches.txt',
+        body: 'Dieser Sound wurde von woanders auf der Karte gespeichert. Andere Sounds sind nicht betroffen.',
+        bodyMany:
+          'Diese Sounds wurden von woanders auf der Karte gespeichert. Andere Sounds sind nicht betroffen.',
+        foreign:
+          'Sie stammt nicht von diesem Editor, deshalb wurde nichts gespeichert. Beim Speichern wird sie ersetzt.',
+        keep: 'Version des MD-7 behalten',
+        keepCard: 'Version der Karte behalten',
+        replace: 'Ersetzen',
+        replaceMany: 'Ersetzen',
+      },
     },
     toCard: {
-      button: 'Änderungen auf SD-Karte',
       title: 'Bearbeitete Sounds auf {{card}} speichern',
       save: 'Deine Versionen, die gespeichert werden',
       same_one: '{{count}} weitere ist schon auf der Karte.',
@@ -2022,11 +2062,12 @@ export default {
     close: 'Sounddesign schließen',
   },
   md7Control: {
-    needs: 'Der MD-7 muss in Free Play sein und eine Firmware haben, die MIDI annimmt.',
+    needs:
+      'Der MD-7 muss im Modus Synthesizer sein (vor Firmware 1.0.5: Free Play) und eine Firmware haben, die MIDI annimmt.',
     older:
       'Die Firmware dieses MD-7 nimmt diese Werte nur über einfaches MIDI an. Ein Firmware-Update beider Platinen ergänzt Oktave, Pitchbend und Arpeggiator-Tempo. Falls du ihn gerade erst eingeschaltet hast, versuche es noch einmal.',
     unread:
-      'Die Werte werden vom MD-7 gelesen, solange er in Free Play ist. Bei älterer Firmware zeigt ein Regler erst einen Wert, wenn du ihn hier eingestellt hast.',
+      'Die Werte werden vom MD-7 gelesen, solange er im Modus Synthesizer ist. Bei älterer Firmware zeigt ein Regler erst einen Wert, wenn du ihn hier eingestellt hast.',
     unset: 'Nicht gesetzt',
     group: {
       filter: 'Filter',
@@ -2127,7 +2168,7 @@ export default {
     centre: 'Bend zentrieren',
     kept: {
       octave:
-        'Der MD-7 hat die Oktave bei {{value}} belassen. Sie ändert sich nur, während Free Play auf dem MD-7 zu sehen ist.',
+        'Der MD-7 hat die Oktave bei {{value}} belassen. Sie ändert sich nur, während der MD-7 im Modus Synthesizer ist (vor Firmware 1.0.5: Free Play).',
       other: 'Der MD-7 hat „{{name}}“ bei {{value}} belassen.',
     },
     busy: 'Der MD-7 ist beschäftigt, vielleicht mit einer Karte, deshalb wurde „{{name}}“ nicht geändert. Versuche es gleich noch einmal.',

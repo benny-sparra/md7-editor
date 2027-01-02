@@ -1,7 +1,7 @@
 /**
  * The MD-7's MIDI / USB and Settings pages, live, with a control over each row the firmware shares:
  * a switch, a list, or a value to drag. Rows without a parameter (disc zero, diagnostics, firmware
- * and MIDI clock) are only pictured. What would take the MD-7 away from the editor is asked first.
+ * and MIDI clock) are only pictured, and a row scrolled out of sight has no control. What would take the MD-7 away from the editor is asked first.
  */
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,7 +10,7 @@ import type { MonitorState } from '@/hooks/use-monitor'
 import { useParams } from '@/hooks/use-params'
 import { PAGE_MIDI, PAGE_SETTINGS, SETTINGS_PARAMS, isToggle } from '@/lib/params/definitions'
 import type { ParamDef } from '@/lib/params/types'
-import { findGuideBoxes, type GuideBox, type GuideNote } from '@/lib/screen/guide'
+import { SETTINGS_ROWS, findGuideBoxes, type GuideBox, type GuideNote } from '@/lib/screen/guide'
 import { tKey } from '@/components/messages'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { DialSpot, LiveControls, Spot, pressClass, type LivePicture } from './live-controls'
@@ -20,34 +20,33 @@ type RowPage = 'midi' | 'settings'
 /** The changes that restart the MD-7 without this editor. */
 export type Leaving = 'usbAudio' | 'usbMidi'
 
-/** Each row by the name the MD-7 draws, and the parameter it shows. */
-const ROWS: Record<RowPage, Record<string, string>> = {
-  midi: {
-    Bluetooth: 'bluetoothMidi',
-    USB: 'usbMidi',
-    'MIDI Channel': 'midiChannel',
-    'M0 Control': 'm0Control',
-    'M0 Feature': 'm0Feature',
-    'M1 Control': 'm1Control',
-    'M1 Feature': 'm1Feature',
-  },
-  settings: { 'USB-Audio': 'usbAudio', 'Dual Out': 'dualOut', 'LED Bright': 'ledBrightness' },
+/** A MIDI row, found by its name. */
+const midiRow = (id: string, name: string): GuideNote => ({
+  id,
+  anchor: { label: new RegExp(`^${name}$`) },
+})
+
+/** Each row by the parameter it shows. */
+const ROWS: Record<RowPage, GuideNote[]> = {
+  midi: [
+    midiRow('bluetoothMidi', 'Bluetooth'),
+    midiRow('usbMidi', 'USB'),
+    midiRow('midiChannel', 'MIDI Channel'),
+    midiRow('m0Control', 'M0 Control'),
+    midiRow('m0Feature', 'M0 Feature'),
+    midiRow('m1Control', 'M1 Control'),
+    midiRow('m1Feature', 'M1 Feature'),
+  ],
+  settings: [
+    { id: 'usbAudio', anchor: SETTINGS_ROWS.usbAudio },
+    { id: 'dualOut', anchor: SETTINGS_ROWS.dualOut },
+    { id: 'ledBrightness', anchor: SETTINGS_ROWS.led },
+  ],
 }
 const PAGES: Record<RowPage, readonly number[]> = { midi: [PAGE_MIDI], settings: [PAGE_SETTINGS] }
 
-/** The Settings rows are drawn in boxes. The MIDI ones are bare names, with room for a value. */
-const NOTES = {
-  midi: notesFor('midi'),
-  settings: notesFor('settings', 'parent'),
-}
+/** The MIDI rows are found by their names alone, so they are widened to take in the value. */
 const MIDI_ROW_WIDTH = 200
-
-function notesFor(page: RowPage, reach?: 'parent'): GuideNote[] {
-  return Object.entries(ROWS[page]).map(([name, id]) => ({
-    id,
-    anchor: { label: new RegExp(`^${name}$`), reach },
-  }))
-}
 
 function SwitchSpot({
   def,
@@ -143,8 +142,8 @@ export function RowScreen({
     if (problem) onLeaving(null)
   }, [problem, onLeaving])
 
-  const boxes = findGuideBoxes(picture.tree, NOTES[page])
-  const rows = Object.values(ROWS[page]).flatMap((id) => {
+  const boxes = findGuideBoxes(picture.tree, ROWS[page])
+  const rows = ROWS[page].flatMap(({ id }) => {
     const def = SETTINGS_PARAMS.find((each) => each.id === id)!
     const value = values.get(id)
     const box = boxes.get(id)

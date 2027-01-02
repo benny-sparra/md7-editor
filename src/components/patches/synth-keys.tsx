@@ -1,7 +1,8 @@
 /**
  * The keys under the chosen patch's wave on the Synth screen, as tall as the pads are on Pads. The
  * screen beside them says what they play and where, and the octave buttons stand where the MD-7 has
- * its Fn key. The computer keys play them from anywhere on the screen.
+ * its Fn key. The computer keys play them from anywhere on the screen. `compact` makes them short,
+ * to fit under a patch's settings.
  */
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useId } from 'react'
@@ -24,11 +25,13 @@ export function SynthKeys({
   name,
   sound,
   output,
+  compact = false,
 }: {
   /** The patch the keys play. */
   name: string
   sound: KeySound
   output: PatchOutput
+  compact?: boolean
 }) {
   const { t } = useTranslation()
   const keys = usePlayableKeys(sound)
@@ -46,26 +49,45 @@ export function SynthKeys({
         navigable
         controls={false}
         bare
+        compact={compact}
         label={t('patches.keyboard.keys')}
         screen={
-          <>
-            <span role="status">{keys.range}</span>
-            <span className="truncate text-glow/80">{name}</span>
+          <div
+            className={cn(
+              'flex min-w-0',
+              compact
+                ? 'relative items-center justify-between gap-2 max-sm:-mx-1'
+                : 'flex-col justify-center',
+            )}
+          >
+            {/* On a phone the switch needs the room, and the keys show their notes. */}
+            <span role="status" className={cn(compact && output.connected && 'max-sm:sr-only')}>
+              {keys.range}
+            </span>
+            {!compact && <span className="truncate text-glow/80">{name}</span>}
             {output.connected && (
-              <div className="mt-2">
+              <div className={cn(!compact && 'mt-2')}>
                 <OutputSwitch output={output} />
               </div>
             )}
-          </>
+          </div>
         }
         fnKey={
           <div
             role="group"
             aria-label={t('patches.keyboard.octave')}
-            className="flex w-full min-w-0 flex-col gap-1.5"
+            className={cn('flex w-full min-w-0 gap-1.5', !compact && 'flex-col')}
           >
-            <OctaveButton keys={keys} by={1} icon={ChevronUp} className="w-full flex-1" />
-            <OctaveButton keys={keys} by={-1} icon={ChevronDown} className="w-full flex-1" />
+            {([1, -1] as const).map((by) => (
+              <OctaveButton
+                key={by}
+                keys={keys}
+                by={by}
+                icon={by > 0 ? ChevronUp : ChevronDown}
+                size={compact ? 'stretch' : 'sm'}
+                className={cn('flex-1', !compact && 'w-full')}
+              />
+            ))}
           </div>
         }
         renderKey={(index, black) => (
@@ -73,9 +95,11 @@ export function SynthKeys({
             keys={keys}
             index={index}
             black={black}
+            flat={compact}
             describedBy={offId}
             className={cn(
-              'h-28 flex-col justify-between p-1.5 leading-tight',
+              'flex-col justify-between',
+              compact ? 'h-12 p-1 leading-none' : 'h-28 p-1.5 leading-tight',
               // As on Pads, the keys only take the octave's colour once they're shifted.
               keys.octave !== 0 && keyOctaveEdgeClass(keys.octave),
             )}

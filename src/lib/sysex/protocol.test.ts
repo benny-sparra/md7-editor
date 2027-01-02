@@ -213,6 +213,7 @@ const REQUESTS: { [C in CommandName]: RequestData<C> } = {
   rename: { from: 'a'.repeat(63), to: 'b'.repeat(63) },
   syncBegin: {},
   syncEnd: {},
+  patchEdit: { patch: 255, total: 1024, offset: 526, text: 'v0'.padEnd(498, '1') },
 }
 
 const param = { page: 1, id: 2, value: 8191 }
@@ -244,6 +245,7 @@ const REPLIES: { [C in CommandName]: ReplyData<C> } = {
   rename: {},
   syncBegin: {},
   syncEnd: {},
+  patchEdit: {},
 }
 
 const NOTICE_DATA: { [N in NoticeName]: NoticeData<N> } = {
@@ -413,8 +415,20 @@ describe('hostile input', () => {
   it.each(everyRequest)('refuses the %s request cut at every position', (_, message) => {
     for (const cut of truncations(message)) {
       if (cut.length === message.length) continue
-      expect(decodeRequest(cut).ok).toBe(false)
+      const result = decodeRequest(cut)
+      // An edited patch's text runs to the end of the message, so a cut there reads as a shorter
+      // piece, which the MD-7 finds out from the offsets.
+      const shorter =
+        result.ok &&
+        result.command === 'patchEdit' &&
+        REQUESTS.patchEdit.text.startsWith(result.data.text)
+      expect(result.ok).toBe(shorter)
     }
+  })
+
+  it('refuses a patch text that isn’t printable ASCII', () => {
+    const request = encodeRequest(9, 'patchEdit', REQUESTS.patchEdit)
+    expect(decodeRequest(patched(request, 20, 0x1f))).toMatchObject({ error: 'bad-value' })
   })
 
   it.each([...everyReply, ...everyNotice])('refuses %s with a byte added', (_, message) => {

@@ -2,7 +2,8 @@
  * The chosen patch, pad or sample, over the list on the Synth, Pads and Samples screens: its wave
  * on a platter's grooves beside its name, tags, favourite and Edit, with buttons to step through the
  * list. The wave is decoration; the editor says what makes it. The pads, the keys that play a patch,
- * or a sample's actions sit under them. Edit opens the editor in a dialog.
+ * or a sample's actions sit under them. Edit opens the editor in a dialog, except a synth patch's,
+ * which has a screen of its own (`patch-editor.tsx`).
  */
 import { ChevronLeft, ChevronRight, Pencil, Star } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
@@ -215,7 +216,7 @@ export function NowPlaying({
   /** Why there's nothing to edit, when there isn't. */
   noEditLabel: string
   editRef: Ref<HTMLButtonElement>
-  /** Whether the editor is open. */
+  /** Whether the editor's dialog is open. */
   editing: boolean
   /** Opens the editor, or null when there's nothing to edit. */
   onEdit: (() => void) | null
@@ -223,19 +224,15 @@ export function NowPlaying({
   onDismiss: () => void
   /** Closes it at once, when the browser has already shut the dialog. */
   onClose: () => void
-  /** How the editor's dialog differs from screen to screen. */
-  editor: {
+  /** How the editor's dialog differs from screen to screen; none when Edit opens no dialog. */
+  editor?: {
     /** Sets its size. */
     className: string
-    /** Its wave, where the editor doesn't draw one. */
-    art?: ReactNode
-    /** Buttons beside its facts. */
-    actions?: ReactNode
     /** What it says on reaching something with nothing to edit; `noEditLabel` by default. */
     nothing?: string
   }
   /** The editor. */
-  children: ReactNode
+  children?: ReactNode
 }) {
   const { t } = useTranslation()
   const headingId = useId()
@@ -308,7 +305,7 @@ export function NowPlaying({
           variant="primary"
           className="shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
           icon={<Pencil size={16} aria-hidden />}
-          aria-haspopup="dialog"
+          aria-haspopup={editor && 'dialog'}
           aria-label={onEdit ? editLabel : undefined}
           aria-disabled={onEdit ? undefined : true}
           aria-describedby={onEdit ? undefined : whyId}
@@ -332,7 +329,7 @@ export function NowPlaying({
           {controls && <div className="min-w-0 md:col-span-2">{controls}</div>}
         </div>
       </section>
-      {editing && (
+      {editing && editor && (
         <Dialog
           data-plays-keys
           tone="signal"
@@ -348,12 +345,6 @@ export function NowPlaying({
                 <span className="truncate">{facts.join(' · ')}</span>
                 {why}
               </p>
-              {editor.actions}
-              {editor.art && (
-                <div aria-hidden className="relative ml-auto h-full w-56 shrink-0 max-sm:hidden">
-                  {editor.art}
-                </div>
-              )}
             </div>
           }
         >

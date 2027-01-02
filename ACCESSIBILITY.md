@@ -230,21 +230,30 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   of a sample still to play is dimmed. None of this carries anything the controls don't say.
   The list's header, with the search, stays at the top of the window as the page scrolls, and focus
   never lands beneath it.
-  Save edits to SD card, over the list, opens a dialog that lists the patches it will save and any
-  that go back to the factory's before anything is written, with its Close button focused first.
-  When there's nothing to save, the button's description says why it's off.
+  Save, over the list, says how many edits it will save to the MD-7. It and the button beside it, a
+  menu of other ways to save, keep their size as the words change. Save stays focusable while it's
+  off, described by the reason. Make the card match this browser, in that menu, opens a dialog that
+  lists the patches it will save and any that go back to the factory's before anything is written,
+  with its Close button focused first.
   The list's patches are list items; each name is a button that shows its patch there and keeps
   focus, marked as the current one, and playing a patch shows it too. Previous and Next step
   through the patches the list shows, round its ends, keep focus, and announce the patch they
   reach. Edit sound (Edit sample for a user patch; disabled and described by the reason when a patch has
-  no settings) opens the editor in a dialog, where the computer keys still play the patch. A sample's asks first
-  about an unsaved audio edit before it closes. Its Close button and `Escape` close it and return focus to Edit sound. Tag, named for the patch, opens the
+  no settings) opens a synth patch's editor in place of the list, at an address of its own, with
+  focus on its heading. Patches, or the browser's Back, returns to the same place in the list, with
+  focus on Edit sound. The editor's bar stays at the top of the window, and focus never lands
+  beneath it. Its Save to MD-7 button is described by a status line beside it that says where the
+  patch stands: not on the MD-7 yet, on its card, or why it can't be saved. If the card has a
+  version from somewhere else, a named, non-modal dialog opens under the button with focus on
+  keeping the card's, which `Escape` does too, and focus returns to Save. A
+  sample's editor opens in a dialog, and asks first about an unsaved audio edit before it closes.
+  Its Close button and `Escape` close it and return focus to Edit sample. Tag, named for the patch, opens the
   Library's tag picker in a dialog; the patch's tags stand beside it as chips. A Juno-106 patch's settings can be changed: each
   panel section is a named group. Its sliders are vertical faders, native sliders, each named by its label
   and giving its value in real units. Each switch is a group of radio buttons named by its label,
   one tab stop moved with the arrow keys, `Home` and `End`. A change is saved as your own version
-  of the patch, which the list marks Edited in text; Reset to factory asks first, with the
-  dialog's Close button focused, and then returns focus to the settings. A DX7 patch's settings
+  of the patch, which the list and the editor mark Edited in text. Reset goes back to the factory
+  settings at once and becomes Undo reset, keeping focus; both are announced. A DX7 patch's settings
   are changed and saved the same way. Change algorithm opens
   a popover of 32 radio buttons, one tab stop moved with the arrow keys, `Home` and `End`; Enter or
   Escape closes it and returns focus to the button. The diagram beside it is an image whose name
@@ -257,7 +266,7 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   the MD-7 doesn't play are three more tabs, and the last are described by a note saying that
   changing them isn't heard.
   The Sound design window holds the MD-7's sound controls. Over Bluetooth and with older firmware they
-  follow the MD-7 in Free Play and may read Not set until they're changed here: the knob is grey and
+  follow the MD-7 in its Synthesizer mode and may read Not set until they're changed here: the knob is grey and
   points nowhere, with a dash for its value. A line under the controls says what the MD-7 needs until
   it answers, and a More information button in the title bar says more. `Escape` closes that note
   before it closes the window. The filter's curve and the envelope draw what the knobs under them
@@ -319,10 +328,11 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   `A` to `K` along the home row with the row above for the black keys, and `Z` and `X` move down
   and up an octave; each key and octave button shows its letter. These single-letter shortcuts
   work anywhere on the Synth screen and in its editor, except in text fields, menus and other dialogs, as on Pads, and never with `Ctrl`, `Command` or `Alt`. While an
-  MD-7 is connected, Play on is a group of two radio buttons, Browser (the default) and MD-7, one
+  MD-7 is connected, Play on is a group of two radio buttons, Browser and MD-7 (the default), one
   tab stop moved with the arrow keys, `Home` and `End`. Play
-  in the Synth screen's list follows the choice too. A patch whose editor is open and a user patch
-  play in the browser whatever the choice. The keys are a toolbar with one tab stop
+  in the Synth screen's list follows the choice too. A user patch plays in the browser whatever
+  the choice, and so does a patch whose editor is open if the MD-7's firmware can't play edits
+  before they're on its card. The keys are a toolbar with one tab stop
   moved with the arrow keys, `Home` and `End`, each named by its note; a held key shows a dot as
   well as its octave's colour. On a patch that would be silent the keys are disabled and described
   by the reason. Two buttons move the keys down or up an octave and announce the new range; at
@@ -358,8 +368,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   by the words on it. While it is live, a change of mode, page or highlighted row is announced
   politely; other changes, such as a value moving, are not, so turning a disc doesn't talk over the
   user.
-- **Free Play on the MD-7 Screen.** With help off and firmware that shares its values, the live
-  Free Play page has controls over the six dials, the volume, the sound and the octave. The sound is
+- **The Synthesizer page on the MD-7 Screen.** With help off and firmware that shares its values,
+  the live page has controls over the six dials, the volume, the sound and the octave. The sound is
   a native select; the rest are native sliders, named in full and giving their value in real units.
   The arrow keys, `Page Up`, `Page Down`, `Home` and `End` turn them, and a pointer drags the dials
   up or down, with `Shift` for fine steps, or presses a step of the octave. Pitch bend returns to
@@ -371,7 +381,8 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   USB MIDI is; its switch keeps its focus, says so in its description, and says it under the
   picture when it is pressed. Turning USB MIDI off or USB audio on takes the MD-7 away from the
   editor, so a dialog asks first. On a narrow screen the rows are less than 24 pixels tall; the
-  Settings screen has every one of these controls at full size.
+  Settings screen has every one of these controls at full size. Since firmware 1.0.5 the MD-7's
+  Settings list scrolls, and a row has its control only while the whole row is in sight.
 - **Drum Looper on the MD-7 Screen.** On firmware that shares it, each step of each voice is a toggle
   button named by its drum and step. They are one tab stop: the arrow keys move across the steps and
   the voices, `Home` and `End` go to the ends of a row, and Enter or Space adds or takes away the
@@ -420,7 +431,7 @@ Every change runs `npm run check`, which includes:
   clear-slot question, the editor settings, the MIDI log, the virtual
   MD-7, the Sound design window offering to connect, that window and the Settings screen reading an MD-7 and after it keeps a value, the USB audio
   question, the Learn the MD-7 guide, a DX7
-  patch's settings, an edited Juno-106 and DX7 patch and their reset questions, the
+  patch's settings, an edited Juno-106 and DX7 patch, one being reset, one being saved with its question, the
   Synth screen's keys held, shifted and on a silent patch, and a patch preview loading,
   playing and failing
   (`npm run test:a11y`).

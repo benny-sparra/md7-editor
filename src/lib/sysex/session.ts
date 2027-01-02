@@ -65,6 +65,8 @@ export interface DeviceInfo {
     paramPages: boolean
     /** Plays the edited patches in the card's `patches.txt`; older firmware ignores the file. */
     patchEdits: boolean
+    /** Plays an edited patch from memory, before it's on the card. */
+    patchLive: boolean
   }
   maxMessage: number
   /** Raw bytes per chunk that fit both `maxMessage` and the protocol. */
@@ -134,6 +136,7 @@ function needs<C extends CommandName>(command: C, data: RequestData<C>): Capabil
   if (WRITE_COMMANDS.includes(command)) return ['cardWrite']
   if (command.startsWith('param')) return ['params']
   if (command === 'modeSet') return ['screenState']
+  if (command === 'patchEdit') return ['patchLive']
   if (command !== 'screenSubscribe') return []
   const { state, tiles } = data as RequestData<'screenSubscribe'>
   if (tiles) return ['screenTiles']
@@ -266,6 +269,7 @@ class Md7Session {
         screenTiles: bit(4),
         paramPages: bit(5),
         patchEdits: bit(6),
+        patchLive: bit(7),
       },
       maxMessage,
       maxChunk,
@@ -407,6 +411,19 @@ class Md7Session {
   /** Firmware that shares its screen but can't do this answers `unknown-command`. */
   async modeSet(mode: number): Promise<void> {
     await this.request('modeSet', { mode })
+  }
+
+  /**
+   * Has the MD-7 play `text`, AMY wire text, as factory patch `patch` until another is sent, a sync
+   * ends or it's switched off. It refuses text its own checks don't pass as `bad-format`.
+   */
+  async patchEdit(patch: number, text: string): Promise<void> {
+    // A `PATCH_EDIT` around its text is 7 header, 6 numbers and `F7`.
+    const size = this.device.maxMessage - 14
+    for (let offset = 0; offset < text.length; offset += size) {
+      const piece = text.slice(offset, offset + size)
+      await this.request('patchEdit', { patch, total: text.length, offset, text: piece })
+    }
   }
 
   /**

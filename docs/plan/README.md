@@ -13,7 +13,7 @@ facts come from `docs/reference/`.
 | [sets.md](sets.md)                                     | Proposal: many editable Sets, a shared sample Library, and syncing to the device              |
 | [sets-build.md](sets-build.md)                         | Build plan for Sets on card folders: decisions, shared types, SET0–SET4                       |
 | [sysex-sync.md](sysex-sync.md)                         | Proposal: MD-7 SysEx protocol, two-way editing, USB sync, many sets per card, screen mirror   |
-| [edited-patch-on-device.md](edited-patch-on-device.md) | Edited Juno-106 and DX7 patches on the card, for the MD-7 to play: built, not tried on a unit |
+| [edited-patch-on-device.md](edited-patch-on-device.md) | Edited Juno-106 and DX7 patches on the card, for the MD-7 to play: built, and tried on a unit |
 | [sequencer.md](sequencer.md)                           | Proposal: edit and keep the MD-7's sequencer and Drum Looper patterns over SysEx              |
 | [power-in-midi-test.md](power-in-midi-test.md)         | Test plan: MIDI over the Power In port, for one cable that carries power and data             |
 | [recording.md](recording.md)                           | Record a microphone or audio interface into the Library: built                                |

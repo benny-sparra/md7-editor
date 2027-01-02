@@ -22,8 +22,13 @@ async function renderPatches({ sysEx = false } = {}) {
   )
   await screen.findByRole('tab', { name: /^Juno-106/ }, { timeout: 10_000 })
   const all = () => device.midi.sent.map((message) => [...message])
-  // Without the requests for the MD-7's settings, which have a test of their own, and SysEx.
-  const sent = () => all().filter((message) => message[1] !== 119 && message[0] !== 0xf0)
+  // Without the requests for the MD-7's settings, which have a test of their own, SysEx, and Synth
+  // loading its patch.
+  const sent = () =>
+    all().filter(
+      ([status, first]) =>
+        first !== 119 && status !== 0xf0 && status !== 0xc0 && !(status === 0xb0 && first === 0),
+    )
   return { device, unit, sent, all }
 }
 
@@ -145,7 +150,9 @@ describe('SoundDesignWindow', () => {
     const grey = () => cutoff.parentElement!.querySelector('[data-unknown]') !== null
     // The line under the controls; the note behind the icon says it too, with more.
     const hint = () =>
-      panel.queryByText('The MD-7 needs to be in Free Play, with firmware that accepts MIDI.')
+      panel.queryByText(
+        'The MD-7 needs to be in Synthesizer mode (Free Play before firmware 1.0.5), with firmware that accepts MIDI.',
+      )
     expect([graph(), grey()]).toEqual(['unknown', true])
     expect(hint()).toBeTruthy()
 

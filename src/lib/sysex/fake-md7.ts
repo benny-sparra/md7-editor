@@ -49,7 +49,7 @@ export interface FakeMd7Options {
   files?: Record<string, Uint8Array>
   /** Whether it can send its screen as objects; firmware before that refuses. */
   screenObjects?: boolean
-  /** Card read and write by default; add 4 for parameters, 8 and 16 for screen state and tiles, 32 for parameter pages 2 and 3. */
+  /** Card read and write by default; add 4 for parameters, 8 and 16 for screen state and tiles, 32 for parameter pages 2 and 3, 64 for `patches.txt` and 128 for playing edits from memory. */
   capabilities?: number
   /** Whether it has the Drum Looper's parameter page, which no capability tells. */
   looperPage?: boolean
@@ -74,6 +74,8 @@ export interface FakeMd7 {
   /** Every request received, in order, resends included. */
   readonly requests: Request[]
   readonly syncing: boolean
+  /** The edited patch it plays from memory. */
+  readonly livePatch: { patch: number; text: string } | null
   /** The MD-7's parameter values, by name (`filterCutoff`, `usbAudio` and so on). */
   readonly params: Map<string, number>
   /** Return `true` for a parameter the MD-7 won't change just now, such as octave. */
@@ -183,6 +185,9 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
   let heard = 0
   let syncing = false
   let cancelled = false
+  let livePatch: { patch: number; text: string } | null = null
+  /** A patch still arriving. */
+  let arriving = { patch: 0, total: 0, text: '' }
   const paramDefs = [...SOUND_PARAMS, ...SETTINGS_PARAMS, ...LOOPER_PARAMS].filter(
     (def) => def.address && (looperSwing || def !== LOOPER.swing),
   )
@@ -455,7 +460,26 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
         }
         mustSync()
         endSync()
+        livePatch = null
         return encodeReply(seq, command, {})
+      case 'patchEdit': {
+        if (!(capabilities & 128)) refuse('unknown-command')
+        const { patch, total, offset, text } = data
+        if (patch > 255 || total > 1024 || offset + text.length > total) refuse('bad-format')
+        if (offset === 0) arriving = { patch, total, text: '' }
+        else if (
+          arriving.patch !== patch ||
+          arriving.total !== total ||
+          arriving.text.length !== offset
+        ) {
+          refuse('out-of-order')
+        }
+        arriving.text += text
+        if (arriving.text.length === total) {
+          livePatch = total ? { patch, text: arriving.text } : null
+        }
+        return encodeReply(seq, command, {})
+      }
       default:
         return refuse('unknown-command')
     }
@@ -466,6 +490,9 @@ export function createFakeMd7(options: FakeMd7Options = {}): FakeMd7 {
     requests: [],
     get syncing() {
       return syncing
+    },
+    get livePatch() {
+      return livePatch
     },
     params,
     refusesParam: () => false,

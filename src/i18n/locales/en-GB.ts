@@ -86,7 +86,7 @@ const enGB = {
           'Click squares to add or remove hits, drag the tempo, or click a drum’s name to edit it.',
         midi: 'Click a row to change it. Your MD-7 changes too.',
         settings:
-          'Click USB-Audio or Dual Out to switch it, or drag LED Bright up or down. Change the other rows on the MD-7.',
+          'Click USB audio or dual output to switch it, or drag LED brightness up or down. Turn M0 to scroll. Change other rows on the MD-7.',
       },
       looper: {
         soundKept:
@@ -120,7 +120,7 @@ const enGB = {
       unknownMode: 'mode {{number}}',
       unknownPage: 'page {{number}}',
       mode: {
-        'free-play': 'Free Play',
+        'free-play': 'Synthesizer',
         chord: 'Chord',
         looper: 'Looper',
         'beat-sampler': 'Beat & Sampler',
@@ -348,7 +348,7 @@ const enGB = {
             change: 'Choose this row and press AUX1. Part of the MD-7 restarts when you do.',
           },
           dualOut: {
-            title: 'Dual out',
+            title: 'Dual output',
             shows: 'Whether the speaker stays on while headphones are plugged in.',
             range: 'On or Off.',
             change: 'Choose this row and press AUX1.',
@@ -360,7 +360,7 @@ const enGB = {
             change: 'Choose this row and turn M1, the right disc.',
           },
           notch: {
-            title: 'Disc notch zero',
+            title: 'Disc zero point',
             shows: 'Resets where the discs think zero is.',
             range: 'Both discs.',
             change:
@@ -383,7 +383,8 @@ const enGB = {
             shows:
               'Whose tempo the Sequencer and Drum Looper follow. Internal is the MD-7’s own, Send also shares it with your computer, and External follows your computer’s. Older firmware doesn’t have this row.',
             range: 'Internal, Send or External.',
-            change: 'Choose this row and press AUX1 for the next one.',
+            change:
+              'Choose this row and press AUX1 for the next one. Since firmware 1.0.5 it’s inside the Developer row, which AUX1 opens.',
           },
           move: {
             title: 'Moving around',
@@ -486,9 +487,10 @@ const enGB = {
           },
           volume: {
             title: 'Volume',
-            shows: 'Free Play’s volume on the output in use. SPK VOL is the speaker.',
+            shows: 'The Synthesizer mode’s volume on the output in use. SPK VOL is the speaker.',
             range: '0 to 100%.',
-            change: 'Hold Fn for the mode menu, turn M1 with Free Play chosen, then let go of Fn.',
+            change:
+              'Hold Fn for the mode menu, turn M1 with Synthesizer chosen (Free Play before firmware 1.0.5), then let go of Fn.',
           },
           octave: {
             title: 'Octave',
@@ -517,7 +519,7 @@ const enGB = {
       fn: 'Fn',
     },
     page: {
-      'free-play': { title: 'Free Play' },
+      'free-play': { title: 'Synthesizer' },
       'drum-looper': { title: 'Drum Looper' },
       'beat-sampler': { title: 'Beat & Sampler' },
       sequencer: { title: 'Sequencer' },
@@ -584,9 +586,9 @@ const enGB = {
     privacy: 'Privacy',
   },
   deviceModes: {
-    /** As the MD-7's own screen names them. */
+    /** As the MD-7's own screen names them, since firmware 1.0.5. */
     name: {
-      freePlay: 'Free Play',
+      freePlay: 'Synthesizer',
       drumLooper: 'Drum Looper',
       beatSampler: 'Beat & Sampler',
       sequencer: 'Sequencer',
@@ -1732,7 +1734,9 @@ const enGB = {
     previewNote:
       'Play and the keyboard sound a patch in your browser, as AMY, the MD-7’s synth engine, plays it. It isn’t a recording of the MD-7.',
     previewNoteMd7:
-      'Play and the keys sound a patch on the MD-7, which needs to be in Free Play. It plays the edits saved on its card; newer ones, and samples, are heard only in the browser.',
+      'Play and the keys sound a patch on the MD-7, which needs to be in Synthesizer mode (Free Play before firmware 1.0.5). It plays the edits saved on its card; newer ones, and samples, are heard only in the browser.',
+    previewNoteLive:
+      'Play and the keys sound a patch on the MD-7, which needs to be in Synthesizer mode (Free Play before firmware 1.0.5). Your edits play there as you make them; to keep them on the MD-7, save them to its card. Samples are heard only in the browser.',
     synthLoading: 'Loading the synth…',
     /** The chosen patch, over the list. */
     now: {
@@ -1773,17 +1777,55 @@ const enGB = {
     untagOne: 'Take {{tag}} off {{name}}',
     showSettings: '{{name}}: settings',
     settingsOf: 'Settings of {{name}}',
-    yours: {
-      about: 'About your version of {{name}}',
-      edited:
-        'Your version of this patch, saved in this browser. To play it on the MD-7, use Save edits to SD card, above the list.',
-      reset: 'Reset to factory',
-      resetTitle: 'Reset {{name}}?',
-      resetBody: 'This deletes your version of the patch and goes back to the factory settings.',
+    /** A synth patch's editor. */
+    editor: {
+      reset: 'Reset',
+      resetHint: 'Goes back to the factory settings.',
+      undoReset: 'Undo reset',
+      undoHint: 'Brings back your version.',
+      wasReset: '{{name}} is back to the factory settings. Undo reset brings your version back.',
+      wasUndone: 'Your version of {{name}} is back.',
     },
-    /** Putting the user's versions on the SD card. */
+    /** Saving the user's versions to the MD-7. */
+    save: {
+      button: 'Save to MD-7',
+      again: 'Try again',
+      saving: 'Saving…',
+      saved: 'Saved',
+      all_one: 'Save {{count}} edit',
+      all_other: 'Save {{count}} edits',
+      none: 'No edits to save',
+      whyOff: 'Why saving is off',
+      menu: 'Other ways to save',
+      folder: 'Save to a card in a reader…',
+      match: 'Make the card match this browser…',
+      status: {
+        unchanged: 'No changes',
+        unsaved: 'Not on the MD-7 yet',
+        saving: 'You can keep editing',
+        saved: 'On the MD-7’s card',
+        failed: 'Not saved. Your edit is safe in this browser.',
+        noMd7: 'Kept in this browser. Connect the MD-7 by USB.',
+        oldFirmware: 'This MD-7’s firmware can’t play saved edits yet',
+        noCard: 'There’s no SD card in the MD-7',
+        busy: 'The card is in use',
+      },
+      conflict: {
+        title: 'The MD-7 has a different version',
+        titleCard: 'The card has a different version',
+        foreignTitle: 'The card has another patches.txt',
+        body: 'This patch was saved to the card from somewhere else. No other patch is affected.',
+        bodyMany:
+          'These patches were saved to the card from somewhere else. No other patch is affected.',
+        foreign: 'It isn’t from this editor, so nothing was saved. Saving replaces it.',
+        keep: 'Keep the MD-7’s',
+        keepCard: 'Keep the card’s',
+        replace: 'Replace it',
+        replaceMany: 'Replace them',
+      },
+    },
+    /** Making the card's patches the same as the user's versions. */
     toCard: {
-      button: 'Save edits to SD card',
       title: 'Save edited patches to {{card}}',
       save: 'Your versions to save',
       same_one: '{{count}} more is already on the card.',
@@ -1960,11 +2002,12 @@ const enGB = {
     close: 'Close Sound design',
   },
   md7Control: {
-    needs: 'The MD-7 needs to be in Free Play, with firmware that accepts MIDI.',
+    needs:
+      'The MD-7 needs to be in Synthesizer mode (Free Play before firmware 1.0.5), with firmware that accepts MIDI.',
     older:
       'This MD-7’s firmware takes these by plain MIDI only. A firmware update on both boards adds the octave, pitch bend and arpeggiator tempo. If you’ve only just switched it on, try again.',
     unread:
-      'The values are read from the MD-7 while it’s in Free Play. With older firmware, a control shows a value once you set it here.',
+      'The values are read from the MD-7 while it’s in Synthesizer mode. With older firmware, a control shows a value once you set it here.',
     unset: 'Not set',
     group: { filter: 'Filter', envelope: 'Envelope', modulation: 'Modulation' },
     control: {
@@ -2061,7 +2104,7 @@ const enGB = {
     centre: 'Centre bend',
     kept: {
       octave:
-        'The MD-7 kept the octave at {{value}}. It only changes while Free Play is showing on the MD-7.',
+        'The MD-7 kept the octave at {{value}}. It only changes while it’s in Synthesizer mode (Free Play before firmware 1.0.5).',
       other: 'The MD-7 kept {{name}} at {{value}}.',
     },
     busy: 'The MD-7 is busy, perhaps taking a card, so {{name}} wasn’t changed. Try again shortly.',

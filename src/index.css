@@ -667,6 +667,11 @@ html:has([data-sticky-header]) {
   scroll-padding-top: 5rem;
 }
 
+/* A header that takes two rows until the window is wide, and three on a phone in some languages. */
+html:has([data-sticky-header='tall']) {
+  scroll-padding-top: 11.5rem;
+}
+
 /* A fader's cap: the platter's aluminium, with the Juno's line across its middle. */
 @utility fader-cap {
   border-radius: 2px;

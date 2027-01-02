@@ -1,6 +1,7 @@
 /**
  * Screens addressed by the URL path (`/samples`), so the query string keeps `?emulator=`. Home is
- * the root (`/`), and any path that isn't a screen opens it. The host must serve the editor at each
+ * the root (`/`), and any path that isn't a screen opens it. The patch open in the Synth screen's
+ * editor is in the query string too, so its address is one the host already serves. The host must serve the editor at each
  * other screen's path: Vite's servers do, and on Cloudflare `public/_redirects` lists them.
  */
 import { useEffect, useSyncExternalStore, type MouseEvent } from 'react'
@@ -54,9 +55,51 @@ export function routeHref(route: Route): string {
   return route === HOME ? BASE : `${BASE}${route}`
 }
 
+/** The query parameter with the patch the Synth screen's editor is open on. */
+const EDIT = 'edit'
+/** Marks a history entry made by opening a patch from the list, which is then one step back. */
+const FROM_LIST = 'md7:from-list'
+
+/** The address's query string with `patch` open in the editor, or with none. */
+function searchWith(patch: number | null) {
+  const query = new URLSearchParams(window.location.search)
+  query.delete(EDIT)
+  if (patch !== null) query.set(EDIT, String(patch))
+  const text = query.toString()
+  return text && `?${text}`
+}
+
+/**
+ * The number of the patch the address opens in the editor (`/patches?edit=12`), or null. It may be
+ * a patch that doesn't exist.
+ */
+function currentPatchEdit(): number | null {
+  if (currentRoute() !== 'patches') return null
+  const value = new URLSearchParams(globalThis.location?.search ?? '').get(EDIT)
+  return value !== null && /^\d{1,3}$/.test(value) ? Number(value) : null
+}
+
+export function usePatchEdit(): number | null {
+  return useSyncExternalStore(subscribe, currentPatchEdit, currentPatchEdit)
+}
+
+/** Opens a patch in the editor. `replace` is for moving on from another that is open. */
+export function openPatchEdit(patch: number, { replace = false } = {}) {
+  const url = `${routeHref('patches')}${searchWith(patch)}`
+  if (replace) window.history.replaceState(window.history.state, '', url)
+  else window.history.pushState(FROM_LIST, '', url)
+  window.dispatchEvent(new Event(CHANGE))
+}
+
+/** Goes back to the list of patches, as the browser's Back button does. */
+export function closePatchEdit() {
+  if (window.history.state === FROM_LIST) window.history.back()
+  else navigate('patches', { replace: true })
+}
+
 /** Moves to a screen, keeping the query string. `replace` leaves no history entry behind. */
 export function navigate(route: Route, { replace = false } = {}) {
-  const url = `${routeHref(route)}${window.location.search}`
+  const url = `${routeHref(route)}${searchWith(null)}`
   if (replace) window.history.replaceState(null, '', url)
   else window.history.pushState(null, '', url)
   window.dispatchEvent(new Event(CHANGE))

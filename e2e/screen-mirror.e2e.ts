@@ -9,14 +9,14 @@ test('shows the MD-7’s screen with help on it, and switches its mode', async (
   await page.getByRole('button', { name: 'MD-7 Screen', exact: true }).click()
   const window = page.getByRole('complementary', { name: 'MD-7 Screen' })
 
-  const picture = window.getByRole('img', { name: 'Your MD-7’s screen: Free Play, main page' })
+  const picture = window.getByRole('img', { name: 'Your MD-7’s screen: Synthesizer, main page' })
   await expect(picture).toBeVisible()
   await expect(window.getByText('Live from your MD-7')).toBeVisible()
   // Drawn by the editor from what the MD-7 says it draws, so its text is real text.
   await expect(picture.getByText('FREE PLAY')).toBeVisible()
 
   // The arrows move along the modes; Enter switches the MD-7, and the window follows it.
-  await window.getByRole('tab', { name: 'Free Play' }).focus()
+  await window.getByRole('tab', { name: 'Synthesizer' }).focus()
   await page.keyboard.press('ArrowDown')
   await expect(picture).toBeVisible()
   await page.keyboard.press('Enter')
@@ -45,7 +45,7 @@ test('swaps the modes for a drop-down list in a narrow window', async ({ page })
   await page.getByRole('button', { name: 'MD-7 Screen', exact: true }).click()
   const window = page.getByRole('complementary', { name: 'MD-7 Screen' })
   await expect(
-    window.getByRole('img', { name: 'Your MD-7’s screen: Free Play, main page' }),
+    window.getByRole('img', { name: 'Your MD-7’s screen: Synthesizer, main page' }),
   ).toBeVisible()
   await expect(window.getByRole('tablist', { name: 'Modes' })).toBeHidden()
 
@@ -62,11 +62,11 @@ test('swaps the modes for a drop-down list in a narrow window', async ({ page })
   )
 })
 
-test('plays with Free Play’s controls on the picture', async ({ page }) => {
+test('plays with the Synthesizer page’s controls on the picture', async ({ page }) => {
   await page.goto('/kit?emulator=1')
   await page.getByRole('button', { name: 'MD-7 Screen', exact: true }).click()
   const window = page.getByRole('complementary', { name: 'MD-7 Screen' })
-  const picture = window.getByRole('img', { name: 'Your MD-7’s screen: Free Play, main page' })
+  const picture = window.getByRole('img', { name: 'Your MD-7’s screen: Synthesizer, main page' })
 
   // Dragging the dial changes the MD-7, which draws its page again.
   const filter = window.getByRole('slider', { name: 'Filter cutoff' })

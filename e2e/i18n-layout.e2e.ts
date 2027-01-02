@@ -15,7 +15,17 @@ import zhHans from '../src/i18n/locales/zh-Hans.ts'
 const locales = { 'en-GB': enGB, fr, es, de, 'pt-BR': ptBR, uk, 'zh-Hans': zhHans }
 type Locale = keyof typeof locales
 
-const screens = ['/', '/kit', '/samples', '/patches', '/monitor', '/effects', '/settings', '/sound']
+const screens = [
+  '/',
+  '/kit',
+  '/samples',
+  '/patches',
+  '/patches?edit=0',
+  '/monitor',
+  '/effects',
+  '/settings',
+  '/sound',
+]
 
 /** Visible text whose own box hides part of it, apart from text that ends in an ellipsis. */
 function clippedText(page: Page) {
@@ -62,7 +72,7 @@ async function expectScreensFit(page: Page, locale: Locale) {
   await setLanguage(page, locale)
   // The virtual MD-7 brings a set with samples, so the lists have something in them.
   for (const screen of screens) {
-    await page.goto(`${screen}?emulator=1`)
+    await page.goto(`${screen}${screen.includes('?') ? '&' : '?'}emulator=1`)
     await expect(page.locator('html')).toHaveAttribute('lang', locale)
     await expect(page.getByRole('navigation', { name: strings.nav.label })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible()

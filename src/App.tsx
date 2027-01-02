@@ -124,9 +124,10 @@ export default function App() {
   // The patch last chosen on Synth and where it plays, kept while other screens are open.
   const [chosenPatch, setChosenPatch] = useState<ChosenPatch | null>(null)
   const patchOutput = usePatchOutput({
-    // Patch 0 until one is chosen.
-    patch: chosenPatch?.silent ? null : (chosenPatch?.id ?? 0),
+    // None until the Synth screen has said which.
+    patch: chosenPatch?.silent ? null : chosenPatch,
     switchShown: route === 'patches',
+    cardBusy: card.state.busy !== null,
     monitor,
   })
 
@@ -174,6 +175,7 @@ export default function App() {
               set={set}
               chosenPatch={chosenPatch}
               output={patchOutput}
+              monitor={monitor}
               onChoosePatch={setChosenPatch}
             />
           )}

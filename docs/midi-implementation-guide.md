@@ -15,6 +15,7 @@ too, and released firmware may receive no MIDI at all. To find out, send the sta
 
 **Conventions**
 
+- **Free Play** is the mode the MD-7's menu calls **Synthesizer** since firmware 1.0.5.
 - Bytes are hexadecimal. `n` is the MIDI channel, 0–F for channels 1–16. Examples use channel 1.
 - **†** marks behaviour read from the source and not known to have been tried on an MD-7. Nothing
   here has been tried over Bluetooth.
@@ -292,7 +293,7 @@ _Source:_ `A:modes/midi_in_map.c:72-82`, `A:modes/midi_in_map.h:39`, `P:445-451`
 
 ## 5. Clock and transport
 
-Set **MIDI Clock** in Settings:
+Set **MIDI Clock** in Settings (since firmware 1.0.5, in Settings → **Developer**):
 
 | Setting                | The MD-7                                                                                              |
 | ---------------------- | ----------------------------------------------------------------------------------------------------- |

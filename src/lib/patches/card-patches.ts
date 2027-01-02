@@ -45,6 +45,70 @@ export function parseCardPatches(text: string): CardPatches {
   return { patches, foreign: false }
 }
 
+/** What this browser wants the card to have for one patch. */
+export interface PatchVersionChange {
+  index: number
+  /** The user's version, or null for the factory's, which has no line in the file. */
+  wire: string | null
+  /** The version this browser last saved to a card, if the card should still have it. */
+  saved?: string | undefined
+}
+
+export interface CardPatchMerge {
+  /** The file's new text, or null when there is nothing to write. */
+  text: string | null
+  /**
+   * Patches left as the card has them, because its version is neither the new one nor the one this
+   * browser saved: another browser put it there.
+   */
+  conflicts: number[]
+  /** The file is some other kind, so nothing was merged into it. */
+  foreign: boolean
+}
+
+const lineNumber = (line: string) => {
+  const match = /^(\d{1,3}) /.exec(line)
+  return match ? Number(match[1]) : null
+}
+
+/**
+ * Puts `changes` into the card's `patches.txt`, whose text is `text`, or null when it has none.
+ * Every other line stays as it is, even one this app can't read. `replace` overwrites versions
+ * from elsewhere, and a file of some other kind, rather than reporting them.
+ */
+export function mergeCardPatches(
+  text: string | null,
+  changes: readonly PatchVersionChange[],
+  { replace = false } = {},
+): CardPatchMerge {
+  const card = text === null ? null : parseCardPatches(text)
+  const foreign = card?.foreign ?? false
+  if (foreign && !replace) {
+    return { text: null, conflicts: changes.map(({ index }) => index), foreign }
+  }
+  const write: PatchVersionChange[] = []
+  const conflicts: number[] = []
+  for (const change of changes) {
+    const onCard = card?.patches.get(change.index) ?? null
+    if (onCard === change.wire) continue
+    if (replace || onCard === null || onCard === change.saved) write.push(change)
+    else conflicts.push(change.index)
+  }
+  if (write.length === 0 && !foreign) return { text: null, conflicts, foreign }
+
+  const changed = new Set(write.map(({ index }) => index))
+  const lines = (foreign || text === null ? `${HEADER}\n` : text)
+    .split('\n')
+    .filter((line, at) => at === 0 || !changed.has(lineNumber(line) ?? -1))
+  if (lines.at(-1) === '') lines.pop()
+  for (const { index, wire } of write) {
+    if (wire === null) continue
+    const after = lines.findIndex((line, at) => at > 0 && (lineNumber(line) ?? -1) > index)
+    lines.splice(after < 0 ? lines.length : after, 0, `${index} ${wire}`)
+  }
+  return { text: [...lines, ''].join('\n'), conflicts, foreign }
+}
+
 export interface CardPatchChanges {
   /** Patches the card lacks, or has another version of. */
   save: EditedPatch[]

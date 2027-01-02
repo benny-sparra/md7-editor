@@ -11,6 +11,7 @@ import { typicalCard } from '../src/test/fixtures/cards.ts'
 import { makeWav } from '../src/test/fixtures/wav.ts'
 import { seedCard } from './support/card.ts'
 import { closeImport, openImport } from './support/samples.ts'
+import { backToPatches } from './support/patches.ts'
 import { openCardAsSet } from './support/sets.ts'
 
 /** Everything the workspace keeps: each database record, and the hash of each audio file. */
@@ -85,7 +86,7 @@ test('restores a backup in another browser, down to the last byte', async ({ pag
   await page.getByRole('button', { name: 'Edit sound' }).click()
   const settings = page.getByRole('region', { name: 'Settings of Juno A11 Brass Set 1' })
   await settings.getByRole('slider').first().press('ArrowUp')
-  await page.keyboard.press('Escape')
+  await backToPatches(page)
   await page.getByRole('button', { name: 'Favourite Juno A11 Brass Set 1' }).click()
   await expect
     .poll(async () => (await workspaceOf(page)).records.patchMeta)

@@ -5,7 +5,7 @@
  * user's own version of the patch, which Play and the keyboard then play; the factory voice is
  * kept, and Reset goes back to it.
  */
-import { useId, useMemo, useState, type ReactNode, type Ref } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Dx7Envelope, Dx7Operator, Dx7Voice } from '@/lib/patches/dx7'
@@ -499,7 +499,6 @@ export function Dx7Editor({
   name,
   edit,
   onChange,
-  ref,
 }: {
   /** The factory's voice. */
   original: Dx7Voice
@@ -508,7 +507,6 @@ export function Dx7Editor({
   edit: Dx7Voice | null
   /** A changed voice to save. */
   onChange: (voice: Dx7Voice) => void
-  ref: Ref<HTMLElement>
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language
@@ -555,9 +553,6 @@ export function Dx7Editor({
 
   return (
     <section
-      ref={ref}
-      // Focused after a reset, as the button that asked for it is gone.
-      tabIndex={-1}
       aria-label={t('patches.settingsOf', { name })}
       data-panel="dx7"
       className="flex flex-col gap-2"

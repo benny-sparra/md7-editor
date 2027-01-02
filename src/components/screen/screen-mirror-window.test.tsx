@@ -46,11 +46,11 @@ const shownNote = () =>
     .join()
 
 describe('ScreenMirrorWindow without an MD-7', () => {
-  it('teaches the Free Play page without a device, from the keyboard', async () => {
+  it('teaches the Synthesizer page without a device, from the keyboard', async () => {
     renderWindow()
     const user = userEvent.setup()
     screen.getByRole('complementary', { name: 'MD-7 Screen' })
-    const picture = screen.getByRole('img', { name: 'Example MD-7 screen: Free Play' })
+    const picture = screen.getByRole('img', { name: 'Example MD-7 screen: Synthesizer' })
     expect(document.getElementById(picture.getAttribute('aria-describedby')!)?.textContent).toMatch(
       /^Text on screen: FREE PLAY, Demo Patch/,
     )
@@ -107,7 +107,7 @@ describe('ScreenMirrorWindow without an MD-7', () => {
     const user = userEvent.setup()
     const modes = within(screen.getByRole('tablist', { name: 'Modes' })).getAllByRole('tab')
     expect(modes.map((mode) => mode.textContent)).toEqual([
-      'Free Play',
+      'Synthesizer',
       'Drum Looper',
       'Beat & Sampler',
       'Sequencer',
@@ -158,7 +158,7 @@ describe('ScreenMirrorWindow without an MD-7', () => {
     await user.keyboard('{End}{Enter}')
     expect(screen.getByRole('tabpanel', { name: 'Settings' })).toBeTruthy()
     await user.keyboard('{Home}{Enter}')
-    expect(screen.getByRole('img', { name: 'Example MD-7 screen: Free Play' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Example MD-7 screen: Synthesizer' })).toBeTruthy()
   })
 
   it('picks a mode from the narrow window’s drop-down list, which stays in step with the menu', async () => {
@@ -193,7 +193,7 @@ describe('ScreenMirrorWindow without an MD-7', () => {
     const help = () => screen.getByRole<HTMLInputElement>('switch', { name: 'Show help' })
     expect(help().checked).toBe(false)
     expect(screen.queryByRole('toolbar', { name: 'Notes' })).toBeNull()
-    screen.getByRole('img', { name: 'Example MD-7 screen: Free Play' })
+    screen.getByRole('img', { name: 'Example MD-7 screen: Synthesizer' })
 
     help().focus()
     await user.keyboard(' ')

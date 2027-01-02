@@ -22,17 +22,18 @@ export class IdbPatchMetaStore implements PatchMetaStore {
   }
 
   /**
-   * Stores `meta`, tidying its tags. A patch that's neither a favourite, tagged nor edited is
-   * forgotten.
+   * Stores `meta`, tidying its tags. A patch that's neither a favourite, tagged, edited nor on a
+   * card is forgotten.
    */
   async set(meta: PatchMeta): Promise<void> {
     try {
       const db = await this.#db()
-      const { index, favourite, juno, dx7 } = meta
+      const { index, favourite, juno, dx7, saved } = meta
       const tags = normaliseTags(meta.tags)
-      if (!favourite && tags.length === 0 && !juno && !dx7) await db.delete('patchMeta', index)
-      else {
-        const edits = { ...(juno && { juno }), ...(dx7 && { dx7 }) }
+      if (!favourite && tags.length === 0 && !juno && !dx7 && !saved) {
+        await db.delete('patchMeta', index)
+      } else {
+        const edits = { ...(juno && { juno }), ...(dx7 && { dx7 }), ...(saved && { saved }) }
         await db.put('patchMeta', { index, favourite, tags, ...edits })
       }
     } catch (error) {

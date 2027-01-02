@@ -83,7 +83,7 @@ describe('Sound design', () => {
     const octave = await screen.findByRole('radio', { name: '+2' }, { timeout: 5000 })
     await waitFor(() => expect(octave.matches(':disabled')).toBe(false), { timeout: 5000 })
     await user.click(octave)
-    await shows(/It only changes while Free Play is showing/)
+    await shows(/It only changes while it’s in Synthesizer mode/)
     expect(screen.getByRole('radio', { name: '0' })).toHaveProperty('checked', true)
   })
 

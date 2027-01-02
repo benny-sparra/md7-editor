@@ -1,12 +1,12 @@
 /**
- * "Save edits to SD card": puts the user's own versions of patches on the card for the MD-7 to
- * play in place of the factory's. It asks for the card if none is open, then says what will change
- * in a dialog before anything is written. The card ends up with exactly the edits this browser
- * has, so a patch edited somewhere else, or reset here, goes back to the factory's: the dialog
- * lists those too.
+ * "Make the card match this browser": puts the user's own versions of patches on the card, and takes
+ * every other one off it. It asks for the card if none is open, then says what will change in a
+ * dialog before anything is written. The card ends up with exactly the edits this browser has, so a
+ * patch edited somewhere else goes back to the factory's: the dialog lists those too. Save leaves
+ * them alone (`patch-save.tsx`).
  */
 import { SaveAll, TriangleAlert } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CardController } from '@/hooks/use-card'
@@ -126,19 +126,19 @@ function SaveDialog({
   )
 }
 
-export function SavePatches({
+export function useMatchCard({
   card,
   edited,
-  disabled,
+  onSaved,
 }: {
   card: CardController
   /** The user's versions as they are now. */
-  edited: () => EditedPatch[]
-  /** The edits haven't been read yet, so saving now would lose them from the card. */
-  disabled: boolean
-}) {
+  edited: readonly EditedPatch[]
+  /** The card now has `edited`, and nothing else. */
+  onSaved: (edited: readonly EditedPatch[]) => void
+}): { start: () => void; dialogs: ReactNode } {
   const { t } = useTranslation()
-  const { status, busy, viaDevice } = card.state
+  const { status, viaDevice } = card.state
   const [askingCard, setAskingCard] = useState(false)
   const [plan, setPlan] = useState<Plan | null>(null)
   const [saved, setSaved] = useState(false)
@@ -149,25 +149,18 @@ export function SavePatches({
     if (how && !(await (how === 'usb' ? card.actions.openDevice() : card.actions.open()))) return
     const onCard = await card.actions.readPatches()
     if (!onCard) return
-    const mine = edited()
-    setPlan({ ...cardPatchChanges(onCard, mine), edited: mine, foreign: onCard.foreign })
+    setPlan({ ...cardPatchChanges(onCard, edited), edited, foreign: onCard.foreign })
   }
   const save = async () => {
     if (!plan) return
     const ok = await card.actions.savePatches(plan.edited)
     setPlan(null)
+    if (ok) onSaved(plan.edited)
     setSaved(ok)
   }
 
-  return (
+  const dialogs = (
     <>
-      <Button
-        icon={<SaveAll size={16} aria-hidden />}
-        disabled={disabled || busy !== null || status === 'opening' || status === 'loading'}
-        onClick={() => (status === 'ready' ? void compare() : setAskingCard(true))}
-      >
-        {t('patches.toCard.button')}
-      </Button>
       {askingCard && (
         <InsertCardDialog
           onChoose={() => void compare('folder')}
@@ -191,4 +184,8 @@ export function SavePatches({
       )}
     </>
   )
+  return {
+    start: () => (status === 'ready' ? void compare() : setAskingCard(true)),
+    dialogs,
+  }
 }

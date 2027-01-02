@@ -283,6 +283,19 @@ describe('restoring over a workspace', () => {
     ])
   })
 
+  it('leaves out which version a card has, and keeps what this browser knows of it', async () => {
+    const from = workspace()
+    const here = workspace()
+    const juno = junoToHex(junoFactoryPatch(4))
+    await from.patches.set({ index: 3, favourite: false, tags: [], juno, saved: 'v0a1Z' })
+    await from.patches.set({ index: 5, favourite: false, tags: [], saved: 'v0a1Z' })
+    await here.patches.set({ index: 3, favourite: false, tags: [], saved: 'v0a0Z' })
+    await copy(from, here)
+    expect(await here.patches.all()).toEqual([
+      { index: 3, favourite: false, tags: [], juno, saved: 'v0a0Z' },
+    ])
+  })
+
   it('fills in only the tempo or key missing here', async () => {
     const from = workspace()
     const here = workspace()

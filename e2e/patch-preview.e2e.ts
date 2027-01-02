@@ -1,6 +1,6 @@
 /** Hearing patches in the browser, with no MD-7: Play, the keyboard, and editing a patch. */
 import { expect, test, type Page } from '@playwright/test'
-import { openDetails } from './support/patches.ts'
+import { backToPatches, openDetails } from './support/patches.ts'
 
 /**
  * Stands in for AMY's `amy.js`, keeping the messages sent to it: a test can't hear audio, and
@@ -62,7 +62,7 @@ test('edits a Juno patch and plays the edit, which a reload keeps', async ({ pag
   await page.keyboard.press('End')
   await expect(range.getByRole('radio', { name: '4′' })).toBeChecked()
 
-  await page.keyboard.press('Escape')
+  await backToPatches(page)
   await play.click()
   await expect.poll(async () => (await patches(page)).length).toBe(2)
   expect((await patches(page))[1]).not.toBe(factory)
@@ -72,13 +72,10 @@ test('edits a Juno patch and plays the edit, which a reload keeps', async ({ pag
   await expect(cutoff).toHaveValue('1')
   await expect(range.getByRole('radio', { name: '4′' })).toBeChecked()
 
-  await page.getByRole('button', { name: 'Reset to factory' }).click()
-  await page
-    .getByRole('dialog', { name: `Reset ${PATCH}?` })
-    .getByRole('button', { name: 'Reset to factory' })
-    .click()
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
   await expect(range.getByRole('radio', { name: '16′' })).toBeChecked()
-  await expect(panel).toBeFocused()
+  await page.getByRole('button', { name: 'Undo reset' }).click()
+  await expect(range.getByRole('radio', { name: '4′' })).toBeChecked()
 })
 
 test('plays a DX7 patch from the keyboard', async ({ page }) => {
@@ -157,7 +154,7 @@ test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async
   await page.getByRole('link', { name: 'Synth' }).click()
   await openDetails(page, 'DX7 BRASS 1')
   const panel = page.getByRole('region', { name: 'Settings of DX7 BRASS 1' })
-  // The computer keys play it, with the screen's own keys behind the dialog.
+  // The computer keys play it straight away.
   await page.keyboard.press('a')
   await expect.poll(async () => (await patches(page)).length).toBe(1)
 
@@ -187,18 +184,12 @@ test('edits a DX7 patch’s operator and algorithm, which a reload keeps', async
   expect(new Set(await patches(page)).size).toBe(3)
 
   await page.reload()
-  await openDetails(page, 'DX7 BRASS 1')
   await expect(coarse).toHaveValue('1')
   await expect(panel.getByRole('heading', { name: 'Algorithm 1', exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Reset to factory' }).click()
-  await page
-    .getByRole('dialog', { name: 'Reset DX7 BRASS 1?' })
-    .getByRole('button', { name: 'Reset to factory' })
-    .click()
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
   await expect(coarse).toHaveValue('0')
   await expect(panel.getByRole('heading', { name: 'Algorithm 22' })).toBeVisible()
-  await expect(panel).toBeFocused()
 })
 
 test('starts the real engine on Play', async ({ page }) => {
@@ -218,11 +209,9 @@ test('switches the keys between the browser and a connected MD-7', async ({ page
   await page.getByRole('link', { name: 'Synth' }).click()
   const browser = page.getByRole('radio', { name: 'Browser' })
   const md7 = page.getByRole('radio', { name: 'MD-7' })
-  await expect(browser).toBeChecked()
-
-  await browser.focus()
-  await page.keyboard.press('ArrowRight')
   await expect(md7).toBeChecked()
+
+  await md7.focus()
   // The computer keys play with focus on the switch.
   const key = page.getByRole('button', { name: 'Key C4', exact: true })
   await page.keyboard.down('a')
