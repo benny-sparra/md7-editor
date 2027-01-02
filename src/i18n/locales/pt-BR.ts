@@ -1815,9 +1815,12 @@ export default {
     untagOne: 'Tirar {{tag}} de {{name}}',
     showSettings: '{{name}}: ajustes',
     settingsOf: 'Ajustes de {{name}}',
+    onMd7: 'No MD-7: {{name}}',
     editor: {
+      rename: 'Renomear {{name}}',
+      name: 'Nome do som',
       reset: 'Redefinir',
-      resetHint: 'Volta aos ajustes de fábrica.',
+      resetHint: 'Volta ao nome e aos ajustes de fábrica.',
       undoReset: 'Desfazer',
       undoHint: 'Traz a sua versão de volta.',
       wasReset: '{{name}} voltou aos ajustes de fábrica. Desfazer traz a sua versão de volta.',
@@ -1837,6 +1840,7 @@ export default {
       match: 'Igualar o cartão a este navegador…',
       status: {
         unchanged: 'Sem alterações',
+        renamed: 'Renomeado só neste navegador',
         unsaved: 'Ainda não está no MD-7',
         saving: 'Você pode continuar editando',
         saved: 'No cartão do MD-7',

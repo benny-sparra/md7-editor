@@ -1,7 +1,7 @@
 /**
  * A synth patch's editor, in place of the list on the Synth screen: a bar that stays at the top as
- * the page scrolls, every setting, then short keys to hear it with. The bar steps through the
- * patches, resets one (and takes that back), and saves it to the MD-7.
+ * the page scrolls, every setting, then the same keys as the list has, to hear it with. The bar
+ * steps through the patches, renames one, resets one (and takes that back), and saves it to the MD-7.
  */
 import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Undo2 } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/controls'
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
+import { PatchName } from './patch-name'
 import { PatchSaveButton, PatchSaveNote } from './patch-save'
 
 export function PatchEditor({
@@ -22,6 +23,8 @@ export function PatchEditor({
   art,
   save,
   reset,
+  renamed,
+  onRename,
   onStep,
   onBack,
   keys,
@@ -35,8 +38,12 @@ export function PatchEditor({
   silent: string | null
   art: ReactNode
   save: PatchSave
-  /** Goes back to the factory's settings, or undoes that. Null when it's as the factory made it. */
+  /** Goes back to the factory's name and settings, or undoes that. Null when it's as the factory made it. */
   reset: { undo: boolean; run: () => void } | null
+  /** It has a name of the user's own, which the MD-7 has nowhere to keep. */
+  renamed: boolean
+  /** Gives it another name. */
+  onRename: (name: string) => void
   onStep: (by: -1 | 1) => void
   onBack: () => void
   keys: ReactNode
@@ -52,6 +59,7 @@ export function PatchEditor({
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
 
   const status = save.statusOf(index)
+  const note = renamed && status === 'unchanged' ? 'renamed' : status
   const label = (state: typeof status) =>
     state === 'saving' || state === 'saved'
       ? t(`patches.save.${state}`)
@@ -66,7 +74,7 @@ export function PatchEditor({
     <section aria-labelledby={headingId} className="flex flex-1 flex-col gap-2">
       <header
         data-sticky-header="tall"
-        className="sticky top-0 z-20 grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-sm border border-border bg-surface px-3 py-2 shadow-[0_8px_16px_rgb(0_0_0/0.35)] max-sm:px-2 sm:flex sm:flex-wrap xl:flex-nowrap"
+        className="sticky top-0 z-20 grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-sm border border-border bg-surface px-3 py-2 shadow-[0_8px_16px_rgb(0_0_0/0.35)] [view-transition-name:patch-panel] max-sm:px-2 sm:flex sm:flex-wrap xl:flex-nowrap"
       >
         <Button
           variant="quiet"
@@ -96,28 +104,25 @@ export function PatchEditor({
             />
           ))}
         </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-1">
-            <h2
-              ref={heading}
-              id={headingId}
-              tabIndex={-1}
-              title={name}
-              className="min-w-0 truncate font-display text-xl leading-tight font-bold text-heading outline-none"
-            >
-              {name}
-            </h2>
+        {/* One width whatever the name, so the wave after it stays where it is. */}
+        <div className="min-w-0 sm:max-xl:w-96 xl:w-64 xl:shrink-0">
+          <PatchName
+            key={index}
+            headingRef={heading}
+            headingId={headingId}
+            name={name}
+            onRename={onRename}
+          >
             {silent && (
               <InfoTip hover tone="warning" label={t('patches.silent.why', { name })}>
                 {silent}
               </InfoTip>
             )}
-          </div>
+          </PatchName>
           <p className="truncate text-xs text-muted-foreground max-sm:hidden">
             {facts.join(' · ')}
           </p>
         </div>
-        {/* It gives way to a long name. */}
         <div aria-hidden className="relative h-10 max-w-36 min-w-12 flex-1 max-xl:hidden">
           {art}
         </div>
@@ -126,7 +131,7 @@ export function PatchEditor({
         {/* Two lines' room, so longer words move nothing. */}
         <PatchSaveNote
           id={noteId}
-          status={status}
+          status={note}
           className="max-sm:col-start-3 max-sm:min-h-8 sm:max-xl:mr-auto xl:ml-auto xl:w-44 xl:shrink-0 xl:justify-end xl:text-right"
         />
         <div className="flex shrink-0 items-center gap-x-3 max-sm:col-span-3 max-sm:flex-wrap max-sm:justify-between max-sm:gap-x-2 max-sm:gap-y-2">
@@ -173,7 +178,7 @@ export function PatchEditor({
                   ? { disabled: true, description: t('errors.card.busy') }
                   : status === 'unchanged' && {
                       disabled: true,
-                      description: t('patches.save.status.unchanged'),
+                      description: t(`patches.save.status.${note}`),
                     }),
               },
             ]}
@@ -186,7 +191,7 @@ export function PatchEditor({
           />
         </div>
       </header>
-      <div>{children}</div>
+      <div className="[view-transition-name:patch-settings]">{children}</div>
       <div className="overflow-clip rounded-sm border border-border bg-surface">{keys}</div>
     </section>
   )

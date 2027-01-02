@@ -1,6 +1,6 @@
 /**
  * One patch in the Synth screen's list, whichever bank it's in: Play, its number, its name, which
- * shows it in the panel over the list, its tags, bank and star.
+ * shows it in the panel over the list or, double-clicked, opens its editor, its tags, bank and star.
  */
 import { Star } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
@@ -33,6 +33,7 @@ export function PatchItem({
   onPlay,
   onStop,
   onPick,
+  onOpen,
   favourite,
   onFavourite,
 }: {
@@ -55,6 +56,8 @@ export function PatchItem({
   onPlay: () => void
   onStop: () => void
   onPick: () => void
+  /** Opens its editor, if it has one: the quick way to the panel's Edit. */
+  onOpen?: (() => void) | undefined
   favourite: boolean
   onFavourite: () => void
 }) {
@@ -62,6 +65,7 @@ export function PatchItem({
   const silentId = useId()
   return (
     <li
+      data-current={current || undefined}
       className={cn(
         'flex min-w-0 items-center gap-2 rounded-sm border px-2 py-1 text-sm transition-colors',
         current
@@ -92,9 +96,11 @@ export function PatchItem({
         aria-current={current || undefined}
         title={name}
         onClick={onPick}
-        className="min-w-0 flex-1 cursor-pointer truncate rounded-xs py-1 text-left text-heading underline-offset-2 hover:underline"
+        onDoubleClick={onOpen}
+        className="flex min-w-0 flex-1 cursor-pointer rounded-xs py-1 text-left text-heading underline-offset-2 hover:underline"
       >
-        {name}
+        {/* As wide as the name, so it keeps its shape on the way to the editor. */}
+        <span className="truncate">{name}</span>
       </button>
       {edited && <Marker>{t('patches.edited')}</Marker>}
       {silent && <Marker>{t('patches.silent.marker')}</Marker>}

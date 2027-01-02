@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useAudition } from '@/hooks/use-audition'
 import type { CardController } from '@/hooks/use-card'
+import { useEditTransition } from '@/hooks/use-edit-transition'
 import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import type { SetController } from '@/hooks/use-set'
 import type { ChosenPatch, PatchOutput } from '@/hooks/use-patch-output'
@@ -73,6 +74,9 @@ function without<T>(map: ReadonlyMap<number, T>, index: number): ReadonlyMap<num
   return map.has(index) ? new Map([...map].filter(([key]) => key !== index)) : map
 }
 
+/** What the user has made of a patch: its settings, and its name where that's theirs too. */
+type OwnPatch = PatchEdits & { name: string | null }
+
 /** Whether a patch has settings to edit. */
 const hasSettings = (bank: PatchBank | undefined) => bank === 'juno106' || bank === 'dx7'
 
@@ -107,13 +111,16 @@ export function PatchesScreen({
   const closeEditor = useRef<() => void>(null)
   // The synth patch open in the editor, which the address says. One it can't open shows the list.
   const address = usePatchEdit()
-  const opened = FACTORY_PATCHES.find(
-    (patch) => patch.index === address && hasSettings(patch.bank),
-  )?.index
+  const opened = useEditTransition(
+    FACTORY_PATCHES.find((patch) => patch.index === address && hasSettings(patch.bank))?.index,
+  )
   const inEditor = opened !== undefined
   // The patch shown over the list. It differs from the chosen one when it's a sample slot.
   const [shown, setShown] = useState(opened ?? lastChosen?.id ?? FIRST_PATCH)
   const editButton = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLUListElement>(null)
+  // The keys' octave, which the list and the editor share.
+  const [octave, setOctave] = useState(0)
   // Whether the shown sample's editor is open.
   const [details, setDetails] = useState({
     id: shown,
@@ -168,8 +175,12 @@ export function PatchesScreen({
     [play, follow, playOnMd7, openMd7],
   )
   // What each patch was before it was last reset, until it's changed again.
-  const [beforeReset, setBeforeReset] = useState<ReadonlyMap<number, PatchEdits>>(new Map())
+  const [beforeReset, setBeforeReset] = useState<ReadonlyMap<number, OwnPatch>>(new Map())
   const { editJuno, editDx7 } = actions
+  const renamePatch = (index: number, name: string) => {
+    setBeforeReset((current) => without(current, index))
+    void actions.rename(index, name)
+  }
   const changeJuno = useCallback(
     (index: number, patch: JunoPatch | null) => {
       setChosen(index)
@@ -212,9 +223,10 @@ export function PatchesScreen({
   const { versions } = state
   const match = useMatchCard({
     card,
+    nameOf: state.nameOf,
     // Every patch with a version of the user's own.
     edited: versions.flatMap(({ index, wire }) =>
-      wire === null ? [] : { index, name: FACTORY_PATCHES[index].name, wire },
+      wire === null ? [] : { index, name: state.nameOf(index), wire },
     ),
     onSaved: (edited) => {
       const wires = new Map(edited.map(({ index, wire }) => [index, wire]))
@@ -276,39 +288,57 @@ export function PatchesScreen({
   }
   // The editor opens at its top, and leaves the list where it was.
   const listScroll = useRef(0)
+  // Whether the editor was opened from a row of the list, which then gets focus back.
+  const fromRow = useRef(false)
   const wasInEditor = useRef(inEditor)
   useLayoutEffect(() => {
     if (wasInEditor.current === inEditor) return
     wasInEditor.current = inEditor
     window.scrollTo?.(0, inEditor ? 0 : listScroll.current)
-    if (!inEditor) editButton.current?.focus({ preventScroll: true })
+    if (inEditor) return
+    // The editor may have stepped to a patch further off.
+    const row = fromRow.current && list.current?.querySelector<HTMLElement>('[aria-current]')
+    if (row) {
+      row.focus({ preventScroll: true })
+      row.scrollIntoView?.({ block: 'nearest' })
+    } else editButton.current?.focus({ preventScroll: true })
   }, [inEditor])
-  const openSettings = () => {
-    listScroll.current = window.scrollY
-    save.dismiss()
-    openPatchEdit(shownId)
+  const { dismiss: dismissSave } = save
+  const openSettings = useCallback(
+    (index: number, { row = false } = {}) => {
+      listScroll.current = window.scrollY
+      fromRow.current = row
+      dismissSave()
+      openPatchEdit(index)
+    },
+    [dismissSave],
+  )
+  const openRow = useCallback((index: number) => openSettings(index, { row: true }), [openSettings])
+  const openSample = (slot: number) => {
+    show(slot)
+    setDetails({ id: slot, open: true })
   }
   const closeSettings = () => {
     save.dismiss()
     closePatchEdit()
   }
-  /** Goes back to the factory's settings, or takes that back. */
-  const resetOf = (index: number, own: PatchEdits) => {
+  /** Goes back to the factory's name and settings, or takes that back. */
+  const resetOf = (index: number, own: OwnPatch) => {
     const before = beforeReset.get(index)
-    const edited = Boolean(own.juno ?? own.dx7)
+    const edited = Boolean(own.juno ?? own.dx7 ?? own.name)
     if (!edited && !before) return null
     return {
       undo: !edited,
       run: () => {
         const to = edited ? null : before
-        const isJuno = FACTORY_PATCHES[index].bank === 'juno106'
-        void (isJuno ? changeJuno(index, to?.juno ?? null) : changeDx7(index, to?.dx7 ?? null))
+        const { bank, name: factoryName } = FACTORY_PATCHES[index]
+        const name = to?.name ?? factoryName
+        void (bank === 'juno106'
+          ? changeJuno(index, to?.juno ?? null)
+          : changeDx7(index, to?.dx7 ?? null))
+        void actions.rename(index, name)
         if (edited) setBeforeReset((current) => new Map(current).set(index, own))
-        setSaid(
-          t(edited ? 'patches.editor.wasReset' : 'patches.editor.wasUndone', {
-            name: FACTORY_PATCHES[index].name,
-          }),
-        )
+        setSaid(t(edited ? 'patches.editor.wasReset' : 'patches.editor.wasUndone', { name }))
       },
     }
   }
@@ -343,9 +373,9 @@ export function PatchesScreen({
       if (wasPlaying) playUser(next)
       return
     }
-    const { patch, junoEdit, dx7Edit } = next
+    const { patch, name, junoEdit, dx7Edit } = next
     const own = { juno: junoEdit, dx7: dx7Edit }
-    setSaid(`${patch.name}, ${numberOf(patch.index)}`)
+    setSaid(`${name}, ${numberOf(patch.index)}`)
     setChosen(patch.index)
     if (wasPlaying && silentPatch(patch, own) === null) {
       playPatch(patch.index, factoryPatchWire(patch, own))
@@ -391,9 +421,10 @@ export function PatchesScreen({
    */
   const keysFor = (name: string, sound: KeySound) => (
     <SynthKeys
-      compact={inEditor}
       name={name}
       output={output}
+      octave={{ octave, setOctave }}
+      monitor={monitor}
       sound={{
         ...sound,
         onPlay: () => {
@@ -446,8 +477,8 @@ export function PatchesScreen({
         </NowPlaying>
       )
     }
-    const { patch, tags, junoEdit, dx7Edit } = shownFactory
-    const { index, name, bank } = patch
+    const { patch, name, tags, junoEdit, dx7Edit } = shownFactory
+    const { index, bank } = patch
     const juno = bank === 'juno106' ? (junoEdit ?? junoFactoryPatch(index)) : null
     const dx7 = bank === 'dx7' ? dx7FactoryVoice(index) : null
     const silent = silentPatch(patch, { juno: junoEdit })
@@ -466,10 +497,13 @@ export function PatchesScreen({
       to: () => (playOnMd7 ? () => openMd7({ id: index, wire }) : wire),
       onPlay: () => setChosen(index),
     }
+    const renamed = name !== patch.name
     const facts = [
       tKey(t, PATCH_BANK_LABEL_KEYS[bank]),
       numberOf(index),
-      ...(junoEdit || dx7Edit ? [t('patches.edited')] : []),
+      // The editor's bar has no room for it.
+      ...(inEditor || !renamed ? [] : [t('patches.onMd7', { name: patch.name })]),
+      ...(junoEdit || dx7Edit || renamed ? [t('patches.edited')] : []),
       ...(silent ? [t('patches.silent.marker')] : []),
     ]
     if (inEditor) {
@@ -483,7 +517,9 @@ export function PatchesScreen({
             silent={why}
             art={art}
             save={save}
-            reset={resetOf(index, { juno: junoEdit, dx7: dx7Edit })}
+            reset={resetOf(index, { juno: junoEdit, dx7: dx7Edit, name: renamed ? name : null })}
+            renamed={renamed}
+            onRename={(next) => renamePatch(index, next)}
             onStep={step}
             onBack={closeSettings}
             keys={keysFor(name, sound)}
@@ -529,7 +565,7 @@ export function PatchesScreen({
         favourite={shownFactory.favourite}
         onFavourite={() => void actions.toggleFavourite(index)}
         editLabel={t('patches.now.editSound')}
-        onEdit={hasSettings(bank) ? openSettings : null}
+        onEdit={hasSettings(bank) ? () => openSettings(index) : null}
       />
     )
   }
@@ -676,7 +712,7 @@ export function PatchesScreen({
                   others: [t('patches.save.saving'), t('patches.save.none')],
                 }}
                 describedBy={saveNoteId}
-                listed
+                nameOf={state.nameOf}
                 menu={[
                   {
                     label: t('patches.save.folder'),
@@ -716,6 +752,7 @@ export function PatchesScreen({
               <p className="py-3 text-sm text-muted-foreground">{nothing}</p>
             ) : (
               <ul
+                ref={list}
                 key={tab}
                 aria-label={t('patches.list')}
                 // Two columns read down one and then the next, so the rows are counted out.
@@ -726,27 +763,30 @@ export function PatchesScreen({
                 }
                 className="grid gap-1.5 motion-safe:animate-enter lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-[repeat(var(--rows),auto)]"
               >
-                {factoryRows.map(({ patch, favourite, tags, junoEdit, dx7Edit, discClicks }) => (
-                  <FactoryPatchRow
-                    key={patch.index}
-                    index={patch.index}
-                    name={patch.name}
-                    bank={patch.bank}
-                    showBank={showBank}
-                    favourite={favourite}
-                    tags={tags}
-                    discClicks={discClicks}
-                    junoEdit={junoEdit}
-                    dx7Edit={dx7Edit}
-                    current={shownId === patch.index}
-                    playing={preview.playing === patch.index}
-                    previewNoteId={previewNoteId}
-                    onPlay={playPatch}
-                    onStop={preview.stop}
-                    onPick={pick}
-                    onFavourite={actions.toggleFavourite}
-                  />
-                ))}
+                {factoryRows.map(
+                  ({ patch, name, favourite, tags, junoEdit, dx7Edit, discClicks }) => (
+                    <FactoryPatchRow
+                      key={patch.index}
+                      index={patch.index}
+                      name={name}
+                      bank={patch.bank}
+                      showBank={showBank}
+                      favourite={favourite}
+                      tags={tags}
+                      discClicks={discClicks}
+                      junoEdit={junoEdit}
+                      dx7Edit={dx7Edit}
+                      current={shownId === patch.index}
+                      playing={preview.playing === patch.index}
+                      previewNoteId={previewNoteId}
+                      onPlay={playPatch}
+                      onStop={preview.stop}
+                      onPick={pick}
+                      onOpen={hasSettings(patch.bank) ? openRow : undefined}
+                      onFavourite={actions.toggleFavourite}
+                    />
+                  ),
+                )}
                 {userRows.map((row) => (
                   <UserPatchRow
                     key={row.slot}
@@ -759,6 +799,7 @@ export function PatchesScreen({
                     onPlay={playUser}
                     onStop={audition.actions.stop}
                     onPick={show}
+                    onOpen={openSample}
                     onFavourite={slots.actions.toggleFavourite}
                   />
                 ))}

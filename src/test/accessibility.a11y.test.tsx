@@ -429,6 +429,16 @@ describe('accessibility', () => {
     await expectNoAxeViolations()
   })
 
+  it('has no axe violations renaming a patch, then with its own name', async () => {
+    await renderApp(withCard(), 'patches?edit=0')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Rename Juno A11 Brass Set 1' }))
+    await expectNoAxeViolations()
+    await user.keyboard('Fanfare{Enter}')
+    await screen.findByRole('heading', { name: 'Fanfare' })
+    await expectNoAxeViolations()
+  })
+
   it('has no axe violations saving a patch to the MD-7, asking which version to keep', async () => {
     const device = withCard()
     const patches = new TextEncoder().encode('MD7-PATCHES 1\n0 v0a1Z\n')

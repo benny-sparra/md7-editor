@@ -30,8 +30,6 @@ interface Md7DeviceProps {
   highlight?: Md7Control
   /** No outlined body, for keys inside a box of their own. */
   bare?: boolean
-  /** Less room round the keys. */
-  compact?: boolean
   className?: string
 }
 
@@ -44,13 +42,10 @@ export function Md7Device({
   controls = true,
   highlight,
   bare = false,
-  compact = false,
   className,
 }: Md7DeviceProps) {
   return (
-    <div
-      className={cn('rounded-sm', compact ? 'p-2' : 'p-3 sm:p-4', !bare && 'md7-body', className)}
-    >
+    <div className={cn('rounded-sm p-3 sm:p-4', !bare && 'md7-body', className)}>
       {controls && (
         <div aria-hidden className="relative mb-4 flex items-center justify-between px-[5%]">
           <span className="absolute top-1/2 left-[1.5%] h-[30%] w-[3px] -translate-y-1/2 md7-slot" />
@@ -106,19 +101,17 @@ export function keyOctaveEdgeClass(octave: number) {
   return `${OCTAVE_CLASS[octave] ?? OCTAVE_CLASS[0]} border-2 border-(--key-lit)`
 }
 
+/** Fills a mark in an octave's colour. */
+export function octaveMarkClass(octave: number) {
+  return `${OCTAVE_CLASS[octave] ?? OCTAVE_CLASS[0]} bg-(--key-lit)`
+}
+
 /**
  * Class names for a key cap in a given state: lit while it plays, in the colour of the octave it
- * plays in, and dashed when nothing is on it. Every cap with something on it has the key's dish,
- * unless it's too short for one (`flat`).
+ * plays in, and dashed when nothing is on it. Every cap with something on it has the key's dish.
  */
-export function keyCapClass(black: boolean, lit: boolean, empty = false, octave = 0, flat = false) {
-  if (empty && !lit) return 'key-cap-empty'
-  return cn(
-    lit
-      ? `key-cap-lit ${OCTAVE_CLASS[octave] ?? OCTAVE_CLASS[0]}`
-      : black
-        ? 'key-cap-dark'
-        : 'key-cap',
-    !flat && 'key-dish',
-  )
+export function keyCapClass(black: boolean, lit: boolean, empty = false, octave = 0) {
+  if (lit) return `key-cap-lit ${OCTAVE_CLASS[octave] ?? OCTAVE_CLASS[0]} key-dish`
+  if (empty) return 'key-cap-empty'
+  return black ? 'key-cap-dark key-dish' : 'key-cap key-dish'
 }

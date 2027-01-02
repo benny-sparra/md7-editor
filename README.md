@@ -32,7 +32,7 @@ faking it.
   MD-7 plugged in over USB, the keys light as you play the hardware, with velocity and channel.
 - **Synth:** browse and search the 258 factory patches by bank, step through and play
   them in the browser or on a connected MD-7, change them in the browser, save the changes to the
-  SD card, and keep favourites and tags. The MD-7 can't play changed patches from its card
+  SD card, and keep favourites, tags and your own names for them. The MD-7 can't play changed patches from its card
   until a later firmware release. The Sound design window, open over any screen, shapes a connected
   MD-7's sound.
 - **MD-7 Screen:** see each of the MD-7's modes as its own screen shows them, live from a connected

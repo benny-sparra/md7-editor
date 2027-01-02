@@ -167,43 +167,23 @@ function AlgorithmDiagram({
 }
 
 /**
- * The algorithm with its operators' boxes as tabs, to pick the one to edit: one tab stop, moved in
- * number order with the arrow keys, `Home` and `End`. The caller renders the panel with
- * `id={`${idBase}-${operator}-panel`}` and `aria-labelledby={`${idBase}-${operator}`}`.
+ * The algorithm with its operators' boxes to press, to pick the one to edit. They're a shortcut for
+ * the pointer to the operators' tabs, which have the names, the state and the keyboard route.
  */
 export function AlgorithmMap({
   algorithm,
   label,
   frequencies,
   selected,
-  idBase,
   onSelect,
 }: {
   algorithm: number
   label: string
   frequencies: readonly string[]
   selected: number
-  idBase: string
   onSelect: (operator: number) => void
 }) {
   const { t } = useTranslation()
-  const boxes = algorithmBoxes(dx7Algorithms[algorithm - 1])
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    const to = {
-      ArrowLeft: selected === 1 ? 6 : selected - 1,
-      ArrowUp: selected === 1 ? 6 : selected - 1,
-      ArrowRight: selected === 6 ? 1 : selected + 1,
-      ArrowDown: selected === 6 ? 1 : selected + 1,
-      Home: 1,
-      End: 6,
-    }[event.key]
-    if (to === undefined) return
-    event.preventDefault()
-    onSelect(to)
-    document.getElementById(`${idBase}-${to}`)?.focus()
-  }
-
   return (
     <div className="relative">
       <AlgorithmDiagram
@@ -212,36 +192,23 @@ export function AlgorithmMap({
         frequencies={frequencies}
         selected={selected}
       />
-      <div
-        role="tablist"
-        aria-label={t(`${KEY}.operators`)}
-        tabIndex={-1}
-        onKeyDown={onKeyDown}
-        className="absolute inset-0"
-      >
-        {boxes.map(({ left, top, width, height }, index) => {
-          const operator = index + 1
-          return (
-            <button
-              key={operator}
-              type="button"
-              role="tab"
-              id={`${idBase}-${operator}`}
-              aria-label={t(`${KEY}.operatorTab`, { number: operator })}
-              aria-selected={operator === selected}
-              aria-controls={`${idBase}-${operator}-panel`}
-              tabIndex={operator === selected ? 0 : -1}
-              onClick={() => onSelect(operator)}
-              style={{
-                left: `${left}%`,
-                top: `${top}%`,
-                width: `${width}%`,
-                height: `${height}%`,
-              }}
-              className="absolute rounded-xs hover:bg-heading/15"
-            />
-          )
-        })}
+      <div aria-hidden className="absolute inset-0">
+        {algorithmBoxes(dx7Algorithms[algorithm - 1]).map(({ left, top, width, height }, index) => (
+          <button
+            key={index}
+            type="button"
+            tabIndex={-1}
+            aria-label={t(`${KEY}.operatorTab`, { number: index + 1 })}
+            onClick={() => onSelect(index + 1)}
+            style={{
+              left: `${left}%`,
+              top: `${top}%`,
+              width: `${width}%`,
+              height: `${height}%`,
+            }}
+            className="absolute rounded-xs hover:bg-heading/15"
+          />
+        ))}
       </div>
     </div>
   )

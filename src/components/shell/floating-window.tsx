@@ -72,6 +72,7 @@ export function FloatingWindow({
   const ref = useRef<HTMLElement>(null)
   const drag = useRef<{ x: number; y: number } | null>(null)
   const moveHintId = useId()
+  const transitionId = useId()
 
   useEffect(() => {
     const element = ref.current
@@ -154,7 +155,12 @@ export function FloatingWindow({
       onPointerDownCapture={() => {
         if (z !== topZ) setZ(++topZ)
       }}
-      style={{ zIndex: z, ...(position ? { left: position.left, top: position.top } : {}) }}
+      style={{
+        zIndex: z,
+        // Keeps the window over what moves beneath it in a view transition.
+        viewTransitionName: `window-${transitionId.replace(/\W/g, '')}`,
+        ...(position ? { left: position.left, top: position.top } : {}),
+      }}
       className={cn(
         'fixed flex flex-col overflow-hidden rounded-sm border border-accent bg-surface shadow-[0_18px_40px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.4)]',
         tall ? 'max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-11rem)]' : 'max-h-[70vh]',

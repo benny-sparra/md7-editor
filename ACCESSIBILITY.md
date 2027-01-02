@@ -240,10 +240,15 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   through the patches the list shows, round its ends, keep focus, and announce the patch they
   reach. Edit sound (Edit sample for a user patch; disabled and described by the reason when a patch has
   no settings) opens a synth patch's editor in place of the list, at an address of its own, with
-  focus on its heading. Patches, or the browser's Back, returns to the same place in the list, with
-  focus on Edit sound. The editor's bar stays at the top of the window, and focus never lands
-  beneath it. Its Save to MD-7 button is described by a status line beside it that says where the
-  patch stands: not on the MD-7 yet, on its card, or why it can't be saved. If the card has a
+  focus on its heading. Double-clicking a patch's name does the same, as a shortcut to the button.
+  Patches, or the browser's Back, returns to the same place in the list, with focus on Edit sound,
+  or on the patch's name in the list if it was opened from there. The editor's bar stays at the top of the window, and focus never lands
+  beneath it. Rename, named for the patch, turns the name into a text field, with the name selected;
+  double-clicking the name does the same. Enter keeps what was typed and `Escape` leaves the name as it was,
+  both returning focus to Rename; moving focus elsewhere keeps what was typed. An
+  empty name is marked invalid: Enter waits for one, and leaving the field keeps the old name. The Save to MD-7 button is described by a status line beside it that says where the
+  patch stands: not on the MD-7 yet, on its card, or why it can't be saved. With no changes to save,
+  only the description says so; a new name alone has nothing to save, and the line says it's in this browser only. If the card has a
   version from somewhere else, a named, non-modal dialog opens under the button with focus on
   keeping the card's, which `Escape` does too, and focus returns to Save. A
   sample's editor opens in a dialog, and asks first about an unsaved audio edit before it closes.
@@ -252,19 +257,20 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   panel section is a named group. Its sliders are vertical faders, native sliders, each named by its label
   and giving its value in real units. Each switch is a group of radio buttons named by its label,
   one tab stop moved with the arrow keys, `Home` and `End`. A change is saved as your own version
-  of the patch, which the list and the editor mark Edited in text. Reset goes back to the factory
-  settings at once and becomes Undo reset, keeping focus; both are announced. A DX7 patch's settings
+  of the patch, which the list and the editor mark Edited in text, as they do a renamed one. Reset goes back to the factory
+  name and settings at once and becomes Undo reset, keeping focus; both are announced. A DX7 patch's settings
   are changed and saved the same way. Change algorithm opens
   a popover of 32 radio buttons, one tab stop moved with the arrow keys, `Home` and `End`; Enter or
   Escape closes it and returns focus to the button. The diagram beside it is an image whose name
-  says which operators are heard, which modulate which and where the feedback goes. Its six boxes
-  are tabs, one tab stop moved the same way, showing one operator's settings at a time, and each
-  operator's level is a slider named with its number. A knob that sets a frequency is described by
+  says which operators are heard, which modulate which and where the feedback goes. The six
+  operators are tabs, one tab stop moved the same way, showing one operator's settings at a time, and each
+  operator's level is a slider named with its number. Pressing an operator's box in the diagram, or the
+  number beside its level, is a pointer shortcut to its tab, and takes focus there. A knob that sets a frequency is described by
   the frequency it gives. Each envelope graph, whose corners can be dragged, is hidden from
   assistive technology beside its labelled rates and levels, which set the same values: number
   fields for a DX7 envelope, faders for a Juno-106 one. The LFO, pitch envelope and the settings
   the MD-7 doesn't play are three more tabs, and the last are described by a note saying that
-  changing them isn't heard.
+  changing them isn't heard, which the icon beside their tab shows.
   The Sound design window holds the MD-7's sound controls. Over Bluetooth and with older firmware they
   follow the MD-7 in its Synthesizer mode and may read Not set until they're changed here: the knob is grey and
   points nowhere, with a dash for its value. A line under the controls says what the MD-7 needs until
@@ -316,13 +322,13 @@ third party, so treat that as a goal the checks below enforce, not a certified c
 - **Colour and contrast.** Text meets 4.5:1, and the focus ring, the edges of text fields and
   selects, and selected-state markers meet 3:1, against every surface they sit on.
 - **Motion.** With reduced motion requested, the platter discs and a patch's wave stand still, the wave and its grooves don't light with the sound, screens appear
-  without sliding in, struck keys and pads send out no ring, and the nav and mode-switch indicators snap into place.
+  without sliding in, a patch's editor opens and closes at once, struck keys and pads send out no ring, and the nav and mode-switch indicators snap into place.
 - **Language.** Every string comes from the locale files and the page's `lang` attribute follows
   the chosen language. British and American English, French, Spanish, German,
   Brazilian Portuguese, Ukrainian and Simplified Chinese are available, and each option in the
   Language list is named and marked up in its own language.
-- **Playing patches.** The Synth screen has 13 keys under the shown patch's wave, which play that
-  patch; a user patch's sample plays at each key's pitch. A key sounds
+- **Playing patches.** The Synth screen has 13 keys under the shown patch's wave, and the same keys
+  under its settings in the editor, which play that patch; a user patch's sample plays at each key's pitch. A key sounds
   for as long as it's held: with `Space` or `Enter`, or with a pointer, even one that slides off
   it. A screen reader's activate plays a short note. The computer keyboard plays the keys too,
   `A` to `K` along the home row with the row above for the black keys, and `Z` and `X` move down
@@ -334,9 +340,10 @@ third party, so treat that as a goal the checks below enforce, not a certified c
   the choice, and so does a patch whose editor is open if the MD-7's firmware can't play edits
   before they're on its card. The keys are a toolbar with one tab stop
   moved with the arrow keys, `Home` and `End`, each named by its note; a held key shows a dot as
-  well as its octave's colour. On a patch that would be silent the keys are disabled and described
+  well as its octave's colour, and so does one whose note is played on a connected MD-7. On a patch that would be silent the keys are disabled and described
   by the reason. Two buttons move the keys down or up an octave and announce the new range; at
-  either end the button stays focusable and says why it does nothing.
+  either end the button stays focusable and says why it does nothing. Over them a number and the
+  place of a dot among five show the octave, so its colour isn't needed to tell.
 - **Floating windows.** Sound design, the virtual MD-7 and the MD-7 Screen drag by their title
   bars with a pointer, or move with the arrow keys from the Move button, the grille at the start
   of the title bar. In these windows and in dialogs, the title bar and any footer stay in place
@@ -431,7 +438,7 @@ Every change runs `npm run check`, which includes:
   clear-slot question, the editor settings, the MIDI log, the virtual
   MD-7, the Sound design window offering to connect, that window and the Settings screen reading an MD-7 and after it keeps a value, the USB audio
   question, the Learn the MD-7 guide, a DX7
-  patch's settings, an edited Juno-106 and DX7 patch, one being reset, one being saved with its question, the
+  patch's settings, an edited Juno-106 and DX7 patch, one being renamed, one being reset, one being saved with its question, the
   Synth screen's keys held, shifted and on a silent patch, and a patch preview loading,
   playing and failing
   (`npm run test:a11y`).

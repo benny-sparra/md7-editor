@@ -1,6 +1,6 @@
 /**
- * A DX7 patch's voice, to change. The algorithm is the map: its boxes pick the operator whose
- * settings stand beside it, over all six operators' levels. The LFO, the pitch envelope and what
+ * A DX7 patch's voice, to change. The operators are tabs over the settings of one of them, which
+ * the algorithm beside them and the levels under it pick too. The LFO, the pitch envelope and what
  * the MD-7's engine leaves out (ref 08 §2.2) share a strip of tabs below. A change is saved as the
  * user's own version of the patch, which Play and the keyboard then play; the factory voice is
  * kept, and Reset goes back to it.
@@ -158,36 +158,49 @@ function EnvelopeFields({
   )
 }
 
-/** An operator's output level, as a bar lit in the carriers' colour when it's one of them. */
+/**
+ * An operator's output level, as a bar lit in the carriers' colour when it's one of them. Its row
+ * is marked while it's the operator being edited, and pressing its number makes it that: a shortcut
+ * for the pointer to the operator's tab, which has the name, the state and the keyboard route.
+ */
 function LevelBar({
   operator,
   value,
   carrier,
   selected,
+  onSelect,
   onChange,
 }: {
   operator: number
   value: number
   carrier: boolean
   selected: boolean
+  onSelect: () => void
   onChange: (value: number) => void
 }) {
   const { t } = useTranslation()
   return (
-    <li className="flex items-center gap-2">
-      <span
+    <li className={cn('flex items-center gap-1 rounded-xs pr-1.5', selected && 'bg-raised-hover')}>
+      <button
+        type="button"
         aria-hidden
+        tabIndex={-1}
+        onClick={onSelect}
         className={cn(
-          'w-3 font-display text-sm font-bold',
+          'size-6 shrink-0 rounded-xs font-display text-sm font-bold hover:bg-heading/15 hover:text-heading',
           selected ? 'text-heading' : 'text-muted-foreground',
         )}
       >
         {operator}
-      </span>
+      </button>
       <div className="relative h-6 min-w-0 flex-1 rounded-xs has-focus-visible:outline-2 has-focus-visible:outline-glow">
         <span
           aria-hidden
-          className="absolute inset-x-0 inset-y-2 rounded-xs border border-field-edge bg-well"
+          className={cn(
+            'absolute inset-x-0 inset-y-2 rounded-xs border bg-well',
+            // The usual edge is too faint on the marked row.
+            selected ? 'border-muted-foreground' : 'border-field-edge',
+          )}
         />
         {/* The cap travels as the native thumb does: half its 16px width in from each end. */}
         <div aria-hidden className="absolute inset-x-2 inset-y-0">
@@ -242,17 +255,18 @@ function OperatorSettings({
   const frequency = dx7Frequency(operator.mode, operator.coarse, operator.fine)
   return (
     <>
-      <div className={headerClass}>
-        <h3 className={titleClass}>{t(`${KEY}.operator`, { number })}</h3>
-        <span data-dial={carrier ? 'vibrato' : undefined}>
+      {/* On a wide window it shares the tabs' line, at the end they leave free. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 xl:h-10 xl:items-start xl:justify-end xl:border-b xl:border-border">
+        <h3 className="sr-only">{t(`${KEY}.operator`, { number })}</h3>
+        <span data-dial={carrier ? 'vibrato' : undefined} className="xl:mt-1.5">
           <Badge tone={carrier ? 'accent' : 'muted'}>
             {t(carrier ? `${KEY}.carrier` : `${KEY}.modulator`)}
           </Badge>
         </span>
-        <span id={frequencyId} className="font-mono text-sm text-heading">
+        <span id={frequencyId} className="font-mono text-sm text-heading xl:mt-2">
           {frequencyText(t, frequency, i18n.language)}
         </span>
-        <div className="ml-auto">
+        <div className="max-xl:ml-auto">
           <Segmented
             label={t(`${KEY}.mode`)}
             options={[
@@ -416,9 +430,10 @@ function UnusedSettings({
   )
   return (
     <div className="flex flex-col gap-2" data-dial="resonance" data-tight>
-      <p id={`${id}-note`} className="text-xs text-muted-foreground">
+      {/* Shown by the icon beside the tab. */}
+      <span id={`${id}-note`} hidden>
         {t(`${KEY}.unusedNote`)}
-      </p>
+      </span>
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-2">
         {group(
           'operator',
@@ -525,6 +540,11 @@ export function Dx7Editor({
         i === number - 1 ? { ...other, ...changes } : other,
       ),
     })
+  /** Picks an operator with the pointer, with focus on its tab, so the arrow keys carry on there. */
+  const pick = (number: number) => {
+    setPicked(number)
+    document.getElementById(`${operatorsId}-${number}`)?.focus({ preventScroll: true })
+  }
   const role = (number: number) => panel.operators[number - 1].role
 
   const strips = {
@@ -579,8 +599,7 @@ export function Dx7Editor({
               )}
               label={describeRouting(t, panel.algorithm, panel.routing, locale)}
               selected={picked}
-              idBase={operatorsId}
-              onSelect={setPicked}
+              onSelect={pick}
             />
           </div>
           <div className="flex items-center gap-2">
@@ -592,6 +611,7 @@ export function Dx7Editor({
                   value={operator.outputLevel}
                   carrier={role(index + 1) === 'carrier'}
                   selected={picked === index + 1}
+                  onSelect={() => pick(index + 1)}
                   onChange={(outputLevel) => setOperator(index + 1, { outputLevel })}
                 />
               ))}
@@ -607,32 +627,66 @@ export function Dx7Editor({
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-2">
-          <div
-            key={picked}
-            role="tabpanel"
-            id={`${operatorsId}-${picked}-panel`}
-            aria-labelledby={`${operatorsId}-${picked}`}
-            className={boxClass}
-          >
-            <OperatorSettings
-              number={picked}
-              operator={voice.operators[picked - 1]}
-              others={voice.operators.filter((_, i) => i !== picked - 1)}
-              carrier={role(picked) === 'carrier'}
-              onChange={(operator) => setOperator(picked, operator)}
-            />
+          <div className="grid gap-2 rounded-sm border border-border bg-background p-2.5">
+            <div className="flex items-end gap-x-4 xl:z-10 xl:col-start-1 xl:row-start-1 xl:h-10 xl:self-start xl:justify-self-start">
+              {/* The tabs are named with it. A phone has room for the tabs alone. */}
+              <span
+                aria-hidden
+                className={cn(
+                  titleClass,
+                  'pb-2.5 font-display text-heading uppercase max-sm:hidden',
+                )}
+              >
+                {t(`${KEY}.operators`)}
+              </span>
+              <ViewTabs
+                label={t(`${KEY}.operators`)}
+                idBase={operatorsId}
+                value={`${picked}`}
+                onChange={(id) => setPicked(Number(id))}
+                items={voice.operators.map((_, index) => ({
+                  id: `${index + 1}`,
+                  label: `${index + 1}`,
+                  name: t(`${KEY}.operatorTab`, { number: index + 1 }),
+                }))}
+              />
+            </div>
+            <div
+              key={picked}
+              role="tabpanel"
+              id={`${operatorsId}-${picked}-panel`}
+              aria-labelledby={`${operatorsId}-${picked}`}
+              className="flex min-w-0 flex-col gap-2 xl:col-start-1 xl:row-start-1"
+            >
+              <OperatorSettings
+                number={picked}
+                operator={voice.operators[picked - 1]}
+                others={voice.operators.filter((_, i) => i !== picked - 1)}
+                carrier={role(picked) === 'carrier'}
+                onChange={(operator) => setOperator(picked, operator)}
+              />
+            </div>
           </div>
           <div className={cn(boxClass, 'flex-1')}>
-            <ViewTabs
-              label={t(`${KEY}.modulation`)}
-              idBase={stripId}
-              value={strip}
-              onChange={setStrip}
-              items={STRIP.map((id) => ({
-                id,
-                label: t(id === 'unused' ? `${KEY}.unused.title` : `${KEY}.${id}`),
-              }))}
-            />
+            <div className="flex">
+              <div className="min-w-0 flex-1">
+                <ViewTabs
+                  label={t(`${KEY}.modulation`)}
+                  idBase={stripId}
+                  value={strip}
+                  onChange={setStrip}
+                  items={STRIP.map((id) => ({
+                    id,
+                    label: t(id === 'unused' ? `${KEY}.unused.title` : `${KEY}.${id}`),
+                    apart: id === 'unused',
+                  }))}
+                />
+              </div>
+              {/* About the last tab, which it follows. The line under the tabs runs on beneath it. */}
+              <div className="flex items-end border-b border-border pb-1.5 pl-1.5">
+                <InfoTip hover>{t(`${KEY}.unusedNote`)}</InfoTip>
+              </div>
+            </div>
             {/* All three lie in one cell, so the strip keeps its height as they change. */}
             <div className="grid flex-1 items-center">
               {STRIP.map((id) => (

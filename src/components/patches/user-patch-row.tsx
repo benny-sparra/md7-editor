@@ -20,6 +20,7 @@ export const UserPatchRow = memo(function UserPatchRow({
   onPlay,
   onStop,
   onPick,
+  onOpen,
   onFavourite,
 }: {
   row: FilledSlotRow
@@ -34,6 +35,8 @@ export const UserPatchRow = memo(function UserPatchRow({
   onStop: () => void
   /** Shows the patch over the list. */
   onPick: (slot: SlotNumber) => void
+  /** Opens its sample's editor. */
+  onOpen: (slot: SlotNumber) => void
   onFavourite: (slot: SlotNumber) => Promise<boolean>
 }) {
   const { t } = useTranslation()
@@ -51,6 +54,7 @@ export const UserPatchRow = memo(function UserPatchRow({
       onPlay={() => onPlay(row)}
       onStop={onStop}
       onPick={() => onPick(slot)}
+      onOpen={() => onOpen(slot)}
       favourite={favourite}
       onFavourite={() => void onFavourite(slot)}
     />

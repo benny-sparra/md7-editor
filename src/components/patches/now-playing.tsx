@@ -296,9 +296,15 @@ export function NowPlaying({
         <h2
           id={headingId}
           title={name}
-          className="min-w-0 flex-1 truncate font-display text-2xl font-bold text-heading sm:text-3xl"
+          className="flex min-w-0 flex-1 font-display text-2xl font-bold text-heading sm:text-3xl"
         >
-          {name}
+          {/* As wide as the name, so it keeps its shape on the way to the editor's bar. */}
+          <span
+            className="truncate [view-transition-name:patch-name]"
+            onDoubleClick={onEdit ?? undefined}
+          >
+            {name}
+          </span>
         </h2>
         <Button
           ref={editRef}
@@ -320,8 +326,9 @@ export function NowPlaying({
     <>
       {!editing && notices}
       <section
+        data-now-playing
         aria-labelledby={headingId}
-        className="overflow-clip rounded-sm border border-border bg-surface"
+        className="overflow-clip rounded-sm border border-border bg-surface [view-transition-name:patch-panel]"
       >
         <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <WaveStage>{art}</WaveStage>

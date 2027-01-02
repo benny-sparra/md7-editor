@@ -15,7 +15,6 @@ import {
   type CardPatchChanges,
   type EditedPatch,
 } from '@/lib/patches/card-patches'
-import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { InsertCardDialog } from '@/components/card/insert-card-dialog'
 import { Button, Notice } from '@/components/ui/controls'
 import { Dialog } from '@/components/ui/dialog'
@@ -28,7 +27,15 @@ interface Plan extends CardPatchChanges {
   foreign: boolean
 }
 
-function Names({ label, indexes }: { label: string; indexes: readonly number[] }) {
+function Names({
+  label,
+  indexes,
+  nameOf,
+}: {
+  label: string
+  indexes: readonly number[]
+  nameOf: (index: number) => string
+}) {
   const { t } = useTranslation()
   const id = useId()
   return (
@@ -39,7 +46,7 @@ function Names({ label, indexes }: { label: string; indexes: readonly number[] }
       <ul className="flex max-h-40 flex-col divide-y divide-border overflow-y-auto border border-border">
         {indexes.map((index) => (
           <li key={index} className="flex justify-between gap-3 bg-background px-2 py-1">
-            <span className="min-w-0 break-words">{FACTORY_PATCHES[index].name}</span>
+            <span className="min-w-0 break-words">{nameOf(index)}</span>
             <span className="shrink-0 text-muted-foreground">
               {t('patches.now.number', { number: index })}
             </span>
@@ -52,11 +59,13 @@ function Names({ label, indexes }: { label: string; indexes: readonly number[] }
 
 function SaveDialog({
   plan,
+  nameOf,
   card,
   onSave,
   onClose,
 }: {
   plan: Plan
+  nameOf: (index: number) => string
   card: CardController
   onSave: () => void
   onClose: () => void
@@ -102,12 +111,16 @@ function SaveDialog({
           </Notice>
         )}
         {save.length > 0 && (
-          <Names label={t('patches.toCard.save')} indexes={save.map(({ index }) => index)} />
+          <Names
+            label={t('patches.toCard.save')}
+            indexes={save.map(({ index }) => index)}
+            nameOf={nameOf}
+          />
         )}
         {same > 0 && !upToDate && <p>{t('patches.toCard.same', { count: same })}</p>}
         {drop.length > 0 && (
           <>
-            <Names label={t('patches.toCard.drop')} indexes={drop} />
+            <Names label={t('patches.toCard.drop')} indexes={drop} nameOf={nameOf} />
             <p className="text-muted-foreground">{t('patches.toCard.dropHint')}</p>
           </>
         )}
@@ -128,10 +141,13 @@ function SaveDialog({
 
 export function useMatchCard({
   card,
+  nameOf,
   edited,
   onSaved,
 }: {
   card: CardController
+  /** What a patch is called here. */
+  nameOf: (index: number) => string
   /** The user's versions as they are now. */
   edited: readonly EditedPatch[]
   /** The card now has `edited`, and nothing else. */
@@ -172,6 +188,7 @@ export function useMatchCard({
       {plan && status === 'ready' && (
         <SaveDialog
           plan={plan}
+          nameOf={nameOf}
           card={card}
           onSave={() => void save()}
           onClose={() => setPlan(null)}

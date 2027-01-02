@@ -123,7 +123,7 @@ export function PatchScope({ wave }: { wave: readonly number[] }) {
     <svg
       viewBox={`0 0 ${WAVE_WINDOW - 1} 100`}
       preserveAspectRatio="none"
-      className="absolute inset-0 m-auto h-3/5 w-[min(90%,26rem)] overflow-visible stroke-glow"
+      className="absolute inset-0 m-auto h-3/5 w-[min(90%,26rem)] overflow-visible stroke-glow [view-transition-name:patch-wave]"
       fill="none"
     >
       <path ref={line} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />

@@ -1824,9 +1824,12 @@ export default {
     untagOne: 'Quitar {{tag}} de {{name}}',
     showSettings: '{{name}}: ajustes',
     settingsOf: 'Ajustes de {{name}}',
+    onMd7: 'En el MD-7: {{name}}',
     editor: {
+      rename: 'Cambiar el nombre de {{name}}',
+      name: 'Nombre del sonido',
       reset: 'Restablecer',
-      resetHint: 'Vuelve a los ajustes de fábrica.',
+      resetHint: 'Vuelve al nombre y los ajustes de fábrica.',
       undoReset: 'Deshacer',
       undoHint: 'Recupera tu versión.',
       wasReset: '{{name}} vuelve a tener los ajustes de fábrica. Deshacer recupera tu versión.',
@@ -1846,6 +1849,7 @@ export default {
       match: 'Igualar la tarjeta a este navegador…',
       status: {
         unchanged: 'Sin cambios',
+        renamed: 'Nombre cambiado solo en este navegador',
         unsaved: 'Aún no está en el MD-7',
         saving: 'Puedes seguir editando',
         saved: 'En la tarjeta del MD-7',

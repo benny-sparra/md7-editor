@@ -8,6 +8,7 @@ import type { LoadInfo } from '@/lib/card/types'
 import { dx7FromHex } from '@/lib/patches/dx7'
 import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { junoFromHex } from '@/lib/patches/juno'
+import { tidyPatchName } from '@/lib/patches/name'
 import { SET_VERSION_LIMIT, type SetRecord, type SetVersion } from '@/lib/sets/types'
 import { checkEdit } from '@/lib/wav/edit'
 import { BPM_RANGE, type EditOp, type FrameRange, type SampleMusic } from '@/lib/wav/types'
@@ -293,6 +294,12 @@ function patch(value: unknown): PatchMeta {
   const favourite = field(from, 'favourite')
   if (bank === null || typeof favourite !== 'boolean') return fail('a patch')
   const result: PatchMeta = { index, favourite, tags: tags(field(from, 'tags')) }
+  const name = field(from, 'name')
+  if (name !== undefined) {
+    const own = string(name, 'a patch’s name')
+    if (own === '' || own !== tidyPatchName(own)) fail('a patch’s name')
+    result.name = own
+  }
   const juno = field(from, 'juno')
   const dx7 = field(from, 'dx7')
   if (juno !== undefined) {

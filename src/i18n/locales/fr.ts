@@ -1836,9 +1836,12 @@ export default {
     untagOne: 'Retirer {{tag}} de {{name}}',
     showSettings: '{{name}} : réglages',
     settingsOf: 'Réglages de {{name}}',
+    onMd7: 'Sur le MD-7 : {{name}}',
     editor: {
+      rename: 'Renommer {{name}}',
+      name: 'Nom du son',
       reset: 'Réinitialiser',
-      resetHint: 'Rétablit les réglages d’usine.',
+      resetHint: 'Rétablit le nom et les réglages d’usine.',
       undoReset: 'Annuler',
       undoHint: 'Rétablit votre version.',
       wasReset: '{{name}} a retrouvé ses réglages d’usine. Annuler rétablit votre version.',
@@ -1858,6 +1861,7 @@ export default {
       match: 'Aligner la carte sur ce navigateur…',
       status: {
         unchanged: 'Aucune modification',
+        renamed: 'Renommé dans ce navigateur uniquement',
         unsaved: 'Pas encore sur le MD-7',
         saving: 'Vous pouvez continuer à modifier',
         saved: 'Sur la carte du MD-7',

@@ -248,6 +248,55 @@ describe('PatchesScreen', () => {
     expect(status.textContent).toBe('C2–C3')
   })
 
+  it('lights the keys whose notes the MD-7 plays, over the list and in the editor', async () => {
+    const device = patchesDevice({ withMd7: true })
+    await renderPatches({ device })
+    const keyboard = await focusKeys()
+    const lit = () =>
+      [...document.querySelectorAll('[data-held]')].map((key) => key.getAttribute('aria-label'))
+    const rings = () => document.querySelectorAll('[data-ripple]').length
+    await within(keyboard).findByRole('radio', { name: 'MD-7' })
+
+    act(() => device.md7.press(64))
+    expect(lit()).toEqual(['Key E4'])
+    expect(rings()).toBe(1)
+    act(() => device.md7.release(64))
+    expect(lit()).toEqual([])
+    // A note the keys don't reach lights nothing until they're moved to it.
+    act(() => device.md7.press(76))
+    expect(lit()).toEqual([])
+    const user = userEvent.setup()
+    await user.keyboard('x')
+    expect(lit()).toEqual(['Key E5'])
+    act(() => device.md7.release(76))
+
+    // The editor's keys are the same ones, in the same octave.
+    await openDetails(user, 'Juno A11 Brass Set 1')
+    expect(screen.getByText('C5–C6')).toBeTruthy()
+    act(() => device.md7.press(74))
+    expect(lit()).toEqual(['Key D5'])
+    act(() => device.md7.release(74))
+    expect(lit()).toEqual([])
+  })
+
+  it('rings a key once when the MD-7 sends back the note it was sent', async () => {
+    const device = patchesDevice({ withMd7: true })
+    await renderPatches({ device })
+    // Connecting ends held notes, so it has to come first.
+    await within(await focusKeys()).findByRole('radio', { name: 'MD-7' })
+    const key = screen.getByRole('button', { name: 'Key C4' })
+    const ring = () => key.parentElement!.querySelector('[data-ripple]')
+    fireEvent.keyDown(key, { code: 'KeyA' })
+    const first = ring()
+    expect(first).toBeTruthy()
+    act(() => device.md7.press(60))
+    // Another strike would draw a new ring.
+    expect(ring()).toBe(first)
+    fireEvent.keyUp(key, { code: 'KeyA' })
+    act(() => device.md7.release(60))
+    expect(key.hasAttribute('data-held')).toBe(false)
+  })
+
   it('ends a typed note once, whatever the key repeat, and when focus is lost or the screen goes', async () => {
     const device = patchesDevice()
     await renderPatches({ device })
@@ -385,11 +434,23 @@ describe('PatchesScreen', () => {
     const down = octave.getByRole('button', { name: 'Octave down' })
     const up = octave.getByRole('button', { name: 'Octave up' })
     const range = () => within(keyboard).getAllByRole('status')[0].textContent
+    /** The dot that's lit, and the number over it. */
+    const shown = () => {
+      const group = within(keyboard).getByRole('group', { name: 'Octave' })
+      expect(group.querySelectorAll('[data-octave]')).toHaveLength(5)
+      const lit = [...group.querySelectorAll('[data-current]')]
+      return [
+        lit.map((dot) => dot.getAttribute('data-octave')),
+        group.querySelector('p')?.textContent,
+      ]
+    }
     expect(range()).toBe('C4–C5')
+    expect(shown()).toEqual([['0'], 'Octave0'])
 
     down.focus()
     await user.keyboard('{Enter}{Enter}')
     expect(range()).toBe('C2–C3')
+    expect(shown()).toEqual([['-2'], 'Octave-2'])
     // It keeps focus at the limit.
     expect(down.getAttribute('aria-disabled')).toBe('true')
     expect(document.getElementById(down.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
@@ -401,6 +462,7 @@ describe('PatchesScreen', () => {
 
     for (let i = 0; i < 4; i++) await user.click(up)
     expect(range()).toBe('C6–C7')
+    expect(shown()).toEqual([['2'], 'Octave+2'])
     expect(up.getAttribute('aria-disabled')).toBe('true')
     screen.getByRole('button', { name: 'Key C6' }).focus()
     await user.keyboard('{ >}')
@@ -701,6 +763,140 @@ describe('PatchesScreen', () => {
     await user.click(within(editor).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit sample' }))
+  })
+
+  it('opens a patch’s editor on a double-click of its name, and returns focus to its row', async () => {
+    await renderPatches()
+    const user = userEvent.setup()
+    const row = (name: string) =>
+      within(screen.getByRole('list', { name: 'Patches' })).getByRole('button', { name })
+    await user.dblClick(row('DX7 BRASS 1'))
+    expect(window.location.search).toBe('?edit=128')
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'DX7 BRASS 1' }))
+    await backToPatches(user)
+    expect(document.activeElement).toBe(row('DX7 BRASS 1'))
+
+    // The name over the list does the same.
+    const shown = screen.getByRole('heading', { name: 'DX7 BRASS 1' })
+    await user.dblClick(within(shown).getByText('DX7 BRASS 1'))
+    expect(window.location.search).toBe('?edit=128')
+    await backToPatches(user)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit sound' }))
+
+    // One with no settings is only shown, and a user patch opens its sample.
+    await user.dblClick(row('dpwe piano'))
+    expect(window.location.search).toBe('')
+    expect(screen.getByRole('heading', { name: 'dpwe piano' })).toBeTruthy()
+    await userPatchesLoaded(screen.getByRole('tablist', { name: 'Patch banks' }))
+    await user.click(userTab())
+    await user.dblClick(row('KICK.wav'))
+    expect(await screen.findByRole('dialog', { name: 'KICK.wav' })).toBeTruthy()
+  })
+
+  it('renames a patch in its editor, from the keyboard, and shows the name in the list', async () => {
+    await renderPatches()
+    const user = userEvent.setup()
+    await openDetails(user, 'Juno A13 Trumpet')
+    const heading = (name: string) => screen.getByRole('heading', { level: 2, name })
+    const pencil = (name: string) => screen.getByRole('button', { name: `Rename ${name}` })
+    const field = () => screen.getByRole('textbox', { name: 'Patch name' }) as HTMLInputElement
+
+    pencil('Juno A13 Trumpet').focus()
+    await user.keyboard('{Enter}')
+    expect(document.activeElement).toBe(field())
+    // The name is selected, so typing replaces it; its letters play nothing.
+    await user.keyboard('Lead{Enter}')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(heading('Lead')).toBeTruthy()
+    expect(document.activeElement).toBe(pencil('Lead'))
+
+    // Escape leaves it as it was, and going elsewhere keeps what was typed.
+    await user.keyboard('{Enter}Nope{Escape}')
+    expect(document.activeElement).toBe(pencil('Lead'))
+    await user.dblClick(within(heading('Lead')).getByText('Lead'))
+    await user.clear(field())
+    await user.type(field(), 'Solo')
+    await user.click(screen.getByRole('button', { name: 'Next patch' }))
+    await user.click(screen.getByRole('button', { name: 'Previous patch' }))
+    expect(heading('Solo')).toBeTruthy()
+
+    await backToPatches(user)
+    const list = screen.getByRole('list', { name: 'Patches' })
+    expect(within(list).getByRole('button', { name: 'Solo' })).toBeTruthy()
+    expect(within(list).queryByRole('button', { name: 'Juno A13 Trumpet' })).toBeNull()
+    expect(
+      screen.getByText('Juno-106 · No. 2 · On the MD-7: Juno A13 Trumpet · Edited'),
+    ).toBeTruthy()
+
+    // Nothing can't be saved: Enter waits for a name, and leaving keeps the one it had.
+    await user.click(screen.getByRole('button', { name: 'Edit sound' }))
+    await user.click(pencil('Solo'))
+    await user.clear(field())
+    await user.keyboard(' {Enter}')
+    expect(document.activeElement).toBe(field())
+    expect(field().getAttribute('aria-invalid')).toBe('true')
+    await user.tab()
+    expect(heading('Solo')).toBeTruthy()
+
+    // The factory's name is there to type again.
+    await user.click(pencil('Solo'))
+    await user.keyboard('Juno A13 Trumpet{Enter}')
+    expect(heading('Juno A13 Trumpet')).toBeTruthy()
+    await backToPatches(user)
+    expect(screen.queryByText(/On the MD-7:/)).toBeNull()
+  })
+
+  it('counts a new name as an edit, which Reset takes back with the settings', async () => {
+    await renderPatches()
+    const user = userEvent.setup()
+    await openDetails(user, 'Juno A13 Trumpet')
+    const heading = (name: string) => screen.getByRole('heading', { level: 2, name })
+    const rename = async (from: string, to: string) => {
+      await user.click(screen.getByRole('button', { name: `Rename ${from}` }))
+      await user.keyboard(`${to}{Enter}`)
+    }
+    const save = screen.getByRole('button', { name: 'Save to MD-7' })
+    const cutoff = () =>
+      within(screen.getByRole('group', { name: 'VCF' })).getByRole('slider', {
+        name: 'Cutoff',
+      }) as HTMLInputElement
+    const factory = cutoff().value
+    expect(screen.queryByText(/Edited/)).toBeNull()
+
+    await rename('Juno A13 Trumpet', 'Lead')
+    expect(screen.getByText('Juno-106 · No. 2 · Edited')).toBeTruthy()
+    // The MD-7 has nowhere to keep a name, so Save stays off and says why.
+    expect(save.getAttribute('aria-disabled')).toBe('true')
+    expect(document.getElementById(save.getAttribute('aria-describedby')!)?.textContent).toBe(
+      'Renamed in this browser only',
+    )
+    await backToPatches(user)
+    const row = within(screen.getByRole('list', { name: 'Patches' }))
+      .getByRole('button', { name: 'Lead' })
+      .closest('li')!
+    expect(within(row).getByText('Edited')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Edit sound' }))
+    fireEvent.change(cutoff(), { target: { value: '9' } })
+    const edited = cutoff().value
+    expect(edited).not.toBe(factory)
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(heading('Juno A13 Trumpet')).toBeTruthy()
+    expect(cutoff().value).toBe(factory)
+    expect(screen.queryByText(/Edited/)).toBeNull()
+
+    // Opening the name and leaving it alone changes nothing, so the reset can still be undone.
+    await rename('Juno A13 Trumpet', 'Juno A13 Trumpet')
+    await user.click(screen.getByRole('button', { name: 'Undo reset' }))
+    expect(heading('Lead')).toBeTruthy()
+    expect(cutoff().value).toBe(edited)
+
+    // A name given after a reset is a new edit, with nothing to undo.
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await rename('Juno A13 Trumpet', 'Solo')
+    expect(screen.queryByRole('button', { name: 'Undo reset' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(heading('Juno A13 Trumpet')).toBeTruthy()
   })
 
   it('shows the picked patch over the list, and opens a Juno patch’s settings', async () => {
@@ -1066,17 +1262,34 @@ describe('PatchesScreen', () => {
     expect(document.activeElement).toBe(change)
     expect(within(panel).getByRole('img', { name: /^Algorithm 5\./ })).toBeTruthy()
 
-    // The diagram's boxes are tabs, one tab stop moved the same way.
+    // The operators are tabs, one tab stop moved the same way.
     const tabs = within(panel).getByRole('tablist', { name: 'Operators' })
     const operator = (number: number) => within(tabs).getByRole('tab', { name: `Op ${number}` })
     operator(1).focus()
     await user.keyboard('{ArrowRight}')
     expect(document.activeElement).toBe(operator(2))
     expect(operator(2).getAttribute('aria-selected')).toBe('true')
+    expect(operator(2).textContent).toBe('2')
     await user.keyboard('{End}')
     expect(document.activeElement).toBe(operator(6))
+    // The number by a level does the same, marks its row, and leaves the arrow keys on the tabs.
+    const rows = within(within(panel).getByRole('list', { name: 'Operator levels' })).getAllByRole(
+      'listitem',
+    )
+    const marked = () => rows.flatMap((row, i) => (row.matches('.bg-raised-hover') ? [i + 1] : []))
+    expect(marked()).toEqual([6])
+    await user.click(within(rows[3]).getByText('4'))
+    expect(document.activeElement).toBe(operator(4))
+    expect(operator(4).getAttribute('aria-selected')).toBe('true')
+    expect(within(panel).getByRole('heading', { name: 'Operator 4' })).toBeTruthy()
+    expect(marked()).toEqual([4])
+    // So does its box in the diagram.
+    await user.click(within(panel).getByRole('button', { name: 'Op 2', hidden: true }))
+    expect(document.activeElement).toBe(operator(2))
+    expect(marked()).toEqual([2])
     await user.keyboard('{Home}')
     expect(document.activeElement).toBe(operator(1))
+    expect(marked()).toEqual([1])
 
     const coarse = within(panel).getByRole('slider', { name: 'Coarse' })
     fireEvent.change(coarse, { target: { value: '3' } })
