@@ -1968,9 +1968,12 @@ export default {
     untagOne: 'Зняти {{tag}} з {{name}}',
     showSettings: '{{name}}: параметри',
     settingsOf: 'Параметри {{name}}',
+    onMd7: 'На MD-7: {{name}}',
     editor: {
+      rename: 'Перейменувати {{name}}',
+      name: 'Назва патча',
       reset: 'Скинути',
-      resetHint: 'Повертає заводські параметри.',
+      resetHint: 'Повертає заводські назву й параметри.',
       undoReset: 'Скасувати',
       undoHint: 'Повертає вашу версію.',
       wasReset: '{{name}}: повернуто заводські параметри. «Скасувати» поверне вашу версію.',
@@ -1992,6 +1995,7 @@ export default {
       match: 'Зробити картку такою, як цей браузер…',
       status: {
         unchanged: 'Без змін',
+        renamed: 'Назву змінено лише в цьому браузері',
         unsaved: 'Ще не на MD-7',
         saving: 'Можна редагувати далі',
         saved: 'На картці MD-7',

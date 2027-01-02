@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { dx7FactoryVoice, dx7ToHex } from '@/lib/patches/dx7'
 import { FACTORY_PATCHES } from '@/lib/patches/factory'
+import { PATCH_NAME_MAX } from '@/lib/patches/name'
 import { junoFactoryPatch, junoToHex } from '@/lib/patches/juno'
 import { factoryPatchWire } from '@/lib/patches/wire'
 import { fakeDevice, withDevice, type FakeDevice } from './test/fake-device'
@@ -220,6 +221,35 @@ describe('usePatches', () => {
     const { result } = await renderPatches(device)
     act(() => result.current.actions.setQuery('intro'))
     expect(result.current.state.results.map((row) => row.patch.index)).toEqual([9])
+  })
+
+  it('names a patch, finds it by either name, and goes back to the factory’s', async () => {
+    const { device, result } = await renderPatches()
+    const factory = FACTORY_PATCHES[2].name
+    const found = (query: string) => {
+      act(() => result.current.actions.setQuery(query))
+      return result.current.state.results.map((row) => row.patch.index)
+    }
+    await act(() => result.current.actions.rename(2, '  Lead \n  line '))
+    expect(result.current.state.nameOf(2)).toBe('Lead line')
+    expect(found('lead line')).toEqual([2])
+    expect(result.current.state.results[0].name).toBe('Lead line')
+    expect(found(factory)).toContain(2)
+    // It's kept through other changes, and isn't an edit to save to a card.
+    await act(() => result.current.actions.toggleFavourite(2))
+    await act(() => result.current.actions.editJuno(2, junoFactoryPatch(3)))
+    await act(() => result.current.actions.editJuno(2, null))
+    expect(result.current.state.versions).toEqual([])
+    expect((await renderPatches(device)).result.current.state.nameOf(2)).toBe('Lead line')
+
+    // A name can't be empty.
+    await act(() => result.current.actions.rename(2, '   '))
+    expect(result.current.state.nameOf(2)).toBe('Lead line')
+    await act(() => result.current.actions.rename(2, factory))
+    expect(result.current.state.nameOf(2)).toBe(factory)
+    expect(device.patchMeta.items.get(2)?.name).toBeUndefined()
+    await act(() => result.current.actions.rename(2, 'x'.repeat(200)))
+    expect(result.current.state.nameOf(2)).toHaveLength(PATCH_NAME_MAX)
   })
 
   it('reports a workspace that cannot be read or written', async () => {

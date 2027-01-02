@@ -8,7 +8,6 @@ import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 're
 import { useTranslation } from 'react-i18next'
 
 import { SAVE_OFF, type PatchConflict, type PatchSaveStatus } from '@/hooks/use-patch-save'
-import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/controls'
 import { DiscIcon } from '@/components/ui/disc'
@@ -19,18 +18,22 @@ const POPOVER = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLEleme
 
 const WARNINGS: ReadonlySet<PatchSaveStatus> = new Set(['failed', 'oldFirmware', 'noCard'])
 
-/** Where a patch stands, in a few words. */
+/**
+ * Where a patch stands, in a few words. One with no changes has nothing to say, but still tells
+ * screen readers why Save is off.
+ */
 export function PatchSaveNote({
   id,
   status,
   className,
 }: {
   id: string
-  status: PatchSaveStatus
+  /** `renamed` is a patch with nothing to save but a name, which the MD-7 doesn't keep. */
+  status: PatchSaveStatus | 'renamed'
   className?: string
 }) {
   const { t } = useTranslation()
-  const warning = WARNINGS.has(status)
+  const warning = status !== 'renamed' && WARNINGS.has(status)
   return (
     <p
       id={id}
@@ -42,7 +45,9 @@ export function PatchSaveNote({
       )}
     >
       {warning && <TriangleAlert size={14} aria-hidden className="shrink-0" />}
-      <span>{t(`patches.save.status.${status}`)}</span>
+      <span className={cn(status === 'unchanged' && 'sr-only')}>
+        {t(`patches.save.status.${status}`)}
+      </span>
     </p>
   )
 }
@@ -53,14 +58,14 @@ export function PatchSaveNote({
  */
 function ConflictQuestion({
   conflict,
-  listed,
+  nameOf,
   anchor,
   onKeep,
   onReplace,
 }: {
   conflict: PatchConflict
   /** Names the patches, where the screen isn't about one. */
-  listed: boolean
+  nameOf: ((index: number) => string) | undefined
   anchor: () => HTMLElement | null
   onKeep: () => void
   onReplace: () => void
@@ -100,10 +105,10 @@ function ConflictQuestion({
       <p id={`${id}-body`} className="mt-1 text-muted-foreground">
         {t(`patches.save.conflict.${body}`)}
       </p>
-      {listed && !foreign && (
+      {nameOf && !foreign && (
         <ul className="mt-2 max-h-40 overflow-y-auto">
           {indexes.map((index) => (
-            <li key={index}>{FACTORY_PATCHES[index].name}</li>
+            <li key={index}>{nameOf(index)}</li>
           ))}
         </ul>
       )}
@@ -146,7 +151,7 @@ export function PatchSaveButton({
   describedBy,
   menu,
   conflict,
-  listed = false,
+  nameOf,
   onSave,
   onKeep,
   onReplace,
@@ -159,7 +164,7 @@ export function PatchSaveButton({
   menu: RowMenuItem[]
   /** What to ask about, while there is something. */
   conflict: PatchConflict | null
-  listed?: boolean
+  nameOf?: (index: number) => string
   onSave: () => void
   onKeep: () => void
   onReplace: () => void
@@ -195,7 +200,7 @@ export function PatchSaveButton({
           // A new question for other patches, with its own focus.
           key={conflict.indexes.join()}
           conflict={conflict}
-          listed={listed}
+          nameOf={nameOf}
           anchor={() => button.current}
           onKeep={() => {
             onKeep()

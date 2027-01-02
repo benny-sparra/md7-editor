@@ -283,6 +283,19 @@ describe('restoring over a workspace', () => {
     ])
   })
 
+  it('restores a patch’s name, unless it has another here', async () => {
+    const from = workspace()
+    const here = workspace()
+    await from.patches.set({ index: 3, favourite: false, tags: [], name: 'Theirs' })
+    await from.patches.set({ index: 4, favourite: false, tags: [], name: 'Theirs' })
+    await here.patches.set({ index: 3, favourite: false, tags: [], name: 'Mine' })
+    await copy(from, here)
+    expect(await here.patches.all()).toEqual([
+      { index: 3, favourite: false, tags: [], name: 'Mine' },
+      { index: 4, favourite: false, tags: [], name: 'Theirs' },
+    ])
+  })
+
   it('leaves out which version a card has, and keeps what this browser knows of it', async () => {
     const from = workspace()
     const here = workspace()
@@ -575,6 +588,10 @@ describe('a hostile backup', () => {
     ['a patch that does not exist', (from) => (from.patches[0].index = 9_999)],
     ['a patch between two', (from) => (from.patches[0].index = 1.5)],
     ['a patch favourite that is not a yes or no', (from) => (from.patches[0].favourite = 'yes')],
+    ['a patch name that is not text', (from) => (from.patches[0].name = 7)],
+    ['an empty patch name', (from) => (from.patches[0].name = '')],
+    ['a patch name that is too long', (from) => (from.patches[0].name = 'x'.repeat(41))],
+    ['a patch name over two lines', (from) => (from.patches[0].name = 'a\nb')],
     ['a Juno edit that is not one', (from) => (from.patches[0].juno = 'zz')],
     [
       'a DX7 edit of a Juno patch',

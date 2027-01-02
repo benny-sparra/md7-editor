@@ -1777,10 +1777,13 @@ const enGB = {
     untagOne: 'Take {{tag}} off {{name}}',
     showSettings: '{{name}}: settings',
     settingsOf: 'Settings of {{name}}',
+    onMd7: 'On the MD-7: {{name}}',
     /** A synth patch's editor. */
     editor: {
+      rename: 'Rename {{name}}',
+      name: 'Patch name',
       reset: 'Reset',
-      resetHint: 'Goes back to the factory settings.',
+      resetHint: 'Goes back to the factory name and settings.',
       undoReset: 'Undo reset',
       undoHint: 'Brings back your version.',
       wasReset: '{{name}} is back to the factory settings. Undo reset brings your version back.',
@@ -1801,6 +1804,7 @@ const enGB = {
       match: 'Make the card match this browser…',
       status: {
         unchanged: 'No changes',
+        renamed: 'Renamed in this browser only',
         unsaved: 'Not on the MD-7 yet',
         saving: 'You can keep editing',
         saved: 'On the MD-7’s card',

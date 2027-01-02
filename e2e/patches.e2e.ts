@@ -178,7 +178,89 @@ test('opens a patch’s editor at its own address, and Back returns to the same 
   await expect(page.getByRole('region', { name: 'Settings of DX7 PIANO 2' })).toBeVisible()
 })
 
+test('opens a patch from its row with a double-click, moving to the editor and back', async ({
+  page,
+}) => {
+  // Notes where the page was each time a screen was about to be pictured and replaced.
+  await page.addInitScript(() => {
+    const start = document.startViewTransition.bind(document)
+    const scrolls: number[] = []
+    Object.assign(window, { scrolls })
+    document.startViewTransition = (update) =>
+      start(() => {
+        scrolls.push(window.scrollY)
+        return (update as () => void)()
+      })
+  })
+  const scrolls = () =>
+    page.evaluate(() => (window as unknown as { scrolls: number[] }).scrolls.slice())
+  await page.goto('/patches?emulator=1')
+  const list = page.getByRole('list', { name: 'Patches' })
+  const row = list.getByRole('button', { name: 'Juno A48 Synth Bass I (unison)', exact: true })
+  await row.scrollIntoViewIfNeeded()
+  await page.mouse.wheel(0, 300)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
+  await row.dblclick()
+  await expect(page.getByRole('heading', { name: 'Juno A48 Synth Bass I (unison)' })).toBeFocused()
+  const [scrolled] = await scrolls()
+
+  // The browser's Back leaves the editor where it is until it has been pictured.
+  await page.goBack()
+  await expect(row).toBeFocused()
+  expect(await scrolls()).toEqual([scrolled, 0])
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
+
+  // With reduced motion the screen changes at once.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await row.dblclick()
+  await expect(page.getByRole('heading', { name: 'Juno A48 Synth Bass I (unison)' })).toBeFocused()
+  expect(await scrolls()).toHaveLength(2)
+})
+
+test('renames a patch in its editor, and finds it by that name after a reload', async ({
+  page,
+}) => {
+  await page.goto('/patches?emulator=1&edit=2')
+  const next = page.getByRole('button', { name: 'Next patch' })
+  const settings = page.getByRole('region', { name: /^Settings of / })
+  const pencil = page.getByRole('button', { name: 'Rename Juno A13 Trumpet' })
+  const places = () => Promise.all([next, pencil, settings].map((locator) => locator.boundingBox()))
+  const before = await places()
+  const name = await page.getByRole('heading', { name: 'Juno A13 Trumpet' }).boundingBox()
+  await pencil.click()
+  const field = page.getByRole('textbox', { name: 'Patch name' })
+  await expect(field).toBeFocused()
+  // The field is where the name was, and nothing moves for it.
+  expect(await places()).toEqual(before)
+  await page.keyboard.press('Backspace')
+  expect(await places()).toEqual(before)
+  const { x, y, height } = (await field.boundingBox())!
+  expect({ x, y, height }).toEqual({ x: name!.x, y: name!.y, height: name!.height })
+  await page.keyboard.type('Bedtime lead')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Bedtime lead' })).toBeVisible()
+  const renamed = page.getByRole('button', { name: 'Rename Bedtime lead' })
+  await expect(renamed).toBeFocused()
+  expect(await renamed.boundingBox()).toEqual(before[1])
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Renamed in this browser only' }),
+  ).toBeVisible()
+  await expect(page.getByText('Juno-106 · No. 2 · Edited')).toBeVisible()
+  expect(await settings.boundingBox()).toEqual(before[2])
+
+  await page.goto('/patches?emulator=1')
+  await page.getByRole('searchbox', { name: 'Search patches and tags' }).fill('bedtime')
+  const row = page.getByRole('list', { name: 'Patches' }).getByRole('button', {
+    name: 'Bedtime lead',
+    exact: true,
+  })
+  await row.click()
+  await expect(page.getByText('On the MD-7: Juno A13 Trumpet')).toBeVisible()
+})
+
 test('saves a patch to the MD-7 over USB, and every other edit from the list', async ({ page }) => {
+  // The editor arrives at once: a click while it's still moving would have Playwright scroll the page.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/patches?emulator=1')
   const cutoff = page.getByRole('group', { name: 'VCF' }).getByRole('slider', { name: 'Cutoff' })
   for (const name of ['Juno A11 Brass Set 1', 'Juno A12 Brass Swell']) {

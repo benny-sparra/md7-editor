@@ -12,6 +12,7 @@ import { CardStoreError } from '@/lib/card/card-store'
 import { MemoryCardStore } from '@/lib/card/memory-card-store'
 import { giveCard } from '@/lib/device/virtual-md7-card'
 import { PATCHES_PATH, type EditedPatch } from '@/lib/patches/card-patches'
+import { FACTORY_PATCHES } from '@/lib/patches/factory'
 import { typicalCard } from '@/test/fixtures/cards'
 import { CardError } from '@/components/card/card-gate'
 import { useMatchCard } from './match-card'
@@ -19,9 +20,11 @@ import { useMatchCard } from './match-card'
 const JUNO: EditedPatch = { index: 0, name: 'Juno A11 Brass Set 1', wire: 'v0a0.5Z' }
 const DX7: EditedPatch = { index: 128, name: 'DX7 BRASS 1', wire: 'v2a0.5Z' }
 
+const nameOf = (index: number) => FACTORY_PATCHES[index].name
+
 function Harness({ edited, onSaved }: { edited: EditedPatch[]; onSaved: () => void }) {
   const card = useCard()
-  const { start, dialogs } = useMatchCard({ card, edited, onSaved })
+  const { start, dialogs } = useMatchCard({ card, nameOf, edited, onSaved })
   return (
     <>
       <CardError card={card} />

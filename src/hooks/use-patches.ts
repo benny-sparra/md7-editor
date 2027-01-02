@@ -1,6 +1,6 @@
 /**
  * The factory patch browser (docs/v1-spec.md §7): search, bank filter, favourites and tags, and
- * the user's own versions of the Juno-106 and DX7 patches.
+ * the user's own names and versions of the Juno-106 and DX7 patches.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -10,6 +10,7 @@ import { dx7FactoryVoice, dx7FromHex, dx7ToHex, type Dx7Voice } from '@/lib/patc
 import type { PatchVersionChange } from '@/lib/patches/card-patches'
 import { FACTORY_PATCHES, type FactoryPatch, type PatchBank } from '@/lib/patches/factory'
 import { junoFactoryPatch, junoFromHex, junoToHex, type JunoPatch } from '@/lib/patches/juno'
+import { tidyPatchName } from '@/lib/patches/name'
 import { PATCH_BANK_LABEL_KEYS, discClicksFromZero, searchPatches } from '@/lib/patches/search'
 import { factoryPatchWire, type PatchEdits } from '@/lib/patches/wire'
 import { normaliseTags } from '@/lib/workspace/samples-shared'
@@ -18,6 +19,8 @@ import type { PatchMeta } from '@/lib/workspace/types'
 
 interface PatchRow {
   patch: FactoryPatch
+  /** The user's own name for it, or the factory's. */
+  name: string
   favourite: boolean
   tags: readonly string[]
   /** The user's own version of a Juno-106 patch, or null while it's as the factory made it. */
@@ -36,6 +39,8 @@ export interface PatchesState {
   results: PatchRow[]
   /** One patch, whether or not it passes the filters. */
   rowOf: (patch: FactoryPatch) => PatchRow
+  /** What patch `index` is called: the user's own name for it, or the factory's. */
+  nameOf: (index: number) => string
   /**
    * How many patches pass the search and favourites filter in each bank, whatever is chosen: what
    * choosing it would show.
@@ -64,6 +69,11 @@ export interface PatchesActions {
    * patch already spells it; resolves to 1 if that changed the patch, else 0.
    */
   tag: (index: number, given: string, on: boolean) => Promise<number>
+  /**
+   * Calls patch `index` `name` in this app; the factory's own name forgets that. It shows at once,
+   * before it's stored; resolves whether it was. An empty name changes nothing.
+   */
+  rename: (index: number, name: string) => Promise<boolean>
   /**
    * Saves `patch` as the user's version of Juno-106 patch `index`; null, or the factory's own
    * settings, forgets it. It shows at once, before it's stored; resolves whether it was.
@@ -151,17 +161,22 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
         return false
       }
       // Over whatever is showing now, so an edit made while this was stored isn't undone.
-      const { juno, dx7, saved } = metaOf(index)
-      show({ ...next, juno, dx7, saved })
+      const { name, juno, dx7, saved } = metaOf(index)
+      show({ ...next, name, juno, dx7, saved })
       return true
     },
     [metaOf, show, patchMeta],
   )
 
-  /** Keeps `hex` as the user's own version in `field`, unless it is what the factory made. */
+  /** Keeps `value` as the user's own in `field`, unless it is what the factory made. */
   const saveEdit = useCallback(
-    async (index: number, field: 'juno' | 'dx7', hex: string | null, factory: string) => {
-      const next = { ...metaOf(index), [field]: hex && hex !== factory ? hex : undefined }
+    async (
+      index: number,
+      field: 'name' | 'juno' | 'dx7',
+      value: string | null,
+      factory: string,
+    ) => {
+      const next = { ...metaOf(index), [field]: value && value !== factory ? value : undefined }
       setError(null)
       // Shown before it's stored: a knob being turned can't wait.
       show(next)
@@ -174,6 +189,13 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
       return true
     },
     [metaOf, show, patchMeta],
+  )
+  const rename = useCallback(
+    async (index: number, name: string) => {
+      const own = tidyPatchName(name)
+      return own !== '' && saveEdit(index, 'name', own, FACTORY_PATCHES[index].name)
+    },
+    [saveEdit],
   )
   const editJuno = useCallback(
     (index: number, patch: JunoPatch | null) =>
@@ -207,11 +229,16 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
     return { juno: junoEditOf(item), dx7: dx7EditOf(item) }
   }, [])
 
+  const nameOf = useCallback(
+    (index: number) => meta.get(index)?.name ?? FACTORY_PATCHES[index].name,
+    [meta],
+  )
   const rowOf = useCallback(
     (patch: FactoryPatch): PatchRow => {
       const item = meta.get(patch.index)
       return {
         patch,
+        name: nameOf(patch.index),
         favourite: item?.favourite ?? false,
         tags: item?.tags ?? NO_TAGS,
         junoEdit: junoEditOf(item),
@@ -219,13 +246,14 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
         discClicks: discClicksFromZero(patch.index),
       }
     },
-    [meta],
+    [meta, nameOf],
   )
 
   // Every bank's matches, then the chosen bank's.
   const matches = useMemo(
     () =>
       searchPatches(query, {
+        nameOf: (index) => meta.get(index)?.name,
         tagsOf: (index) => meta.get(index)?.tags ?? NO_TAGS,
       })
         .map(rowOf)
@@ -294,6 +322,7 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
       setQuery,
       setBank,
       setFavouritesOnly,
+      rename,
       editJuno,
       editDx7,
       markSaved,
@@ -301,10 +330,22 @@ export function usePatches(): { state: PatchesState; actions: PatchesActions } {
       toggleFavourite,
       tag,
     }),
-    [setQuery, editJuno, editDx7, markSaved, edits, toggleFavourite, tag],
+    [setQuery, rename, editJuno, editDx7, markSaved, edits, toggleFavourite, tag],
   )
   return {
-    state: { query, bank, favouritesOnly, results, rowOf, counts, tags, versions, loading, error },
+    state: {
+      query,
+      bank,
+      favouritesOnly,
+      results,
+      rowOf,
+      nameOf,
+      counts,
+      tags,
+      versions,
+      loading,
+      error,
+    },
     actions,
   }
 }

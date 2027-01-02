@@ -96,6 +96,10 @@ describe('saving from a patch’s editor', () => {
     })
     const off = await saveButton('Save to MD-7', 'No changes')
     expect(off.getAttribute('aria-disabled')).toBe('true')
+    // Nothing has happened, so only screen readers hear why it's off.
+    expect(screen.getByText('No changes', { selector: '[role=status] *' }).className).toBe(
+      'sr-only',
+    )
 
     turnCutoff(9)
     const save = await saveButton('Save to MD-7', 'Not on the MD-7 yet')

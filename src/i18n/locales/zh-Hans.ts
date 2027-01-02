@@ -1666,9 +1666,12 @@ export default {
     untagOne: '从 {{name}} 移除 {{tag}}',
     showSettings: '{{name}}，参数',
     settingsOf: '{{name}} 的参数',
+    onMd7: 'MD-7 上显示：{{name}}',
     editor: {
+      rename: '重命名 {{name}}',
+      name: '音色名称',
       reset: '重置',
-      resetHint: '恢复出厂参数。',
+      resetHint: '恢复出厂名称和参数。',
       undoReset: '撤销重置',
       undoHint: '恢复你的版本。',
       wasReset: '{{name}} 已恢复出厂参数。“撤销重置”会恢复你的版本。',
@@ -1687,6 +1690,7 @@ export default {
       match: '使存储卡与此浏览器一致…',
       status: {
         unchanged: '没有更改',
+        renamed: '仅在此浏览器中重命名',
         unsaved: '尚未保存到 MD-7',
         saving: '你可以继续编辑',
         saved: '已在 MD-7 的存储卡上',

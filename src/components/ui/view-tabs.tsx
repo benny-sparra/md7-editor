@@ -17,7 +17,11 @@ export function ViewTabs<T extends string>({
   idBase,
 }: {
   label: string
-  items: readonly { id: T; label: string }[]
+  /**
+   * `name` is the tab's accessible name, where its label is too short to say enough. `apart` stands
+   * the tab and those after it at the far end of the row.
+   */
+  items: readonly { id: T; label: string; name?: string; apart?: boolean }[]
   value: T
   onChange: (value: T) => void
   idBase: string
@@ -56,15 +60,17 @@ export function ViewTabs<T extends string>({
             type="button"
             role="tab"
             id={`${idBase}-${item.id}`}
+            aria-label={item.name}
             aria-selected={selected}
             aria-controls={`${idBase}-${item.id}-panel`}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.id)}
             className={cn(
-              '-mb-px cursor-pointer border-b-2 pt-1 pb-2 font-display text-sm font-bold tracking-[0.03em] whitespace-nowrap uppercase transition-colors motion-reduce:transition-none',
+              '-mb-px min-w-6 cursor-pointer border-b-2 pt-1 pb-2 font-display text-sm font-bold tracking-[0.03em] whitespace-nowrap uppercase transition-colors motion-reduce:transition-none',
               selected
                 ? 'border-accent text-heading'
                 : 'border-transparent text-muted-foreground hover:text-heading',
+              item.apart && 'ml-auto',
             )}
           >
             {item.label}

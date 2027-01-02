@@ -9,7 +9,7 @@ import { Grille } from './grille'
 
 export type ButtonVariant =
   'primary' | 'secondary' | 'quiet' | 'quietOnChrome' | 'quietOnAccent' | 'onKey'
-export type ButtonSize = 'md' | 'sm' | 'icon' | 'stretch'
+export type ButtonSize = 'md' | 'sm' | 'icon'
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary:
@@ -30,8 +30,6 @@ const BUTTON_SIZES: Record<ButtonSize, string> = {
   sm: 'h-6 gap-1.5 px-2 text-xs',
   /** A small square for an icon alone. */
   icon: 'size-6 justify-center p-0 text-xs',
-  /** No height of its own: as tall as the row it stands in. */
-  stretch: 'gap-1.5 px-2 text-xs',
 }
 
 export interface ButtonProps extends Omit<ComponentProps<'button'>, 'type'> {

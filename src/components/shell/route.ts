@@ -85,9 +85,16 @@ export function usePatchEdit(): number | null {
 
 /** Opens a patch in the editor. `replace` is for moving on from another that is open. */
 export function openPatchEdit(patch: number, { replace = false } = {}) {
+  // Asked twice before the screen has changed.
+  if (currentPatchEdit() === patch) return
   const url = `${routeHref('patches')}${searchWith(patch)}`
   if (replace) window.history.replaceState(window.history.state, '', url)
-  else window.history.pushState(FROM_LIST, '', url)
+  else {
+    // The Synth screen puts the scroll back itself. The browser would do it before the screen has
+    // changed, for the list's entry and for this one, which takes the setting from it.
+    window.history.scrollRestoration = 'manual'
+    window.history.pushState(FROM_LIST, '', url)
+  }
   window.dispatchEvent(new Event(CHANGE))
 }
 
@@ -101,7 +108,10 @@ export function closePatchEdit() {
 export function navigate(route: Route, { replace = false } = {}) {
   const url = `${routeHref(route)}${searchWith(null)}`
   if (replace) window.history.replaceState(null, '', url)
-  else window.history.pushState(null, '', url)
+  else {
+    window.history.pushState(null, '', url)
+    window.history.scrollRestoration = 'auto'
+  }
   window.dispatchEvent(new Event(CHANGE))
 }
 

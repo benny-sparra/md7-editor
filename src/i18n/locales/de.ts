@@ -1832,9 +1832,12 @@ export default {
     untagOne: '{{tag}} von {{name}} entfernen',
     showSettings: '{{name}}: Einstellungen',
     settingsOf: 'Einstellungen von {{name}}',
+    onMd7: 'Auf dem MD-7: {{name}}',
     editor: {
+      rename: '{{name}} umbenennen',
+      name: 'Name des Sounds',
       reset: 'Zurücksetzen',
-      resetHint: 'Stellt die Werkseinstellungen wieder her.',
+      resetHint: 'Stellt den Werksnamen und die Werkseinstellungen wieder her.',
       undoReset: 'Rückgängig',
       undoHint: 'Holt deine Version zurück.',
       wasReset:
@@ -1855,6 +1858,7 @@ export default {
       match: 'Karte an diesen Browser angleichen…',
       status: {
         unchanged: 'Keine Änderungen',
+        renamed: 'Nur in diesem Browser umbenannt',
         unsaved: 'Noch nicht auf dem MD-7',
         saving: 'Du kannst weiter bearbeiten',
         saved: 'Auf der Karte des MD-7',

@@ -3,7 +3,7 @@
  * Only the patches asked for are touched (`savePatchEdits`), and one the card has from somewhere
  * else is left until the user says which to keep.
  */
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import type { CardController } from '@/hooks/use-card'
 import { useLacksPatchEdits } from '@/hooks/use-firmware-check'
@@ -109,6 +109,11 @@ export function usePatchSave({
       return current && left.length > 0 ? { ...current, indexes: left } : null
     })
 
+  const dismiss = useCallback(() => {
+    setFailure(null)
+    setSavedTo(null)
+  }, [])
+
   return {
     unsaved,
     statusOf: (index) => {
@@ -161,9 +166,6 @@ export function usePatchSave({
       setSaving(null)
     },
     keep,
-    dismiss: () => {
-      setFailure(null)
-      setSavedTo(null)
-    },
+    dismiss,
   }
 }

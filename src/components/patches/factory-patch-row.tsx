@@ -3,7 +3,7 @@ import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Dx7Voice } from '@/lib/patches/dx7'
-import type { PatchBank } from '@/lib/patches/factory'
+import { FACTORY_PATCHES, type PatchBank } from '@/lib/patches/factory'
 import type { JunoPatch } from '@/lib/patches/juno'
 import { PATCH_BANK_LABEL_KEYS } from '@/lib/patches/search'
 import { factoryPatchWire, silentPatch } from '@/lib/patches/wire'
@@ -30,6 +30,7 @@ export const FactoryPatchRow = memo(function FactoryPatchRow({
   onPlay,
   onStop,
   onPick,
+  onOpen,
   onFavourite,
 }: {
   index: number
@@ -53,6 +54,8 @@ export const FactoryPatchRow = memo(function FactoryPatchRow({
   onStop: () => void
   /** Shows the patch over the list. */
   onPick: (index: number) => void
+  /** Opens its editor, for a patch with settings. */
+  onOpen: ((index: number) => void) | undefined
   onFavourite: (index: number) => Promise<boolean>
 }) {
   const { t } = useTranslation()
@@ -64,7 +67,7 @@ export const FactoryPatchRow = memo(function FactoryPatchRow({
       numberNote={t('patches.discPosition', { count: discClicks })}
       note={tags.join(', ')}
       bank={showBank ? tKey(t, PATCH_BANK_LABEL_KEYS[bank]) : null}
-      edited={junoEdit !== null || dx7Edit !== null}
+      edited={junoEdit !== null || dx7Edit !== null || name !== FACTORY_PATCHES[index].name}
       silent={silent && t(`patches.silent.${silent}`, { name })}
       current={current}
       playing={playing}
@@ -74,6 +77,7 @@ export const FactoryPatchRow = memo(function FactoryPatchRow({
       }
       onStop={onStop}
       onPick={() => onPick(index)}
+      onOpen={onOpen && (() => onOpen(index))}
       favourite={favourite}
       onFavourite={() => void onFavourite(index)}
     />

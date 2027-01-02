@@ -629,9 +629,14 @@
 
 @utility info-tip {
   inset: auto;
+  /* As wide as its text and its own limit want, so near an edge it flips and isn't squeezed. */
+  width: max-content;
   margin-top: 0.25rem;
   position-area: bottom span-right;
-  position-try-fallbacks: flip-block, flip-inline;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
   box-shadow: 0 6px 16px rgb(0 0 0 / 0.5);
 }
 
@@ -651,6 +656,76 @@
   position-area: bottom span-left;
   position-try-fallbacks: flip-block, flip-inline;
   box-shadow: 0 6px 16px rgb(0 0 0 / 0.5);
+}
+
+/*
+ * The Synth screen changing between its list and a patch's editor (`use-edit-transition.ts`). The
+ * panel over the list closes up into the editor's bar, its name, wave and keys moving to their
+ * places there, and the settings rise in between; going back is the reverse. With the panel
+ * scrolled away, the patch's row opens into the bar instead. The rest of the page fades. Starts
+ * only when motion is allowed.
+ */
+html[data-patch-from-row] {
+  [data-now-playing],
+  [data-now-playing] * {
+    view-transition-name: none;
+  }
+  li[data-current] {
+    view-transition-name: patch-panel;
+  }
+  li[data-current] > [aria-current] > span {
+    view-transition-name: patch-name;
+  }
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Under everything else that moves, whichever screen is leaving. */
+::view-transition-group(root) {
+  z-index: -2;
+}
+::view-transition-group(patch-panel) {
+  z-index: -1;
+  background-color: var(--color-surface);
+  border-radius: var(--radius-sm);
+}
+
+/* The panel and the bar at their own sizes, cut to the box as it changes height, not squashed. */
+::view-transition-old(patch-panel),
+::view-transition-new(patch-panel) {
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+
+/* The wave fills its box in both places. */
+::view-transition-old(patch-wave),
+::view-transition-new(patch-wave) {
+  height: 100%;
+}
+
+/* The settings, and the keys when they have nowhere to move from or to. They follow the screen
+   that is leaving, and make way first for the one coming back. */
+::view-transition-new(patch-settings):only-child,
+::view-transition-new(patch-keys):only-child {
+  animation-name: settings-rise;
+  animation-delay: 0.06s;
+  animation-fill-mode: both;
+}
+::view-transition-old(patch-settings):only-child,
+::view-transition-old(patch-keys):only-child {
+  animation: settings-rise 0.14s ease-in reverse both;
+}
+@keyframes settings-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
 }
 
 /* The first frame in the HTML, fitted to this browser by public/first-frame.js. */

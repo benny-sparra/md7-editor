@@ -53,7 +53,7 @@ export interface OpenBackup {
   createdAt: number
   samples: number
   sets: number
-  /** Patches with a favourite, a tag or an edit. */
+  /** Patches with a favourite, a tag, a name of the user's or an edit. */
   patches: number
   /**
    * Adds what it holds. Resolves the Set to make active, or null to leave that alone. If it fails,
@@ -193,11 +193,14 @@ export class LocalWorkspaceBackup implements WorkspaceBackup {
         setVersions,
         // What was saved to a card is this browser's own record, so it stays behind.
         patches: patches
-          .filter((item) => item.favourite || item.tags.length > 0 || item.juno || item.dx7)
-          .map(({ index, favourite, tags, juno, dx7 }) => ({
+          .filter(
+            (item) => item.favourite || item.tags.length > 0 || item.name || item.juno || item.dx7,
+          )
+          .map(({ index, favourite, tags, name, juno, dx7 }) => ({
             index,
             favourite,
             tags,
+            ...(name && { name }),
             ...(juno && { juno }),
             ...(dx7 && { dx7 }),
           })),
@@ -524,12 +527,14 @@ export class LocalWorkspaceBackup implements WorkspaceBackup {
     const mergePatches = async () => {
       for (const patch of content.patches) {
         const here = await patches.get(patch.index)
+        const name = here?.name ?? patch.name
         const juno = here?.juno ?? patch.juno
         const dx7 = here?.dx7 ?? patch.dx7
         await patches.put({
           index: patch.index,
           favourite: patch.favourite || (here?.favourite ?? false),
           tags: normaliseTags([...(here?.tags ?? []), ...patch.tags]),
+          ...(name && { name }),
           ...(juno && { juno }),
           ...(dx7 && { dx7 }),
           ...(here?.saved && { saved: here.saved }),

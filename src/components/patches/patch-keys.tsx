@@ -3,13 +3,14 @@
  * computer keyboard (`@/lib/computer-keys`), in an octave moved with two buttons or Z and X. Laid
  * out on the Synth screen by `./synth-keys`.
  */
-import type { LucideIcon } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ownsKeys, useKeyboardLayout } from '@/hooks/use-computer-keys'
 import { PATCH_OUTPUTS, type PatchOutput } from '@/hooks/use-patch-output'
 import { SHORT_NOTE_MS, usePatchKeys, type PatchKeys } from '@/hooks/use-patch-keys'
+import type { MonitorActions, MonitorState } from '@/hooks/use-monitor'
 import { useRipples } from '@/hooks/use-ripples'
 import { KIT_FIRST_NOTE, KIT_KEYS } from '@/lib/card/types'
 import {
@@ -21,9 +22,8 @@ import {
 } from '@/lib/computer-keys'
 import { cn } from '@/lib/utils'
 import { KeyRipple } from '@/components/device/key-ripple'
-import { keyCapClass } from '@/components/device/md7-device'
+import { keyCapClass, octaveMarkClass } from '@/components/device/md7-device'
 import { errorMessage, noteName } from '@/components/messages'
-import type { ButtonSize } from '@/components/ui/controls'
 import { IconButton } from '@/components/ui/icon-button'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Segmented } from '@/components/ui/segmented'
@@ -44,15 +44,25 @@ export interface KeySound {
   onPlay?: () => void
 }
 
+/** The octave the keys are in, kept by the caller so the editor's keys start in the list's. */
+export interface KeyOctave {
+  octave: number
+  setOctave: (change: (current: number) => number) => void
+}
+
 /**
  * The notes, the octave and the computer keys behind a set of keys. The computer keys play from
- * anywhere on the page but a text field, a menu or a dialog, as on the Pads screen.
+ * anywhere on the page but a text field, a menu or a dialog, as on the Pads screen. A key is also
+ * lit while the MD-7 plays its note.
  */
-export function usePlayableKeys(sound: KeySound) {
+export function usePlayableKeys(
+  sound: KeySound,
+  { octave, setOctave }: KeyOctave,
+  monitor: { state: MonitorState; actions: MonitorActions },
+) {
   const { t } = useTranslation()
   const keys = usePatchKeys()
   const { ripples, strike } = useRipples()
-  const [octave, setOctave] = useState(0)
   const [focused, setFocused] = useState(0)
   /** The computer keys that are down, and the note each one started. */
   const typed = useRef(new Map<string, number>())
@@ -81,6 +91,25 @@ export function usePlayableKeys(sound: KeySound) {
     },
     [sound.destination, releaseAll],
   )
+
+  // A ring from each message, so a tap that comes and goes between renders still shows. The MD-7
+  // sends back the notes it's sent: the key pressed here has had its ring.
+  const onScreen = useRef({ first, octave, held: keys.held })
+  useEffect(() => {
+    onScreen.current = { first, octave, held: keys.held }
+  }, [first, octave, keys.held])
+  const { subscribe } = monitor.actions
+  useEffect(
+    () =>
+      subscribe((event) => {
+        const now = onScreen.current
+        if (event.type !== 'note-on' || now.held.includes(event.note)) return
+        const key = event.note - now.first
+        if (key >= 0 && key < KIT_KEYS) strike(key, now.octave)
+      }),
+    [subscribe, strike],
+  )
+  const { heldNotes, outsideNotes } = monitor.state.monitor
 
   const shiftOctave = (by: -1 | 1) => {
     releaseTyped()
@@ -124,6 +153,8 @@ export function usePlayableKeys(sound: KeySound) {
 
   return {
     ...keys,
+    /** The notes whose keys are lit: held here or on the MD-7. */
+    lit: [...keys.held, ...heldNotes, ...outsideNotes],
     ripples,
     off,
     octave,
@@ -148,7 +179,6 @@ export function PatchKey({
   keys,
   index,
   black,
-  flat = false,
   describedBy,
   className,
   children,
@@ -156,8 +186,6 @@ export function PatchKey({
   keys: PlayableKeys
   index: number
   black: boolean
-  /** A cap too short for the key's dish. */
-  flat?: boolean
   /** What says why the keys are off, while they are. */
   describedBy: string
   className: string
@@ -165,7 +193,7 @@ export function PatchKey({
 }) {
   const { t } = useTranslation()
   const note = keys.first + index
-  const held = keys.held.includes(note)
+  const held = keys.lit.includes(note)
   const letter = computerKeyLabel(index, keys.layout)
   return (
     <div className="relative flex w-full min-w-0">
@@ -211,7 +239,7 @@ export function PatchKey({
         onContextMenu={(event) => event.preventDefault()}
         className={cn(
           'flex w-full min-w-0 font-mono text-[11px] outline-offset-2 select-none aria-disabled:cursor-not-allowed',
-          keyCapClass(black, held, false, keys.octave, flat),
+          keyCapClass(black, held, false, keys.octave),
           className,
         )}
       >
@@ -225,45 +253,33 @@ export function PatchKey({
  * Moves the keys an octave down or up, and shows the letter that does the same. At its limit it
  * keeps focus, and says why it does nothing.
  */
-export function OctaveButton({
-  keys,
-  by,
-  icon: Icon,
-  size = 'sm',
-  className,
-}: {
-  keys: PlayableKeys
-  by: -1 | 1
-  icon: LucideIcon
-  size?: ButtonSize
-  className?: string
-}) {
+function OctaveButton({ keys, by }: { keys: PlayableKeys; by: -1 | 1 }) {
   const { t } = useTranslation()
   const limitId = useId()
   const limited = keys.octave === by * OCTAVES
   const letter = codeLabel(by < 0 ? OCTAVE_DOWN_CODE : OCTAVE_UP_CODE, keys.layout)
+  const Icon = by < 0 ? Minus : Plus
   return (
     <>
       <IconButton
         variant="secondary"
-        size={size}
         label={t(by < 0 ? 'patches.keyboard.octaveDown' : 'patches.keyboard.octaveUp')}
         icon={
-          <>
-            <Icon size={16} aria-hidden />
-            <kbd aria-hidden className="font-mono">
+          <span className="flex flex-col items-center gap-1">
+            <Icon size={18} aria-hidden />
+            <kbd
+              aria-hidden
+              className="rounded-xs border border-field-edge px-1.5 font-mono text-[11px] leading-4"
+            >
               {letter}
             </kbd>
-          </>
+          </span>
         }
         aria-disabled={limited}
         aria-keyshortcuts={letter}
         aria-describedby={limited ? limitId : undefined}
         onClick={limited ? undefined : () => keys.shiftOctave(by)}
-        className={cn(
-          'justify-center aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
-          className,
-        )}
+        className="min-w-0 flex-1 justify-center aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
       />
       {limited && (
         <span id={limitId} hidden>
@@ -271,6 +287,46 @@ export function OctaveButton({
         </span>
       )}
     </>
+  )
+}
+
+/**
+ * Which octave the keys are in, as a place among the five the MD-7 has, in the colour it lights
+ * them, over the buttons that move it. Screen readers hear the keys' new range instead.
+ */
+export function OctaveControl({ keys }: { keys: PlayableKeys }) {
+  const { t, i18n } = useTranslation()
+  const signed = new Intl.NumberFormat(i18n.language, { signDisplay: 'exceptZero' })
+  return (
+    <div
+      role="group"
+      aria-label={t('patches.keyboard.octave')}
+      className="flex w-full min-w-0 flex-col gap-1.5"
+    >
+      <div aria-hidden className="flex flex-col gap-1.5 px-0.5">
+        <p className="flex justify-between gap-1 text-xs leading-4 text-muted-foreground">
+          <span className="truncate">{t('patches.keyboard.octave')}</span>
+          <span className="font-mono text-heading">{signed.format(keys.octave)}</span>
+        </p>
+        <div className="flex justify-between px-1">
+          {Array.from({ length: 2 * OCTAVES + 1 }, (_, index) => index - OCTAVES).map((octave) => (
+            <span
+              key={octave}
+              data-octave={octave}
+              data-current={octave === keys.octave || undefined}
+              className={cn(
+                'size-2 rounded-full',
+                octave === keys.octave ? octaveMarkClass(octave) : 'border border-field-edge',
+              )}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1 gap-1.5">
+        <OctaveButton keys={keys} by={-1} />
+        <OctaveButton keys={keys} by={1} />
+      </div>
+    </div>
   )
 }
 

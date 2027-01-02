@@ -21,6 +21,7 @@ const screens = [
   '/samples',
   '/patches',
   '/patches?edit=0',
+  '/patches?edit=128',
   '/monitor',
   '/effects',
   '/settings',
