@@ -4,7 +4,7 @@
  * under it. `PatchSaveNote` says the rest in a few words.
  */
 import { Check, ChevronDown, Save, TriangleAlert } from 'lucide-react'
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SAVE_OFF, type PatchConflict, type PatchSaveStatus } from '@/hooks/use-patch-save'
@@ -78,7 +78,8 @@ function ConflictQuestion({
   const many = indexes.length > 1
 
   const source = useRef(anchor)
-  useEffect(() => {
+  // Before it's drawn, as the question comes after a wait: no key press can land on Save under it.
+  useLayoutEffect(() => {
     // `source` makes the button its anchor.
     if (POPOVER) {
       panel.current?.togglePopover({ force: true, source: source.current() ?? undefined })
