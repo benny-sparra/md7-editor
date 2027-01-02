@@ -2,7 +2,9 @@
 
 Status: built 2026-12-20; playing edits while they're made was added 2026-12-31. Checks 1 to 7 and
 10 below passed on a unit by 2027-01-01. With firmware 1.0.5 merged in, a saved edit, a live edit
-and the computer keys passed again that day. Checks 8 and 9 weren't tried there; host tests cover
+and the computer keys passed again that day. On 2027-01-02, **Save to MD-7** in the patch's own
+editor passed too: the edit lasted through a power cycle, a saved reset brought the factory sound
+back, and another patch's edit on the card was kept. Checks 8 and 9 weren't tried; host tests cover
 damaged lines. The editor side is in this repository. The firmware side is
 [md7_sound_engine_amy#22](https://github.com/moriarty486/md7_sound_engine_amy/pull/22). Until the
 owner merges and releases it, the MD-7 ignores the file and plays its factory patches, and the
